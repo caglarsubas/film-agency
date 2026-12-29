@@ -23,7 +23,8 @@ type Production = {
   id:string; title:string; subtitle:string; kind:'film'|'series'|'commercial'
   works:Work[]; has_poster:boolean
 }
-interface Inbox {clips:Clip[]; pending:number; linked:number; unavailable:number}
+interface LocalCheck {checked_at:number; receipts:number; verified:number; verified_bytes:number; errors:number}
+interface Inbox {clips:Clip[]; pending:number; linked:number; unavailable:number; check?:LocalCheck}
 interface Catalog {projects:Production[]}
 const prefix = session + '/library/'
 const remember = (key:string, value:string) => sessionStorage.setItem(prefix + key, value)
@@ -101,6 +102,43 @@ function Projects({projects, samples}:{projects:Production[]; samples:()=>void})
   </div>
 }
 
+function ArchiveCheck({data}:{data:Inbox}) {
+  const {t,language} = useLanguage()
+  const {check, linked, pending, unavailable} = data
+  const total = linked + pending + unavailable
+  const stale = check && Date.now() / 1000 - check.checked_at > 25 * 3600
+  const changed = check && (total !== check.receipts || check.verified !== total)
+  const warning = !!(stale || changed || unavailable || check?.errors)
+  const stamp = check && new Date(check.checked_at * 1000)
+  return <section data-archive-check className="my-5 border-y border-silver/70 py-4 text-sm">
+    <div className="row mb-3 flex-wrap gap-x-6 gap-y-2">
+      <strong className="row font-medium"><ArchiveIcon size={18}/>
+        {t('Local MP4 files','Yerel MP4 dosyaları')}
+      </strong>
+      <span className="numbers">{t('Linked','Bağlı')} · {linked}</span>
+      <span className="numbers">{t('Unassigned','Eşleşmemiş')} · {pending}</span>
+      <span className="numbers">{t('Unavailable','Erişilemiyor')} · {unavailable}</span>
+    </div>
+    {check && stamp ? <div className="row flex-wrap gap-x-5 gap-y-1 text-ink/80">
+      <span>{t('Last local check','Son yerel kontrol')} · <time dateTime={stamp.toISOString()}>
+        {stamp.toLocaleString(language,{dateStyle:'medium',timeStyle:'short'})}
+      </time></span>
+      <span className="numbers">SHA-256 · {check.verified} / {check.receipts} · {
+        new Intl.NumberFormat(language,{maximumFractionDigits:1}).format(check.verified_bytes / 1_000_000)
+      } MB</span>
+      {!!check.errors && <span>{t('Check errors','Kontrol hataları')} · {check.errors}</span>}
+    </div> : <p>{t('No local verification report yet.','Henüz yerel doğrulama raporu yok.')}</p>}
+    {warning && <p role="status" className="row mt-2 text-accent"><WarningCircleIcon size={18}/>
+      {stale && !changed && !unavailable && !check?.errors
+        ? t('The last check is more than 25 hours old.', 'Son kontrolün üzerinden 25 saatten fazla geçti.')
+        : t('Check the archive again. Counts changed or an error was reported.', 'Arşivi yeniden kontrol edin. Sayılar değişti veya bir hata bildirildi.')}
+    </p>}
+    <p className="mt-2 leading-5 text-ink/70">{t(
+      'Playback reads local files. A database backup does not include the videos.',
+      'Videolar yerel diskten oynatılır. Veritabanı yedeği video dosyalarını içermez.')}</p>
+  </section>
+}
+
 function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
   const {t} = useLanguage()
   const data = resource.data
@@ -114,11 +152,7 @@ function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
         {t('Higgsfield video drafts on this Mac. Unassigned clips stay here until the project and scene are verified.',
           'Bu Mac’teki Higgsfield video taslakları. Proje ve sahne doğrulanana kadar eşleşmeyen klipler burada kalır.')}
       </p>
-      <div className="numbers mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <span>{t('Linked to projects','Projeye bağlı')} · {data.linked}</span>
-        <span>{t('Unassigned','Eşleşmemiş')} · {data.pending}</span>
-        <span>{t('Unavailable','Erişilemiyor')} · {data.unavailable}</span>
-      </div>
+      <ArchiveCheck data={data}/>
       {data.clips.length ? <Viewer clips={data.clips} path="/api/inbox/clips/"/> :
         <p>{t('No unassigned clips.','Eşleşmemiş klip yok.')}</p>}
     </>}

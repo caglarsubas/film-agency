@@ -5,7 +5,7 @@ from hashlib import sha256
 import os
 import re
 from stat import S_ISREG
-from time import monotonic
+from time import monotonic, time
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
@@ -14,6 +14,30 @@ from pydantic import Field
 from backend import library
 
 router = APIRouter(prefix="/api/inbox")
+
+
+class LocalCheck(library.Record):
+    checked_at: int = Field(gt=0)
+    receipts: int = Field(ge=0)
+    verified: int = Field(ge=0)
+    verified_bytes: int = Field(ge=0)
+    errors: int = Field(ge=0)
+
+
+def _report(root):
+    if root is None:
+        return {}
+    path = root / "receipts" / "last-check"
+    try:
+        if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > 1024:
+            return {}
+        report = LocalCheck.model_validate_json(path.read_bytes())
+        if (report.checked_at > time() + 60 or report.receipts < report.verified
+                or report.verified_bytes < report.verified or (report.verified == 0 and report.verified_bytes)):
+            return {}
+        return {"check": report.model_dump()}
+    except (OSError, ValueError, RuntimeError):
+        return {}
 
 
 class Receipt(library.Record):
@@ -115,8 +139,8 @@ def _read():
 @router.get("")
 def listing(session: library.Session):
     _index.cache_clear()  # An explicit list refresh sees newly archived files immediately.
-    _, linked, unavailable, clips = _read()
-    return dict(allowed=False, linked=linked, pending=len(clips), unavailable=unavailable,
+    root, linked, unavailable, clips = _read()
+    return dict(**_report(root), allowed=False, linked=linked, pending=len(clips), unavailable=unavailable,
                 clips=[clip.model_dump() for clip in clips])
 
 

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:49:42+08:00
+Son güncelleme • 2026-12-30T01:52:43+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -73,6 +73,11 @@ Son güncelleme • 2026-12-30T01:49:42+08:00
 - Ortak istem, süre, kadraj oranı ve sağlayıcı başına rota, model, farklı istem, tohum, kaynak ve not bir sürümde saklanıyor. PostgreSQL kaydı değişmez. Tekrarlar, eşzamanlı kayıt, yabancı klip, eski sürüm ve içerik değişimi sınandı. Kayıtlar bu cihazdaki oturumlar arasında görülebilir.
 - Yerel görüntüler yan yana oynatılabilir. Farklı plan, deneme ve model etiketleri görünür. Geçmiş klipler yeni bir üretime mal edilmez. Prova üretim kuyruğuna iş bırakmaz. Gerçek çoklu gönderim için ayrı işlem izinleri, rota doğrulaması ve maliyet denetimi gerekecek.
 - Tarayıcı testinde yeni sürüm açılırken ikinci bir kayıt yazılabildiği görüldü. Düzenleme ve kayıt düğmeleri ayrıldı. İki bilinçli kaydetme için tam iki POST denetlendi. Bağımsız Git kopyasında geçici dizinin tümü paket sanılıyordu. Kardeş QC klasörü bulunan paket ile tek başına kaynak kurulumu ayrıldı. İki test kümesi de yeniden geçti.
+
+## Arşivin son kontrolü
+
+- Günlük komut tarama zamanı, makbuz ve doğrulanmış bayt sayısı ile hata toplamını tek adımda yayımlar. Taslak kutusu dosya durumunu ve tarihli sonucu ayırır. Eksik, eski veya hatalı kontrolü belirtir. Yedeklenen veritabanının kapsamı ayrıca görünür.
+- 16 hedefli test, TypeScript ve arayüz derlemesi geçti. Yalnız yerel dosyalarla yapılan yeni SHA-256 kontrolü eksik kopya göstermedi.
 
 ## Son tam test turu
 

@@ -72,3 +72,7 @@ Bu yol elle verilen yerel dosyalar içindir. Brioi ve Loopling hesaplarına bağ
 `provider` için `higgsfield`, `brioi` veya `loopling` kullanın. `model` alanına yalnız görünen model adını yazın. İstem ve karşılaştırma notlarını Studio’da saklayın. Oturum sırları, dış bağlantı, ücret ve üretim kimliği bu dosyaya girilmez. Komut eşleşen yapım, çalışma ve sürümü arar. Yerel MP4’ü kaynağını değiştirmeden kopyalar, SHA-256 ve tam çözümlemeyle kontrol eder, dosyayı ve makbuzu sırayla yayımlar. İçe aktarılan klip sayfayı yenileyince ilgili çalışmanın denemeleri arasında görünür.
 
 Aynı sağlayıcı ve model için aynı yapım, çalışma, sürüm, plan ve deneme tekrarlandığında özdeş dosya doğrulanır. Farklı bir dosya eski kaydın yerini alamaz. Yeni bir deneme kodu kullanın. Kodlar büyük ve küçük harfe duyarlıdır. Sürüm değiştiğinde eski dosya korunur ve otomatik olarak yeni sürüme bağlanmaz. Geçmiş, bu ek klasör ve PostgreSQL verisi birlikte yedeklenmelidir.
+
+## Son bütünlük kontrolü
+
+Günlük veya yalnız yerel tarama bittiğinde arşiv komutu `receipts/last-check` içine tarih, makbuz sayısı, doğrulanan dosya ve bayt sayısı ile hata sayısını yazar. Dosya tek adımda yenilenir. Çalışma alanı yalnız sayısal alanları gösterir. **Draft inbox** içindeki yenileme komutu en son raporu ve güncel yerel dosya durumunu okur. Sağlayıcıyı sorgulamaz. SHA-256 sayımı rapor zamanına aittir. Sayı değişmişse, rapor 25 saatten eskiyse veya hata varsa yeni doğrulama gerekir. Bu denetim ayrı bir depolama aygıtına yedek alındığını göstermez.

@@ -286,8 +286,9 @@ def daily(root, rows):
            or (key not in external and not (media / (key + ".mp4")).exists())]
     saved = run(root, new)
     errors.update(saved["errors"])
-    verified = retired = 0
-    for path in receipts.glob("*.json"):
+    verified = retired = total_bytes = 0
+    paths = list(receipts.glob("*.json"))
+    for path in paths:
         try:
             key = path.stem
             check_id(key)
@@ -303,11 +304,24 @@ def daily(root, rows):
             actual = fingerprint(source)
             require(all(record[k] == v for k, v in actual.items()))
             require(key not in external or actual["sha256"] == external[key]["sha256"])
+            total_bytes += actual["bytes"]
             verified += 1
             retired += key not in items
         except (OSError, ValueError, TypeError, KeyError, Failure, OverflowError):
             errors["audit"] += 1
     errors["orphan"] += sum(not (receipts / (p.stem + ".json")).is_file() for p in media.glob("*.mp4"))
+    # This describes local bytes at a specific time, not provider pagination
+    # or backup status. Publish atomically without any identifiers or paths.
+    summary = dict(checked_at=int(time.time()), receipts=len(paths), verified=verified,
+                   verified_bytes=total_bytes, errors=sum(errors.values()))
+    report = receipts / "last-check"
+    require(not report.is_symlink() and (not report.exists() or report.is_file()), "report")
+    with temporary(receipts) as temp:
+        with temp.open("w") as out:
+            json.dump(summary, out)
+            out.flush()
+            os.fsync(out.fileno())
+        temp.replace(report)
     return dict(requested=len(rows), duplicates=duplicates, downloaded=saved["downloaded"],
                 existing=saved["existing"], verified=verified, outside_input=retired,
                 errors=dict(+errors), failed=sum(errors.values()))

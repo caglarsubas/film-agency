@@ -172,3 +172,17 @@ class DraftArchiveTests(TestCase):
         self.assertEqual(self.video.read_bytes(), self.data)
         self.file.unlink()
         self.assertEqual(archive.daily(self.root, [])["errors"], {"orphan": 1})
+
+    def test_verification_snapshot_excludes_sources_and_reports_damage(self):
+        self.connect.return_value.getresponse.return_value = Response(self.data)
+        archive.daily(self.root, [self.row])
+        path = self.root / "receipts" / "last-check"
+        report = json.loads(path.read_text())
+        self.assertGreater(report.pop("checked_at"), 0)
+        self.assertEqual(report, dict(verified=1, receipts=1, verified_bytes=len(self.data), errors=0))
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.video.write_bytes(b"broken")
+        archive.daily(self.root, [])
+        report = json.loads(path.read_text())
+        self.assertEqual((report["verified"], report["verified_bytes"], report["errors"]), (0, 0, 1))
+        self.connect.assert_called_once()

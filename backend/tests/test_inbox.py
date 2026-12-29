@@ -146,3 +146,18 @@ class InboxTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 409)
             path.unlink()
             self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_check_report_does_not_expose_unrecognized_fields(self):
+        path = self.root / "receipts" / "last-check"
+        record = dict(checked_at=1000, receipts=2, verified=1, verified_bytes=10, errors=1)
+        path.write_text(json.dumps(record))
+        result = self.listing()
+        self.assertEqual(result["check"], record)
+        self.assertEqual(result["unavailable"], 0)
+        for bad in (dict(verified=3), dict(checked_at=10**14), dict(extra="private"),
+                    dict(verified_bytes=-1), dict(verified=True)):
+            path.write_text(json.dumps(record | bad))
+            self.assertNotIn("check", self.listing())
+        path.unlink()
+        path.symlink_to(self.root / "catalog.json")
+        self.assertNotIn("check", self.listing())
