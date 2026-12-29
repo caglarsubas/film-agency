@@ -121,3 +121,9 @@ coverage/
 **/receipts/
 **/*drafts*.json*
 **/library/
+**/drafts/
+**/incoming/
+**/existing.json
+**/*-locations.json
+**/*-takes.json
+**/*[Dd]efter*.json

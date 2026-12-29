@@ -249,12 +249,75 @@ def run(root, rows):
     return result
 
 
+def daily(root, rows):
+    """Protect new jobs first, then audit *all* local receipts, including expired jobs."""
+    require(isinstance(rows, list))
+    root = directories(root)
+    external = external_files(root)
+    receipts, media = root / "receipts", root / "media"
+    errors = Counter()
+    items, reject = {}, set()
+    duplicates = 0
+    for row in rows:
+        key = row.get("id") if isinstance(row, dict) else None
+        try:
+            check_id(key)
+        except (ValueError, Failure):
+            errors["invalid_id"] += 1
+            continue
+        try:
+            check_item(row)
+            if key in items:
+                require(row == items[key], "duplicate")
+                duplicates += 1
+            else:
+                items[key] = row
+        except (Failure, ValueError, OverflowError):
+            reject.add(key)
+    for key in reject:
+        items.pop(key, None)
+    errors["rejected"] += len(reject)
+
+    # A missing MP4 with an intact receipt is recoverable only by the same hash.
+    new = [item for key, item in items.items() if not (receipts / (key + ".json")).exists()
+           or (key not in external and not (media / (key + ".mp4")).exists())]
+    saved = run(root, new)
+    errors.update(saved["errors"])
+    verified = retired = 0
+    for path in receipts.glob("*.json"):
+        try:
+            key = path.stem
+            check_id(key)
+            require(not path.is_symlink() and path.is_file() and path.stat().st_size <= 4096)
+            record = json.loads(path.read_bytes())
+            require(record["id"] == key and record.keys() == {
+                "id", "model", "created", "fps", "frames", "width", "height", "bytes", "sha256"})
+            require(all(type(record[k]) is int and record[k] > 0 for k in ("frames", "width", "height", "bytes")))
+            require(type(record["fps"]) in (int, float) and 0 < record["fps"] <= 1000)
+            if key in items:
+                require(all(items[key][k] == record[k] for k in ("created", "model")))
+            source = Path(external[key]["path"]) if key in external else media / (key + ".mp4")
+            actual = fingerprint(source)
+            require(all(record[k] == v for k, v in actual.items()))
+            require(key not in external or actual["sha256"] == external[key]["sha256"])
+            verified += 1
+            retired += key not in items
+        except (OSError, ValueError, TypeError, KeyError, Failure, OverflowError):
+            errors["audit"] += 1
+    errors["orphan"] += sum(not (receipts / (p.stem + ".json")).is_file() for p in media.glob("*.mp4"))
+    return dict(requested=len(rows), duplicates=duplicates, downloaded=saved["downloaded"],
+                existing=saved["existing"], verified=verified, outside_input=retired,
+                errors=dict(+errors), failed=sum(errors.values()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--daily", action="store_true",
+                        help="Archive new drafts then verify local bytes, including older receipts.")
     args = parser.parse_args()
     try:
-        result = run(args.root, json.load(sys.stdin))
+        result = (daily if args.daily else run)(args.root, json.load(sys.stdin))
     except Failure as exc:
         result = dict(failed=1, errors={str(exc): 1})
     except Exception:

@@ -142,3 +142,33 @@ class DraftArchiveTests(TestCase):
         for root in (Path("."), archive.CODE / "invalid-archive", Path("/")):
             with self.assertRaises(archive.Failure):
                 archive.run(root, [self.row])
+
+    def test_daily_protects_independent_jobs_and_audits_expired_files(self):
+        self.connect.return_value.getresponse.return_value = Response(self.data)
+        invalid = self.row | dict(id=str(uuid4()), draft=False)
+        other = self.row | dict(id=str(uuid4()))
+        reply = archive.daily(self.root, [None, invalid, other, other | dict(created=2),
+                                          self.row, self.row])
+        self.assertEqual(reply["errors"], {"invalid_id": 1, "rejected": 2})
+        self.assertEqual((reply["downloaded"], reply["verified"], reply["duplicates"]), (1, 1, 1))
+        with patch.object(archive, "probe", side_effect=AssertionError("No repeat decode")):
+            reply = archive.daily(self.root, [])
+            self.assertEqual((reply["outside_input"], reply["verified"], reply["failed"]), (1, 1, 0))
+            self.assertEqual(archive.daily(self.root, [self.row])["outside_input"], 0)
+        self.connect.assert_called_once()
+        self.video.write_bytes(b"x" * len(self.data))
+        self.assertEqual(archive.daily(self.root, [self.row])["errors"], {"audit": 1})
+        self.assertEqual(self.video.read_bytes(), b"x" * len(self.data))
+        self.connect.assert_called_once()
+
+    def test_daily_restores_only_identical_missing_files(self):
+        self.connect.return_value.getresponse.side_effect = [
+            Response(self.data), Response(self.data + b" "), Response(self.data)]
+        self.assertEqual(archive.daily(self.root, [self.row])["verified"], 1)
+        self.video.unlink()
+        self.assertGreater(archive.daily(self.root, [self.row])["failed"], 0)
+        self.assertFalse(self.video.exists())
+        self.assertEqual(archive.daily(self.root, [self.row])["downloaded"], 1)
+        self.assertEqual(self.video.read_bytes(), self.data)
+        self.file.unlink()
+        self.assertEqual(archive.daily(self.root, [])["errors"], {"orphan": 1})

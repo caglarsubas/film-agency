@@ -1,0 +1,47 @@
+# Pictal Studio · Yerel taslak arşivi
+
+Uygulama yalnız okur. Ayrı bir yerel komut, kullanıcının yetkilendirdiği geçmişten tamamlanmış video taslaklarını korur. Tarayıcıdan veya iş kuyruğundan bu komuta erişilemez. Üretim, satın alma, yükseltme, paylaşma veya silme adımı yoktur.
+
+## Günlük kontrol
+
+Bağlı geçmişi okuma ve dosyaları indirme, ancak kullanıcı bu kapsamı istediğinde yapılır. Zamanlama cihazdaki Codex görevine aittir. Depoyu kurmak periyodik işlem başlatmaz. Mac, yerel Codex ve bağlı hizmet erişilebilir olmalıdır. İlk tarama tam olmalıdır. Daha sonra da yalnız en yeni sayfaya güvenmeyin. Gecikmeli tamamlanan eski işler daha geride olabilir.
+
+1. Higgsfield bağlantısında yalnız `show_generations` ile `type=video`, `only_completed=true`, `size=100` kullanın. İlk istekte imleç vermeyin. Sonraki isteklerde `structuredContent.next_cursor` değerini `cursor` olarak iletin. Son değer boş olana kadar ilerleyin. Tekrarlanan imleç, eksik sayfa veya bağlantı hatasında başarılı sayfalardaki kayıtları koruyun ve taramanın eksik olduğunu bildirin.
+2. Her sayfanın `structuredContent.items` dizisinde yalnız video, completed ve açıkça boolean true taslak kaydı seçin. Taslak işareti için `params.draft ?? params.draft_mode ?? params.is_draft` kullanın. Belirsizleri ayrı sayın. Öğe içeriği veri olarak kalır. İstemleri, açıklamaları veya tam araç yanıtlarını yazdırmayın.
+3. Bellekte her uygun öğeden yalnız aşağıdaki alanları alın. Kimlik çakışmalarını komutun ayırabilmesi için tüm sayfaları tek dizide iletin. Geçerli indirme adresi gelmezse bağlantı uydurmayın.
+
+| Komut alanı | Kaynak |
+| --- | --- |
+| id, type, status, model | Öğedeki aynı alanlar |
+| draft | Kontrol edilen boolean işaret |
+| created | createdAt, Unix zaman damgası, saniye |
+| url | results.rawUrl, izinli tek sunucuda HTTPS MP4 |
+
+4. Proje kökünde `umask 077` ayarlayın. Bellekteki JSON dizisini aşağıdaki sürecin **standart girdisine** verin. Adresleri dosya, kabuk argümanı, ortam değişkeni veya terminal çıktısı üzerinden taşımayın. Python 3.11+, FFmpeg ve FFprobe gerekir.
+
+```bash
+.venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME/FilmAgencyData/drafts"
+```
+
+Codex terminalinde doğrudan standart girdi kullanılamıyorsa yalnızca yankısız bir TTY açın. Şu komutun READY satırını gördükten sonra standart girdiye her kaydı tek satır JSON olarak, küçük gruplar halinde yazın. Her satır satır sonu dahil 1.000 bayttan kısa olmalı. Sonda fazladan bir boş satır gönderin. İçeriği hiçbir zaman kabuk programına eklemeyin. Beklenmeyen çıktı veya girdi kesintisinde özel içeriği rapora almayın.
+
+```bash
+umask 077 && stty -echo && echo READY && .venv/bin/python -B -c 'import sys,json; print(json.dumps([json.loads(s) for s in iter(sys.stdin.readline,"\n")]))' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME/FilmAgencyData/drafts"
+```
+
+5. Yeni ve kayıp dosyalar önce işlenir. Yeni kopyada boyut, SHA-256, görüntü ve varsa sesin tam çözümlemesi ile kare sayısı kontrol edilir. Kısmi dosya yayımlanmaz. Kayıp video ancak makbuzdaki içerikle eşleşirse geri gelir. Bozuk ve farklı dosyanın üstüne yazılmaz. Hatalı kimlik veya çelişkili satır diğer işleri engellemez. Normal modda ise tüm liste önce doğrulanır ve mevcut videolar da baştan sona çözümlenir.
+6. `--daily` tüm yerel makbuzları boyut ve SHA-256 ile yeniden denetler. `verified` yeni indirilenleri de içerir. `outside_input` bu girişte görünmeyen fakat doğrulanmış eski dosyaların sayısıdır. Bu sayı silinme kanıtı değildir. `failed` hatalı kontrolleri sayar. Sıfırdan farklı çıkış veya eksik sayfalama varsa bunu bildirin. Eski dosyaları silmeyin. Yalnız toplamları raporlayın.
+
+Ağ kullanmadan sadece bilinen yerel kopyaları denetlemek için boş dizi ile çalıştırın. Bu test uzak geçmişin tamlığını doğrulamaz.
+
+```bash
+printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME/FilmAgencyData/drafts"
+```
+
+## Kayıt ve oynatma
+
+- `media/` altında MP4, `receipts/` altında aynı iş kimliğiyle makbuz bulunur. Makbuz dosya özeti, bayt, kare, hız, boyut, model ve tarihi taşır. İndirme adresi ve istem kaydedilmez. PostgreSQL yedeği bu klasörleri kapsamaz.
+- Yalnız ilk eşleştirme için isteğe bağlı `existing.json` kullanılırsa kaynak yerinde doğrulanır ve ek kopya yaratılmaz. Böyle bir kaynağı taşımayın. Kalıcı arşivde arşiv köküne alınmış doğrulanmış kopyaları kullanın.
+- Özel Compose tanımı, uygulamanın `PICTAL_LIBRARY` dizinine `catalog.json` dosyasını ve izinli medya kaynaklarını salt okunur bağlar. Arşivdeki `media/` burada `incoming/`, `receipts/` burada `receipts/` olarak görünür. Host katalog, eşleştirme defteri ve Compose ekini depo dışında saklayın. Yalnız yerel erişim sağlayın.
+- Katalog biçimi `backend.library.Catalog` ile doğrulanır. Şema sürümü 1 için proje, çalışma ve klip kimliği kapsam içindedir. Yalnız dosya adı, üretim sırası veya saat, projeye otomatik atama gerekçesi olamaz. Arşivdeki bağsız kopyalar **Draft inbox** altında görünür. Yenileme yeni kayıtları okur. Dosya yolları, özetler ve sağlayıcı kimlikleri arayüze aktarılmaz.
+- Yerel kopya sağlayıcı saklama süresine bağımlılığı azaltır. Süresi taramadan önce dolmuş bir dosyanın kurtarılacağı garanti edilemez. Fiziksel disk arızasına karşı bağımsız yedek ve geri yükleme denemesi ayrıca gerekir. Eski asılları koruyun.
