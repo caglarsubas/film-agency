@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:31:25+08:00
+Son güncelleme • 2026-12-30T01:33:13+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -38,6 +38,12 @@ Son güncelleme • 2026-12-30T01:31:25+08:00
 - Beş API testi geçti. Kapsam, dosya bütünlüğü, eksik kaynak, zaman işaretleri, tarayıcı erişim sınırı ve kısmi okuma denetlendi. Arayüz bağlantısı sürüyor.
 
 Özel kaynakları açan iki dilli dizin ve çalışma notları Git kökünün dışında tutuluyor. Masaüstü ve mobil genişlikte dil geçişi, yenileme ve yerel dosya yolları kontrol edildi. Sayfa açılışında dış istek gözlenmedi. Özel oturum bağlantıları, yapım bilgileri ve arşivler örnek veritabanına, derleme kapsamına veya depoya eklenmedi. Geçmişteki bir kabul yeni bir izin oluşturmaz.
+
+## Mevcut Higgsfield taslaklarını koruma
+
+- Arşivleme, üretim kuyruğundan ve uygulama sunucusundan bağımsız bir yerel komuttur. Yalnız tamamlanmış video taslaklarının mevcut dosyalarını alır. Yeni çekim, ücretli yükseltme, hesap ayarı ve uzak yazma işlevi yoktur.
+- Kısmi dosya, boyut, SHA-256, akış özellikleri ve tam çözümleme denetlenir. Eski sürümün üzerine yazılmaz. Mevcut yerel kayıtlar yerinde doğrulanır. Erişim bağlantısı makbuza veya günlüğe eklenmez.
+- Altı çevrimdışı arşiv testi geçti. Gerçek arşivleme sonucu ve eşleşmeyen taslakların görünümü ayrıca doğrulanacak.
 
 ## Son tam test turu
 
