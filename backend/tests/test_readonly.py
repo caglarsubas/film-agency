@@ -1,10 +1,12 @@
 """Read-only M1 comparisons run against the disposable PostgreSQL cluster only."""
 from dataclasses import asdict, replace
+from io import BytesIO, StringIO
+import json
 import os
 from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
-from backend import db, panel
+from backend import db, panel, panel_check
 
 
 @skipUnless(os.getenv("FILM_TEST_SOCKET"), "İzole PostgreSQL gerekir.")
@@ -59,10 +61,12 @@ class IndependentStatusTests(TestCase):
         self.args = ("D01", "E01", "D01-S04", "demo-D01-S04")
         self.row = dict(work="demo-D01-S04", attempt=2, revision="v2", edition=db.EDITION,
                         epoch="demo-D01-S04-2", project="film-agency", production="Kıyı Hattı",
-                        plans=[dict(scene="S04", plan="P01")], total=85, release="synthetic",
+                        plans=[dict(scene="S04", plan="P01")], total=85, active=68, excluded=17,
+                        release="synthetic",
                         status="AVAILABLE_FOR_CHECK", allowed=True, detail="private-sentinel")
         self.record = dict(work="demo-D01-S04", attempt=2, revision="v2", edition=db.EDITION,
-                           scenes=["S04"], plans=1, active_release="synthetic")
+                           scenes=["S04"], plans=1, active_release="synthetic",
+                           counts=dict(total=85, active=68, excluded=17))
         self.inbox = dict(works=[self.record], next_works=None)
 
     def compare(self, row, inbox=None):
@@ -92,6 +96,16 @@ class IndependentStatusTests(TestCase):
                 self.assertEqual(answer["state"], "mismatch")
                 self.assertEqual(answer["different"], [key])
 
+    def test_rule_counts_must_match_in_three_places(self):
+        absent = dict(self.inbox, works=[dict(self.record, counts=None)])
+        self.assertEqual(self.compare(self.row, absent)["missing"], ["counts"])
+        for field in ("active", "excluded", "total"):
+            for value in (0, str(self.row[field]), False):
+                counts = dict(self.record["counts"], **{field: value})
+                inbox = dict(self.inbox, works=[dict(self.record, counts=counts)])
+                self.assertEqual(self.compare(self.row, inbox)["different"], [field])
+                self.assertEqual(self.compare(dict(self.row, **counts))["different"], [field])
+
     def test_only_explicit_target_may_be_read(self):
         reader = Mock()
         for index, key in enumerate(("D02", "E02", "D01-S06", "demo-D01-S06")):
@@ -101,7 +115,13 @@ class IndependentStatusTests(TestCase):
         reader.assert_not_called()
 
     def test_absent_failure_and_unreleased_are_distinct(self):
-        self.assertEqual(self.compare(self.row, dict(works=[], next_works=None))["state"], "not_found")
+        empty = dict(works=[], next_works=None)
+        blocked = dict(project="film-agency", work=self.args[-1], status="BLOCKED", reason="NO_RELEASE")
+        self.assertEqual(self.compare(blocked, empty)["state"], "not_found")
+        self.assertEqual(self.compare(dict(blocked, work="wrong"), empty)["state"], "mismatch")
+        self.assertEqual(self.compare(self.row, empty)["state"], "inconsistent")
+        self.assertEqual(self.compare({}, empty)["state"], "invalid_response")
+        self.assertEqual(self.compare(dict(self.row, isError=True))["state"], "invalid_response")
         self.assertEqual(self.compare([self.row, self.row])["state"], "invalid_response")
         self.assertEqual(self.compare(dict(self.row, reason="NO_RELEASE"))["state"], "no_release")
         for failure in (TimeoutError(), ConnectionError()):
@@ -130,3 +150,40 @@ class IndependentStatusTests(TestCase):
         reader = Mock(side_effect=[self.row, dict(self.row, epoch="newer")])
         result = panel.verify_mapping(*self.args, reader, Mock(return_value=self.inbox))
         self.assertEqual(result["state"], "changed_during_read")
+
+    def run_bridge(self, replies, work="D01-S04"):
+        stream = StringIO()
+        code = panel_check.check(work, BytesIO(replies), stream)
+        raw = stream.getvalue()
+        self.assertNotIn("private-sentinel", raw)
+        self.assertNotIn(self.row["epoch"], raw)
+        messages = [json.loads(line) for line in raw.splitlines()]
+        result = messages.pop()["result"]
+        self.assertFalse(result["allowed"])
+        return code, messages, result["state"]
+
+    def test_bridge_limits_requests_to_fixed_demo_scope_and_returns_no_data(self):
+        for work in panel_check.DEMOS:
+            binding = panel.snapshot(panel_check.DEMOS[work], work)
+            remote = "demo-" + work
+            counts = dict(total=85, active=binding.active_count, excluded=85 - binding.active_count)
+            row = dict(self.row, work=remote, production=binding.production, epoch=binding.epoch,
+                       plans=[dict(scene=binding.scene, plan="P01")], **counts)
+            record = dict(self.record, work=remote, scenes=[binding.scene], counts=counts)
+            replies = [row, dict(self.inbox, works=[record]), row]
+            code, messages, state = self.run_bridge(b"".join(json.dumps(v).encode() + b"\n" for v in replies), work)
+            status = {"tool": "film_agency_status", "arguments": {"work": remote}}
+            inbox = {"tool": "film_agency_inbox", "arguments": {"work": remote, "view": "works"}}
+            self.assertEqual(messages, [status, inbox, status])
+            self.assertEqual((code, state), (0, "matched"))
+        with self.assertRaises(KeyError):
+            self.run_bridge(b"", "OTHER")
+
+    def test_bridge_rejects_unavailable_or_invalid_inputs(self):
+        for raw in (b"", b"{", b"!private-sentinel\n", b"[]\n", b'{"isError":true}\n',
+                    b'{"large":"' + b"a" * 262144 + b'"}\n'):
+            code, messages, state = self.run_bridge(raw)
+            self.assertEqual((code, len(messages), state), (2, 1, "unavailable"))
+        blocked = b'{"work":"demo-D01-S04","project":"film-agency","status":"BLOCKED"}\n'
+        code, messages, state = self.run_bridge(blocked + b'{"works":[],"next_works":null}\n' + blocked)
+        self.assertEqual((code, len(messages), state), (2, 3, "not_found"))

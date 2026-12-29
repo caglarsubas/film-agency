@@ -44,6 +44,22 @@ docker build --network=none --pull=false --build-arg OFFLINE=true -t film-agency
 docker compose up -d --wait --no-build --pull never
 ```
 
+## M1 salt okunur panel denetimi
+
+Yerel arayüz panel yanıtlarını taklit eder. Ayrı komut satırı aracı yalnızca üç sentetik çalışma kodunu kabul eder. Çalışan Compose ortamında bir yetkili istemci aşağıdaki süreci başlatabilir.
+
+```bash
+docker compose exec -T app python -B -m backend.panel_check D01-S04
+```
+
+Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her adımda standart çıktıya bir JSON isteği yazar ve standart girdiden tek satırlık bir JSON nesnesi bekler. Etkileşimli kullanımda yanıtları elle yapıştırmayın. Yetkili istemci kodu ve filtreleri doğrulayıp yalnız gerekli yapılandırılmış alanları boru üzerinden iletmelidir. Her yanıt en fazla 256 KiB olabilir.
+
+1. Yerel bağlam ve panel kodu uyuşursa `film_agency_status` o kod için okunur.
+2. Aynı çalışma kodu ve `view=works` filtresiyle `film_agency_inbox` okunur. Sorular veya toplu listeler istenmez.
+3. Aynı kodun durumu tekrar okunur. Yerel bağlam, iki durum yanıtı, tekil liste kaydı, sürümler ve kural sayıları karşılaştırılır. Plan kimlikleri durum yanıtında benzersiz ve sahne kapsamında olmalıdır. Listeyle plan sayısı karşılaştırılır.
+
+Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
+
 ## Veritabanı yedeği ve geri yükleme
 
 Compose verisini kod kökü dışında tutun. Aşağıdaki komutlar yeni bir yedek dosyası ve ayrı bir geri yükleme veritabanı oluşturur. Çalışan veritabanını değiştirmez. Yalnızca kendi güvenilir yedeğinizi açın. Bu işlem ham medyayı yedeklemez.

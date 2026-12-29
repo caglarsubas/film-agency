@@ -53,6 +53,7 @@ class Binding:
     revision: str
     edition: str
     epoch: str
+    active_count: int
 
     def matches(self, scope: Scope):
         return (self.local_work == scope.work and type(scope.attempt) is int and
@@ -64,7 +65,8 @@ class Binding:
 def binding(conn, project: str, local_work: str) -> Binding | None:
     row = conn.execute("""SELECT b.project_id AS project, w.episode_id AS episode,
                                 b.work_id AS local_work, b.remote_work, p.name AS production,
-                                w.scene, a.attempt, a.revision, a.edition, a.epoch
+                                w.scene, a.attempt, a.revision, a.edition, a.epoch,
+                                cardinality(a.active) AS active_count
                          FROM panel_mapping b
                          JOIN works w USING (project_id, work_id)
                          JOIN applications a USING (project_id, work_id)
@@ -138,10 +140,10 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         return result("unavailable")
     if first != snapshot(project, local_work):
         return result("changed_during_read")
-    if not all(isinstance(r, dict) for r in (row, before, inbox)):
+    if not all(isinstance(r, dict) and not r.get("isError") for r in (row, before, inbox)):
         return result("invalid_response")
     stable = ("project", "work", "attempt", "revision", "edition", "epoch", "status",
-              "reason", "production", "release", "plans", "active", "excluded", "total")
+              "reason", "production", "release", "scene", "plans", "active", "excluded", "total")
     if any(type(before.get(k)) is not type(row.get(k)) or before.get(k) != row.get(k) for k in stable):
         return result("changed_during_read")
     records = inbox.get("works")
@@ -150,7 +152,15 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
     if inbox["next_works"] is not None or len(records) > 1:
         return result("ambiguous")
     if not records:
-        return result("not_found")  # status can echo the input code even for an unknown work
+        # The status tool can echo an unknown work. A response for a different
+        # scope, or a positive status without an inbox row, is inconsistent.
+        if not row.get("work") or not row.get("project") or not row.get("status"):
+            return result("invalid_response")
+        if row["project"] != "film-agency" or row["work"] != remote_work:
+            return result("mismatch", different=["work" if row["work"] != remote_work else "project"])
+        if row["status"] == "AVAILABLE_FOR_CHECK":
+            return result("inconsistent")
+        return result("not_found")
     record = records[0]
     if not isinstance(record, dict):
         return result("invalid_response")
@@ -162,7 +172,8 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         return result("blocked")
     required = {"project": "film-agency", "production": first.production, "work": remote_work,
                 "attempt": first.attempt, "revision": first.revision, "edition": first.edition,
-                "epoch": first.epoch, "total": len(db.RULES)}
+                "epoch": first.epoch, "total": len(db.RULES), "active": first.active_count,
+                "excluded": len(db.RULES) - first.active_count}
     missing = []
     different = []
 
@@ -177,6 +188,12 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         check(row, key, expected)
     for key in ("attempt", "revision", "edition"):
         check(record, key, required[key])
+    counts = record.get("counts")
+    if not isinstance(counts, dict):
+        missing.append("counts")
+    else:
+        for key in ("active", "excluded", "total"):
+            check(counts, key, required[key])
     check(record, "scenes", [first.scene])
     if "scene" in row:
         check(row, "scene", first.scene)
