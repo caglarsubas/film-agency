@@ -1,36 +1,49 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:52:45+08:00
+Son güncelleme • 2026-12-29T22:54:29+08:00
+
+**M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
-| Aşama | Durum | Kanıt veya sıradaki iş |
+| Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
-| M0 | Yerel kabul testleri geçti | PostgreSQL, sürümlü şema ve iki sentetik yapım hazır. FastAPI erişim ve düzenleme testleri geçti. React arayüzü Chromium ile doğrulandı. |
-| M1 | Çevrimdışı sınandı | Üç çalışma ayrı uzak kodlara eşlendi. Normal yanıt ve beş olumsuz örnek bağdaştırıcı üzerinden sınandı. Canlı bağlantı kapalı. |
-| M2 | Bekliyor | Gerçek kaynak taşıma ve bağımsız medya yedeği yapılmadı. |
-| M3 | Çevrimdışı kuyruk doğrulandı | Brioi ve Loopling taklitleri, tek kuyruk, yarış ve kesinti testleri geçti. |
-| M4 | Yerel bağlantı sınandı | Dört sentetik kare bağımsız tarayıcıda incelendi. İnsan kararı verilmedi. |
+| M0 | FastAPI, React, TypeScript, PostgreSQL, dört şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
+| M1 | Her çalışma ayrı panel koduna eşlendi. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Yetkili test paneliyle salt okunur eşleştirme bekliyor |
+| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Gerçek medya aktarımı ve bağımsız fiziksel medya yedeği yapılmadı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
+| M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
-## Tamamlanan işler ve test sonuçları
+## Test sonuçları
 
-- İlk incelemede tam uygulama bulunmadı. Temiz paket doğrulaması geçti. Kural motorunda 798 doğrulama ve 85 ölçüt, M3 sözleşmesinde 16 test, bağımsız QC aracında 15 test geçti.
-- İzole PostgreSQL üzerinde 10 kuyruk ve 4 makbuz testi geçti. İki işçi aynı kapasiteyi alamadı. Kesintiden sonra kimliği belirsiz iş gönderilmedi. Geç olay, yanlış kapsam ve değiştirilmiş dosya reddedildi.
-- Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Kuyruk, makbuz, envanter ve yedek için toplam 20 test geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
-- FastAPI için 8 test geçti. Oturum, yapım ve çalışma ayrımı, eski revizyonda 409, aynı isteğin tekrarı ve yanlış kapsamda çıktı erişimi doğrulandı. Sağlayıcı taklitleri ağ bağlantısı olmadan çalıştı.
-- TypeScript ve Vite derlemesi geçti. Playwright masaüstü ve mobil görünümü, uygulama yeniden başlatma, iki sekme, 85 kural, altı panel durumu ve her iki sağlayıcının provasını sınadı. Tarayıcı testi geçti.
-- 3 panel eşleme ve referans uyum testi geçti. Dördüncü şema geçişi önceki veritabanına uygulandı. Tam koşuda 32 uygulama testi, 16 M3 ve 15 QC testi geçti.
-- Docker Compose ile PostgreSQL 16 ve uygulama sağlıklı. Veritabanı yeniden başlatıldıktan sonra yerel API iki yapım ve üç çalışma döndürdü. Önbellekten ağsız Docker derlemesi geçti. Derleme kapsamı ve uygulama imajındaki dosyalar incelendi.
-- Özel envanter, medya, erişim bilgileri ve özel oturum notları sürüm kontrolü dışında. Üretim çağrısı ve yeni harcama sıfır.
+Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
 
-## Devam eden ve bekleyen işler
+| Denetim | Sonuç |
+| --- | --- |
+| Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
+| M3 sözleşmesi | 16 test geçti |
+| Bağımsız QC | 15 test geçti |
+| Uygulama | 32 test geçti. 8 API, 1 tarayıcı, 5 envanter, 3 eşleme, 10 kuyruk, 4 makbuz, 1 yeniden başlatma ve yedek testi |
+| Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
+| Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
+| Dağıtım | Önbellek hazırlandıktan sonra yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Mac üzerinden uygulama yanıtı ve iki hizmetin sağlık durumları doğrulandı. |
+| Gizlilik | Git dışlama örnekleri, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
-Çalıştırma rehberi ve test kanıtları hazırlanıyor. M1 için yetkili eşitleme bekliyor.
-
-## Teknik engeller
-
-Docker motoruna ilk denemede erişilemedi. Sonradan giderildi. İlk kurulumda eksik Linux paketleri için npm ve PyPI kullanıldı. Yeni bir makinede çevrimdışı derleme önceden hazırlanmış önbellek gerektirir. Kurulu PostgreSQL ile her test turunda ayrı bir yerel küme başlatılıyor. GitHub deposu sahibinin seçimiyle herkese açıktır. Yalnızca paylaşılabilir kaynak kodu ve teknik belgeler gönderilir.
+**Toplam 63 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 
 ## Mimari kararlar
 
-PostgreSQL tek iş kaynağıdır. Sağlayıcı denemesi çekimden bağımsızdır. Durum ve maliyet belirsizse tekrar ve otomatik sağlayıcı değişimi kapalıdır. Bilinmeyen ücret boş kalır. QC ayrı çalışır. Teknik doğrulama, yaratıcı kabul veya teslim yetkisi vermez.
+- Yapım, bölüm, çalışma, başvuru ve sürüm birlikte doğrulanır. Aynı S04 kodu iki yapımda farklı çalışmalara karşılık gelir. S04 ve S06 birbirinden bağımsızdır. Eski taslağa yazma girişimi HTTP 409 döndürür.
+- PostgreSQL tek iş kaynağıdır. Bir iç işin farklı sağlayıcı denemeleri olabilir. Sağlayıcı başına tek etkin iş sınırı bütün işçilere uygulanır. Aynı istek ikinci kayıt oluşturmaz.
+- Loopling tekrar anahtarı deneme ve hesap bağlamında sabittir. Brioi zaman aşımında otomatik gönderim yapılmaz. Kimlik veya ücret belirsizken yeniden gönderme ve otomatik rota değişimi kapalıdır. Bilinmeyen maliyet boş kalır.
+- QC ayrı çalışır. Bayt sayısı, özet, MP4 biçimi, çözünürlük ve kapsam doğrulanır. Kimliği doğrulanmış bir kaynak bağlantısı olmadan panel için kayıt oluşmaz. Kalite kararı ve teslim ayrıdır.
+
+## Teknik engeller ve sonraki adım
+
+İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Açık bir yerel test engeli kalmadı.
+
+**Sıradaki tek adım** M1 için erişimi onaylanmış test panelinde çalışma kodu, başvuru, senaryo, kural ve karar sürümlerini salt okunur karşılaştırmak. Canlı erişim ve harcama kapalı kalır.
+
+## Geliştirme kaydı
+
+Depo sahibinin tercihiyle herkese açıktır. Her anlamlı değişiklikte bu dosyayı ve zaman damgasını güncelleyin. Gönderilecek dosyaları inceleyin, ilgili testleri ve `python3 -B araclar/yayin_kontrolu.py` komutunu çalıştırın. Özel verileri dışarıda tutarak değişikliği bu kayıtla birlikte commit edin ve uzak dala gönderin.

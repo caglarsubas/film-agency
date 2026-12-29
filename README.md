@@ -1,14 +1,93 @@
 # Film Agency
 
-Yapım, bölüm ve sahne bazında çalışan yerel geliştirme platformu. [Geliştirme durumu](PROGRESS.md) ve [tek kuyruk sözleşmesi](docs/M3.md) kapsamı açıklar.
+Film Agency, iki örnek yapımı sahne ve başvuru düzeyinde ayıran yerel bir çalışma masasıdır. [Güncel durum ve testler](PROGRESS.md) · [Kuyruk sözleşmesi](docs/M3.md) · [Prova kanıtı](docs/CEVRIMDISI_PROVA.md)
 
-Python 3.12, yerel PostgreSQL araçları ve FFmpeg ile çalışır. Sağlayıcılar yalnızca sentetik yanıtlarla sınanır. Üretim, hesap erişimi, dışa aktarım ve harcama kapalıdır.
+**Yalnızca sentetik verilerle çalışın.** Bütün sağlayıcılar taklittir. Başvurunun GEÇER olması çekim izni vermez. Üretim, ücretli deneme, hesap girişi, uzak panel yazımı ve medya aktarımı için bir uç yoktur. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
+
+## Docker Compose ile açma
+
+Komutlar depo kökünde çalışır. İlk derleme, eksikse temel imajları ve Python ile npm bağımlılıklarını indirir. Üretim hesabı veya API anahtarı gerekmez. İsteğe bağlı port ayarı [.env.example](.env.example) dosyasında bulunur.
+
+```bash
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps
+```
+
+[Çalışma masasını açın](http://127.0.0.1:8777). **Kıyı Hattı** ve **Kayıp Frekans** yapımlarının ikisinde de S04 vardır. Kıyı Hattı'nda ayrıca S06 bulunur. Bir taslağı kaydedip sahne değiştirin. Tarayıcıyı yenileyince sekme ve çalışma bağlamı korunur. Sekme kapanırsa oturum kimliği kaybolabilir. Bu yerel oturum düzeni bir kullanıcı kimlik doğrulama sistemi değildir.
+
+**Rota provası** bölümünde Brioi veya Loopling seçilebilir. Tutarlar sentetiktir. Örnek tarife gerçek fiyatı, hesap erişimini veya kullanılabilir kapasiteyi göstermez. İki doğrulanmamış aday devre dışıdır. **Kurallar** bölümünde 85 ölçütün tamamı ve başvuruya göre etkin olanlar görülebilir.
+
+Yalnız uygulamanın `127.0.0.1` portu yayımlanır. PostgreSQL 16, TCP dinlemeden paylaşılan yerel soketle çalışır. Veriler kalıcı `postgres_data` birimindedir. Sürüm geçişleri ve başlangıç kayıtları tekrar çalıştırılabilir. Geçmiş geçişlerin içeriği değiştirilirse başlangıç durur.
+
+```bash
+docker compose stop
+docker compose up -d --wait --no-build --pull never
+```
+
+Dolu BuildKit önbelleği ve yerel temel imajlarla, bağımlılık indirmeden yeniden derlemek için aşağıdaki komutu kullanın. Bu ad aynı dizinde varsayılan Compose proje adını kullanan mevcut kurulum içindir.
+
+```bash
+docker build --network=none --pull=false --build-arg OFFLINE=true -t film-agency-dev-app:latest .
+docker compose up -d --wait --no-build --pull never
+```
+
+## Veritabanı yedeği ve geri yükleme
+
+Compose verisini kod kökü dışında tutun. Aşağıdaki komutlar yeni bir yedek dosyası ve ayrı bir geri yükleme veritabanı oluşturur. Çalışan veritabanını değiştirmez. Yalnızca kendi güvenilir yedeğinizi açın. Bu işlem ham medyayı yedeklemez.
+
+```bash
+set -e
+umask 077
+backup_dir="${FILM_DATA_DIR:-$HOME/FilmAgencyData}/backups"
+mkdir -p "$backup_dir"
+dump="$(mktemp "$backup_dir/film.XXXXXXXX")"
+docker compose exec -T db pg_dump -Fc -U film_app -d film_agency > "$dump"
+copy="film_restore_$(date +%Y%m%d_%H%M%S)"
+docker compose exec -T db createdb -U film_app "$copy"
+docker compose exec -T db pg_restore --no-owner --exit-on-error --single-transaction -U film_app -d "$copy" < "$dump"
+docker compose exec -T db psql -U film_app -d "$copy" -c 'SELECT project_id,work_id,current_attempt FROM works ORDER BY 1,2'
+```
+
+## Yerel Python ve PostgreSQL ile geliştirme
+
+Docker kurulumundan bağımsız bir geliştirme ortamıdır. İki çalıştırma biçimi aynı portu kullanır. Aynı anda birini çalıştırın. Python 3.12, Node 24 ve PostgreSQL araçları (`initdb`, `pg_ctl`, `pg_dump`, `pg_restore`) gerekir. FFmpeg ve FFprobe sentetik QC testlerinde kullanılır.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements-test.txt
-.venv/bin/python -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_queue
+(cd frontend && npm ci --legacy-peer-deps --no-audit --no-fund && npm run build)
+export FILM_DATA_DIR="$HOME/FilmAgencyData"
+.venv/bin/python -B -m backend.local start
+.venv/bin/python -B -m uvicorn backend.main:app --host 127.0.0.1 --port 8777 --no-proxy-headers --no-access-log
 ```
 
-Makbuz ve tarama testlerinin tamamı için bağımsız yerel QC paketini kardeş dizinde tutun. Özel geçiş belgeleri, özgün panel bağlantılı hazırlık sayfası, medya, özel envanter, oturumlar ve yetki belgeleri depoya dahil edilmez.
+Bu yöntem `FILM_DATA_DIR/postgres` altında ayrı bir küme ve `socket` altında kullanıcıya özel bir Unix soketi oluşturur. Varsayılan veri kökü `~/FilmAgencyData` dizinidir. Veri kökü kod dizininin dışında olmalıdır. Aşağıdaki komutlarda aynı veri kökünü kullanın. Envanter provası yalnız örnek üst verileri kaydeder. İkinci çalıştırmada aynı kimlik ve sürüm için yeni kayıt oluşmaz.
+
+```bash
+.venv/bin/python -B -m backend.inventory
+dump="$(.venv/bin/python -B -m backend.local backup)"
+.venv/bin/python -B -m backend.local restore-copy "$dump"
+.venv/bin/python -B -m backend.local stop
+```
+
+## Çevrimdışı testler
+
+Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu denetimler çalışır. Tarayıcı için yerel Chromium ve Playwright gerekir. Gerekirse `FILM_CHROMIUM` değişkenine çalıştırılabilir dosyanın yolunu verin. Atlanan testleri sonuçta ayrıca kontrol edin.
+
+```bash
+(cd frontend && npm --offline test && npm --offline run build)
+python3 -B -m unittest -v m3.test_contract
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+```
+
+Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.
+
+```bash
+bash araclar/cevrimdisi.sh
+python3 -B araclar/yayin_kontrolu.py
+```
+
+İkinci komut Git ve Gitleaks ile dışlama örneklerini, geçerli dalın geçmişini ve sıradaki commit'i denetler. Dosya listesini de gözden geçirin. Özel envanter, medya, izinler, gerçek oturum verileri ve hesap bilgileri hiçbir commit'e girmemelidir.
+
+Dağıtımın ilk bütünlük denetimi yalnız temiz paketin kökünde `bash BASLAT.command --check` ile yapılır. İlk doğrulamadan sonra çalışma ağacını aynı özetlere geri döndürmeyin. Temiz kopyanın başlatıcısına `--existing` ile geliştirme dizininin tam yolu verilerek salt okunur karşılaştırma yapılabilir. Dağıtım başlatıcısı uygulama sunucusunu çalıştırmaz.
