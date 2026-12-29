@@ -36,6 +36,14 @@ Elinizde hazır video varsa taslakta ilgili sağlayıcı sütunundan **Add local
 
 Bir arşiv klibi yeni ayarların ürettiği çıktı olarak etiketlenmez. Kayıt aynı yapım ve çalışmaya ait bir deneme ve doğru sağlayıcı ister. Oynatılacak dosya özet ve boyutla sabitlenir. Kopya veya sürüm değiştiğinde eski bağ otomatik devralınmaz. Mevcut dosyaları eklemek için [yerel arşiv kılavuzuna](TASLAK_ARSIVI.md) bakın.
 
+### Kayıtlı karşılaştırmaları bulma
+
+Bir çalışmada en az bir kayıt varsa **Filter versions** ile geçmişi süzebilirsiniz. Plan, deneme ve model seçimleri birlikte uygulanır. Örneğin aynı planın iki denemesinde bir modelin kullanıldığı tüm sürümleri görmek için planı ve modeli seçip deneme alanını **All takes** konumunda bırakın. Sayaç eşleşen sürüm sayısını ve çalışmadaki toplamı gösterir.
+
+- Plan ve deneme kodları tam eşleşir. Model seçimi, sürüm kaydedilirken seçilen sağlayıcılardan en az birinin model adıyla tam eşleşmelidir. Bağlı arşiv klibinin etiketi ayrı kalır.
+- Filtreler açık sürümü değiştirmez. Açık sürüm sonuçların dışında kalırsa uyarı görünür. Hiç eşleşme yokken bile **Current draft** ile yazdığınız notlara dönebilirsiniz.
+- Filtre alanlarını kapatmak seçimi korur. **Clear filters** ile tüm geçmişe dönün. Seçimler yalnız açık karşılaştırma ekranında geçerlidir. Filtreleme sunucuya yeni sorgu göndermez.
+
 ### Kalıcılık ve sınırlar
 
 - Karşılaştırma sürümleri yerel PostgreSQL içindeki `comparison_plans` tablosunda saklanır. Aynı cihazda kaydedilmiş sürümler farklı oturumlarda açılabilir. Paylaşılmayan oturum taslakları ayrı kalır. Özel istemler ve değerlendirme notları yerel veritabanı yedeğinin de parçasıdır. Kişisel hesap sırlarını bu alanlara girmeyin.

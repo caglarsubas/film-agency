@@ -6,6 +6,7 @@ import { useLanguage } from './language'
 import { Loading } from './shared'
 import type { Clip, Catalog } from './Library'
 import { LocalTake } from './LocalTake'
+import { ComparisonHistory } from './ComparisonHistory'
 import './comparison.css'
 
 const names = {higgsfield: 'Higgsfield', brioi: 'Brioi', loopling: 'Loopling'}
@@ -24,7 +25,7 @@ type Variant = Choice & {
 }
 type Estimate = {estimate: string | null; reference_kind: string; simulated: true}
 type Shared = {plan: string; take: string; prompt: string; seconds: number | ''; aspect: string}
-type Version = Shared & {
+export type Version = Shared & {
   request_id: string; revision: string; version: number; created_at: string; allowed: false
   variants: (Variant & Estimate)[]
 }
@@ -104,7 +105,7 @@ export function Comparison(props: Props) {
 type BoardProps = Props & {routes: Route[]; history: Version[]; endpoint: string; media: string}
 
 function Board({projectId, workId, revision, clips, initialClip, history, routes, endpoint, media, onCatalog}: BoardProps) {
-  const {language, t} = useLanguage()
+  const {t} = useLanguage()
   const key = [session, 'comparisons', projectId, workId, encodeURIComponent(revision), 'draft'].join('/')
   const [versions, setVersions] = useState(history)
   const [view, setView] = useState<Version>()
@@ -189,31 +190,27 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
 
   return <form className="cmp" data-comparison onSubmit={e => { e.preventDefault(); void save() }}>
     <div className="cmp-actions">
-      <div className="cmp-caption">
-        {view ? <span className="row font-medium" role="status" data-compare-version={view.version}>
-          {saved && <CheckCircleIcon weight="fill" className="text-accent" size={19}/>}
-          {saved ? t('Saved', 'Kaydedildi') + ' · ' : ''}{t('Version','Sürüm')} {view.version}
-        </span> : <span className="row flex-wrap font-medium">{t('Comparison draft','Karşılaştırma taslağı')}
-          {edited && !storageError && <span role="status" className="text-sm font-normal text-accent" data-compare-draft>
-            {t('Kept in this tab','Bu sekmede korundu')}
+      <div className="cmp-state">
+        <div className="cmp-caption">
+          {view ? <span className="row font-medium" role="status" data-compare-version={view.version}>
+            {saved && <CheckCircleIcon weight="fill" className="text-accent" size={19}/>}
+            {saved ? t('Saved', 'Kaydedildi') + ' · ' : ''}{t('Version','Sürüm')} {view.version}
+          </span> : <span className="row flex-wrap font-medium">{t('Comparison draft','Karşılaştırma taslağı')}
+            {edited && !storageError && <span role="status" className="text-sm font-normal text-accent" data-compare-draft>
+              {t('Kept in this tab','Bu sekmede korundu')}
+            </span>}
           </span>}
-        </span>}
-        <span className="text-ink/70">{t('Offline simulation · No spending','Çevrimdışı prova · Harcama yok')}</span>
+          <span className="text-ink/70">{t('Offline simulation · No spending','Çevrimdışı prova · Harcama yok')}</span>
+        </div>
+        {!view && edited && <button type="button" data-compare-discard className="cmp-discard" disabled={pending}
+          onClick={discard}>{t('Discard draft','Taslaktan vazgeç')}</button>}
       </div>
-      {!view && edited && <button type="button" data-compare-discard className="cmp-discard" disabled={pending}
-        onClick={discard}>{t('Discard draft','Taslaktan vazgeç')}</button>}
-      <select data-compare-history aria-label={t('Saved comparisons','Kayıtlı karşılaştırmalar')}
-        disabled={pending || !versions.length} value={view?.request_id ?? ''}
-        onChange={e => {
-          setView(versions.find(item => item.request_id === e.target.value))
+      <ComparisonHistory versions={versions} view={view} disabled={pending}
+        onSelect={item => {
+          setView(item)
           setSaved(false)
           setError(undefined)
-        }}>
-        <option value="">{versions.length ? t('Current draft','Güncel taslak') : t('No saved versions','Kayıtlı sürüm yok')}</option>
-        {versions.map(item => <option key={item.request_id} value={item.request_id}>
-          {item.plan} · {item.take} · v{item.version} · {new Date(item.created_at).toLocaleString(language, {dateStyle:'short', timeStyle:'short'})}
-        </option>)}
-      </select>
+        }}/>
       {view ? <button key="new" type="button" data-compare-new className="primary" onClick={e => {
         e.preventDefault()
         if (edited && !window.confirm(t('Replace this tab’s draft with a copy of this version? Your unsaved edits will be lost.',

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T02:59:52+08:00
+Son güncelleme • 2026-12-30T04:02:59+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -90,7 +90,14 @@ Son güncelleme • 2026-12-30T02:59:52+08:00
 - Üç sağlayıcı sütununda **Add local MP4** yedi etiketi hazırlar. Yerel komut etiketleri ve dosya yolunu gizli girişle alır. Dosya yolunu Studio’ya göndermeden kopyayı ve makbuzu oluşturur. Eski JSON girişi korunuyor.
 - **Refresh and link** yalnız güncel sürümdeki tek makbuzlu eşleşmeyi seçer. Sunucu dosyanın boyutunu ve SHA-256 özetini kontrol eder. Hata durumunda seçim ve yazılan notlar korunur. Kalıcı karşılaştırma sürümü ayrı kaydedilir. Sağlayıcı ve model bilgisi operatör beyanıdır.
 - TypeScript ve Vite geçti. Önce 28 hedefli test, ardından geçici PostgreSQL üzerinde 85 uygulama testi geçti. Chromium’da iki dil, dar ekran, yanlış model, değişen sürüm, makbuzsuz kayıt, aynı boyutta bozuk video, oynatma ve tek kayıt denetlendi. Geçici terminalde iki giriş de ekrana yansımadı.
-- Bu adım yalnız sentetik verilerle sınandı. Özel kurulum yeniden başlatılmadı. Canlı bağlantı, kuyruk işi veya harcama yok. Yerel engel yok. Sıradaki çevrimdışı adım kayıtlı karşılaştırmaları plan, deneme ve modelle süzmek.
+- Bu adım yalnız sentetik verilerle sınandı. Özel kurulum yeniden başlatılmadı. Canlı bağlantı, kuyruk işi veya harcama yok. Yerel engel yok.
+
+## Kayıtlı karşılaştırmaları süzme
+
+- **Filter versions** ile seçili çalışmanın kayıtları plan, deneme ve modele göre birlikte süzülebiliyor. Model seçimi kayıtlı varyantlara bakıyor. Eşleşen sürüm sayısı ve toplam gösteriliyor. Filtre dışında kalan açık sürüm korunuyor. Hiç eşleşme yokken de güncel taslağa ve yazılan notlara dönülebiliyor.
+- Filtreler tarayıcıda çalışıyor. Geçmiş yalnız ilk açılışta okundu. Filtreleme sırasında yeni istek, kayıt, sağlayıcı bağlantısı veya kuyruk değişikliği gözlenmedi. Özel arşiv ve çalışan kurulum değiştirilmedi.
+- TypeScript, Vite, 10 hedefli karşılaştırma testi ve geçici PostgreSQL üzerinde 86 uygulama testi geçti. Dört sentetik kayıtta benzer adlar, birden fazla model, boş sonuç, açık sürüm ve taslağın korunması sınandı. Chromium’da İngilizce koyu ve Türkçe açık görünüm toplam altı genişlikte kontrol edildi.
+- Yerel engel yok. Sıradaki çevrimdışı adım iki kayıtlı sürümün ayar farklarını ve inceleme notlarını yan yana göstermek. M1 için olumlu dış eşleme bekleniyor.
 
 ## Son tam test turu
 

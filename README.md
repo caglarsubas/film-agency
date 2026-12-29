@@ -4,7 +4,7 @@ Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler
 
 **Örnek çalışma alanı ve kuyruk yalnız sentetik verilerle çalışır.** Sağlayıcı rotaları taklittir. GEÇER sonucu çekim izni vermez. Uygulamada üretim, ücretli deneme, hesap girişi veya uzak panel yazımı için uç yoktur. İsteğe bağlı özel katalog yerel videoları salt okunur oynatır. Önceden üretilmiş taslakları koruyan komut, uygulamadan ayrı çalışır. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
 
-Özel katalog açıkken bir yapımda **Compare models** ile aynı planın Higgsfield, Brioi ve Loopling ayarlarını karşılaştırabilirsiniz. Kaydettiğiniz ortak istem ve sağlayıcı notları bu Mac’in PostgreSQL veritabanında sonraki oturumlarda da açılır. Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir videoyu taslağa bağlayabilirsiniz](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları). Gerçek gönderim yapılmaz.
+Özel katalog açıkken bir yapımda **Compare models** ile aynı planın Higgsfield, Brioi ve Loopling ayarlarını karşılaştırabilirsiniz. Kaydettiğiniz ortak istem ve sağlayıcı notları bu Mac’in PostgreSQL veritabanında sonraki oturumlarda da açılır. **Filter versions** ile kayıtlı karşılaştırmaları plan, deneme ve modele göre süzebilirsiniz. Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir videoyu taslağa bağlayabilirsiniz](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları). Gerçek gönderim yapılmaz.
 
 ## Dil ve Pictal marka kiti
 
@@ -108,7 +108,7 @@ Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu dene
 ```bash
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
 ```
 
 Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.
