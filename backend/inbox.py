@@ -4,6 +4,7 @@ from functools import lru_cache
 from hashlib import sha256
 import os
 import re
+from stat import S_ISREG
 from time import monotonic
 from uuid import UUID
 
@@ -33,27 +34,42 @@ def _receipt(path):
     row = Receipt.model_validate_json(path.read_bytes())
     if not row.id.int or path.name != f"{row.id}.json":
         raise ValueError
+    # Reject identifiers, URLs and private paths even when the model will be hidden.
+    if (not re.fullmatch(r"[\w.()+ /-]+", row.model)
+            or any(part.strip() in ("", ".", "..") for part in row.model.split("/"))
+            or re.search(r"[a-f0-9]{12}|[a-f0-9]{8}-[a-f0-9]{4}|www\.|\.[a-z]{2,}\b", row.model, re.I)):
+        raise ValueError
     return row
+
+
+def _available(root, source):
+    """Listing checks location and size only. Playback verifies the content hash."""
+    path = root / source.path
+    try:
+        if path.resolve(strict=True) != path:
+            return False
+        info = path.stat()
+        return S_ISREG(info.st_mode) and info.st_size == source.size
+    except (OSError, RuntimeError):
+        return False
 
 
 def _clip(root, row):
     source = library.Source(path=f"incoming/{row.id}.mp4", size=row.bytes, sha256=row.sha256)
-    path = root / source.path
-    if not path.is_file() or path.resolve(strict=True) != path or path.stat().st_size != row.bytes:
+    if not _available(root, source):
         raise ValueError
     # A local display key stays stable without exposing job IDs or content hashes.
     token = sha256(b"pictal-inbox-v1" + row.id.bytes + bytes.fromhex(row.sha256)).hexdigest()[:24]
     stamp = datetime.fromtimestamp(row.created, timezone.utc).strftime("%Y-%m-%d · %H:%M:%S UTC")
     label = token[:6].upper()
-    if (not re.fullmatch(r"(?:[\w-]+/)?[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,63}", row.model)
-            or re.search(r"[a-f0-9]{12}|[a-f0-9]{8}-[a-f0-9]{4}|www\.|\.[a-z]{2,}\b", row.model, re.I)):
-        raise ValueError
-    model = row.model.rsplit("/", 1)[-1]
+    model_en, model_tr = "Video draft", "Video taslağı"
+    if re.fullmatch(r"(?:[\w-]+/)?[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,63}", row.model):
+        model_en = model_tr = row.model.rsplit("/", 1)[-1]
     return library.Clip(
         id=f"draft-{token}", group="take", source=source,
         title=library.Text(en=f"Draft {label} · {stamp}", tr=f"Taslak {label} · {stamp}"),
-        description=library.Text(en=f"{model} · Awaiting assignment to a production and scene.",
-                                 tr=f"{model} · Yapım ve sahne eşleştirmesi bekleniyor."),
+        description=library.Text(en=f"{model_en} · Awaiting assignment to a production and scene.",
+                                 tr=f"{model_tr} · Yapım ve sahne eşleştirmesi bekleniyor."),
         frames=row.frames, fps=row.fps, width=row.width, height=row.height,
     )
 
@@ -66,7 +82,8 @@ def _index(folder, generation):
     if str(root) != folder:
         raise HTTPException(503, "Local archive unavailable.")
     linked_sources = {(c.source.sha256, c.source.size)
-                      for project in projects for work in project.works for c in work.clips}
+                      for project in projects for work in project.works for c in work.clips
+                      if _available(root, c.source)}
     linked = unavailable = 0
     pending = []
     receipts = root / "receipts"

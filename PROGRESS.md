@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:35:58+08:00
+Son güncelleme • 2026-12-30T01:41:03+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -10,7 +10,7 @@ Son güncelleme • 2026-12-30T01:35:58+08:00
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, dört şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
-| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Gerçek medya aktarımı ve bağımsız fiziksel medya yedeği yapılmadı |
+| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Yerel taslak kopyaları doğrulandı. Bağımsız fiziksel medya yedeği ve geri yükleme provası bekliyor |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
@@ -50,6 +50,12 @@ Son güncelleme • 2026-12-30T01:35:58+08:00
 - Uygulamada her proje, sahne ve sürüm ayrı açılıyor. Katalog varsa varsayılan görünüm özel yapımlardır. Örnek çalışma alanına geri dönülebilir. Arama, medya türü, sürüm, plan işaretleri ve kare adımları yalnız yerel oynatıcıyı etkiler.
 - Arşiv makbuzları ile proje dosyalarının özet ve boyut eşitliği kontrol edilir. Eşleşmemiş videolar ayrı gösterilir. Oynatma ve arşivleme bir yetki kararı üretmez.
 - 11 hedefli test geçti. Gerçek tarayıcıda sentetik klip geçişleri, yenileme ve veri değişmezliği sınandı. Yerel proje kopyaları ve gelen kutusu dış çağrı olmadan ayrıca açıldı.
+
+## Arşiv ile proje eşleştirmesi
+
+- Gelen kutusunda kayıp, sembolik veya boyutu değişmiş katalog kaynağı bağlı sayılmaz. Yerel arşivde bir kopya varsa oynatıcı içeriğini ayrıca doğrular. Kopya yoksa kayıt erişilemeyenler arasında kalır.
+- Tarihsel çekim kayıtları iş kimliği, özet ve kare sayısı üzerinden kontrol edildi. İnceleme örnekleri denemelerin alt kümesidir. Proje bağlantısı veya yaratıcı onay üretim tarihinden çıkarılmaz.
+- 17 hedefli test geçti. Özel kurulumda yerel arşiv yeniden tarandı. Yeni indirme veya hata oluşmadı. Tarayıcıda projeler, plan seçimi ve gelen kutusu açıldı. Dış istek ve oynatma hatası görülmedi.
 
 ## Son tam test turu
 

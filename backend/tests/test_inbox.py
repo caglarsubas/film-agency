@@ -32,6 +32,9 @@ class InboxTests(TestCase):
                     summary=text, next=text, notes=[], clips=[clip])
         project = dict(id="project", title="Example", subtitle="A", kind="series", works=[work])
         (self.root / "catalog.json").write_text(json.dumps(dict(version=1, projects=[project])))
+        self.catalog_video = self.root / source["path"]
+        self.catalog_video.parent.mkdir()
+        self.catalog_video.write_bytes(b"linked")
         (self.root / "incoming").mkdir()
         (self.root / "receipts").mkdir()
 
@@ -80,6 +83,40 @@ class InboxTests(TestCase):
         self.assertNotEqual(first["id"], second["id"])
         self.add(b"third", created=300)
         self.assertEqual(self.listing()["clips"][1:], [first, second])
+
+    def test_broken_catalog_source_falls_back_only_to_available_incoming(self):
+        incoming = self.add(b"linked")
+        self.add(b"linked", present=False)
+        self.assertEqual(self.listing()["linked"], 2)
+        self.catalog_video.unlink()
+        for state in ("missing", "empty", "wrong_size", "symlink"):
+            with self.subTest(state=state):
+                if state == "symlink":
+                    self.catalog_video.symlink_to(incoming)
+                elif state != "missing":
+                    self.catalog_video.write_bytes(b"" if state == "empty" else b"short")
+                with patch.object(inbox.library, "content_hash", side_effect=AssertionError("List hash")):
+                    reply = self.listing()
+                self.assertEqual((reply["linked"], reply["pending"], reply["unavailable"]), (0, 1, 1))
+                url = "/api/inbox/clips/" + reply["clips"][0]["id"]
+                self.assertEqual(self.client.get(url).content, b"linked")
+                self.catalog_video.unlink(missing_ok=True)
+        self.catalog_video.write_bytes(b"linked")
+        self.assertEqual(self.listing()["linked"], 2)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_safe_complex_model_labels_keep_clips_playable(self):
+        models = ("Group/Family/Model", "Group/Family/Model/v1", "LongModel" * 10)
+        for name in models:
+            self.add(b"playable", model=name)
+        reply = self.listing()
+        self.assertEqual((reply["pending"], reply["unavailable"]), (len(models), 0))
+        for clip in reply["clips"]:
+            self.assertTrue(clip["description"]["en"].startswith("Video draft ·"))
+            self.assertTrue(clip["description"]["tr"].startswith("Video taslağı ·"))
+            self.assertEqual(self.client.get("/api/inbox/clips/" + clip["id"]).content, b"playable")
+        for name in models:
+            self.assertNotIn(name, json.dumps(reply))
 
     def test_reject_bad_receipts_symlinks_and_nonmatching_files(self):
         self.add(b"bad", bytes=12)
