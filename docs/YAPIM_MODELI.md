@@ -44,6 +44,16 @@ Bir çalışmada en az bir kayıt varsa **Filter versions** ile geçmişi süzeb
 - Filtreler açık sürümü değiştirmez. Açık sürüm sonuçların dışında kalırsa uyarı görünür. Hiç eşleşme yokken bile **Current draft** ile yazdığınız notlara dönebilirsiniz.
 - Filtre alanlarını kapatmak seçimi korur. **Clear filters** ile tüm geçmişe dönün. Seçimler yalnız açık karşılaştırma ekranında geçerlidir. Filtreleme sunucuya yeni sorgu göndermez.
 
+### İki sürümü inceleme
+
+Geçmişten bir sürüm açın. Aynı çalışmada başka bir kayıt varsa **Compare with** listesinden bir referans seçin. Solda referans, sağda açtığınız kayıt görünür. Her bölümün başlığında plan, deneme ve sürüm numarası birlikte yer alır. Farklı planların ilk sürümlerini de karşılaştırabilirsiniz.
+
+- **Changes only** eşit satırları gizler. Sayaç değişen alanları sayar. Ortak komut, süre ve oran ayrı satırlardadır. Sağlayıcılar adlarına göre eşleştirilir. Sıraları değiştiğinde fark oluşmaz. Tek tarafta bulunan sağlayıcının tüm satırları fark sayılır.
+- Her sağlayıcı için model, inceleme notları, çözünürlük, mod, tohum, farklı komut, referans türü, kullanılabilir klip bağlantısı ve prova tahmini karşılaştırılır. Boş tohum ile sıfır ayrı gösterilir. Fiyatlar çevrimdışı tahminlerdir. Dosya veya sahne sürümü değiştiğinde geçmişteki bağlantı kullanılamayabilir.
+- Geçmiş filtreleri referans listesini de daraltır. Seçili referans dışarıda kalırsa inceleme açık kalır. **Close comparison** ile yalnız karşılaştırmayı kapatabilirsiniz. Başka bir sürüme geçerseniz referans seçimi temizlenir. **Current draft** ile önceki taslak notlarına dönebilirsiniz.
+
+İnceleme salt okunurdur. Bir kaydı açmak, referans seçmek veya farkları süzmek yeni sürüm, çekim işi veya harcama oluşturmaz.
+
 ### Kalıcılık ve sınırlar
 
 - Karşılaştırma sürümleri yerel PostgreSQL içindeki `comparison_plans` tablosunda saklanır. Aynı cihazda kaydedilmiş sürümler farklı oturumlarda açılabilir. Paylaşılmayan oturum taslakları ayrı kalır. Özel istemler ve değerlendirme notları yerel veritabanı yedeğinin de parçasıdır. Kişisel hesap sırlarını bu alanlara girmeyin.

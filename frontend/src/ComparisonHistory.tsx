@@ -1,10 +1,13 @@
 import { useId, useMemo, useState } from 'react'
 import { FunnelSimpleIcon } from '@phosphor-icons/react'
 import type { Version } from './Comparison'
+import type { Clip } from './Library'
+import { VersionReview } from './VersionReview'
 import { useLanguage } from './language'
 
 type Props = {
   versions: Version[]
+  clips: Clip[]
   view?: Version
   disabled: boolean
   onSelect: (version?: Version) => void
@@ -12,7 +15,7 @@ type Props = {
 
 const all = {plan: '', take: '', model: ''}
 
-export function ComparisonHistory({versions, view, disabled, onSelect}: Props) {
+export function ComparisonHistory({versions, view, clips, disabled, onSelect}: Props) {
   const {language, t} = useLanguage()
   const panel = useId()
   const [open, setOpen] = useState(false)
@@ -83,5 +86,7 @@ export function ComparisonHistory({versions, view, disabled, onSelect}: Props) {
       {outside && <span data-compare-outside>{t('The open version is outside these filters.',
         'Açık sürüm bu filtrelerin dışında.')}</span>}
     </div>}
+    {view && versions.length > 1 && <VersionReview key={view.request_id} current={view}
+      versions={versions} results={results} label={label} clips={clips}/>}
   </>
 }

@@ -7,11 +7,9 @@ import { Loading } from './shared'
 import type { Clip, Catalog } from './Library'
 import { LocalTake } from './LocalTake'
 import { ComparisonHistory } from './ComparisonHistory'
+import { names, providers, type Provider, useRouteLabels } from './comparisonLabels'
 import './comparison.css'
 
-const names = {higgsfield: 'Higgsfield', brioi: 'Brioi', loopling: 'Loopling'}
-type Provider = keyof typeof names
-const providers = Object.keys(names) as Provider[]
 const aspects = ['16:9', '9:16', '1:1', '4:3', '2.39:1']
 const code = '[A-Za-z0-9_\\-]{1,32}'
 
@@ -205,7 +203,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
         {!view && edited && <button type="button" data-compare-discard className="cmp-discard" disabled={pending}
           onClick={discard}>{t('Discard draft','Taslaktan vazgeç')}</button>}
       </div>
-      <ComparisonHistory versions={versions} view={view} disabled={pending}
+      <ComparisonHistory versions={versions} view={view} clips={clips} disabled={pending}
         onSelect={item => {
           setView(item)
           setSaved(false)
@@ -303,13 +301,9 @@ function Column({variant: v, media, shot, take, simulated, clips, routes, locked
     clip?.model && clip.model !== v.model && t('model','model'),
   ].filter(Boolean)
   const id = v.provider
-  const modes: Record<string,string> = {
-    text_or_frames: t('Text or frames','Metin veya kare'), multi_reference: t('Multiple references','Çoklu referans'),
-    unlimited: 'Unlimited', standard: t('Standard','Standart'),
-  }
-  const label = (r: Choice) => `${r.model} · ${r.height}p · ${modes[r.mode] ?? r.mode}`
+  const {mode, kind} = useRouteLabels()
+  const label = (r: Choice) => `${r.model} · ${r.height}p · ${mode(r.mode)}`
   const available = routes.some(r => routeId(r) === routeId(v))
-  const kinds: Record<string,string> = {text: t('Text','Metin'), frames: t('Frames','Kareler'), video: 'Video', images: t('Images','Görseller')}
   return <section className="cmp-column" data-compare-column={id} aria-label={names[id]}>
     <div className="row flex-wrap justify-between">
       <h3>{names[id]}</h3>
@@ -353,7 +347,7 @@ function Column({variant: v, media, shot, take, simulated, clips, routes, locked
       </label>
       <div className="cmp-difference">
         <span>{v.override.trim() ? t('Custom prompt','Özel komut') : t('Shared prompt','Ortak komut')}</span>
-        {simulated && <span>{kinds[simulated.reference_kind] ?? simulated.reference_kind}</span>}
+        {simulated && <span>{kind(simulated.reference_kind)}</span>}
       </div>
       <label>{t('Prompt override','Farklı komut')}
         <textarea data-compare-override={id} rows={2} maxLength={4000} readOnly={locked}

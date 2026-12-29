@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T04:02:59+08:00
+Son güncelleme • 2026-12-30T05:07:35+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -97,7 +97,14 @@ Son güncelleme • 2026-12-30T04:02:59+08:00
 - **Filter versions** ile seçili çalışmanın kayıtları plan, deneme ve modele göre birlikte süzülebiliyor. Model seçimi kayıtlı varyantlara bakıyor. Eşleşen sürüm sayısı ve toplam gösteriliyor. Filtre dışında kalan açık sürüm korunuyor. Hiç eşleşme yokken de güncel taslağa ve yazılan notlara dönülebiliyor.
 - Filtreler tarayıcıda çalışıyor. Geçmiş yalnız ilk açılışta okundu. Filtreleme sırasında yeni istek, kayıt, sağlayıcı bağlantısı veya kuyruk değişikliği gözlenmedi. Özel arşiv ve çalışan kurulum değiştirilmedi.
 - TypeScript, Vite, 10 hedefli karşılaştırma testi ve geçici PostgreSQL üzerinde 86 uygulama testi geçti. Dört sentetik kayıtta benzer adlar, birden fazla model, boş sonuç, açık sürüm ve taslağın korunması sınandı. Chromium’da İngilizce koyu ve Türkçe açık görünüm toplam altı genişlikte kontrol edildi.
-- Yerel engel yok. Sıradaki çevrimdışı adım iki kayıtlı sürümün ayar farklarını ve inceleme notlarını yan yana göstermek. M1 için olumlu dış eşleme bekleniyor.
+- Yerel engel yok. M1 için olumlu dış eşleme bekleniyor.
+
+## İki kayıtlı sürümü inceleme
+
+- **Compare with** seçilen referansı solda ve açık kaydı sağda gösterir. Ortak ayarlar, sağlayıcıya özgü seçenekler, kullanılabilir klip bağları, tahminler ve inceleme notları yan yana görülebilir. **Changes only** aynı kalan satırları gizler.
+- Aynı numaralı farklı planlar, değişen sağlayıcı sırası, eklenen veya çıkarılan sağlayıcı, boş tohum ve sıfır ayrı sınandı. Filtre dışında kalan referans ve taslağa dönüşte kaydedilmemiş notlar korundu. İnceleme yeni kayıt veya kuyruk işi oluşturmadı.
+- TypeScript, Vite, 11 hedefli karşılaştırma testi ve geçici PostgreSQL üzerinde 87 uygulama testi geçti. İngilizce koyu ve Türkçe açık görünüm toplam altı genişlikte incelendi. Uzun istem ve notlar 320 piksel genişlikte yatay taşma yapmadı.
+- Özel kurulum ve arşiv değiştirilmedi. Canlı işlem veya harcama yapılmadı. Yerel engel yok. Sıradaki çevrimdışı adım kaynakların bağımsız arşiv durumunu salt okunur göstermek.
 
 ## Son tam test turu
 
