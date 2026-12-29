@@ -1,5 +1,5 @@
 """Read-only rehearsal of panel status. It never grants permission or contacts a server."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Protocol
 
@@ -37,6 +37,22 @@ class FixturePanel:
         elif self.scenario == "expired":
             row["expires"] = datetime.now(timezone.utc) - timedelta(seconds=1)
         return row
+
+
+def status(conn, scope: Scope, source: StatusSource):
+    """Resolve a local production and episode before asking for its simulated panel status."""
+    row = conn.execute("""SELECT b.remote_work FROM panel_mapping b
+                         JOIN works w USING (project_id, work_id)
+                         JOIN applications a USING (project_id, work_id)
+                         JOIN projects p USING (project_id)
+                         WHERE b.project_id=%s AND b.work_id=%s AND w.episode_id=%s
+                           AND w.scene=%s AND w.current_attempt=a.attempt AND a.attempt=%s
+                           AND a.revision=%s AND a.edition=%s AND a.epoch=%s AND p.name=%s
+                         FOR SHARE""", (scope.project, scope.work, scope.episode, scope.scene, scope.attempt,
+                                       scope.revision, scope.edition, scope.epoch, scope.production)).fetchone()
+    if row is None:
+        return {"state": "missing", "message": MESSAGES["missing"], "allowed": False}
+    return evaluate(replace(scope, work=row["remote_work"]), source)
 
 
 def evaluate(scope: Scope, source: StatusSource):

@@ -107,7 +107,7 @@ def detail(project_id: str, work_id: str, session: Session, scenario: panel.Scen
             WHERE project_id=%s AND work_id=%s AND attempt=%s AND session_id=%s AND kind='question'
             ORDER BY created_at, request_id""", key).fetchall()
         return dict(work, applications=history, draft=draft or {"version": 0, "text": ""},
-                    questions=questions, panel=panel.evaluate(scope, panel.FixturePanel(scenario)),
+                    questions=questions, panel=panel.status(conn, scope, panel.FixturePanel(scenario)),
                     trials=queue_service.list_trials(conn, scope))
 
 
@@ -161,7 +161,7 @@ def question(project_id: str, work_id: str, session: Session, change: Question):
 def permission(project_id: str, work_id: str, session: Session, attempt: int):
     with db.connect() as conn:
         _, scope = work_scope(conn, project_id, work_id, attempt)
-        return panel.evaluate(scope, panel.FixturePanel("normal"))
+        return panel.status(conn, scope, panel.FixturePanel("normal"))
 
 
 @app.get(BASE + "/outputs/{trial_id}")

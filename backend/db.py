@@ -70,6 +70,9 @@ def seed(conn):
         conn.execute("INSERT INTO episodes VALUES (%s,'E01') ON CONFLICT DO NOTHING", (project,))
         added = conn.execute("""INSERT INTO works VALUES (%s,%s,'E01',%s,%s,2)
                                 ON CONFLICT DO NOTHING RETURNING work_id""", (project, work, scene, title))
+        # Map just the known synthetic examples. Never guess a mapping by scene.
+        conn.execute("""INSERT INTO panel_mapping VALUES (%s,%s,%s)
+                        ON CONFLICT (project_id,work_id) DO NOTHING""", (project, work, f"demo-{work}"))
         if not added.fetchone():
             continue
         active = [r["id"] for r in RULES if r["when"] == "*" or r["when"] in flags]

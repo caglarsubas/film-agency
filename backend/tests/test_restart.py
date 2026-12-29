@@ -15,6 +15,7 @@ def snapshot(conn):
         'works': conn.execute('SELECT * FROM works ORDER BY project_id, work_id').fetchall(),
         'applications': conn.execute(
             'SELECT * FROM applications ORDER BY project_id, work_id, attempt').fetchall(),
+        'mappings': conn.execute('SELECT * FROM panel_mapping ORDER BY project_id, work_id').fetchall(),
         'drafts': conn.execute('SELECT * FROM drafts ORDER BY project_id, work_id, attempt, session_id').fetchall(),
         'jobs': conn.execute('SELECT * FROM queue_jobs ORDER BY job_id').fetchall(),
         'trials': conn.execute('SELECT * FROM queue_trials ORDER BY trial_id').fetchall(),
