@@ -1,0 +1,38 @@
+"""Check public Git paths without logging values, user data or private filenames."""
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLES = [
+    "ozel/sentinel", "alt/ozel/prova", "envanter.json", "inventory.jsonl", "panel-ozeti.json",
+    ".env", "backend/.env.local", "client.pem", "client.key", "raw/clip", "intro.mov", "test.mp4",
+    "notes.mp3", "media/asset", "qr.png", "film.dump", "cache/app.db", ".npmrc", "credentials.json",
+    "kurallar/index.html", "docs/KARARLAR.md", "backups/son", "projects/demo/file",
+]
+
+
+def git(*args, data=None):
+    proc = subprocess.run(["git", *args], cwd=ROOT, input=data, capture_output=True)
+    if proc.returncode and not (args[0] == "check-ignore" and proc.returncode == 1):
+        raise SystemExit("Git denetimi tamamlanamadı.")
+    return proc.stdout
+
+
+def ignored(paths):
+    result = git("check-ignore", "--no-index", "--stdin", "-z", data=b"\x00".join(paths) + b"\x00")
+    return set(result.split(b"\x00")) - {b""}
+
+
+if __name__ == "__main__":
+    if len(ignored([s.encode() for s in SAMPLES])) != len(SAMPLES):
+        raise SystemExit("Özel dosya dışlama kurallarını kontrol edin.")
+    # Check both the index and all reachable versions on the current branch.
+    paths = set(git("ls-files", "-z").split(b"\x00"))
+    for commit in git("rev-list", "HEAD").splitlines():
+        paths.update(git("ls-tree", "-r", "--name-only", "-z", commit.decode()).split(b"\x00"))
+    paths.discard(b"")
+    if ignored(paths):
+        raise SystemExit("Dışlanmış bir yol geçmişte veya dizinde. Gönderimi durdurun.")
+    print(f"{len(SAMPLES)} dışlama örneği ve {len(paths)} Git yolu doğrulandı.", flush=True)
+    for extra in (["--log-opts=HEAD"], ["--pre-commit", "--staged"]):
+        subprocess.run(["gitleaks", "git", "--redact", "--no-banner", *extra], check=True, cwd=ROOT)

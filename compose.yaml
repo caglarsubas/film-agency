@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    environment:
+      POSTGRES_USER: film_app
+      POSTGRES_DB: film_agency
+      # Only the two local containers share the socket. TCP is disabled.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_INITDB_ARGS: --auth-local=trust --auth-host=reject
+    command: ["postgres", "-c", "listen_addresses=", "-c", "unix_socket_directories=/var/run/postgresql"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - pg_socket:/var/run/postgresql
+    healthcheck:
+      # Ignore the temporary server used by the image's initialization script.
+      test: ["CMD-SHELL", "grep -qx postgres /proc/1/comm && pg_isready -h /var/run/postgresql -U film_app -d film_agency"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FILM_SOCKET: /var/run/postgresql
+    volumes:
+      - pg_socket:/var/run/postgresql:ro
+    ports:
+      - "127.0.0.1:${PORT:-8777}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/projects', timeout=2).read()"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
+  pg_socket:

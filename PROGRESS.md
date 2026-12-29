@@ -1,6 +1,6 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:49:36+08:00
+Son güncelleme • 2026-12-29T22:51:20+08:00
 
 ## Aşamalar
 
@@ -19,15 +19,16 @@ Son güncelleme • 2026-12-29T22:49:36+08:00
 - Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Kuyruk, makbuz, envanter ve yedek için toplam 20 test geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
 - FastAPI için 8 test geçti. Oturum, yapım ve çalışma ayrımı, eski revizyonda 409, aynı isteğin tekrarı ve yanlış kapsamda çıktı erişimi doğrulandı. Sağlayıcı taklitleri ağ bağlantısı olmadan çalıştı.
 - TypeScript ve Vite derlemesi geçti. Playwright masaüstü ve mobil görünümü, uygulama yeniden başlatma, iki sekme, 85 kural, altı panel durumu ve her iki sağlayıcının provasını sınadı. 29 uygulama testi birlikte geçti.
+- Docker Compose ile PostgreSQL 16 ve uygulama sağlıklı. Veritabanı yeniden başlatıldıktan sonra yerel API iki yapım ve üç çalışma döndürdü. Önbellekten ağsız Docker derlemesi geçti. Derleme kapsamı ve uygulama imajındaki dosyalar incelendi.
 - Özel envanter, medya, erişim bilgileri ve özel oturum notları sürüm kontrolü dışında. Üretim çağrısı ve yeni harcama sıfır.
 
 ## Devam eden ve bekleyen işler
 
-Docker Compose denetimi ve çalıştırma rehberi tamamlanıyor. M1 için yetkili eşitleme bekliyor.
+Çalıştırma rehberi ve M1 için yerel yapım ile uzak çalışma kodu eşlemesi hazırlanıyor. M1 için yetkili eşitleme bekliyor.
 
 ## Teknik engeller
 
-Docker motoru ilk kontrolde kapalıydı. Sonraki denemede erişilebildi. Kurulu PostgreSQL ile her test turunda ayrı bir yerel küme başlatılıyor. GitHub deposu sahibinin seçimiyle herkese açıktır. Yalnızca paylaşılabilir kaynak kodu ve teknik belgeler gönderilir.
+Docker motoruna ilk denemede erişilemedi. Sonradan giderildi. İlk kurulumda eksik Linux paketleri için npm ve PyPI kullanıldı. Yeni bir makinede çevrimdışı derleme önceden hazırlanmış önbellek gerektirir. Kurulu PostgreSQL ile her test turunda ayrı bir yerel küme başlatılıyor. GitHub deposu sahibinin seçimiyle herkese açıktır. Yalnızca paylaşılabilir kaynak kodu ve teknik belgeler gönderilir.
 
 ## Mimari kararlar
 
