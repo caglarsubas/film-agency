@@ -1,6 +1,6 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:43:25+08:00
+Son güncelleme • 2026-12-29T22:44:01+08:00
 
 ## Aşamalar
 
@@ -16,11 +16,12 @@ Son güncelleme • 2026-12-29T22:43:25+08:00
 
 - İlk incelemede tam uygulama bulunmadı. Temiz paket doğrulaması geçti. Kural motorunda 798 doğrulama ve 85 ölçüt, M3 sözleşmesinde 16 test, bağımsız QC aracında 15 test geçti.
 - İzole PostgreSQL üzerinde 10 kuyruk ve 4 makbuz testi geçti. İki işçi aynı kapasiteyi alamadı. Kesintiden sonra kimliği belirsiz iş gönderilmedi. Geç olay, yanlış kapsam ve değiştirilmiş dosya reddedildi.
+- Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Toplam 20 uygulama testi geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
 - Özel envanter, medya, erişim bilgileri ve özel oturum notları sürüm kontrolü dışında. Üretim çağrısı ve yeni harcama sıfır.
 
 ## Devam eden ve bekleyen işler
 
-Yerel API, oturuma özel taslaklar, sahne seçimi ve içe aktarma provası geliştiriliyor. Yeniden başlatma, yedekten dönüş ve tarayıcı denetimi bekliyor. M1 için öncelik sentetik panel yanıtları.
+Yerel API, oturuma özel taslaklar ve sahne seçimi geliştiriliyor. Tarayıcı denetimi bekliyor. M1 için öncelik sentetik panel yanıtları.
 
 ## Teknik engeller
 
