@@ -127,3 +127,5 @@ coverage/
 **/*-locations.json
 **/*-takes.json
 **/*[Dd]efter*.json
+**/takes/
+**/import.json

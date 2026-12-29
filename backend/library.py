@@ -1,8 +1,10 @@
 """Read-only, opt-in local screenings. No provider, queue, release or file import."""
 from functools import lru_cache
-from hashlib import file_digest
+from hashlib import file_digest, sha256
+import json
 import os
 from pathlib import Path
+import re
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -44,6 +46,11 @@ class Marker(Record):
     title: Text
 
 
+Provider = Literal["higgsfield", "brioi", "loopling"]
+ShotCode = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
+ModelName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,79}$")]
+
+
 class Clip(Record):
     id: Slug
     group: Literal["cut", "mix", "take", "extra"]
@@ -55,11 +62,19 @@ class Clip(Record):
     frames: int = Field(gt=0)
     fps: float = Field(gt=0, le=1000)
     markers: list[Marker] = Field(default_factory=list)
+    provider: Provider | None = None
+    model: ModelName | None = None
+    plan: ShotCode | None = None
+    take: ShotCode | None = None
 
     @model_validator(mode="after")
     def check_cut(self):
         if not self.source.path.lower().endswith(".mp4"):
             raise ValueError("Expected MP4")
+        if self.group != "take" and any((self.provider, self.model, self.plan, self.take)):
+            raise ValueError("Provenance is attached to takes only")
+        if self.model and (not self.provider or re.search(r"[0-9a-f]{12}|www\.|\.[a-z]{2,}\b", self.model, re.I)):
+            raise ValueError("Expected a display name")
         previous = -1
         for marker in self.markers:
             if not previous < marker.frame < self.frames:
@@ -115,6 +130,63 @@ class Catalog(Record):
         return self
 
 
+class ArchivedTake(Record):
+    """One operator-labelled local file. No external identifiers or authority."""
+    project: Slug
+    work: Slug
+    revision: str = Field(max_length=120)
+    provider: Provider
+    model: ModelName
+    plan: ShotCode
+    take: ShotCode
+    size: int = Field(gt=0)
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    frames: int = Field(gt=0)
+    fps: float = Field(gt=0, le=1000)
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+
+    @property
+    def key(self):
+        # A replacement in the same slot needs a new take or revision.
+        scope = [self.project, self.work, self.revision, self.provider,
+                 self.model, self.plan, self.take]
+        return "local-" + sha256(json.dumps(scope, ensure_ascii=True).encode()).hexdigest()[:32]
+
+    def clip(self):
+        provider = self.provider.capitalize()
+        name = f"{self.plan} · {self.take} · {provider}"
+        return Clip(id=self.key, group="take", title=Text(en=name, tr=name),
+                    description=Text(
+                        en=f"{self.model} · Local import. The source label was supplied by the operator.",
+                        tr=f"{self.model} · Yerel kopya. Kaynak bilgisini içe aktaran kişi girdi."),
+                    source=Source(path=f"takes/{self.key}.mp4", size=self.size, sha256=self.sha256),
+                    **self.model_dump(include={"provider", "model", "plan", "take", "frames",
+                                               "fps", "width", "height"}))
+
+
+def _local_takes(root, projects):
+    # The host publishes the receipt last. The app only reads this directory.
+    folder = root / "takes"
+    if not folder.exists() or folder.is_symlink() or not folder.is_dir():
+        return
+    lookup = {(p.id, w.id, w.revision): w for p in projects for w in p.works}
+    for file in sorted(folder.glob("local-*.json")):
+        try:
+            if file.is_symlink() or not file.is_file() or file.stat().st_size > 4096:
+                continue
+            row = ArchivedTake.model_validate_json(file.read_bytes())
+            work = lookup.get((row.project, row.work, row.revision))
+            if not work or file.stem != row.key or any(c.id == row.key for c in work.clips):
+                continue
+            clip = row.clip()
+            video = root / clip.source.path
+            if video.is_file() and video.resolve(strict=True) == video and video.stat().st_size == row.size:
+                work.clips.append(clip)
+        except (OSError, ValueError, RuntimeError):
+            continue
+
+
 def snapshot():
     folder = os.getenv("PICTAL_LIBRARY")
     if not folder:
@@ -125,7 +197,9 @@ def snapshot():
         if (not root.is_absolute() or root.resolve(strict=True) != root or path.is_symlink()
                 or not path.is_file() or path.stat().st_size > 8 * 1024 * 1024):
             raise ValueError
-        return root, Catalog.model_validate_json(path.read_bytes()).projects
+        projects = Catalog.model_validate_json(path.read_bytes()).projects
+        _local_takes(root, projects)
+        return root, projects
     except (OSError, RuntimeError, ValueError):
         # Validation errors may contain private text and source paths.
         raise HTTPException(503, "Local project catalog unavailable.") from None

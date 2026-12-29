@@ -12,7 +12,7 @@ SAMPLES = [
     "font.woff2", "font.ttf", "pitch.pptx", "Pictal-Production-History.md",
     "Pictal-Production-History.html", "reports-copy/production-history.json", "Pictal-History-Preview.png",
     "catalog.json", "known-history.json", "compose.private.yaml", "compose.override.yml",
-    "drafts/tmp", "incoming/tmp", "existing.json", "initial-locations.json", "sample-takes.json",
+    "takes/file.json", "import.json", "drafts/tmp", "incoming/tmp", "existing.json", "initial-locations.json", "sample-takes.json",
     "Deneme_Defteri.json", "receipts/test.json", "sample-drafts.jsonl", "library/local.note",
 ]
 

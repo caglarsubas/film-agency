@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:42:20+08:00
+Son güncelleme • 2026-12-30T01:45:31+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -62,6 +62,11 @@ Son güncelleme • 2026-12-30T01:42:20+08:00
 - [Çalışma düzeni](docs/TASLAK_ARSIVI.md) yeni ve kayıp taslakları önce ele alır. Sonra geçmişten düşmüş olanlar dahil bütün yerel makbuzlar boyut ve SHA-256 ile denetlenir. Kullanıcının cihazındaki zamanlama ayrıdır. Kaynak kurulumu otomatik erişim başlatmaz.
 - Sekiz çevrimdışı arşiv testi geçti. Önceki tam taramanın yinelenmesi ve boş girişle yerel kontrol, eldeki kopyalarda eksik veya hatalı dosya göstermedi. İlk gerçek zamanlanmış koşu henüz gözlenmedi.
 
+## Sağlayıcıdan bağımsız deneme arşivi
+
+- [Yerel dosya kabulü](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları) aynı plan ve deneme için üç farklı sağlayıcının mevcut çıktısını saklıyor. Etiket, kaynak dosya ve geçerli sürüm ayrıldı. Operatörün kaynak beyanı sağlayıcı doğrulaması sayılmaz. Sunucu özgünleri ve ek klasörü salt okunur açar.
+- Üç yeni arşiv testiyle birlikte 14 denetim geçti. Sürüm ayrımı, aynı dosyanın tekrarı, farklı içeriğin üzerine yazılmaması, kayıp kopya ve hatalı video kontrol edildi. Sağlayıcıdan yeni çıktı talep edilmedi.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -75,7 +80,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
 | Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
 | Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 44 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
-| Gizlilik | 46 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
+| Gizlilik | 48 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
 **Son tam turda 79 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 

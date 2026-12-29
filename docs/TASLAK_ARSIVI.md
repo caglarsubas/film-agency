@@ -45,3 +45,30 @@ printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME
 - Özel Compose tanımı, uygulamanın `PICTAL_LIBRARY` dizinine `catalog.json` dosyasını ve izinli medya kaynaklarını salt okunur bağlar. Arşivdeki `media/` burada `incoming/`, `receipts/` burada `receipts/` olarak görünür. Host katalog, eşleştirme defteri ve Compose ekini depo dışında saklayın. Yalnız yerel erişim sağlayın.
 - Katalog biçimi `backend.library.Catalog` ile doğrulanır. Şema sürümü 1 için proje, çalışma ve klip kimliği kapsam içindedir. Yalnız dosya adı, üretim sırası veya saat, projeye otomatik atama gerekçesi olamaz. Arşivdeki bağsız kopyalar **Draft inbox** altında görünür. Yenileme yeni kayıtları okur. Dosya yolları, özetler ve sağlayıcı kimlikleri arayüze aktarılmaz.
 - Yerel kopya sağlayıcı saklama süresine bağımlılığı azaltır. Süresi taramadan önce dolmuş bir dosyanın kurtarılacağı garanti edilemez. Fiziksel disk arızasına karşı bağımsız yedek ve geri yükleme denemesi ayrıca gerekir. Eski asılları koruyun.
+
+## Üç sağlayıcının hazır MP4 dosyaları
+
+Bu yol elle verilen yerel dosyalar içindir. Brioi ve Loopling hesaplarına bağlanmaz. Sağlayıcı ve model etiketini operatör beyan eder. Dosya doğrulaması sağlayıcının bu videoyu gerçekten üretmiş olduğunu kanıtlamaz.
+
+Özel katalog dizininde `takes/` oluşturun. Uygulamaya salt okunur `PICTAL_LIBRARY/takes` olarak bağlayın. Karşılaştırma görünümünün altındaki kaynak bilgisi yapım ve çalışma kodlarını gösterir. Uygulama açıkken de içe aktarabilirsiniz. Her dosya için aşağıdaki alanlarla Git dışında yerel bir JSON hazırlayın. Buradaki değerler örnektir.
+
+```json
+{
+  "project": "demo",
+  "work": "scene-a",
+  "revision": "v1",
+  "plan": "P01",
+  "take": "T01",
+  "provider": "brioi",
+  "model": "Example 1",
+  "file": "/absolute/path/to/example.mp4"
+}
+```
+
+```bash
+.venv/bin/python -B -m araclar.take_archive --root "$HOME/FilmAgencyData/library" < "$HOME/FilmAgencyData/import.json"
+```
+
+`provider` için `higgsfield`, `brioi` veya `loopling` kullanın. `model` alanına yalnız görünen model adını yazın. İstem ve karşılaştırma notlarını Studio’da saklayın. Oturum sırları, dış bağlantı, ücret ve üretim kimliği bu dosyaya girilmez. Komut eşleşen yapım, çalışma ve sürümü arar. Yerel MP4’ü kaynağını değiştirmeden kopyalar, SHA-256 ve tam çözümlemeyle kontrol eder, dosyayı ve makbuzu sırayla yayımlar. İçe aktarılan klip sayfayı yenileyince ilgili çalışmanın denemeleri arasında görünür.
+
+Aynı sağlayıcı ve model için aynı yapım, çalışma, sürüm, plan ve deneme tekrarlandığında özdeş dosya doğrulanır. Farklı bir dosya eski kaydın yerini alamaz. Yeni bir deneme kodu kullanın. Kodlar büyük ve küçük harfe duyarlıdır. Sürüm değiştiğinde eski dosya korunur ve otomatik olarak yeni sürüme bağlanmaz. Geçmiş, bu ek klasör ve PostgreSQL verisi birlikte yedeklenmelidir.
