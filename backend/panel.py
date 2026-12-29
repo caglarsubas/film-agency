@@ -1,8 +1,9 @@
 """Read-only rehearsal of panel status. It never grants permission or contacts a server."""
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Protocol
 
+from backend import db
 from m3.contract import Scope
 
 Scenario = Literal["normal", "missing", "disconnected", "stale", "wrong_work", "expired"]
@@ -39,20 +40,53 @@ class FixturePanel:
         return row
 
 
-def status(conn, scope: Scope, source: StatusSource):
-    """Resolve a local production and episode before asking for its simulated panel status."""
-    row = conn.execute("""SELECT b.remote_work FROM panel_mapping b
+@dataclass(frozen=True, repr=False)
+class Binding:
+    """Only the current application. No prompts, notes, permissions or job defaults."""
+    project: str
+    episode: str
+    local_work: str
+    remote_work: str
+    production: str
+    scene: str
+    attempt: int
+    revision: str
+    edition: str
+    epoch: str
+
+    def matches(self, scope: Scope):
+        return (self.local_work == scope.work and
+                all(getattr(scope, k) == getattr(self, k) for k in (
+                    "project", "episode", "production", "scene", "attempt", "revision", "edition", "epoch"
+                )))
+
+
+def binding(conn, project: str, local_work: str) -> Binding | None:
+    row = conn.execute("""SELECT b.project_id AS project, w.episode_id AS episode,
+                                b.work_id AS local_work, b.remote_work, p.name AS production,
+                                w.scene, a.attempt, a.revision, a.edition, a.epoch
+                         FROM panel_mapping b
                          JOIN works w USING (project_id, work_id)
                          JOIN applications a USING (project_id, work_id)
                          JOIN projects p USING (project_id)
-                         WHERE b.project_id=%s AND b.work_id=%s AND w.episode_id=%s
-                           AND w.scene=%s AND w.current_attempt=a.attempt AND a.attempt=%s
-                           AND a.revision=%s AND a.edition=%s AND a.epoch=%s AND p.name=%s
-                         FOR SHARE""", (scope.project, scope.work, scope.episode, scope.scene, scope.attempt,
-                                       scope.revision, scope.edition, scope.epoch, scope.production)).fetchone()
-    if row is None:
+                         WHERE b.project_id=%s AND b.work_id=%s
+                           AND w.current_attempt=a.attempt""", (project, local_work)).fetchone()
+    return Binding(**row) if row else None
+
+
+def snapshot(project: str, local_work: str) -> Binding | None:
+    """Close the read-only transaction before consulting an independent source."""
+    with db.connect() as conn:
+        conn.execute("SET TRANSACTION READ ONLY")
+        return binding(conn, project, local_work)
+
+
+def status(conn, scope: Scope, source: StatusSource):
+    """Resolve a local production and episode before asking for its simulated panel status."""
+    bound = binding(conn, scope.project, scope.work)
+    if bound is None or not bound.matches(scope):
         return {"state": "missing", "message": MESSAGES["missing"], "allowed": False}
-    return evaluate(replace(scope, work=row["remote_work"]), source)
+    return evaluate(replace(scope, work=bound.remote_work), source)
 
 
 def evaluate(scope: Scope, source: StatusSource):
@@ -62,7 +96,8 @@ def evaluate(scope: Scope, source: StatusSource):
     except (ConnectionError, TimeoutError):
         state = "disconnected"
     else:
-        if not isinstance(row, dict) or any(not row.get(k) for k in expected):
+        if (not isinstance(row, dict) or
+                any(type(row.get(k)) is not type(value) or not row[k] for k, value in expected.items())):
             state = "missing"
         elif any(row[k] != expected[k] for k in ("namespace", "project", "production", "episode",
                                                  "work", "scene", "plan", "take", "operation")):

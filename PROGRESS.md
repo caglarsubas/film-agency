@@ -1,6 +1,6 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:54:29+08:00
+Son güncelleme • 2026-12-30T01:06:01+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -9,12 +9,19 @@ Son güncelleme • 2026-12-29T22:54:29+08:00
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, dört şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
-| M1 | Her çalışma ayrı panel koduna eşlendi. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Yetkili test paneliyle salt okunur eşleştirme bekliyor |
+| M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Yetkili test paneliyle salt okunur eşleştirme bekliyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Gerçek medya aktarımı ve bağımsız fiziksel medya yedeği yapılmadı |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
-## Test sonuçları
+## M1 • Salt okunur eşleme
+
+- Çalışan yerel veritabanında üç sentetik eşleme var. Uzak karşılıklar henüz doğrulanmadı.
+- Yerel denetim yalnız güncel başvuru ve kapsam alanlarını okur. Satır kilidi almaz. Dış kaynağa başvurmadan önce veritabanı bağlantısını kapatır. Eksik veya başka yapıma ait kayıtlar reddedilir.
+- Eşleme, salt okunur sorgu ve API için 14 hedefli test geçti. Üç yeni test salt okunur işlem, doğru kapsam ve alan tipi denetimini kapsıyor.
+- Bağlı panelde bağımsız bir test ortamı ayırt edilemedi. Panel okuması için hedefin kesinleşmesi bekleniyor. Panelde değişiklik, ön kontrol, üretim veya harcama yapılmadı.
+
+## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
 
@@ -29,7 +36,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Dağıtım | Önbellek hazırlandıktan sonra yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Mac üzerinden uygulama yanıtı ve iki hizmetin sağlık durumları doğrulandı. |
 | Gizlilik | Git dışlama örnekleri, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
-**Toplam 63 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
+**Önceki tam turda 63 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 
 ## Mimari kararlar
 
