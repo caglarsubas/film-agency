@@ -3,7 +3,7 @@ WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 ARG OFFLINE=false
 RUN --mount=type=cache,id=film-agency-npm,target=/root/.npm,sharing=locked \
-    npm ci --legacy-peer-deps --no-audit --no-fund --offline=$OFFLINE
+    npm ci --ignore-scripts --no-audit --no-fund --offline=$OFFLINE
 COPY frontend/index.html frontend/tsconfig.json frontend/*.config.cjs frontend/vite.config.ts ./
 COPY frontend/src/ ./src/
 RUN --network=none npm run build

@@ -2,12 +2,12 @@ module.exports = {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {extend: {
     fontFamily: {
-      sans: ['Geist', 'system-ui', 'sans-serif'],
-      mono: ['Geist Mono', 'ui-monospace', 'monospace']
+      sans: ['Inter', 'Arial', 'sans-serif'],
+      display: ['"Instrument Serif"', 'Georgia', 'serif']
     },
     colors: {
-      ink: '#172826', muted: '#586965', line: '#dce3e0', paper: '#f4f7f5',
-      sea: '#126559', wash: '#e1f1ec'
+      ink: '#141618', paper: '#FBF8F7', silver: '#C6C9C7',
+      carriage: '#183C35', brass: '#D5AD6A',
     }
   }}
 }

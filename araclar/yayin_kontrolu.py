@@ -8,6 +8,8 @@ SAMPLES = [
     ".env", "backend/.env.local", "client.pem", "client.key", "raw/clip", "intro.mov", "test.mp4",
     "notes.mp3", "media/asset", "qr.png", "film.dump", "cache/app.db", ".npmrc", "credentials.json",
     "kurallar/index.html", "docs/KARARLAR.md", "backups/son", "projects/demo/file",
+    "frontend/src/brand-local/brand/LICENSE", "brand/pictal-symbol-ink.svg", "Pictal Brand Kit/file",
+    "font.woff2", "font.ttf", "pitch.pptx", "Pictal-Production-History.md",
 ]
 
 

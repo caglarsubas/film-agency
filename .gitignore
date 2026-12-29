@@ -102,3 +102,13 @@ coverage/
 /BASLAT.command
 /docs/MIMARI.md
 /kurallar/index.html
+
+# Private design-kit sources and local licensed UI artwork
+**/brand-local/
+**/*Brand*Kit*/
+**/pictal*.svg
+*.woff*
+*.ttf
+*.otf
+*.pptx
+**/*Production-History*

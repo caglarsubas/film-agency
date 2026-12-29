@@ -1,5 +1,6 @@
 """Real loopback UI and API with the disposable PostgreSQL cluster only."""
 from contextlib import contextmanager
+import json
 import os
 from pathlib import Path
 import socket
@@ -71,6 +72,11 @@ class BrowserTests(unittest.TestCase):
         context.route_web_socket("**/*", lambda ws: external.append("websocket"))
         context.on("page", lambda p: p.on("pageerror", lambda err: errors.append(str(err))))
         page = context.new_page()
+
+        def language(code):
+            page.get_by_role("button", name=code.upper(), exact=True).click()
+            expect(page.locator("html")).to_have_attribute("lang", code)
+
         def button(name):
             return page.get_by_role("button", name=name)
 
@@ -80,6 +86,25 @@ class BrowserTests(unittest.TestCase):
         draft = page.locator("#draft")
         with server(listener):
             page.goto(origin)
+            expect(page).to_have_title("Pictal · Studio")
+            expect(page.locator("html")).to_have_attribute("lang", "en")
+            expect(page.locator("h1")).to_have_text("Waiting at the pier")
+            expect(page.get_by_text("Pass", exact=True).first).to_be_visible()
+            expect(page.get_by_text("Locked", exact=True)).to_be_visible()
+            if (ROOT / "frontend/dist/brand").is_dir():
+                logo = page.get_by_role("img", name="Pictal")
+                expect(logo).to_be_visible()
+                self.assertGreaterEqual(logo.bounding_box()["width"], 104)
+                self.assertTrue(logo.evaluate("img => img.naturalWidth > 0"))
+                page.evaluate("document.fonts.ready")
+                self.assertTrue(page.evaluate("document.fonts.check('16px Inter')"))
+                self.assertTrue(page.evaluate("""document.fonts.check("56px 'Instrument Serif'")"""))
+            draft.fill("Keep this line · Bekleyiş")
+            language("tr")
+            expect(draft).to_have_value("Keep this line · Bekleyiş")
+            page.reload()
+            expect(page).to_have_title("Pictal · Stüdyo")
+            expect(draft).to_have_value("Keep this line · Bekleyiş")
             expect(page.locator("h1")).to_have_text("İskelede bekleyiş")
             expect(page.get_by_text("GEÇER").first).to_be_visible()
             for scenario, message in MESSAGES.items():
@@ -114,27 +139,42 @@ class BrowserTests(unittest.TestCase):
             expect(page.get_by_text("Kamera sabit mi?", exact=True)).to_be_visible()
             button("Kurallar").click()
             expect(page.locator("[data-rule-id]")).to_have_count(85)
-            button("Rota provası").click()
+            language("en")
+            rules = page.locator("[data-rule-id]")
+            expected = json.loads((ROOT / "frontend/src/rules.en.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(expected), 85)
+            expect(rules).to_have_count(85)
+            rendered = rules.evaluate_all("""rows => rows.map(r => [
+                r.dataset.ruleId, r.querySelector("summary > span:nth-child(2)").firstChild.textContent,
+                ...Array.from(r.querySelectorAll("dd"), x => x.textContent)
+            ])""")
+            columns = ("id", "title", "question", "method", "proof", "accept", "verify")
+            self.assertEqual(rendered, [[r[k] for k in columns] for r in expected])
+            page.locator("#search").fill(expected[0]["title"])
+            expect(rules.first).to_contain_text(expected[0]["title"])
+            button("Questions").click()
+            expect(page.get_by_text("Kamera sabit mi?", exact=True)).to_be_visible()
+            button("Route test").click()
             for model in ("Brioi · HappyWan", "Loopling · Kling 4.5"):
                 choice = page.locator("#route option").filter(has_text=model)
                 page.locator("#route").select_option(value=choice.get_attribute("value"))
                 with page.expect_response(lambda r: r.url.endswith("/simulate")) as sent:
-                    button("Provayı çalıştır").click()
+                    button("Run test").click()
                 trial = sent.value.json()
                 self.assertIs(trial["allowed"], False)
                 expect(page.locator(f'[data-trial-id="{trial["trial_id"]}"]')).to_contain_text(model)
-            expect(page.locator("#route option:disabled").filter(has_text="Katalog bekleniyor")).to_have_count(2)
+            expect(page.locator("#route option:disabled").filter(has_text="Catalog pending")).to_have_count(2)
 
             mobile = context.new_page()
             mobile.set_viewport_size({"width": 390, "height": 844})
             mobile.goto(origin)
             expect(mobile.locator("#draft")).to_have_value("")
-            mobile.get_by_role("button", name="Sorular").click()
-            expect(mobile.get_by_text("Bu başvuruya henüz soru eklenmedi.")).to_be_visible()
-            mobile.locator("#work").select_option(label="Kayıp Frekans · E01 · S04 · Yayın odası")
-            expect(mobile.locator("h1")).to_have_text("Yayın odası")
+            mobile.get_by_role("button", name="Questions").click()
+            expect(mobile.get_by_text("No questions yet for this submission.")).to_be_visible()
+            mobile.locator("#work").select_option(label="Lost frequency · E01 · S04")
+            expect(mobile.locator("h1")).to_have_text("The radio booth")
             mobile.reload()
-            expect(mobile.locator("h1")).to_have_text("Yayın odası")
+            expect(mobile.locator("h1")).to_have_text("The radio booth")
             self.assertFalse(mobile.evaluate("document.body.scrollWidth > innerWidth"))
             self.assertEqual(external, [])
             self.assertEqual(errors, [])

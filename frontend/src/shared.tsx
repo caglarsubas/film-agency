@@ -1,26 +1,31 @@
 import { CheckCircleIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { motion, useReducedMotion, useMotionValue, useTransform, useSpring } from 'framer-motion'
 import type { ReactNode } from 'react'
+import { useLanguage } from './language'
 
 export function Result({value}: {value: string}) {
+  const {t} = useLanguage()
   const yes = value === 'GEÇER'
   const Icon = yes ? CheckCircleIcon : WarningCircleIcon
-  return <span className={`row gap-1 rounded-md px-2 py-1 text-[11px] font-semibold tracking-wide ${yes ? 'bg-wash text-sea' : 'bg-amber-50 text-amber-900'}`}>
-    <Icon weight="fill" size={15}/>{value}
+  const label = yes ? 'Pass' : value === 'DÜZELT' ? 'Revise' : 'Unverified'
+  return <span className={`row gap-1.5 font-medium ${yes ? 'text-carriage' : 'text-ink'}`}>
+    <Icon weight={yes ? 'fill' : 'regular'} size={18}/>{t(label, value)}
   </span>
 }
 
 export function Loading({error, reload}: {error?: string; reload: () => void}) {
+  const {t} = useLanguage()
   return error
-    ? <div className="surface space-y-4"><Alert message={error}/><button className="secondary" onClick={reload}>Yeniden dene</button></div>
-    : <div role="status" aria-label="Yükleniyor" className="space-y-4">
+    ? <div className="surface space-y-4"><Alert message={error}/><button className="secondary" onClick={reload}>{t('Try again', 'Yeniden dene')}</button></div>
+    : <div role="status" aria-label={t('Loading', 'Yükleniyor')} className="space-y-4">
         <div className="bone h-7 w-1/3"/><div className="bone h-14"/><div className="bone h-28"/>
       </div>
 }
 
 export function Alert({message}: {message?: string}) {
-  return message && <p role="alert" className="row text-[13px] text-red-800">
-    <WarningCircleIcon className="shrink-0" size={18}/>{message}
+  const {errorText} = useLanguage()
+  return message && <p role="alert" className="row text-ink">
+    <WarningCircleIcon className="shrink-0" size={20}/>{errorText(message)}
   </p>
 }
 

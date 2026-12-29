@@ -4,23 +4,35 @@ import { useState } from 'react'
 import { FilmReelIcon, LockKeyIcon, WifiSlashIcon, CaretDownIcon } from '@phosphor-icons/react'
 import { MotionConfig } from 'framer-motion'
 import { type Project, type Work, session, useResource } from './api'
+import { LanguageProvider, useLanguage } from './language'
 import { Loading } from './shared'
 import { Workspace } from './Workspace'
 import harbour from './art/harbour.svg'
 import radio from './art/radio.svg'
-import mark from './art/mark.svg'
 
 function Header() {
-  return <header className="bg-[#142522] text-white">
-    <div className="shell row min-h-16 justify-between px-4 sm:px-7">
-      <div className="row gap-3">
-        <img src={mark} alt="" className="size-7"/>
-        <span className="text-[19px] font-semibold tracking-[-.045em]">Film Agency</span>
-        <span className="ml-2 hidden border-l border-white/20 pl-5 text-[13px] text-[#c5d4cf] md:block">Çalışma masası</span>
+  const {language, choose, t} = useLanguage()
+  return <header className="border-b border-silver">
+    <div className="shell row min-h-[76px] justify-between px-4 sm:px-7 md:min-h-[88px]">
+      <div className="row gap-6">
+        {__PICTAL_ASSETS__
+          ? <img alt="Pictal" src="/brand/pictal-horizontal-ink.svg" className="my-3 w-[108px] sm:w-[132px]"/>
+          : <span className="text-3xl font-medium">Pictal</span>}
+        <span className="hidden border-l border-silver pl-6 text-ink/70 md:block">{t('Studio', 'Stüdyo')}</span>
       </div>
-      <div className="row flex-col items-start gap-0.5 text-xs sm:flex-row sm:items-center sm:gap-4 sm:text-[13px]">
-        <span className="row text-[#ade4d3]"><WifiSlashIcon size={18}/>Çevrimdışı</span>
-        <span className="row border-white/20 text-[#d0dad7] sm:border-l sm:pl-4"><LockKeyIcon size={16}/>Üretim kapalı</span>
+      <div className="row gap-3 sm:gap-6">
+        <span className="row"><WifiSlashIcon size={20} className="hidden min-[370px]:block"/>{t('Offline', 'Çevrimdışı')}</span>
+        <span className="row hidden border-l border-silver pl-6 sm:flex">
+          <LockKeyIcon size={18}/>{t('Production locked', 'Üretim kapalı')}
+        </span>
+        <div className="row gap-0 rounded-md border border-silver p-0.5" role="group" aria-label={t('Language', 'Dil')}>
+          {(['en','tr'] as const).map(code =>
+            <button key={code} lang={code} aria-pressed={language === code}
+              title={code === 'en' ? 'English' : 'Türkçe'} onClick={() => choose(code)}
+              className="min-h-9 min-w-[38px] rounded font-medium hover:bg-silver/20 aria-pressed:bg-ink aria-pressed:text-paper sm:min-w-11">
+              {code.toUpperCase()}
+            </button>)}
+        </div>
       </div>
     </div>
   </header>
@@ -37,58 +49,66 @@ function selection(project: Project, work: Work) {
 }
 
 function Studio() {
+  const {t, example} = useLanguage()
   const projects = useResource<Project[]>('/api/projects')
   const [selected, setSelected] = useState(sessionStorage.getItem(selectKey))
   if (!projects.data) return <div className="shell p-6"><Loading {...projects}/></div>
   const entries = projects.data.flatMap(project => project.works.map(work => ({project, work})))
   const current = entries.find(({project, work}) => selection(project, work) === selected) ?? entries[0]
-  if (!current) return <p className="shell p-6">Çalışma bulunamadı. Yerel örnek verilerin kurulumunu kontrol edin.</p>
+  if (!current) return <p className="shell p-6">{t('No scenes found. Check the local sample data.', 'Çalışma bulunamadı. Yerel örnek verilerin kurulumunu kontrol edin.')}</p>
   const { project, work } = current
   const value = selection(project, work)
   const choose = (key: string) => {
     sessionStorage.setItem(selectKey, key)
     setSelected(key)
   }
+  const name = (p: Project) => example(p.project_id, p.name)
+  const title = (p: Project, w: Work) => example(p.project_id, w.title, w.work_id)
 
-  return <div className="shell grid min-h-[calc(100dvh-4rem)] lg:grid-cols-[262px_1fr] xl:grid-cols-[288px_1fr]">
-    <aside aria-label="Yapımlar" className="hidden border-r border-line bg-white px-4 py-8 lg:block">
-      <div className="row mb-4 justify-between px-3"><h2 className="eyebrow">Yapımlar</h2><span className="mono text-muted">{projects.data.length}</span></div>
-      {projects.data.map(p => <details key={p.project_id} open className="mb-4 border-b border-line pb-4">
+  return <div className="shell grid min-h-[calc(100dvh-89px)] lg:grid-cols-[270px_1fr] xl:grid-cols-[300px_1fr]">
+    <aside aria-label={t('Productions', 'Yapımlar')} className="hidden border-r border-silver px-4 py-8 lg:block">
+      <div className="row mb-4 justify-between px-3">
+        <h2>{t('Productions', 'Yapımlar')}</h2><span className="numbers text-ink/65">{projects.data.length}</span>
+      </div>
+      {projects.data.map(p => <details key={p.project_id} open className="mb-4 border-b border-silver/70 pb-4">
         <summary className="row px-3 py-2.5">
-          <FilmReelIcon className="text-sea" size={21} weight="duotone"/>
-          <span className="text-[15px] font-semibold tracking-tight">{p.name}</span>
-          <CaretDownIcon size={15} className="caret ml-auto rotate-[-90deg] text-muted transition-transform"/>
+          <FilmReelIcon size={21}/>
+          <span className="font-medium tracking-tight">{name(p)}</span>
+          <CaretDownIcon size={16} className="caret ml-auto rotate-[-90deg] transition-transform"/>
         </summary>
         {p.works.map(w => {
           const key = selection(p, w)
           const active = key === value
           return <button key={w.work_id} data-work-id={w.work_id} aria-pressed={active} onClick={() => choose(key)}
-            className={`row mt-1 w-full gap-3 rounded-lg p-2.5 text-left ${active ? 'bg-wash text-sea' : 'hover:bg-paper'}`}>
-            <span className="h-[42px] w-[60px] shrink-0 overflow-hidden rounded-md bg-paper [&_img]:size-full [&_img]:object-cover [&_img]:object-[81%]"><Poster work={w}/></span>
-            <span><span className="mono block text-[11px] text-muted">{w.episode_id} · {w.scene}</span>
-              <span className="block text-[13px] font-medium tracking-[-.01em]">{w.title}</span>
+            className="row mt-1 w-full gap-3 rounded-md p-2.5 text-left hover:bg-silver/20 aria-pressed:bg-silver/35">
+            <span className="h-12 w-14 shrink-0 overflow-hidden rounded bg-silver [&_img]:size-full [&_img]:object-cover [&_img]:object-[81%] xl:w-16"><Poster work={w}/></span>
+            <span><span className="numbers block text-ink/70">{w.episode_id} · {w.scene}</span>
+              <span className="block font-medium tracking-[-.02em]">{title(p, w)}</span>
             </span>
           </button>
         })}
       </details>)}
-      <p className="note mx-3">Örnek yapımlar bu cihazda tutulur. Canlı panele veri gönderilmez.</p>
+      <p className="note mx-3">{t('Sample productions stay on this device. Nothing is sent to the live panel.', 'Örnek yapımlar bu cihazda tutulur. Canlı panele veri gönderilmez.')}</p>
     </aside>
     <main className="min-w-0 px-4 py-5 sm:px-7 sm:py-7 xl:px-10 xl:py-8">
       <div className="mb-4 lg:hidden">
-        <label htmlFor="work" className="eyebrow mb-1.5">Yapım ve sahne</label>
+        <label htmlFor="work" className="mb-1.5">{t('Production and scene', 'Yapım ve sahne')}</label>
         <select value={value} id="work" onChange={e => choose(e.target.value)}>
-          {entries.map(({work: w, project: p}) => <option key={selection(p,w)} value={selection(p,w)}>{p.name} · {w.episode_id} · {w.scene} · {w.title}</option>)}
+          {entries.map(({work: w, project: p}) =>
+            <option key={selection(p,w)} value={selection(p,w)}>{name(p)} · {w.episode_id} · {w.scene}</option>)}
         </select>
       </div>
       <div className="cover">
-        <Poster work={work}/>
-        <p className="row mb-2 text-sm font-medium text-[#e0ebe8]">
-          {project.name}<span aria-hidden="true" className="opacity-60">/</span>
-          <span className="mono">Bölüm {work.episode_id.replace(/^E/, '')}</span>
-          <span aria-hidden="true" className="opacity-60">/</span><span className="mono">{work.scene}</span>
-        </p>
-        <h1 className="text-[clamp(1.7rem,3vw,2.75rem)] font-semibold leading-[1.1] tracking-[-.045em]">{work.title}</h1>
-        <div className="row mt-4 text-xs text-[#d7e3df]"><span className="mono">{work.work_id}</span><span>·</span>Örnek çalışma</div>
+        <div className="flex min-w-0 flex-col justify-between gap-3 px-5 py-4 md:min-h-[214px] md:p-6 xl:min-h-[230px] xl:p-8">
+          <p className="row flex-wrap">
+            <span className="h-0.5 w-6 bg-brass" aria-hidden="true"/>
+            {name(project)} <span aria-hidden="true" className="opacity-60">/</span>
+            <span className="numbers">{t('Episode', 'Bölüm')} {work.episode_id.replace(/^E/, '')}</span>
+          </p>
+          <h1 className="font-display text-[clamp(2.4rem,4.2vw,4.6rem)] leading-[1.03] tracking-[-.02em]">{title(project, work)}</h1>
+          <div className="numbers row text-paper/85">{work.work_id}<span>·</span>{t('Sample scene', 'Örnek sahne')}</div>
+        </div>
+        <div className="relative order-first h-[116px] sm:h-[165px] md:order-last md:h-auto"><Poster work={work}/></div>
       </div>
       <Workspace key={value} project={project} work={work}/>
     </main>
@@ -96,5 +116,5 @@ function Studio() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <MotionConfig reducedMotion="user"><Header/><Studio/></MotionConfig>,
+  <MotionConfig reducedMotion="user"><LanguageProvider><Header/><Studio/></LanguageProvider></MotionConfig>,
 )

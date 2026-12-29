@@ -1,0 +1,767 @@
+[
+  {
+    "id": "1.1",
+    "title": "Spatial continuity, relative positions and eyelines",
+    "question": "How will fixed landmarks, actual distances, eyeline targets and camera positions line up?",
+    "method": "Build every angle from the same three-dimensional layout. Check each eyeline against the target’s actual height and distance.",
+    "proof": "A scale drawing or equivalent layout record showing directions and eyeline targets",
+    "accept": "Positions and distances are consistent at any given moment. Each eyeline meets its intended target. Camera placement accounts for any difference in perspective.",
+    "verify": "Match fixed landmarks across angles showing the same story moment. Extend each sightline from the actual head and eye position toward the target. If the target has not moved, the sightline must still reach it after a change of angle."
+  },
+  {
+    "id": "1.2",
+    "title": "Story time and elapsed time",
+    "question": "Which events play continuously, happen simultaneously, skip ahead or appear in flashback?",
+    "method": "Record elapsed story time, shooting duration and screen time separately. Relate the start and end of each event to the intervals between events.",
+    "proof": "A timeline showing the sequence of events, durations and shifts in time",
+    "accept": "No effect precedes its cause. Intentional shifts in time follow the approved narrative.",
+    "verify": "Note how much story time elapses at every cut. Flag any event whose prerequisites are met only afterward and any interval inadvertently counted twice."
+  },
+  {
+    "id": "1.3",
+    "title": "How an action begins, unfolds and ends",
+    "question": "Which phases of each action must we see, and how much time do they naturally take?",
+    "method": "Break the action into preparation, initiation, continuation, outcome and settling. Map cuts to these phases.",
+    "proof": "An action breakdown, timed rehearsal or shot notes with timings",
+    "accept": "The full action reads clearly, with no repetitions, skips, freezes or jumps in position.",
+    "verify": "Watch each required action with the sound off. List when it starts, changes direction, makes contact and ends. Compare the sequence with the approved breakdown."
+  },
+  {
+    "id": "1.4",
+    "title": "Contact, grip and load transfer",
+    "question": "What makes contact with what, at which surfaces and in what order?",
+    "method": "Record the gap before contact, first contact, what bears the load, the transfer and final separation. Track each hand and object separately.",
+    "proof": "Contact points, load-bearing supports and the order of transfer",
+    "accept": "The correct support carries the load at every moment. The timing of the grip, release and object response aligns.",
+    "verify": "Inspect the frames immediately before and after first and last contact. It should be clear where the load transfers before support changes and what sustains the motion after separation."
+  },
+  {
+    "id": "1.5",
+    "title": "Speed, direction and acceleration",
+    "question": "In which direction and at what speed does the subject move, and what drives the motion?",
+    "method": "Track movement against shared reference points. Preserve the phase of each step, turns, acceleration and stopping time across successive shots.",
+    "proof": "The path of travel and the timing of changes in direction and speed",
+    "accept": "The cause of each change in direction or speed is visible or already established. Motion continues naturally between shots.",
+    "verify": "At equal time intervals, mark the moving subject’s position relative to a fixed point in the setting. Isolate camera movement and verify the cause of any abrupt change in the path."
+  },
+  {
+    "id": "1.6",
+    "title": "Offscreen continuity and occlusion",
+    "question": "Where will each person or object be while out of view, and what state will they be in?",
+    "method": "Plot disappearance and reappearance on one timeline. Track position, speed, possession and count while the view is blocked.",
+    "proof": "Entry and exit positions and the expected state on return",
+    "accept": "The time and place of reappearance are physically possible. Nothing goes missing, multiplies or resets on its own.",
+    "verify": "Compare position, speed and direction on both sides of the occlusion. Check that the subject could cover the necessary distance in the time out of view, given its speed and any obstacles."
+  },
+  {
+    "id": "1.7",
+    "title": "Simultaneous action, dialogue and reaction",
+    "question": "Which events trigger one another, and which actions continue at the same time?",
+    "method": "Use shared time markers for action, dialogue, sound sources, perception and reaction. Account for elapsed time during cutaways.",
+    "proof": "A timeline of parallel events and their sync points",
+    "accept": "The same event is at the same stage across angles. All approved dialogue, reactions and simultaneous movements are present.",
+    "verify": "Mark the trigger, the moment it is perceived and the start of the reaction separately. Unless anticipation is deliberate or the character has prior knowledge, confirm the reaction does not precede the stimulus."
+  },
+  {
+    "id": "1.8",
+    "title": "Transitions in space and time",
+    "question": "How much time passes in each transition, and how does the new situation come about?",
+    "method": "Compare the starting and ending states. Record the route for continuous transitions, the basis for time jumps and any effects that carry over.",
+    "proof": "A list of transitions, the state before and after each one and permitted time jumps",
+    "accept": "Time skips occur only where specified. A change of location preserves the consequences of movement and physical condition.",
+    "verify": "Compare the recorded states on either side of the transition. Check the time, access and individual prerequisites needed for each intervening change."
+  },
+  {
+    "id": "1.9",
+    "title": "Matching shots and correcting continuity",
+    "question": "Which shots need to be reviewed together, and what must be redone if they fail to match?",
+    "method": "Compare the outgoing and incoming states at each cut. Watch the action within each shot together with the adjoining shots at normal speed, then frame by frame if needed.",
+    "proof": "A continuity checklist and the person responsible for reshoots",
+    "accept": "No crop or cut conceals an error. After correction, both adjoining cuts and the full action have been checked again.",
+    "verify": "Watch the corrected cut with just the two shots, then include the shots before and after them. Confirm that neither timing nor sound has shifted at neighboring cuts."
+  },
+  {
+    "id": "2.1",
+    "title": "Facial identity and anatomy",
+    "question": "Which facial features, asymmetries and versions of each character’s appearance must remain consistent?",
+    "method": "Match the main portrait to approved views from several angles. Track identity through turns, expressions, occlusion and post-production.",
+    "proof": "An approved facial reference for each character and the period it represents",
+    "accept": "The visible face belongs to the same person. Identity stays consistent in intermediate frames and expressions remain natural.",
+    "verify": "Compare the neutral expression, head turns, other expressions and the face after occlusion against the same identity reference. Isolate structural changes that perspective cannot explain."
+  },
+  {
+    "id": "2.2",
+    "title": "Physical traits and measurements",
+    "question": "What establishes body proportions, relative heights, range of motion and measurements?",
+    "method": "Compare the body, surroundings and other characters at a common scale. Allow for pose and perspective.",
+    "proof": "A full-length reference, known measurements and a record of relative scale",
+    "accept": "Size, proportions and reach are consistent with the same physical body. No unconfirmed measurement is invented.",
+    "verify": "Check height, reach and limb proportions on the same depth plane or against a known scale. Record the differences due to posture and optics."
+  },
+  {
+    "id": "2.3",
+    "title": "Vocal identity",
+    "question": "Which recording establishes each speaker’s timbre, language, delivery and emotional range?",
+    "method": "Listen to the voice in isolation, the line in context and the voice in the final mix. Assess identity, wording and performance separately.",
+    "proof": "An approved voice recording, script, pronunciation guide and permitted scope of use",
+    "accept": "The speaker is recognizable. The approved wording, intonation, breathing, audio channel and mouth movements align.",
+    "verify": "With the picture off, compare speech recorded under similar conditions. Any differences in speaker identity, pronunciation, emphasis or breathing should have a clear explanation."
+  },
+  {
+    "id": "2.4",
+    "title": "Wardrobe and accessory continuity",
+    "question": "Which items will be used, what condition will they be in and when will each change occur?",
+    "method": "Record design, layers, fastenings, how items are worn or carried, ownership and environmental effects separately.",
+    "proof": "An item list, look references and a timeline of changes",
+    "accept": "At any given moment, every angle shows the same items in the same condition. Each change can be traced in space and time.",
+    "verify": "Compare items in layer order, using the wearer’s own left and right. Check that changes to fastenings, folds and marks caused by movement carry over to the next shot."
+  },
+  {
+    "id": "2.5",
+    "title": "Characteristic behavior",
+    "question": "How does the character habitually move and react, and under what conditions do these habits change?",
+    "method": "Watch posture, weight shifts, hand preference, rhythm and responses to others first with the sound off, then with sound.",
+    "proof": "A behavioral reference and notes on scene-specific changes",
+    "accept": "The behavior is distinctive to the character. Repetition feels natural. Attention, movement and reaction carry across cuts.",
+    "verify": "Compare the same behavior under similar and different conditions. Flag unexplained changes and movements repeated without regard for physical conditions."
+  },
+  {
+    "id": "2.6",
+    "title": "Psychological and personality consistency",
+    "question": "What does the character want, know and believe? What are their relationships, and what makes them change a decision?",
+    "method": "Review when the character learns each fact and why they make each decision from their perspective. Preserve hidden motives and deliberate ambiguity.",
+    "proof": "A breakdown of goals, knowledge and relationships, including turning points",
+    "accept": "What the character knows and intends at the time supports the decision. New reactions, subtext and consequences reinforce one another.",
+    "verify": "Set aside information acquired after the decision. Confirm that the character’s beliefs, goal and relationship history at that moment explain the choice."
+  },
+  {
+    "id": "2.7",
+    "title": "Character continuity over time",
+    "question": "What state is each character in when entering each scene, what changes and how long do the effects last?",
+    "method": "In story order, record the initial state and the cause, timing, affected trait, duration and resulting state of each change.",
+    "proof": "Records of each character’s entrance, changes, exit and relevant later scenes",
+    "accept": "Each character reflects the right period in the story through out-of-order shooting, time jumps, flashbacks and revisions.",
+    "verify": "Reorder the records from production order into story order. Compare each scene entrance with the character’s last appearance and any intervening events."
+  },
+  {
+    "id": "3.1",
+    "title": "Authoritative script and version",
+    "question": "What are the title, version and date of the shooting script? Who has decision-making authority?",
+    "method": "Link only the current script to the shooting breakdown. Keep alternatives and canceled sections separate.",
+    "proof": "A versioned script and decision log",
+    "accept": "Every shot, line and change used is linked to the current script or a recorded revision.",
+    "verify": "Cross-check the script against the shooting breakdown in both directions. Flag shots without a source, required passages without a shot and superseded versions."
+  },
+  {
+    "id": "3.2",
+    "title": "Narrative purpose and audience",
+    "question": "What is the production’s purpose, who is it for, what effect should it have and what central idea should viewers remember?",
+    "method": "Write down each scene’s function and what viewers should understand by its end. Preserve intentional ambiguity.",
+    "proof": "The creative brief and scene objectives",
+    "accept": "The intended information and emotion come across on first viewing. Deliberate ambiguity remains intact.",
+    "verify": "After a first viewing, compare the intended information and emotion with notes gathered without additional explanation. Assess deliberately unresolved questions separately."
+  },
+  {
+    "id": "3.3",
+    "title": "Causality and dramatic structure",
+    "question": "What causes, turning points and consequences connect the events?",
+    "method": "List the prerequisites and consequences of every required development. Flag missing setups and narrative promises without a payoff.",
+    "proof": "A plot outline and cause-and-effect breakdown",
+    "accept": "Each major outcome has enough support. The necessary chain of events has no gaps.",
+    "verify": "Trace each major outcome back to the first event that made it possible. If a prerequisite was cut during editing, another element must account for the outcome."
+  },
+  {
+    "id": "3.4",
+    "title": "Point of view and the timing of reveals",
+    "question": "What should the audience learn, when should they learn it and what should stay hidden?",
+    "method": "Examine each shot for what the picture, sound, reflections, text and performances reveal.",
+    "proof": "The sequence in which information is revealed or withheld",
+    "accept": "Information comes to light at the approved moment. No other layer gives away critical information too early.",
+    "verify": "Record the first moment viewers could grasp each piece of information. Review the picture, sound, text and background separately to find the earliest reveal."
+  },
+  {
+    "id": "3.5",
+    "title": "Required content and timing flexibility",
+    "question": "Which words, actions, silences and transitions are essential, and what may change?",
+    "method": "Map each required script element to the shooting and editing plans. If it conflicts with a fixed runtime, record the decision on scope or duration.",
+    "proof": "A content breakdown, runtime limit and authority to approve changes",
+    "accept": "There are no unapproved omissions, additions or changes of order. Time pressure has not cut short an action or line.",
+    "verify": "Locate each required item in the final cut. Use timecodes to check the start and end of the words, actions, pauses and transitions."
+  },
+  {
+    "id": "4.1",
+    "title": "Location layout and routes",
+    "question": "How are dimensions, boundaries, access points, sightlines and passable routes defined?",
+    "method": "Use a single coordinate system for movement areas, obstacles, entrances, exits and the relationships between spaces.",
+    "proof": "A location plan, scale and route descriptions",
+    "accept": "All angles fit the same space. There are no impossible connections, movements through obstacles or concealed jumps in position.",
+    "verify": "Follow the same route in both directions. Look for paths through solid surfaces, openings that change size or heights that do not line up."
+  },
+  {
+    "id": "4.2",
+    "title": "Period and visual world",
+    "question": "What are the story’s period, geography, material palette and visual limits?",
+    "method": "Apply the same design decisions to architecture, surfaces, signs, lettering and technology. Mark intentional departures.",
+    "proof": "Art direction references and details to exclude",
+    "accept": "Every visible layer fits the approved period and design language.",
+    "verify": "Review the surroundings and background in a separate pass, ignoring the main action. Check visible signs, materials and layout against the design record."
+  },
+  {
+    "id": "4.3",
+    "title": "Light, weather and surface conditions",
+    "question": "Where and when do environmental conditions change, and which effects persist?",
+    "method": "Tie the time of day, air movement, previous surface conditions and rate of change to the script timeline.",
+    "proof": "A record of initial conditions and environmental changes",
+    "accept": "Environmental causes and their visible effects on surfaces, bodies and surroundings follow the same timeline.",
+    "verify": "Trace each environmental change from its source across all affected surfaces. Confirm that the same elapsed time accounts for both lingering and fading effects."
+  },
+  {
+    "id": "4.4",
+    "title": "Background activity and density",
+    "question": "How dense should the background be, how much depth should it have and how should it move?",
+    "method": "Watch the foreground, middle ground and background separately. Record fixed details and movements that continue while the view is blocked.",
+    "proof": "A background layout and movement notes",
+    "accept": "The background does not unexpectedly freeze, repeat or change. It leaves important action visible.",
+    "verify": "Divide the frame into areas. Within each area, compare recurring details, entrances, exits and crowd density across angles."
+  },
+  {
+    "id": "4.5",
+    "title": "Environmental boundaries and transitions",
+    "question": "How will light, sound, contact and direction change at the boundaries between spaces?",
+    "method": "Connect the moments before, during and after the crossing as one continuous movement. Sustain the physical and acoustic effects of the new environment from the moment they begin.",
+    "proof": "A transition plan or a description of the boundaries of a single environment",
+    "accept": "Traces carried from one environment to another persist. Lighting and acoustic changes begin at the correct point.",
+    "verify": "Review the transition with picture and sound in sync. Visible movement and sound perspective should together make clear where the environment changes."
+  },
+  {
+    "id": "5.1",
+    "title": "Physical world and scale",
+    "question": "What rules govern weight, gravity, inertia, speed, friction and elasticity?",
+    "method": "Define the limits of the style’s physical rules in advance. Match the onset, transfer and end of each force to the movement.",
+    "proof": "A description of physical behavior and a motion reference",
+    "accept": "Motion, apparent mass and acceleration follow the same rules of the world. No acceleration or stop is unexplained.",
+    "verify": "Separate the phases of applied force, support and free movement. Check that the applied force and established physical rules account for each change in direction or speed."
+  },
+  {
+    "id": "5.2",
+    "title": "Object inventory and condition",
+    "question": "What are the identity, quantity, dimensions, function and starting position of each critical object?",
+    "method": "Give each object a permanent ID. Track similar objects separately. Include unseen surfaces and contents in the change log.",
+    "proof": "An object list, references and position records",
+    "accept": "Possession, count, geometry, surface details and contents match across all angles.",
+    "verify": "Compare counts, locations and who or what carries each object before and after every change of state. Keep offscreen items in the total."
+  },
+  {
+    "id": "5.3",
+    "title": "Contact, collision and support",
+    "question": "Which surfaces touch, and how are loads and reactions transmitted?",
+    "method": "Compare the approach, collision, friction, deformation and separation. Record the clearance and support the movement requires.",
+    "proof": "The contact sequence and a record of the physical rehearsal",
+    "accept": "Objects may intersect, hover, slide or react before contact only when the established physical rules allow it.",
+    "verify": "From several angles, check the gap before contact, the surface boundaries at contact and the response after separation."
+  },
+  {
+    "id": "5.4",
+    "title": "Materials and lasting marks",
+    "question": "Which material changes are reversible and which are permanent?",
+    "method": "Record the initial quantity and surface condition of each material, the onset of damage and residue, and how each changes. Track any effects left after movement ends.",
+    "proof": "A timeline of materials, marks and changes",
+    "accept": "Mass, quantity, marks and deformation are consistent with their source. Nothing returns to an earlier state without cause.",
+    "verify": "Compare the state immediately after the event with the next appearance. Check the location and shape of permanent marks and how long temporary ones take to fade."
+  },
+  {
+    "id": "5.5",
+    "title": "Dynamic systems and independent motion",
+    "question": "What are the limits of each moving system, how do the systems interact and what controls them?",
+    "method": "Use separate frames of reference for a moving environment and the elements within it. Match speed, contact, rotation, direction and secondary reactions.",
+    "proof": "Motion design and notes on interactions between systems",
+    "accept": "The cause and support of each movement remain consistent. Delays in connected parts fit their physical behavior.",
+    "verify": "Analyze motion first relative to the moving environment, then relative to the outside world. Compare how attached parts and free objects move differently."
+  },
+  {
+    "id": "6.1",
+    "title": "Scene objective and change",
+    "question": "What will be different from the beginning to the end of each scene?",
+    "method": "Identify shifts in direction, rises in tension and moments of silence within the scene. Write down the dramatic function of each shot.",
+    "proof": "Scene objectives and turning points",
+    "accept": "Picture and sound convey the intended function of the scene. No unintended repetition stalls the action.",
+    "verify": "Record how each shot serves the scene’s objective and what has changed in knowledge, emotion or physical state by the end of the shot. Decide which repetitions are unnecessary."
+  },
+  {
+    "id": "6.2",
+    "title": "Actor placement and blocking",
+    "question": "Where does each character start, what motivates the movement and where does it end?",
+    "method": "Set directions and stops at distances the actors can walk. Confirm that marks adjusted for different cameras represent the same point in the story space.",
+    "proof": "A blocking plan and key poses",
+    "accept": "The purpose, path and outcome of the movement are clear. Everyone moves naturally within their own space.",
+    "verify": "Overlay the rehearsal route on the shooting layout. Check where movement starts, where the actor stops, eye level and distance from other actors."
+  },
+  {
+    "id": "6.3",
+    "title": "Listening, silence and response",
+    "question": "Which cues trigger reactions, and which emotions stay hidden?",
+    "method": "Direct through objectives and actions. Sustain breathing, attention and the inner response during moments without dialogue.",
+    "proof": "Performance notes and reaction timings",
+    "accept": "Characters maintain their performance when the camera returns to them. Listening and silence serve the dramatic structure.",
+    "verify": "Watch the listener independently of the dialogue. Compare the timing of every shift in attention or emotion with the event the character heard or perceived."
+  },
+  {
+    "id": "6.4",
+    "title": "Group movement and background performance",
+    "question": "What is each group’s purpose, direction and density, and what prompts its reactions?",
+    "method": "Give groups distinct routes and behaviors. Use synchronized movement only when a common cause or the choreography calls for it.",
+    "proof": "A group layout and timeline of background movement",
+    "accept": "There are no duplicated faces, mechanical loops, conflicting routes or unmotivated simultaneous reactions.",
+    "verify": "Track each group separately. Flag loops that copy the same movement, intersecting bodies and synchronized reactions without a shared cause."
+  },
+  {
+    "id": "6.5",
+    "title": "Rehearsal and variations between takes",
+    "question": "Which uncertainty should rehearsal resolve, and which decisions must hold across takes?",
+    "method": "Time the entire sequence first. Then test key moments in different shots and see how the results fit together. Vary only the specified elements.",
+    "proof": "Rehearsal objectives, scope and criteria for repeat takes",
+    "accept": "The selected takes fit a continuous line of action and emotion. All necessary transitions are present.",
+    "verify": "Cut between the selected takes at the same edit point. Check that action, direction, sound, emotional intensity and timing match."
+  },
+  {
+    "id": "7.1",
+    "title": "Viewpoint and framing",
+    "question": "What will viewers see in each shot, from what distance and from which viewpoint?",
+    "method": "Set the main point of interest, depth, negative space and frame boundaries before shooting. Track critical movements across the entire frame.",
+    "proof": "A framing sketch and the purpose of each shot",
+    "accept": "Attention falls on the right element at the right moment. Unintended cropping or overlap does not obscure essential information.",
+    "verify": "Watch each shot at its intended display size and with the full frame visible. Check for distractions at the key moment and make sure there is enough room for movement."
+  },
+  {
+    "id": "7.2",
+    "title": "Optics, perspective and scale",
+    "question": "What camera position, angle of view and optical character are intended?",
+    "method": "Record viewing height, distance, field of view and expected distortion. Use the same scale for virtual and physical cameras.",
+    "proof": "Camera and lens choices with reference frames",
+    "accept": "Scale and depth fit the viewpoint. There is no unexplained jump in perspective at a cut.",
+    "verify": "Use fixed landmarks near and far as references. Examine changes in depth caused by optics separately from those caused by moving the camera."
+  },
+  {
+    "id": "7.3",
+    "title": "Camera movement, support and motion blur",
+    "question": "What will the camera follow, and when will it move or remain still?",
+    "method": "Time the start, acceleration, tracking, deceleration and end of the move. Test focus, motion blur and the character of camera shake against the intended effect.",
+    "proof": "A description of the move, shooting frame rate and rehearsal plan",
+    "accept": "There is no unwanted drift, vibration, direction change or variation in speed. Camera movement makes the scene easier to follow.",
+    "verify": "Check the start, turn and end of each camera move against fixed landmarks. Distinguish the subject’s movement from the camera’s."
+  },
+  {
+    "id": "7.4",
+    "title": "Focus and depth of field",
+    "question": "Which detail must be sharp, at what distance and at what moment?",
+    "method": "Define the plane of focus, the target of the focus pull and its duration. Track the key subject as the framing changes.",
+    "proof": "A focus plan and criteria for legibility",
+    "accept": "Focus never jumps without reason. Critical information stays clear long enough for the viewer to register it.",
+    "verify": "Mark the starting and ending targets of the focus pull. At normal speed, assess when the shift begins and how long focus holds on the target."
+  },
+  {
+    "id": "7.5",
+    "title": "The axis of action, eyelines and orientation",
+    "question": "Which axes will guide camera placement, and how will viewers understand a change of direction?",
+    "method": "Mark the axes of sight and movement. Decide which visual cues will establish the new spatial arrangement when the camera crosses the line.",
+    "proof": "A map of axes and corresponding camera angles",
+    "accept": "Even if screen left and right reverse, viewers can reconstruct the actual spatial relationships and direction of movement.",
+    "verify": "Mark each camera’s position relative to the axes of sight and movement. Verify which visual cues make the line crossing clear in the shot sequence."
+  },
+  {
+    "id": "7.6",
+    "title": "Composition across formats",
+    "question": "Which areas must remain visible in every delivery aspect ratio?",
+    "method": "Test the primary framing and alternate aspect ratios before shooting. Define safe areas for text, faces, contact points and eyelines.",
+    "proof": "Frame boundaries for each format",
+    "accept": "Every aspect ratio has been reviewed separately. Reframing preserves essential elements, looking room and the full movement.",
+    "verify": "Apply the actual frame boundaries for each display ratio. Check that critical contact points, looking room and text remain visible throughout the action."
+  },
+  {
+    "id": "8.1",
+    "title": "Light sources and shadow direction",
+    "question": "Where do the key and fill lights come from? How hard should they be, where should they point and how should they change?",
+    "method": "Place the sources in the scene. Keep light direction independent of the camera axis. Compare shadows, highlights and occlusion across angles.",
+    "proof": "A lighting layout and sequence of changes to the sources",
+    "accept": "Light sources, surfaces, shadows and reflections share a consistent geometry.",
+    "verify": "Plot the shadow directions seen from different angles on the same location plan. If the light source has not changed, the same setup must account for shadow direction, length and hardness together."
+  },
+  {
+    "id": "8.2",
+    "title": "Exposure and tonal separation",
+    "question": "What detail must remain visible in the highlights and shadows?",
+    "method": "Use a reference image to set the range that preserves critical tones. Test difficult lighting changes and the speed of each transition.",
+    "proof": "Exposure target and reference look",
+    "accept": "Essential detail remains visible. Brightness stays free of unintended fluctuations and jumps at cuts.",
+    "verify": "Check critical highlights and shadows on both the scopes and the target display. Confirm that the required tonal detail survives."
+  },
+  {
+    "id": "8.3",
+    "title": "Color palette and processing pipeline",
+    "question": "What are the palette, white balance, color space and target viewing conditions?",
+    "method": "Record the source, working and delivery color spaces. Verify where and how often each transform is applied.",
+    "proof": "Color reference and sequence of transforms",
+    "accept": "Lighting accounts for changes in the appearance of the same material. There are no double transforms, unwanted color shifts or tonal breaks.",
+    "verify": "Compare the same frame at the source, working and final output stages, using the correct display transform for each. Locate the stage where any unexpected tonal difference first appears."
+  },
+  {
+    "id": "8.4",
+    "title": "Lighting over time and across settings",
+    "question": "How should natural or artificial light evolve with the time of day, weather and location?",
+    "method": "Define how light changes during continuous action and how long it takes to adjust at transitions. Follow story time when shooting out of sequence.",
+    "proof": "Lighting continuity chart by story time",
+    "accept": "Light and atmosphere follow the approved timeline. Interior and exterior conditions agree where they meet.",
+    "verify": "Watch successive angles covering the same span of story time. Changes in light intensity and color should agree with the progression of weather and environmental effects."
+  },
+  {
+    "id": "8.5",
+    "title": "Reflections, transparency and optical effects",
+    "question": "Which reflections, light transmission and flares are intentional? What must stay out of sight?",
+    "method": "Check the direct view and reflections together. Track the order, color and refraction of transparent layers throughout the movement.",
+    "proof": "Material and optical checks",
+    "accept": "Reflection direction, timing, depth and flare remain consistent. No unwanted equipment, text or information is visible.",
+    "verify": "Match the movement and occlusion of the reflection to the original action. Check for reflections that reveal areas outside the camera’s direct view."
+  },
+  {
+    "id": "9.1",
+    "title": "Camera angles and visual storytelling",
+    "question": "What does each change of angle add to the information, emotion, sense of space or rhythm?",
+    "method": "Give each shot size and angle a narrative purpose. Hold an uninterrupted view when the action calls for it. Keep essential movement intact even when varying the coverage.",
+    "proof": "Angle choices and their dramatic purpose",
+    "accept": "Each change of angle contributes something new visually. The editing avoids mechanical repetition and preserves the viewer’s sense of direction.",
+    "verify": "Identify what each new angle reveals or how it changes the emotional tone. Use Section 1 to compare the physical situation on either side of the cut."
+  },
+  {
+    "id": "9.2",
+    "title": "Composition, layers and movement",
+    "question": "Which elements in the foreground, middle ground and background should guide the eye?",
+    "method": "Set the visual priorities through rhythm, texture, depth, color and movement. Control elements that compete for attention at the same time.",
+    "proof": "Notes on visual hierarchy and rhythm",
+    "accept": "The layers support one another. Unnecessary movement, effects or detail never overwhelm the story’s main focus.",
+    "verify": "Track the most prominent movement, brightest area and point of focus in the frame. When they compete, confirm that the intended subject still takes priority."
+  },
+  {
+    "id": "9.3",
+    "title": "Purpose and limits of effects",
+    "question": "Which practical or digital effects are needed? What limits apply to their intensity, timing and style?",
+    "method": "Plan the purpose, onset, peak, decay and environmental impact of each effect. Keep a clean version of the image for comparison.",
+    "proof": "Effects list, limits and references",
+    "accept": "Each effect serves its purpose. An effect that obscures the image neither hides a flaw nor removes essential information.",
+    "verify": "Where possible, compare the same moments with and without the effect. Check its narrative purpose, how much it obscures and the action underneath."
+  },
+  {
+    "id": "9.4",
+    "title": "Compositing and depth",
+    "question": "Which camera, lighting and spatial data will guide the composite?",
+    "method": "Match camera tracking, parallax, occlusion order, edges, contact shadows, reflections, grain and blur.",
+    "proof": "Compositing plan and sources for each layer",
+    "accept": "Layers stay aligned throughout movement, with no edge artifacts, drifting or loss of ground contact.",
+    "verify": "Inspect edges, grain, focus and contact shadows at full resolution when movement changes direction, objects overlap or the camera accelerates."
+  },
+  {
+    "id": "9.5",
+    "title": "Timing and physical consequences of effects",
+    "question": "Which traces, movements and sounds should persist after the effect ends?",
+    "method": "Time the effect to the surrounding action. Carry lingering traces and reactions into later shots after the source disappears.",
+    "proof": "Timeline of the effect and its aftermath",
+    "accept": "The effect has a clear cause and persists across cuts as needed. Visual, environmental and sound responses agree.",
+    "verify": "After the last frame in which the effect is visible, follow changes in the surroundings, sound, movement and surfaces in sequence."
+  },
+  {
+    "id": "10.1",
+    "title": "Ambience and silence",
+    "question": "Will the scene use sound or silence? How will the audience first hear the space?",
+    "method": "Define how the ambience enters, continues and ends. Establish the necessary atmosphere before dialogue. Mark the boundaries of intentional silence.",
+    "proof": "Sound approach and ambience transitions",
+    "accept": "Ambience flows across cuts. Intentional silences contain no stray sounds or missing channels.",
+    "verify": "Listen to scene openings and cuts with the picture off. Confirm when the ambience takes shape and where each intentional silence begins and ends."
+  },
+  {
+    "id": "10.2",
+    "title": "Speech, breathing and lip sync",
+    "question": "How will you check the language, emotion and timing of on-screen and off-screen speech?",
+    "method": "Listen to each line against the source text. When the mouth is visible, match syllables to jaw movement and breathing. Preserve continuous audio across picture cuts.",
+    "proof": "Timed dialogue sheet and audio approval",
+    "accept": "All words are present. Lip movement, breaths and responses fit the meaning and timing of the dialogue.",
+    "verify": "Check the words against the approved script first. Then match the onset of audible speech to visible mouth movements and breaths. Check the end of long recordings for drift."
+  },
+  {
+    "id": "10.3",
+    "title": "Physical sounds and listening position",
+    "question": "Where is each sound source? What are its distance, direction and material, and what obstacles muffle it?",
+    "method": "Match contact, movement and reverberation to the corresponding visual event. Track acoustic changes as the source or listener moves.",
+    "proof": "Sound source map and cue list",
+    "accept": "Each sound comes from the right source at the expected time and conveys the right sense of space. No impacts are missing or doubled.",
+    "verify": "From the listening position, check changes in left-right placement, distance and obstructions. Remove duplicates of the same physical sound across layers."
+  },
+  {
+    "id": "10.4",
+    "title": "Music cues and permitted use",
+    "question": "Where and why will music play, and what permission covers its use?",
+    "method": "Mark each entrance, development, fade back, ending and intentional silence. Match the exact music version to the scope of permission.",
+    "proof": "Music cue sheet, decision and permission record",
+    "accept": "Only the version cleared for the intended use appears. Music leaves dialogue and critical sounds audible.",
+    "verify": "Check the file version and time range against the record. Listen again to key words and sound cues with the music playing."
+  },
+  {
+    "id": "10.5",
+    "title": "Mix and audio delivery",
+    "question": "What channel layout, loudness target, peak limit and separate audio channels are required?",
+    "method": "Choose the measurement method for the target medium. Listen to dialogue, ambience, effects and music separately and together. Compare audio and picture durations.",
+    "proof": "Audio delivery specifications and measurement plan",
+    "accept": "Measurements fall within the agreed limits. There are no phase issues, clipping, overloads or sync drift.",
+    "verify": "Reopen the delivery file and measure levels again from that file. Where required, listen to each downmix separately."
+  },
+  {
+    "id": "11.1",
+    "title": "Rhythm and meaning",
+    "question": "How will you pace the action, pauses and tempo changes so viewers have time to absorb information?",
+    "method": "Watch the scene straight through first. Check the duration of each decision, reaction and moment of understanding separately.",
+    "proof": "Editing approach and timed sequence",
+    "accept": "Every meaningful detail stays on screen long enough. Pauses and changes of pace serve the story.",
+    "verify": "Ask a viewer who does not know the exact timing to flag moments they cannot follow. Compare those moments with the pauses, information density and timing of cuts."
+  },
+  {
+    "id": "11.2",
+    "title": "Cuts and sound bridges",
+    "question": "Which transitions will connect shots through movement, an eyeline, a sound or an idea?",
+    "method": "Mark the outgoing and incoming images, the audio entrance and the lingering sound tail at each transition. Compare overlaps against the timing of the shared event.",
+    "proof": "Transition list and sound bridges",
+    "accept": "There are no blank frames, unwanted jumps, repeated sounds or gaps in the action.",
+    "verify": "Review each cut with the sound off, then with the picture off, then with both together. Check that no action or line repeats across the cut."
+  },
+  {
+    "id": "11.3",
+    "title": "Crosscutting and chronology",
+    "question": "How does the order of the edit relate to the order of events in the story?",
+    "method": "Time each storyline independently. Mark the start and end of flashbacks, parallel action, speed changes and repetitions.",
+    "proof": "Map of edit order against story chronology",
+    "accept": "Elapsed time, shared events and what each character knows remain consistent across storylines.",
+    "verify": "Put each parallel storyline in its own chronological order. Plot shared events, travel times and the flow of information on a common timeline."
+  },
+  {
+    "id": "11.4",
+    "title": "Text, graphics and on-screen information",
+    "question": "Exactly which text, languages, numbers and symbols must appear or remain hidden?",
+    "method": "Lock the source spelling. Check characters, direction, placement, reading time and movement of the underlying surface. Verify the text after production.",
+    "proof": "Approved screen content and layout file",
+    "accept": "Spelling is correct. Text stays legible and stable, with no flicker, unintended changes or information outside the story.",
+    "verify": "Compare visible text with the source character by character. Measure the interval from the first moment the text becomes readable until it disappears."
+  },
+  {
+    "id": "11.5",
+    "title": "Alternate edits and adaptations",
+    "question": "Which versions, cutdowns and reformats are required?",
+    "method": "Define the scope, runtime, mandatory content and order of reveals for each version. Carry corrections from the master into every affected version.",
+    "proof": "Version matrix and content map",
+    "accept": "Each deliverable makes sense on its own. Adaptations preserve continuity and approved content.",
+    "verify": "Watch each version independently. For each item present in the master but omitted from the adaptation, check that no necessary cause or consequence has been lost."
+  },
+  {
+    "id": "12.1",
+    "title": "Production methods and source selection",
+    "question": "Which elements will be filmed live and which will use digital techniques?",
+    "method": "For each task, document the chosen method, source material, limits, comparison reference and fallback procedure.",
+    "proof": "Methods and sources by shot",
+    "accept": "The methods and sources actually used fall within the approved limits.",
+    "verify": "Link the source inputs and work performed to the shot list. If the method changed, check the decision that authorized the change."
+  },
+  {
+    "id": "12.2",
+    "title": "Animation, movement and contact",
+    "question": "How will you handle weight, joint limits, timing and contact with the environment?",
+    "method": "Check the motion path between key poses, supporting foot, speed curve and secondary motion. Record the model and motion versions.",
+    "proof": "Pose, motion and contact references",
+    "accept": "In-between frames show no slipping, joint separation, volume changes or unintended stutter.",
+    "verify": "Track the point of support against the ground throughout contact. Check joint limits, center of gravity and secondary motion through turns and changes of speed."
+  },
+  {
+    "id": "12.3",
+    "title": "Generative models and references",
+    "question": "Which models, references, data transfers and degrees of modification are permitted?",
+    "method": "Check permissions for each source. Link the generation prompt, tool, model version, settings, seed if available, job ID and output ID.",
+    "proof": "Approved tools and data, with generation settings and workflow",
+    "accept": "Every output can be traced to its sources. No unauthorized identity, voice, material or data transfer was used.",
+    "verify": "Trace the selected output back to its prompt, references, model version and job record. Confirm that no unauthorized source entered an intermediate step either."
+  },
+  {
+    "id": "12.4",
+    "title": "Production segments and frame stability",
+    "question": "How will you divide a long sequence into segments and check the joins?",
+    "method": "Carry the end state of each segment into the next. Track shape, identity, texture, object count and motion at the start, middle, end and critical intermediate frames.",
+    "proof": "Plan for joining segments and checking continuity over time",
+    "accept": "No flicker, melting, duplication, facial drift or repeated action appears at joins or within shots.",
+    "verify": "Review joins frame by frame and at normal speed. For long shots, compare the start, middle and end separately with the same master reference."
+  },
+  {
+    "id": "12.5",
+    "title": "Image and sound enhancement",
+    "question": "Which transformations are allowed and which features must remain unchanged?",
+    "method": "Compare the raw source and final result at matching times. Track the features affected by scaling, frame interpolation, noise reduction, voice conversion and lip sync.",
+    "proof": "Processing order and comparison method",
+    "accept": "No new detail has been invented. Motion, pronunciation, texture and identity remain intact.",
+    "verify": "Align processed picture and sound with the original recording in time. Compare identity, movement, lip sync and texture at matching moments."
+  },
+  {
+    "id": "13.1",
+    "title": "Scope and decision authority",
+    "question": "Who commissions the work, who accepts delivery and where does the scope end?",
+    "method": "Identify the decision maker, technical lead, communication channel and final approval sequence. Document conflicting instructions.",
+    "proof": "Responsibilities and authority to accept delivery",
+    "accept": "Each critical decision has a date, a named owner and a link to the applicable version.",
+    "verify": "Find the authorized decision maker and basis for each critical decision in the log. If instructions conflict, confirm which version governs."
+  },
+  {
+    "id": "13.2",
+    "title": "Schedule, budget and resource limits",
+    "question": "What are the schedule, spending limit, resource capacity and allowance for repeat work?",
+    "method": "Calculate scene durations, production capacity, costs and revision allowances together. Explicitly list any items treated as unlimited.",
+    "proof": "Feasible schedule, cost decision and resource plan",
+    "accept": "All spending and time commitments stay within approved limits. If the plan has changed, the relevant approval has been renewed.",
+    "verify": "Calculate the combined duration of mandatory scenes, resource use and allowance for corrections. Record the impact of any budget or schedule overrun."
+  },
+  {
+    "id": "13.3",
+    "title": "Location and shoot preparation",
+    "question": "Are the location, access hours, transport, infrastructure, crew, equipment and backup plan ready?",
+    "method": "Confirm site and working conditions with the authorized location team. Name the people responsible for suitability, accessibility, communication and changes in conditions.",
+    "proof": "Location scout report, crew list, site permit and daily schedule",
+    "accept": "The planned shoot can proceed at the verified location under approved conditions. The person responsible has received any changes.",
+    "verify": "Compare shoot-day conditions for the site, access, crew and infrastructure with the latest scout report. Confirm that any changes have been reassessed."
+  },
+  {
+    "id": "13.4",
+    "title": "Risk assessment and authority to stop work",
+    "question": "What risks exist, who will assess them and under what conditions will work stop?",
+    "method": "Assess risks specific to the production method with the people responsible. Stop the affected work if a risk remains unresolved or conditions change. Obtain a fresh decision.",
+    "proof": "Risk register, precautions, stop-work authority and confirmation from the person responsible",
+    "accept": "All outstanding risk decisions are resolved. Work stays within approved limits. The form cannot replace professional assessment.",
+    "verify": "Check the owner, decision and evidence for closing each outstanding risk. Make clear who may stop and restart work when conditions change."
+  },
+  {
+    "id": "13.5",
+    "title": "Special conditions and additional permissions",
+    "question": "Which elements require a specialist, special arrangements or separate permission?",
+    "method": "Verify the appropriate specialists, scope, documents and conditions for stopping work. Wait for all relevant approvals before starting this work.",
+    "proof": "Special work plan and confirmations from authorized personnel",
+    "accept": "The people responsible and the permissions match the exact task. Any change in conditions has received a fresh assessment.",
+    "verify": "Confirm that specialist sign-offs match the planned scope and date. Record which confirmations must be renewed if conditions change."
+  },
+  {
+    "id": "14.1",
+    "title": "Source ownership and usage rights",
+    "question": "Who owns the script, images, sound, designs and other sources? What uses have they permitted?",
+    "method": "Match each source to its permitted operation, medium, term, territory and version. Refer unclear usage rights to an authorized reviewer.",
+    "proof": "Source inventory and verifiable evidence of usage rights",
+    "accept": "Every source in use has valid permission. Versions and media outside its scope are blocked.",
+    "verify": "Work backward from the final output. Compare how each source is used, for how long and where it will be distributed with the authorized record."
+  },
+  {
+    "id": "14.2",
+    "title": "Use of likeness, performance and voice",
+    "question": "Whose image, performance or voice may be used or transformed, and in what ways?",
+    "method": "Assess permission to record, reuse, modify and generate synthetic material separately. Store documents securely and include an access reference in the form.",
+    "proof": "Authorized confirmation and record of permitted uses",
+    "accept": "Each person’s identity and voice are used only for the recorded purpose and by the recorded method.",
+    "verify": "Review images, voices, performances and synthetic adaptations separately. Verify the document reference for each use and its match to the permitted operation."
+  },
+  {
+    "id": "14.3",
+    "title": "Privacy and data transfers",
+    "question": "What information may be processed, with whom and in which systems? When must it be deleted?",
+    "method": "Minimize sensitive source material. Specify sharing and retention limits. Verify transfers to external services and retention periods separately.",
+    "proof": "Authorized recipients, transfer limits and retention decision",
+    "accept": "No out-of-scope access, disclosure or transfer has been detected. Files for distribution have received a separate check.",
+    "verify": "Inspect the content, hidden layers and metadata of files intended for distribution. Compare the approved recipient list with the actual extent of sharing."
+  },
+  {
+    "id": "14.4",
+    "title": "Representation, branding and content limits",
+    "question": "Which elements and disclosures are mandatory? Which portrayals are objectionable, what content is prohibited and what audience restrictions apply?",
+    "method": "Check the script, background, dialogue and final version against the same limits. Record any required specialist or client review.",
+    "proof": "Content limits and designated reviewer",
+    "accept": "There are no prohibited or misleading portrayals. All required disclosures and mandatory elements are present.",
+    "verify": "Check the foreground, background, text, speech and sound layers against the content limits. Verify that the required reviews covered the relevant version."
+  },
+  {
+    "id": "15.1",
+    "title": "Picture and file specifications",
+    "question": "What limits apply to resolution, aspect ratio, frame rate, scan type, color, container, encoding and file size?",
+    "method": "Record technical specifications and tolerances for each deliverable. Measure frame timing, aspect ratio and duration directly from the output.",
+    "proof": "Delivery profile and measurement method",
+    "accept": "Actual file properties match the specified values. There are no frame cadence errors, distortion from stretching or unintended crops.",
+    "verify": "Open the delivery file in a measurement tool. Record the measurement, unit, target and tolerance together. Compare each delivery profile independently."
+  },
+  {
+    "id": "15.2",
+    "title": "Accessibility and localization",
+    "question": "Which languages, subtitles, audio descriptions, sign language or other accessibility options are required?",
+    "method": "Set language, terminology, readability and placement targets for each version. Explicitly record options that are not wanted.",
+    "proof": "Language and accessibility scope and designated reviewer",
+    "accept": "All requested language and accessibility elements are accurate, correctly timed, legible and linked to the delivery version.",
+    "verify": "Enable each language and accessibility option separately in the target player. Check timing, line breaks, characters and screen placement."
+  },
+  {
+    "id": "15.3",
+    "title": "Encoding and playback checks",
+    "question": "Which devices, environments and methods will you use to check the output?",
+    "method": "Watch the final encoded file from start to finish. Verify the picture, sound, channels, subtitles, opening and closing sections in the target environment.",
+    "proof": "Test environments, targets and review method",
+    "accept": "Every deliverable opens and plays without interruption. Measurements and a viewing record are available for the target environment.",
+    "verify": "Play the final encoded copy all the way through in the target environment. Record the opening and ending, channel layout, audio sync and subtitle transitions."
+  },
+  {
+    "id": "15.4",
+    "title": "Archive and handover",
+    "question": "Which masters, sources, versions, decisions and documents will be handed over?",
+    "method": "Define the delivery list and naming conventions. Confirm access to sources, version relationships and backup copies for restoration.",
+    "proof": "Delivery inventory, archive custodian and retention period",
+    "accept": "Every expected file is the correct version. The handover and restore test are documented.",
+    "verify": "Restore a selected working version from the archive to a separate location. Verify that source links, version history and delivery files can all be found."
+  },
+  {
+    "id": "16.1",
+    "title": "Script intake and missing information",
+    "question": "Which version of the script breakdown governs, and who is responsible for answering every question?",
+    "method": "Compare the lists of scenes, characters, locations, props and deliverables with the source script. Return gaps and contradictions to the person responsible.",
+    "proof": "Approved breakdown, question list and resolution records",
+    "accept": "All required information is complete and every contradiction is resolved. The reasons for marking items inapplicable have been verified.",
+    "verify": "Compare the breakdown with the original script again. Each open question needs an answer, and each decision to exclude an item needs a reason and an owner."
+  },
+  {
+    "id": "16.2",
+    "title": "Pre-shoot sign-off",
+    "question": "Who will confirm that preparations are complete, and for which version?",
+    "method": "Match answers, plans, permissions, evidence and pending decisions to every applicable criterion. Link the responsible person’s confirmation to the current version.",
+    "proof": "Readiness review and designated decision maker for the shoot",
+    "accept": "Missing or contradictory information blocks the shoot. The production record matches the verified version exactly.",
+    "verify": "Compare the version about to be filmed with the start record. Renew permission if a source has changed, evidence is missing, a conflict remains open or a decision is outdated."
+  },
+  {
+    "id": "16.3",
+    "title": "Shot and scene review",
+    "question": "Who will accept each shot and scene, and which records and comparison methods will they use?",
+    "method": "Watch each shot at full speed and critical sections frame by frame, with and without sound. Review connected scenes together. Leave anything you cannot verify open.",
+    "proof": "Reviewers and methods for shots, transitions and scenes",
+    "accept": "Every relevant shot has a review and a record of findings. The first and last frames alone are insufficient.",
+    "verify": "Look up the time range, entry, exit and review outcome for every shot. Watch all shots again in scene order and log unresolved findings separately."
+  },
+  {
+    "id": "16.4",
+    "title": "Corrections and retesting",
+    "question": "Who will fix each error, and which connections will need retesting?",
+    "method": "Record the first moment of failure, cause, owner, expected result and affected versions. Correct or redo the faulty work. Recheck the fix under the same conditions.",
+    "proof": "Issue tracking method and retest plan",
+    "accept": "The error is resolved and evidence shows no new issues in connected shots. An error hidden by cropping or trimming remains open.",
+    "verify": "Reproduce the conditions that revealed the original error. Repeat the same check after the fix and on affected adjacent shots."
+  },
+  {
+    "id": "16.5",
+    "title": "Version control, reopening decisions and final acceptance",
+    "question": "Who will record decisions, and which changes require renewed acceptance?",
+    "method": "Reopen affected decisions when the script, scope, sources or acceptance criteria change. Confirm an exact version match and present the final deliverable to the authorized reviewer.",
+    "proof": "Version policy, authority to make changes and delivery approval method",
+    "accept": "Final files match the approved record. No findings remain open and no approval tied to an older version is still treated as valid.",
+    "verify": "Trace the delivery list to the current file, then back to the final decision and review records. Confirm that every record refers to the same version."
+  }
+]

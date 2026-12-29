@@ -1,8 +1,20 @@
-# Film Agency
+# Pictal · Film Agency
 
-Film Agency, iki örnek yapımı sahne ve başvuru düzeyinde ayıran yerel bir çalışma masasıdır. [Güncel durum ve testler](PROGRESS.md) · [Kuyruk sözleşmesi](docs/M3.md) · [Prova kanıtı](docs/CEVRIMDISI_PROVA.md)
+Pictal, iki örnek yapımı sahne ve başvuru düzeyinde ayıran yerel bir çalışma masasıdır. [Güncel durum ve testler](PROGRESS.md) · [Kuyruk sözleşmesi](docs/M3.md) · [Prova kanıtı](docs/CEVRIMDISI_PROVA.md)
 
 **Yalnızca sentetik verilerle çalışın.** Bütün sağlayıcılar taklittir. Başvurunun GEÇER olması çekim izni vermez. Üretim, ücretli deneme, hesap girişi, uzak panel yazımı ve medya aktarımı için bir uç yoktur. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
+
+## Dil ve Pictal marka kiti
+
+İlk açılışta arayüz İngilizcedir. **TR** ile Türkçe, **EN** ile İngilizce seçin. Tercih bu tarayıcıda saklanır. Taslaklar ve sorular yazıldıkları dilde kalır. İngilizce açıklamalar, 85 özgün ölçüte kimlikleriyle bağlanır. Kural motoru ve etkinlik koşulları aynı kalır.
+
+Depoyu tek başına derlediğinizde Pictal adı düz metinle görünür ve sistem yazı tipleri kullanılır. Özgün marka kitiniz varsa derlemeden önce aşağıdaki komutu çalıştırın. Arşivi depo dışında tutun.
+
+```bash
+python3 -B araclar/marka.py "/path/to/Pictal Brand Kit.zip"
+```
+
+Araç iki logo, üç yazı tipi ve iki lisansın SHA-256 değerlerini denetler. Mevcut farklı bir dosyanın üzerine yazmaz. Yalnız doğrulanan dosyalar yerel arayüze eklenir. Yerel derlemeyi veya imajı yayımlamayın. Kit ve özel yapım geçmişi Git dışında kalır.
 
 ## Docker Compose ile açma
 
@@ -14,9 +26,9 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-[Çalışma masasını açın](http://127.0.0.1:8777). **Kıyı Hattı** ve **Kayıp Frekans** yapımlarının ikisinde de S04 vardır. Kıyı Hattı'nda ayrıca S06 bulunur. Bir taslağı kaydedip sahne değiştirin. Tarayıcıyı yenileyince sekme ve çalışma bağlamı korunur. Sekme kapanırsa oturum kimliği kaybolabilir. Bu yerel oturum düzeni bir kullanıcı kimlik doğrulama sistemi değildir.
+[Çalışma masasını açın](http://127.0.0.1:8777). **Coastal line** (Kıyı Hattı) ve **Lost frequency** (Kayıp Frekans) yapımlarının ikisinde de S04 vardır. Kıyı Hattı'nda ayrıca S06 bulunur. Bir taslağı kaydedip sahne değiştirin. Tarayıcıyı yenileyince sekme ve çalışma bağlamı korunur. Sekme kapanırsa oturum kimliği kaybolabilir. Bu yerel oturum düzeni bir kullanıcı kimlik doğrulama sistemi değildir.
 
-**Rota provası** bölümünde Brioi veya Loopling seçilebilir. Tutarlar sentetiktir. Örnek tarife gerçek fiyatı, hesap erişimini veya kullanılabilir kapasiteyi göstermez. İki doğrulanmamış aday devre dışıdır. **Kurallar** bölümünde 85 ölçütün tamamı ve başvuruya göre etkin olanlar görülebilir.
+**Route test** (Rota provası) bölümünde Brioi veya Loopling seçilebilir. Tutarlar sentetiktir. Örnek tarife gerçek fiyatı, hesap erişimini veya kullanılabilir kapasiteyi göstermez. İki doğrulanmamış aday devre dışıdır. **Rules** (Kurallar) bölümünde 85 ölçütün tamamı ve başvuruya göre etkin olanlar görülebilir.
 
 Yalnız uygulamanın `127.0.0.1` portu yayımlanır. PostgreSQL 16, TCP dinlemeden paylaşılan yerel soketle çalışır. Veriler kalıcı `postgres_data` birimindedir. Sürüm geçişleri ve başlangıç kayıtları tekrar çalıştırılabilir. Geçmiş geçişlerin içeriği değiştirilirse başlangıç durur.
 
@@ -56,7 +68,7 @@ Docker kurulumundan bağımsız bir geliştirme ortamıdır. İki çalıştırma
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements-test.txt
-(cd frontend && npm ci --legacy-peer-deps --no-audit --no-fund && npm run build)
+(cd frontend && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
 export FILM_DATA_DIR="$HOME/FilmAgencyData"
 .venv/bin/python -B -m backend.local start
 .venv/bin/python -B -m uvicorn backend.main:app --host 127.0.0.1 --port 8777 --no-proxy-headers --no-access-log
@@ -78,7 +90,7 @@ Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu dene
 ```bash
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
 ```
 
 Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.
