@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:18:12+08:00
+Son güncelleme • 2026-12-30T01:19:41+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -18,7 +18,7 @@ Son güncelleme • 2026-12-30T01:18:12+08:00
 
 - [Komut satırı denetimi](README.md#m1-salt-okunur-panel-denetimi) üç sabit örneği kabul eder. Yerel süreç ağ erişimi olmadan çalışır. Yetkili istemci yalnızca durum, filtreli liste ve yeniden durum okumasını iletir. Kural sayıları üç kaynakta karşılaştırılır. Eşleşme sonucu yalnız denetim içindir.
 - Üç sentetik olumlu örnek geçti. Bağlı panelde aynı denetim üç kez `not_found` ve `allowed=false` döndürdü. Erişim hatası, yanlış kapsam ve tutarsız kayıt ayrı ele alınır.
-- Bağlı panelde yalnız durum ve çalışma koduna göre filtrelenmiş liste okundu. Üç örneğin hiçbirinde karşılık bulunmadı. Durum yanıtının istenen kodu geri döndürmesi, kaydın varlığını kanıtlamaz.
+- Bağlı panelde yalnız durum ve çalışma koduna göre filtrelenmiş liste okundu. Durum yanıtının istenen kodu geri döndürmesi, kaydın varlığını kanıtlamaz.
 - Ayrı bir kontrolde iki geçmiş kaydın karşılaştırılabilen alanları güncel okumalarla uyuştu. Karar sürümü iki okuma arasında sabitti. Tarihli özette bu alan bulunmadığından geçmişle sürüm eşitliği doğrulanamadı. Bu kayıtlar yerel örneklere bağlanmadı.
 - Karşılaştırıcı, yerel kaydı salt okunur işlemde seçer ve bağlantıyı kapatır. İki durum okuması arasındaki filtreli listede tek ve doğru çalışma, başvuru, senaryo, kural, karar sürümü, sahne ve plan kapsamı aranır. Yerel veya uzak kayıt değişirse sonuç geçersizdir. Ham yanıt saklanmaz. Başarılı eşleşme de izin vermez.
 - Eşleme, salt okunur sorgu ve API için 24 hedefli test geçti. Bağımsız test ortamı ayırt edilemedi. Uzak kayıt açılmadı, ön kontrol, üretim veya harcama yapılmadı. Uygulama çevrimdışı kalır.
@@ -28,6 +28,10 @@ Son güncelleme • 2026-12-30T01:18:12+08:00
 - Varsayılan dil İngilizce. EN ve TR seçimi tarayıcıda korunur. Taslaklar, sorular ve kimlikler değişmez. Örnek metinlerin çevirisi yapım ve çalışma kapsamına bağlıdır.
 - 85 kuralın altı metin alanı İngilizceye çevrildi. Kaynak kataloğun özeti, kimlik sırası ve 510 metin alanı sınandı. Özgün motor ve etkinlik koşulları korunuyor.
 - Çalışma masası yerel marka kitindeki Pictal logosunu, Inter ve Instrument Serif yazı tiplerini kullanıyor. İki logo, üç yazı tipi ve iki lisans özetle doğrulanır. Kaynak dosyalar ve özel yapım geçmişi herkese açık depoya eklenmedi. Kit yoksa sistem yazı tipleri ve metin başlığı kullanılır.
+
+## Yerel yapım geçmişi
+
+Özel kaynakları açan iki dilli dizin ve çalışma notları Git kökünün dışında tutuluyor. Masaüstü ve mobil genişlikte dil geçişi, yenileme ve yerel dosya yolları kontrol edildi. Sayfa açılışında dış istek gözlenmedi. Özel oturum bağlantıları, yapım bilgileri ve arşivler örnek veritabanına, derleme kapsamına veya depoya eklenmedi. Geçmişteki bir kabul yeni bir izin oluşturmaz.
 
 ## Son tam test turu
 
@@ -42,7 +46,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
 | Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
 | Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 44 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
-| Gizlilik | 30 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
+| Gizlilik | 33 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
 **Son tam turda 79 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 

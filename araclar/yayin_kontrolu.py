@@ -10,6 +10,7 @@ SAMPLES = [
     "kurallar/index.html", "docs/KARARLAR.md", "backups/son", "projects/demo/file",
     "frontend/src/brand-local/brand/LICENSE", "brand/pictal-symbol-ink.svg", "Pictal Brand Kit/file",
     "font.woff2", "font.ttf", "pitch.pptx", "Pictal-Production-History.md",
+    "Pictal-Production-History.html", "reports-copy/production-history.json", "Pictal-History-Preview.png",
 ]
 
 
