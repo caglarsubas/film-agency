@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T06:05:55+08:00
+Son güncelleme • 2026-12-30T07:04:38+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -111,7 +111,14 @@ Son güncelleme • 2026-12-30T06:05:55+08:00
 - [Archive health](docs/TASLAK_ARSIVI.md#kaynak-bazında-kontrol) açık istekle proje kataloğunu, Higgsfield taslaklarını ve üç sağlayıcıdan içe aktarılan denemeleri ayrı ayrı denetler. Katalogda aynı içerik yer alsa bile kayıp taslak kopyası eksik sayılır. Boyut ve SHA-256 doğrulaması oynatma önbelleğinden bağımsızdır.
 - Eksik, değişmiş veya okunamayan dosyalar sağlayıcıya göre sayılır. Hatalı makbuzlar ve makbuzsuz dosyalar kaynak düzeyinde görünür. İstemci yalnız sayısal özet, kaynak, sağlayıcı ve kontrol saatini alır. Durdurma ve diğer kaynakta hata olsa da incelemeye devam etme sınandı.
 - TypeScript ve Vite, 29 hedefli test ve geçici PostgreSQL üzerinde 97 uygulama testi geçti. Okuma sırasında değiştirilen dosya, aynı boyutta bozulma, eski sürüm, sembolik bağlantılar, boş klasör, erişim sınırları ve yinelenen denetimler sentetik örneklerle kontrol edildi. İki dil ve iki tema toplam altı ekran genişliğinde denendi.
-- Gerçek arşiv okunmadı. Günlük görev ve özel kurulum değişmedi. Bu kontrol bağımsız fiziksel yedek kanıtı sağlamaz. Yerel test engeli yok. Sırada komşu planların sınır kareleri ve temiz Git kopyasıyla son çevrimdışı denetim var.
+- Gerçek arşiv okunmadı. Günlük görev ve özel kurulum değişmedi. Bu kontrol bağımsız fiziksel yedek kanıtı sağlamaz. Yerel test engeli yok.
+
+## Komşu planların sınır kareleri
+
+- [Review cut boundaries](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme) oynatmayı durdurur. İşaretli kliplerde önceki planın son, seçili planın ilk ve son, sonraki planın ilk karesi birlikte görülebilir. Bir kareye tıklamak ana oynatıcıyı oraya taşır ve plan seçimini korur.
+- Tarayıcının bildirdiği görüntü zamanı hedefle karşılaştırılır. Bu bilgi yoksa konum tahmini olarak belirtilir. Komşusu olmayan uçlar boş kalır. Otomatik kalite kararı verilmez.
+- Sentetik kliplerde tek karelik plan, ilk ve son kesmeler, işaretsiz giriş, hızlı seçim, zaman bilgisi desteği olmayan tarayıcı, iki dil ve mobil ekran geçti. Önizlemeler yeni dosya, dış istek veya kuyruk işi oluşturmadı. İki temada toplam altı genişlik incelendi.
+- TypeScript, Vite, Compose yapılandırmaları, 98 uygulama, 16 M3, 15 bağımsız QC testi ve 798 kural doğrulaması geçti. Yerel engel yok. Çalışan özel kurulum değişmedi. Temiz Git kopyasındaki denetim bekliyor.
 
 ## Son tam test turu
 

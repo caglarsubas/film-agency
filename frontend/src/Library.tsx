@@ -5,6 +5,7 @@ import { session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import { ArchiveHealth } from './ArchiveHealth'
+import { BoundaryReview } from './BoundaryReview'
 import './library.css'
 
 const Comparison = lazy(async () => ({default: (await import('./Comparison')).Comparison}))
@@ -276,6 +277,7 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
   const {t,language} = useLanguage()
   const video = useRef<HTMLVideoElement>(null)
   const [frame,setFrame] = useState(0)
+  const [review,setReview] = useState<number>()
   const [failure,fail] = useState(false)
   const [ready,loaded] = useState(false)
   const seek = (n:number) => {
@@ -291,6 +293,21 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
     if (v && !v.seeking) setFrame(Math.min(clip.frames-1,Math.floor(v.currentTime*clip.fps)))
   }
   const marker = clip.markers.filter(m=>m.frame<=frame).at(-1)
+  const chooseShot = (index:number) => {
+    if (!clip.markers[index]) return
+    seek(clip.markers[index].frame)
+    if (review !== undefined) setReview(index)
+  }
+  const toggleReview = () => {
+    if (review !== undefined) return setReview(undefined)
+    const v=video.current
+    if (!v || !clip.markers.length) return
+    v.pause()
+    const at = Math.floor(v.currentTime * clip.fps)
+    const index = clip.markers.filter(m=>m.frame<=at).length - 1
+    if (index < 0) seek(clip.markers[0].frame)
+    setReview(Math.max(0,index))
+  }
   return <section className="min-w-0">
     <div className="projection">
       <video ref={video} data-screening controls playsInline preload="metadata" src={url} poster={poster}
@@ -316,11 +333,18 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
     <p className="mt-1 text-[15px] leading-6 text-ink/75">{clip.description[language]}</p>
     {!!clip.markers.length && <div className="mt-4">
       <label htmlFor="markers" className="mb-1.5 text-sm">{t('Jump to a shot','Plana git')} · {clip.markers.length}</label>
-      <select id="markers" className="text-[15px]" disabled={!ready} value={marker?.frame??''}
-        onChange={e=>seek(Number(e.target.value))}>
+      <select id="markers" className="text-[15px]" disabled={!ready||failure}
+        value={review !== undefined ? clip.markers[review].frame : marker?.frame??''}
+        onChange={e=>chooseShot(clip.markers.findIndex(m=>m.frame===Number(e.target.value)))}>
         {!marker && <option value="" disabled>{t('Choose a marker','İşaret seç')}</option>}
         {clip.markers.map(m=><option key={m.frame} value={m.frame}>{time(m.frame/clip.fps)} · {m.title[language]}</option>)}
       </select>
+      <button type="button" className="row mt-1 py-2 text-sm font-medium text-accent" data-boundary-open
+        disabled={review === undefined && (!ready||failure)} aria-expanded={review !== undefined} onClick={toggleReview}>
+        <ColumnsIcon size={18}/>{review === undefined
+          ? t('Review cut boundaries','Kesme noktalarını incele') : t('Close review','İncelemeyi kapat')}
+      </button>
+      {review !== undefined && <BoundaryReview clip={clip} url={url} index={review} onShot={chooseShot} onSeek={seek}/>}
     </div>}
   </section>
 }

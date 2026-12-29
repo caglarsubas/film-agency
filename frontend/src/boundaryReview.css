@@ -1,0 +1,51 @@
+.boundary-review {
+  container: boundary / inline-size;
+  margin-top: .45rem;
+  font-size: .875rem;
+  border-top: 1px solid rgb(var(--silver) / .7);
+  overflow-wrap: anywhere;
+}
+.boundary-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .6rem;
+  align-items: center;
+  text-align: center;
+  margin-block: .8rem 1rem;
+}
+.boundary-nav button {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid rgb(var(--field));
+  border-radius: .4rem;
+}
+.boundary-nav button:disabled { opacity: .4; }
+.boundary-nav button:enabled:hover { background: rgb(var(--silver) / .2); }
+.boundary-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 1rem .65rem;
+  margin-bottom: .9rem;
+}
+.boundary-slot { min-width: 0; align-self: start; text-align: left; }
+.boundary-slot:is([data-boundary-slot=first],[data-boundary-slot=last]) > :first-child { color: rgb(var(--accent)); }
+.boundary-slot[data-state=absent] { color: rgb(var(--ink) / .6); }
+.boundary-still {
+  display: grid;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  margin-block: .4rem;
+  border-radius: .35rem;
+  overflow: hidden;
+  background: #070809;
+}
+.boundary-slot:enabled:hover .boundary-still { outline: 2px solid rgb(var(--accent)); }
+.boundary-still video, .boundary-still > span { position: absolute; inset: 0; width: 100%; height: 100%; }
+.boundary-still video { object-fit: contain; pointer-events: none; }
+.boundary-still > span { display: grid; place-items: center; padding: .2rem; background: rgb(var(--panel)); text-align: center; }
+@container boundary (max-width: 620px) {
+  .boundary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

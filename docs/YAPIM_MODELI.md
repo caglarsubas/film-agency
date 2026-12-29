@@ -26,6 +26,15 @@ Ana dizin yapımın sahibini ve çekimin yerini gösterir. İçerik türü, tür
 - Ortak oyuncu, mekan, marka ve ses varlıkları yapım düzeyindedir. Her sahneye ayrı kopya yaratmayın. Kurgu zaman çizelgesi plan denemelerini referansla kullanır. Miksler, altyazılar, inceleme kopyaları ve teslimler ilgili kurguya bağlanır.
 - Fiziksel arşiv yerel kalır. Kayıp bir taslak önce gelen kutusuna alınabilir. Projeye bağlama ayrı adımdır. Model adı ve dosya yolu kalıcı kimlik değildir. Dosya kimliği için özet ve boyut, içerik bağlamı için yapım ve çalışma anahtarları kullanılır.
 
+### Kesme noktalarını inceleme
+
+Plan işaretleri bulunan bir klipte **Review cut boundaries** oynatmayı durdurur. Önceki planın son karesi, seçili planın ilk ve son kareleri ile sonraki planın ilk karesi birlikte görünür. Bir önizlemeyi seçerek ana oynatıcıda büyütün. İncelenen planı değiştirmek için okları veya **Jump to a shot** listesini kullanın.
+
+- İlk kare sıfırdır. Bir plan kendi işaretinde başlar ve sonraki işaretten bir kare önce biter. Son plan klibin son karesinde biter. Tek karelik planda iki uç aynıdır.
+- Henüz ilk işarete gelmediyseniz inceleme ilk işaretten başlar. İşaretsiz bir girişe plan adı verilmez. Komşu yoksa ilgili alan boş kalır.
+- Tarayıcı, görüntülenen karenin zamanını bildirdiğinde hedefle arasındaki fark yarım kareden küçük olmalıdır. Uyuşmazlık veya okuma hatası varsa önizleme kullanılamaz. Bu özelliği desteklemeyen tarayıcıda konum tahmini olarak gösterilir.
+- Önizlemeler yalnız yerel oynatıcıda açılır. Görüntü dışa aktarılmaz. Bu inceleme süreklilik kararı veya kalite onayı üretmez.
+
 ### Kıyaslama
 
 Yerel katalogda bir çalışma seçin ve **Compare models** ile karşılaştırmayı açın. Her kayıtta aynı plan, deneme, ortak istem, süre ve en boy oranı bulunur. Bir ila üç sağlayıcı seçilebilir. Her sağlayıcı için model, çözünürlük, mod, isteğe bağlı tohum, istem değişikliği, arşiv klibi ve not ayrıdır. Özel istem boşsa ortak metin kullanılır. Kaydetme tam yerel bir provadır. Sürüm, arayüzdeki seçimlerin ve sağlayıcılara göre hesaplanan örnek tahminlerin kaydıdır.
