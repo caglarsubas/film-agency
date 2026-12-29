@@ -1,0 +1,15 @@
+# ETKİN DEĞİL. Bir ayar dosyasına otomatik olarak kopyalanmaz.
+# Araçların salt okunur ve ücretsiz olduğu doğrulanmadan etkinleştirmeyin.
+[mcp_servers.brioi]
+url = "https://mcp.brioi.com/mcp"
+enabled = false
+tool_timeout_sec = 300
+enabled_tools = ["get_balance", "search_models", "get_model", "estimate_cost", "get_service_status"]
+
+[mcp_servers.loopling]
+url = "https://loopling.ai/mcp"
+enabled = false
+enabled_tools = []
+disabled_tools = ["clip_make", "start_filming", "post_film"]
+# Güvenlik yalnız bir engel listesine veya onay penceresine dayanmaz.
+# İncelenmiş araç adları eklenene kadar sunucu kapalı kalır.

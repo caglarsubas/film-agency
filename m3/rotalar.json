@@ -1,0 +1,20 @@
+{
+  "format": "film-agency.routes.offline.v1",
+  "as_of": "2026-12-29",
+  "production": false,
+  "network": false,
+  "auto_fallback": false,
+  "auto_top_up": false,
+  "max_live_spend_usd": "0",
+  "pilot_slots_per_provider": 1,
+  "routes": [
+    {"model":"Seedance 2.5","height":480,"mode":"unlimited","provider":"higgsfield","model_id":null,"pricing":"subscription","origin":"M3"},
+    {"model":"HappyWan","height":480,"mode":"standard","provider":"brioi","model_id":"happywan","pricing":"output_plus_reference","origin":"M3"},
+    {"model":"Kling 4.5","height":480,"mode":"text_or_frames","provider":"loopling","model_id":"kling-4.5","pricing":"seconds","origin":"M3"},
+    {"model":"Kling 4.5","height":480,"mode":"multi_reference","provider":"brioi","model_id":"kling-4.5-preview","pricing":"route_quote","origin":"M3"},
+    {"model":"Seedance 2.6 Flash","height":480,"mode":"standard","provider":"loopling","model_id":"seedance-2.6-flash","pricing":"seconds","origin":"M3"},
+    {"model":"Seedance 2.6","height":720,"mode":"standard","provider":"brioi","model_id":null,"pricing":"seconds_or_tokens","origin":"M3"},
+    {"model":"Seedance 2.5 Flash","height":480,"mode":"standard","provider":"brioi","model_id":null,"pricing":"route_quote","origin":"conversation_candidate"},
+    {"model":"Seedance 2.6 Flash","height":720,"mode":"standard","provider":"brioi","model_id":null,"pricing":"route_quote","origin":"conversation_candidate"}
+  ]
+}

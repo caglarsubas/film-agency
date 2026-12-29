@@ -1,0 +1,1535 @@
+{
+  "version": "1.0",
+  "flags": {
+    "cast": "Görüntüde karakter veya oyuncu",
+    "voice": "Konuşma, anlatım veya karakter sesi",
+    "wear": "Kostüm, aksesuar veya giyilen donanım",
+    "props": "Devamlılığı izlenecek nesne, temas veya eşya devri",
+    "crowd": "Toplu hareket veya arka plan oyuncuları",
+    "physical": "Gerçek mekân, plato veya fiziksel çekim",
+    "identity": "Gerçek kişi, görüntü, benzerlik veya ses kullanımı",
+    "dynamic": "Hareketli ortam, araç veya bağımsız fiziksel sistem",
+    "anim": "Animasyon veya hareket aktarımı",
+    "fx": "Pratik ya da dijital görsel efekt",
+    "ai": "Üretken yapay zekâ veya sentetik dönüşüm",
+    "digital": "Dijital üretim, birleştirme veya iyileştirme",
+    "text": "Ekran yazısı, grafik veya altyazı",
+    "music": "Müzik",
+    "audio": "Sesli çıktı",
+    "variants": "Birden fazla sürüm, dil veya yeniden biçimlendirme",
+    "special": "Özel risk, hassas katılım veya ek uzmanlık gereksinimi"
+  },
+  "pages": [
+    "Proje ve senaryo",
+    "Çekim kapsamı",
+    "Anlatı ve üslup",
+    "Planlama ve izinler",
+    "Teslim koşulları",
+    "Sahne dökümü"
+  ],
+  "fields": [
+    {
+      "id": "title",
+      "p": 0,
+      "when": "*",
+      "label": "Proje adı",
+      "hint": "Yapımı tanımlayan kısa ad.",
+      "n": 1
+    },
+    {
+      "id": "revision",
+      "p": 0,
+      "when": "*",
+      "label": "Senaryo sürümü",
+      "hint": "Tarih veya sürüm kodu. Her yeni metinde değiştirin.",
+      "n": 1
+    },
+    {
+      "id": "lead",
+      "p": 0,
+      "when": "*",
+      "label": "Yanıtlayan ve iletişim yolu",
+      "hint": "İsim veya ekip ile dönüş kanalı.",
+      "n": 1
+    },
+    {
+      "id": "authority",
+      "p": 0,
+      "when": "*",
+      "label": "Karar yetkilisi",
+      "hint": "Kapsamı ve teslimi kabul edecek kişi veya ekip.",
+      "n": 1
+    },
+    {
+      "id": "source",
+      "p": 0,
+      "when": "*",
+      "label": "Hangi metin çekime esas alınacak?",
+      "hint": "Senaryonun güvenli erişim adresi veya teslim edilen dosyanın adı ve teslim kaydı. Doğrudan metin de girebilirsiniz.",
+      "n": 3
+    },
+    {
+      "id": "purpose",
+      "p": 0,
+      "when": "*",
+      "label": "Yapım neyi başarmalı?",
+      "hint": "Tür, mecra, hedef kitle, ana fikir, yaratılacak etki ve içerik sınırları.",
+      "n": 3
+    },
+    {
+      "id": "story",
+      "p": 2,
+      "when": "*",
+      "label": "İzleyici neyi hangi sırada öğrenmeli?",
+      "hint": "Öykünün odağı, bakış açısı, ana dönüm noktaları, gizlenecek bilgiler ve korunacak alt metin.",
+      "n": 4
+    },
+    {
+      "id": "time",
+      "p": 2,
+      "when": "*",
+      "label": "Süre ve süreklilik kararları neler?",
+      "hint": "Hedef süre ve tolerans, korunacak sözler, eylemler, sessizlikler, geçişler ve izinli zaman atlamaları.",
+      "n": 4
+    },
+    {
+      "id": "look",
+      "p": 2,
+      "when": "*",
+      "label": "Görüntü dili nasıl olmalı?",
+      "hint": "Dönem, üslup, kamera tercihleri, açı çeşitliliği, görsel sınırlar, örnek alınabilecek onaylı kaynaklar.",
+      "n": 3
+    },
+    {
+      "id": "space",
+      "p": 2,
+      "when": "*",
+      "label": "Mekânlar ve güzergâhlar nasıl bağlanıyor?",
+      "hint": "Yerleşim, yönler, coğrafya, ölçek, geçişler, kritik konumlar ve bakış ilişkileri.",
+      "n": 3
+    },
+    {
+      "id": "environment",
+      "p": 2,
+      "when": "*",
+      "label": "Dünyanın fiziksel koşulları neler?",
+      "hint": "İç ve dış ortam, hava, fizik kuralları, malzeme ve korunacak çevresel etkiler.",
+      "n": 3
+    },
+    {
+      "id": "light",
+      "p": 2,
+      "when": "*",
+      "label": "Işık ve renk yaklaşımı nedir?",
+      "hint": "Işık kaynakları, gün içindeki değişimler, renk, kontrast ve özellikle korunacak detaylar.",
+      "n": 3
+    },
+    {
+      "id": "sound",
+      "p": 2,
+      "when": "*",
+      "label": "Yapım nasıl duyulmalı?",
+      "hint": "Sesli veya sessiz anlatım, atmosfer, dil, telaffuz, ses kimlikleri ve dinleme noktası. Ses yoksa bunu açıkça belirtin.",
+      "n": 3
+    },
+    {
+      "id": "edit",
+      "p": 2,
+      "when": "*",
+      "label": "Kurgu ve ritim nasıl olmalı?",
+      "hint": "Dikkat süresi, kesmeler, ses geçişleri, korunacak sahneler ve izin verilen değişiklikler.",
+      "n": 3
+    },
+    {
+      "id": "cast",
+      "p": 2,
+      "when": "cast",
+      "label": "Karakterlerle ilgili değişmez kararlar neler?",
+      "hint": "Kimlik, beden, oyunculuk, bilgi ve ilişki sınırları. Ayrıntıları karakter kayıtlarında belirtin.",
+      "n": 3
+    },
+    {
+      "id": "wardrobe",
+      "p": 2,
+      "when": "wear",
+      "label": "Kostüm ve aksesuar sınırları neler?",
+      "hint": "Onaylı görünümler, katmanlar, yasaklar, değişim ve devir koşulları.",
+      "n": 3
+    },
+    {
+      "id": "props",
+      "p": 2,
+      "when": "props",
+      "label": "Nesnelerin fiziksel davranışı nasıl olmalı?",
+      "hint": "Temas, sahiplik, kullanım, yüzey, deformasyon ve kalıcı etkiler.",
+      "n": 3
+    },
+    {
+      "id": "dynamic",
+      "p": 2,
+      "when": "dynamic",
+      "label": "Bağımsız hareketler nasıl koordine edilecek?",
+      "hint": "Hareket kaynakları, referans noktaları, hız ve etkileşim sınırları.",
+      "n": 3
+    },
+    {
+      "id": "crowd",
+      "p": 2,
+      "when": "crowd",
+      "label": "Toplu hareket nasıl yönlendirilecek?",
+      "hint": "Katılım sayısı, davranış, yön ve tepki kısıtları.",
+      "n": 2
+    },
+    {
+      "id": "fx",
+      "p": 2,
+      "when": "fx",
+      "label": "Efekt kullanımı nerede ve hangi sınırlar içinde?",
+      "hint": "Amaç, teknik, yoğunluk, izin verilmeyen müdahaleler ve referanslar.",
+      "n": 3
+    },
+    {
+      "id": "music",
+      "p": 2,
+      "when": "music",
+      "label": "Müziğin işlevi ve izin durumu nedir?",
+      "hint": "Kaynak, kullanım kapsamı, giriş ve çıkışlar, konuşmayla ilişki ve belge referansı.",
+      "n": 3
+    },
+    {
+      "id": "method",
+      "p": 3,
+      "when": "*",
+      "label": "Hangi üretim yöntemleri kullanılabilir?",
+      "hint": "Canlı çekim, ses, animasyon, dijital işlem, yasaklı yöntemler ve teknik sınırlar.",
+      "n": 3
+    },
+    {
+      "id": "schedule",
+      "p": 3,
+      "when": "*",
+      "label": "Takvim, bütçe ve karar süreci nasıl işleyecek?",
+      "hint": "Teslim tarihleri, bütçe veya kullanım sınırı, onay sırası, tekrar hakkı ve değişiklik yetkisi.",
+      "n": 3
+    },
+    {
+      "id": "rights",
+      "p": 3,
+      "when": "*",
+      "label": "Kullanım yetkisi hangi kaynakları kapsıyor?",
+      "hint": "Sahibi, kapsamı, mecra, süre, bölge ve izin belgesinin nereden doğrulanacağı.",
+      "n": 3
+    },
+    {
+      "id": "privacy",
+      "p": 3,
+      "when": "*",
+      "label": "Verilere kim, nereden erişebilir?",
+      "hint": "Yetkili alıcılar, dış aktarım sınırları, saklama ve silme kararları. Erişim anahtarı eklemeyin.",
+      "n": 3
+    },
+    {
+      "id": "risk",
+      "p": 3,
+      "when": "*",
+      "label": "Açık riskler ve durdurma koşulları neler?",
+      "hint": "Risk değerlendirmesi, alınacak önlemler, sorumlu kişiler, bekleyen kararlar. Risk yoksa dayanağını yazın.",
+      "n": 3
+    },
+    {
+      "id": "consent",
+      "p": 3,
+      "when": "identity",
+      "label": "Gerçek kişilere ait hangi kullanımlar doğrulandı?",
+      "hint": "Kayıt, ses, benzerlik ve dönüşüm kapsamı ile izin kaydının konumu. Özel belgeyi forma gömmeyin.",
+      "n": 3
+    },
+    {
+      "id": "ai",
+      "p": 3,
+      "when": "ai",
+      "label": "Yapay zekâ araçları için yetki sınırı nedir?",
+      "hint": "İzinli araçlar, paylaşılabilecek malzemeler, dönüşüm sınırları, ücret limiti ve saklama kararı.",
+      "n": 3
+    },
+    {
+      "id": "field",
+      "p": 3,
+      "when": "physical",
+      "label": "Mekân ve ekip hazırlığı nasıl doğrulanacak?",
+      "hint": "Erişim, keşif, ekip, altyapı, yetkili teyidi, çekim saatleri ve yedek plan.",
+      "n": 3
+    },
+    {
+      "id": "special",
+      "p": 3,
+      "when": "special",
+      "label": "Ek koşullarda hangi uzman ve izinler gerekiyor?",
+      "hint": "Özel uygulama şartları, uzman teyitleri, ek izinler ve iptal koşulları.",
+      "n": 3
+    },
+    {
+      "id": "delivery",
+      "p": 4,
+      "when": "*",
+      "label": "Teslimde hangi dosyalar bekleniyor?",
+      "hint": "Ana sürüm, ek sürümler, kanallar, inceleme ve teslim biçimi, arşiv kapsamı.",
+      "n": 3
+    },
+    {
+      "id": "tech",
+      "p": 4,
+      "when": "*",
+      "label": "Teknik kabul değerleri neler?",
+      "hint": "Görüntü ve ses hedefleri, ölçülebilir sınırlar, toleranslar ve teknik şartname bağlantısı.",
+      "n": 3
+    },
+    {
+      "id": "languages",
+      "p": 4,
+      "when": "*",
+      "label": "Dil ve erişilebilirlik gereksinimleri neler?",
+      "hint": "Diller, altyazılar, betimleme ve ek hizmetler. İstenmiyorsa kapsamı açıkça belirtin.",
+      "n": 3
+    },
+    {
+      "id": "text",
+      "p": 4,
+      "when": "text",
+      "label": "Hangi yazı ve grafikler kullanılmalı?",
+      "hint": "Kesin metinler, görünürlük, yazım, dil, yerleşim ve onaylı kaynaklar.",
+      "n": 3
+    }
+  ],
+  "entities": {
+    "scenes": {
+      "label": "Sahne",
+      "when": "*",
+      "cols": [
+        [
+          "id",
+          "Sahne kodu"
+        ],
+        [
+          "name",
+          "Başlık"
+        ],
+        [
+          "source",
+          "Senaryoda sayfa, başlık veya kaynak konumu"
+        ],
+        [
+          "place",
+          "Mekân kodları"
+        ],
+        [
+          "time",
+          "Hikâye zamanı ve süre"
+        ],
+        [
+          "action",
+          "Amaç, zorunlu sözler ve hareketler"
+        ],
+        [
+          "entry",
+          "Başlangıç durumu"
+        ],
+        [
+          "exit",
+          "Sonuç ve geçiş"
+        ],
+        [
+          "people",
+          "Karakter kodları"
+        ],
+        [
+          "things",
+          "Nesne kodları"
+        ]
+      ],
+      "hint": "Kodları virgülle ayırın. Kapsamda olup bu sahnede bulunmayan karakter veya nesne için “yok” yazın."
+    },
+    "places": {
+      "label": "Mekân",
+      "when": "*",
+      "cols": [
+        [
+          "id",
+          "Mekân kodu"
+        ],
+        [
+          "name",
+          "Ad veya ortam türü"
+        ],
+        [
+          "map",
+          "Yerleşim, bakış, yön ve erişim"
+        ],
+        [
+          "env",
+          "Işık, ses, zaman ve çevresel etkiler"
+        ]
+      ],
+      "hint": "Fiziksel veya sanal her ortam için bir kayıt açın."
+    },
+    "cast": {
+      "label": "Karakter",
+      "when": "cast",
+      "cols": [
+        [
+          "id",
+          "Karakter kodu"
+        ],
+        [
+          "name",
+          "Ad veya rol"
+        ],
+        [
+          "face",
+          "Görünüm ve yüz referansı"
+        ],
+        [
+          "body",
+          "Beden ve ölçek"
+        ],
+        [
+          "voice",
+          "Ses ve dil durumu"
+        ],
+        [
+          "wear",
+          "Kostüm ve aksesuar durumu"
+        ],
+        [
+          "habit",
+          "Hareket ve tepki alışkanlıkları"
+        ],
+        [
+          "goal",
+          "Amaç, inanç, bilgi ve ilişkiler"
+        ],
+        [
+          "state",
+          "Başlangıç, değişimler ve devredilen durum"
+        ]
+      ],
+      "hint": "Her özellik için karar veya sürümlü kayıt belirtin. Geçerli olmayan özelliği kısaca gerekçelendirin."
+    },
+    "props": {
+      "label": "Nesne",
+      "when": "props",
+      "cols": [
+        [
+          "id",
+          "Nesne kodu"
+        ],
+        [
+          "name",
+          "Tanım ve adet"
+        ],
+        [
+          "look",
+          "Ölçek, malzeme ve referans"
+        ],
+        [
+          "owner",
+          "Sahiplik, konum, temas ve değişimler"
+        ]
+      ],
+      "hint": "Kritik nesnelerin kimliğini ayrı izleyin."
+    },
+    "outputs": {
+      "label": "Teslim",
+      "when": "*",
+      "cols": [
+        [
+          "id",
+          "Teslim kodu"
+        ],
+        [
+          "name",
+          "Mecra ve sürüm"
+        ],
+        [
+          "duration",
+          "Süre ve tolerans"
+        ],
+        [
+          "picture",
+          "Ölçü, oran ve kare hızı"
+        ],
+        [
+          "file",
+          "Kodlama, renk ve dosya sınırı"
+        ],
+        [
+          "audio",
+          "Ses, dil ve erişim kararları"
+        ]
+      ],
+      "hint": "Her farklı çıktı profili için bir kayıt oluşturun."
+    },
+    "plans": {
+      "label": "Plan",
+      "when": "*",
+      "cols": [
+        [
+          "id",
+          "Plan kodu"
+        ],
+        [
+          "scene",
+          "Sahne kodu"
+        ],
+        [
+          "previous",
+          "Önceki plan kodu veya başlangıç"
+        ],
+        [
+          "delta",
+          "Geçiş türü ve geçen hikâye süresi"
+        ],
+        [
+          "action",
+          "Söz, eylem, amaç ve süre"
+        ],
+        [
+          "start",
+          "Giriş, konum, bakış ve temas"
+        ],
+        [
+          "end",
+          "Çıkış ve sonraki bağlantı"
+        ],
+        [
+          "camera",
+          "Kamera, ışık, ses ve yöntem"
+        ],
+        [
+          "ref",
+          "Karar, kaynak ve prova referansı"
+        ]
+      ],
+      "hint": "Her sahneye en az bir plan verin. İlk planın önceki plan alanına “başlangıç” yazın. Diğerlerinde kurguda bağlandığı tek planın kodunu kullanın. Ayrı akışlar için yeni başlangıç tanımlayın."
+    }
+  },
+  "chapters": [
+    {
+      "id": "1",
+      "title": "Zaman, mekân ve hareket sürekliliği",
+      "desc": "Aynı hikâye anını farklı açılardan eksiksiz kur. Görüntü, ses ve hareketin ne kadar ilerlediğini tek bir zaman çizgisinde takip et."
+    },
+    {
+      "id": "2",
+      "title": "Karakter kimliği ve tutarlılığı",
+      "desc": "Sabit kimliği, o andaki fiziksel ve zihinsel durumu ve anlık oyunculuk tercihini ayrı ayrı değerlendir. Aynı karaktere ait bütün çekimlerde ortak referans kullan."
+    },
+    {
+      "id": "3",
+      "title": "Senaryo, amaç ve anlatı bütünlüğü",
+      "desc": "Hangi metnin, kimin bakış açısından, hangi izleyici için ve hangi sınırlar içinde anlatılacağını kesinleştir."
+    },
+    {
+      "id": "4",
+      "title": "Mekân, çevre ve sanat yönetimi",
+      "desc": "Çevrenin fiziksel ve görsel düzeni, karenin tamamında ve kadraj dışında süreklidir."
+    },
+    {
+      "id": "5",
+      "title": "Nesne kimliği, fizik ve etkileşim",
+      "desc": "Görüntüdeki değişimlerin, yapımın kurduğu fiziksel dünya içinde anlaşılabilir bir nedeni bulunmalıdır."
+    },
+    {
+      "id": "6",
+      "title": "Reji, oyunculuk ve sahne düzeni",
+      "desc": "Her eylemi bir amaca, her tepkiyi algılanabilir bir etkene bağla. Prova temposunu çekim süresince koru."
+    },
+    {
+      "id": "7",
+      "title": "Sinematografi ve kamera dili",
+      "desc": "Bakış noktasını, kadrajı, optiği ve kamera hareketini sahnenin bilgi ve duygu ihtiyacına göre seç."
+    },
+    {
+      "id": "8",
+      "title": "Işık, renk ve görüntü sürekliliği",
+      "desc": "Işık ve renk seçimlerini mekân, zaman, malzeme ve anlatımla birlikte yönet."
+    },
+    {
+      "id": "9",
+      "title": "Görsel zenginlik ve efekt kullanımı",
+      "desc": "Sahneye görsel zenginlik katmak için farklı kamera açıları tercih edilmelidir. Her açı değişiminde Madde 1’deki zaman, mekân ve hareket sürekliliği korunmalıdır."
+    },
+    {
+      "id": "10",
+      "title": "Ses dünyası, diyalog ve müzik",
+      "desc": "Dinleme noktasını, mekânı ve anlatının ses önceliklerini zaman içinde koru."
+    },
+    {
+      "id": "11",
+      "title": "Kurgu, tempo ve izleme deneyimi",
+      "desc": "Her kurguyu hem sahnenin kendi içinde hem de öncesi ve sonrasıyla birlikte denetle."
+    },
+    {
+      "id": "12",
+      "title": "Üretim yöntemi, animasyon ve yapay zekâ",
+      "desc": "Üretim tekniği değiştiğinde aynı anlatı, fizik ve kimlik ölçütleri korunur."
+    },
+    {
+      "id": "13",
+      "title": "Yapım kapsamı, hazırlık ve saha koşulları",
+      "desc": "Sorumlular, kaynaklar, sınırlar ve uygulanabilirlik çekimden önce bilinmelidir."
+    },
+    {
+      "id": "14",
+      "title": "İzinler, mahremiyet ve kullanım kapsamı",
+      "desc": "Kullanılacak her kaynağı, işlemi ve paylaşım hedefini üretim başlamadan doğrula."
+    },
+    {
+      "id": "15",
+      "title": "Teknik teslim, dil ve erişilebilirlik",
+      "desc": "Kabul koşullarını teslimden önce ölçülebilir hedefler olarak tanımla. Her teslim sürümünü ayrı incele."
+    },
+    {
+      "id": "16",
+      "title": "Kabul, düzeltme ve değişiklik yönetimi",
+      "desc": "Bir kontrolün planlanmış olması, uygulanıp geçtiğini göstermez. Çekim izni ile sonuç kabulünü ayrı tut."
+    }
+  ],
+  "rules": [
+    {
+      "id": "1.1",
+      "title": "Mekânsal süreklilik, göreli konumlar ve bakış yönü",
+      "field": "space",
+      "when": "*",
+      "question": "Sabit noktalar, gerçek mesafeler, bakış hedefleri ve kamera konumları nasıl eşleştirilecek?",
+      "method": "Her açıyı aynı üç boyutlu yerleşimden kur. Bakışı hedefin gerçek yüksekliğine ve uzaklığına göre denetle.",
+      "proof": "Ölçekli kroki veya eşdeğer yerleşim kaydı, yönler ve bakış hedefleri",
+      "accept": "Aynı anda konumlar ve mesafeler değişmez. Her bakış doğru hedefe ulaşır. Perspektif farkları kamerayla açıklanır.",
+      "verify": "Aynı hikâye anını gösteren açılarda sabit noktaları eşleştir. Her bakış ışınını başın, gözün ve hedefin gerçek konumuna göre uzat. Hedef yer değiştirmediyse açı değişiminden sonra da aynı hedefe varmalı."
+    },
+    {
+      "id": "1.2",
+      "title": "Hikâye zamanı ve geçen süre",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi olaylar kesintisiz, eşzamanlı, atlamalı veya geriye dönük anlatılıyor?",
+      "method": "Hikâyede geçen süreyi, çekim süresini ve ekrandaki süreyi ayrı yaz. Olayların başlangıcını, bitişini ve aradaki süreyi ilişkilendir.",
+      "proof": "Olay sırası, süreler ve zaman geçişlerini gösteren çizelge",
+      "accept": "Hiçbir sonuç nedenden önce oluşmaz. Kasıtlı zaman değişimleri onaylı anlatımla uyumludur.",
+      "verify": "Tüm kesmelerin karşısına geçen hikâye süresini yaz. Bir olayın ön koşullarının kendisinden sonra tamamlandığı aralıkları ve farkında olmadan iki kez kullanılan süreyi işaretle."
+    },
+    {
+      "id": "1.3",
+      "title": "Hareketin başlangıcı, gelişimi ve sonucu",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi eylemlerin hangi evreleri görülmeli ve ne kadar doğal süreye ihtiyacı var?",
+      "method": "Eylemi hazırlık, başlatma, sürdürme, sonuç ve dengelenme evrelerine ayır. Kesme noktalarını evrelerle eşleştir.",
+      "proof": "Hareket dökümü, süreli prova veya zamanlanmış plan notu",
+      "accept": "Eylem bütünüyle okunur. Tekrar, atlama, donma ve yer değiştirme yoktur.",
+      "verify": "Her zorunlu eylemi ses kapalıyken izle. Başlama, yön değiştirme, temas ve tamamlanma anlarını sıralayıp onaylı dökümle karşılaştır."
+    },
+    {
+      "id": "1.4",
+      "title": "Temas, kavrama ve yük aktarımı",
+      "field": "props",
+      "when": "props",
+      "question": "Neyin neyle, hangi yüzeyden ve hangi sırayla etkileşmesi gerekiyor?",
+      "method": "Temastan önceki boşluğu, ilk teması, yükü taşıyan desteği, devri ve son ayrılmayı kaydet. Her elin ve nesnenin durumunu ayrı izle.",
+      "proof": "Temas noktaları, taşıyıcılar ve devir sırası",
+      "accept": "Yük her anda doğru destektedir. Tutuş, bırakma ve nesnenin tepkisi zamansal olarak örtüşür.",
+      "verify": "İlk ve son temasın hemen çevresindeki kareleri incele. Destek değişmeden önce yükün nereye aktarıldığı, ayrılmadan sonra neyin hareketi sürdürdüğü seçilebilmeli."
+    },
+    {
+      "id": "1.5",
+      "title": "Hız, yön ve fiziksel ivme",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi yönde, ne hızla ve hangi etkiyle hareket ediliyor?",
+      "method": "Hareketi ortak referans noktalarına göre takip et. Adım evresini, dönüşü, ivmeyi ve durma süresini ardışık çekimlerde koru.",
+      "proof": "Güzergâh, yön ve hız değişimlerinin zamanları",
+      "accept": "Yön veya hız değişiminin nedeni görünür ya da kurulmuştur. İki plan arasında hareket doğal olarak devam eder.",
+      "verify": "Hareketli öğenin yerini eşit zaman aralıklarında sabit bir çevre noktasına göre işaretle. Kamera hareketini ayırarak izdeki ani kırılmaların nedenini doğrula."
+    },
+    {
+      "id": "1.6",
+      "title": "Kadraj dışı süreklilik ve örtülme",
+      "field": "space",
+      "when": "*",
+      "question": "Görüşten çıkan kişi veya nesne arada nerede ve ne durumda kalacak?",
+      "method": "Görüşten kayboluş ve yeniden görünüş anlarını aynı zaman çizgisinde hesapla. Örtülme sırasında yer, hız, sahiplik ve sayıyı izle.",
+      "proof": "Giriş ve çıkış konumları ile beklenen dönüş durumları",
+      "accept": "Yeniden görünme yeri ve zamanı fiziksel olarak mümkündür. Hiçbir öğe kaybolmaz, çoğalmaz veya kendiliğinden başlangıç hâline dönmez.",
+      "verify": "Örtülmenin iki yanındaki konum, hız ve yönü karşılaştır. Görünmeyen sürede katedilmesi gereken yolun, mevcut hız ve engellerle mümkün olduğunu denetle."
+    },
+    {
+      "id": "1.7",
+      "title": "Eşzamanlı eylem, konuşma ve tepki",
+      "field": "time",
+      "when": "*",
+      "question": "Birbirini tetikleyen olaylar ve birlikte süren eylemler hangileri?",
+      "method": "Eylem, replik, ses kaynağı, algılanma ve tepki için ortak zaman işaretleri koy. Araya farklı bir görüntü girdiğinde geçen süreyi hesapla.",
+      "proof": "Paralel olay çizelgesi ve eşleşme noktaları",
+      "accept": "Aynı olay farklı açılarda aynı evrededir. Onaylı sözler, tepkiler ve eşzamanlı hareketler eksiksizdir.",
+      "verify": "Tetikleyen olayı, algılandığı anı ve tepkinin başlangıcını ayrı işaretle. Bilinçli öngörü veya ön bilgi yoksa tepkinin uyarandan önce gelmediğini doğrula."
+    },
+    {
+      "id": "1.8",
+      "title": "Mekân ve zaman geçişleri",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi geçişlerde ne kadar zaman geçiyor ve yeni duruma nasıl ulaşılıyor?",
+      "method": "Başlangıç ve varış hâlini karşılaştır. Sürekli geçişlerin güzergâhını, süre atlamalarının dayanağını ve taşınan etkileri kaydet.",
+      "proof": "Geçiş listesi, önceki ve sonraki durum, izinli zaman atlamaları",
+      "accept": "Atlama yalnızca tanımlandığı yerde vardır. Mekân değiştiğinde hareketin ve fiziksel durumun sonucu korunur.",
+      "verify": "Geçişin iki yanındaki durum kaydını karşılaştır. Aradaki değişim için zaman, erişim ve gerekli ön koşulları tek tek denetle."
+    },
+    {
+      "id": "1.9",
+      "title": "Plan bağlantısı ve düzeltme",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi planlar birlikte incelenecek ve bağlantı hatasında ne yenilenecek?",
+      "method": "Her bağlantı için çıkış ve giriş durumlarını karşılaştır. Planın ortasındaki hareketi, komşu planlarla birlikte normal hızda ve gerekirse kare kare izle.",
+      "proof": "Bağlantı kontrol listesi ve yeniden çekim sorumlusu",
+      "accept": "Hatayı örten kırpma veya kesme yoktur. Düzeltme sonucunda iki taraftaki bağlantılar ve bütün eylem yeniden doğrulanmıştır.",
+      "verify": "Düzeltilen bağlantıyı önce iki planla, sonra bu planların öncesi ve sonrasıyla izle. Zamanın ve sesin komşu bağlantılarda kaymadığını doğrula."
+    },
+    {
+      "id": "2.1",
+      "title": "Yüz ve anatomik kimlik",
+      "field": "cast",
+      "when": "cast",
+      "question": "Her karakterin hangi yüz özellikleri, asimetrileri ve görünüm sürümleri korunacak?",
+      "method": "Ana portreyi ve farklı yönlerden onaylı görünümleri eşleştir. Dönüş, mimik, örtülme ve son işlem boyunca kimliği izle.",
+      "proof": "Karakter başına onaylı yüz referansı ve dönem bilgisi",
+      "accept": "Görünen yüz aynı kişiye aittir. Ara karelerde kimlik değişmez, mimikler doğal kalır.",
+      "verify": "Nötr ifade, dönüş, mimik ve örtülme sonrasını aynı kimlik referansıyla karşılaştır. Perspektifin açıklayamadığı yapısal değişimleri ayır."
+    },
+    {
+      "id": "2.2",
+      "title": "Fiziksel ve niceliksel özellikler",
+      "field": "cast",
+      "when": "cast",
+      "question": "Beden oranları, göreli boylar, hareket sınırları ve ölçülerin dayanağı nedir?",
+      "method": "Beden, çevre ve diğer karakterleri ortak ölçekte karşılaştır. Poz ve perspektifi hesaba kat.",
+      "proof": "Tam boy referans, bilinen ölçüler ve göreli ölçek kaydı",
+      "accept": "Boyut, oran ve erişim aynı fiziksel bedenle açıklanır. Kesinleşmemiş ölçü uydurulmaz.",
+      "verify": "Aynı derinlik düzlemine ya da bilinen bir ölçeğe göre boy, erişim ve uzuv oranlarını kontrol et. Duruş ve optikten gelen farkı kaydet."
+    },
+    {
+      "id": "2.3",
+      "title": "Ses kimliği",
+      "field": "sound",
+      "when": "voice",
+      "question": "Her konuşmacının tınısı, dili, söyleyişi ve duygu aralığı hangi kayda göre korunacak?",
+      "method": "Sesi tek başına, replik bağlamında ve son miks içinde dinle. Kimlik, metin ve oyunculuğu ayrı değerlendir.",
+      "proof": "Onaylı ses kaydı, metin, telaffuz ve kullanım kapsamı",
+      "accept": "Konuşmacı tanınır. Onaylı metin, tonlama, nefes, kanal ve ağız hareketleri birbiriyle uyumludur.",
+      "verify": "Görüntü kapalıyken benzer koşullardaki konuşmaları karşılaştır. Konuşmacı kimliği, telaffuz, vurgu ve nefes farklarının nedeni anlaşılmalı."
+    },
+    {
+      "id": "2.4",
+      "title": "Kıyafet ve aksesuar tutarlılığı",
+      "field": "wardrobe",
+      "when": "wear",
+      "question": "Hangi parçalar kullanılacak, hangi durumda olacak ve her değişim hangi anda gerçekleşecek?",
+      "method": "Tasarımı, katmanları, bağlantıları, giyilme ve taşınma durumunu, sahipliği ve ortam etkilerini ayrı kaydet.",
+      "proof": "Parça listesi, görünüm referansları ve değişim çizelgesi",
+      "accept": "Her açı aynı anda aynı parçaları ve durumu gösterir. Tüm değişimler fiziksel ve zamansal olarak izlenebilir.",
+      "verify": "Parçaları katman sırasıyla ve bedenin kendi sağı ile soluna göre karşılaştır. Hareketten sonra değişen bağ, kat ve izlerin sonraki planda sürdüğünü kontrol et."
+    },
+    {
+      "id": "2.5",
+      "title": "Davranışsal kimlik",
+      "field": "cast",
+      "when": "cast",
+      "question": "Karakterin hareket ve tepki alışkanlıkları nelerdir, hangi koşullarda değişir?",
+      "method": "Duruşu, ağırlık aktarımını, el tercihini, ritmi ve karşılıklı tepkileri önce sessiz sonra sesli izle.",
+      "proof": "Davranış referansı ve sahneye özgü değişim notları",
+      "accept": "Davranış karaktere özgüdür. Tekrarlar mekanik değildir. Dikkat, hareket ve tepki kesmelerde devam eder.",
+      "verify": "Aynı davranışı benzer ve farklı koşullarda karşılaştır. Hem açıklanamayan değişimleri hem de fiziksel koşulları dikkate almadan tekrarlanan hareketleri işaretle."
+    },
+    {
+      "id": "2.6",
+      "title": "Psikolojik ve kişilik tutarlılığı",
+      "field": "cast",
+      "when": "cast",
+      "question": "Karakterin amacı, bildikleri, inançları, ilişkileri ve kararını değiştiren etkenler nelerdir?",
+      "method": "Bilginin edinildiği zamanı ve her kararın gerekçesini karakter açısından incele. Gizli motivasyonu ve bilinçli belirsizliği koru.",
+      "proof": "Amaç, bilgi ve ilişki dökümü ile dönüm noktaları",
+      "accept": "Karar anındaki bilgi ve niyet yeterlidir. Yeni tepkiler, alt metin ve sonuçlar birbirini destekler.",
+      "verify": "Karar anından sonra edinilen bilgileri inceleme dışında tut. Karakterin o andaki inançları, amacı ve ilişki geçmişiyle kararını açıklayabildiğini doğrula."
+    },
+    {
+      "id": "2.7",
+      "title": "Karakterin durum geçmişi",
+      "field": "cast",
+      "when": "cast",
+      "question": "Kim hangi sahneye hangi durumda giriyor, ne değişiyor ve etkisi nereye kadar sürüyor?",
+      "method": "Başlangıç hâli ile her değişimin nedenini, zamanını, etkilenen özelliği, süresini ve devredilen son hâli hikâye sırasıyla kaydet.",
+      "proof": "Karakter bazında giriş, değişim, çıkış ve ilgili sonraki sahne kayıtları",
+      "accept": "Sırasız çekim, zaman atlaması, geri dönüş ve revizyonlarda her karakter doğru dönemin durumunu taşır.",
+      "verify": "Kayıtları üretim sırasından hikâye sırasına diz. Her sahnenin girişini karakterin son görünümü ve aradaki olaylarla karşılaştır."
+    },
+    {
+      "id": "3.1",
+      "title": "Yetkili metin ve sürüm",
+      "field": "source",
+      "when": "*",
+      "question": "Çekime esas senaryonun adı, sürümü ve tarihi nedir? Karar yetkilisi kimdir?",
+      "method": "Yalnız geçerli metni çekim dökümüne bağla. Alternatifleri ve iptal edilmiş bölümleri ayrı sakla.",
+      "proof": "Sürüm işaretli senaryo ve karar kaydı",
+      "accept": "Kullanılan her plan, replik ve değişiklik geçerli metne veya kayıtlı revizyona bağlıdır.",
+      "verify": "Metinle çekim dökümünü iki yönde karşılaştır. Kaynaksız planları, plana bağlanmamış zorunlu bölümleri ve yürürlükten kalkmış sürümleri işaretle."
+    },
+    {
+      "id": "3.2",
+      "title": "Anlatı hedefi ve izleyici",
+      "field": "purpose",
+      "when": "*",
+      "question": "Yapımın amacı, hedef kitlesi, beklenen etkisi ve izleyicide kalması gereken temel fikir nedir?",
+      "method": "Her sahnenin işlevini ve izleyicinin sahne sonunda ne anlaması gerektiğini yaz. Bilinçli belirsizlikleri koru.",
+      "proof": "Yaratıcı çerçeve ve sahne amaçları",
+      "accept": "İlk izlemede aktarılması gereken bilgi ve duygu okunur. Kasıtlı belirsizlik korunur.",
+      "verify": "İlk izleme sonrasında hedeflenen bilgi ve duyguyu, açıklama eklemeden alınan izleme notlarıyla karşılaştır. Bilinçli olarak açık bırakılan konuları ayrıca değerlendir."
+    },
+    {
+      "id": "3.3",
+      "title": "Nedensellik ve dramatik yapı",
+      "field": "story",
+      "when": "*",
+      "question": "Olayları bağlayan nedenler, dönüm noktaları ve sonuçlar nelerdir?",
+      "method": "Her zorunlu gelişmenin ön koşulunu ve sonucunu sırala. Eksik kurulumları ve karşılıksız kalan anlatı vaatlerini işaretle.",
+      "proof": "Olay örgüsü ve neden–sonuç dökümü",
+      "accept": "Her önemli sonuç için yeterli dayanak bulunur. Gerekli olay zincirinde boşluk yoktur.",
+      "verify": "Her önemli sonuçtan onu mümkün kılan ilk olaya kadar geriye git. Kurgu sırasında çıkarılan bir ön koşul varsa sonucu açıklayan başka bir dayanak bulunmalı."
+    },
+    {
+      "id": "3.4",
+      "title": "Bakış açısı ve bilgi dağılımı",
+      "field": "story",
+      "when": "*",
+      "question": "Seyirci hangi bilgiyi ne zaman almalı, hangi bilgi saklı kalmalı?",
+      "method": "Görüntü, ses, yansıma, yazı ve oyunculuğun neyi açığa çıkardığını plan bazında incele.",
+      "proof": "Bilgi verme ve saklama sırası",
+      "accept": "Bilgi onaylanan anda açılır. Başka bir katman kritik bilgiyi erken açıklamaz.",
+      "verify": "Her bilgi için izleyicinin onu ilk kez anlayabileceği anı kaydet. Görüntü, ses, yazı ve arka planı ayrı inceleyerek en erken açıklamayı bul."
+    },
+    {
+      "id": "3.5",
+      "title": "Korunacak içerik ve süre esnekliği",
+      "field": "time",
+      "when": "*",
+      "question": "Hangi söz, eylem, sessizlik ve geçişler zorunlu, neler değişebilir?",
+      "method": "Metindeki zorunlu öğeleri tek tek çekim ve kurgu planına eşleştir. Sabit süreyle çatışma varsa kapsam veya süre kararını kayda geçir.",
+      "proof": "İçerik dökümü, süre sınırı ve değişiklik yetkisi",
+      "accept": "Onaysız eksiltme, ekleme veya yeniden sıralama yoktur. Süre baskısı bir eylemi ya da repliği kesmemiştir.",
+      "verify": "Zorunlu içerik listesini son kurguya tek tek bağla. Metin, eylem, durak ve geçişlerin başını ve sonunu zaman kodlarıyla kontrol et."
+    },
+    {
+      "id": "4.1",
+      "title": "Mekân yapısı ve güzergâhlar",
+      "field": "space",
+      "when": "*",
+      "question": "Boyutlar, sınırlar, erişimler, görüş hatları ve geçilebilir yollar nasıl tanımlanıyor?",
+      "method": "Hareket alanlarını, engelleri, giriş çıkışları ve bölümler arasındaki ilişkileri tek koordinat düzeninde tut.",
+      "proof": "Mekân planı, ölçek ve güzergâh tarifleri",
+      "accept": "Tüm açılar aynı mekâna oturur. İmkânsız bağlantı, engel içinden geçiş veya gizli yer değişimi yoktur.",
+      "verify": "Aynı güzergâhı iki yönde izle. Kapalı yüzeylerden geçen rota, boyut değiştiren açıklık veya uyumsuz yükseklik olup olmadığını araştır."
+    },
+    {
+      "id": "4.2",
+      "title": "Dönem ve görsel dünya",
+      "field": "look",
+      "when": "*",
+      "question": "Anlatının zamanı, coğrafyası, malzeme dili ve görsel sınırları nedir?",
+      "method": "Mimariyi, yüzeyleri, işaretleri, yazıları ve teknolojiyi aynı tasarım kararlarına bağla. Bilinçli sapmaları işaretle.",
+      "proof": "Sanat yönetimi referansı ve yasaklı ayrıntılar",
+      "accept": "Görüntüdeki tüm katmanlar onaylanan dönem ve tasarım diliyle uyumludur.",
+      "verify": "Ana eylemden bağımsız bir izlemede çevreyi ve arka planı tara. Görünen işaretleri, malzemeleri ve düzeni tasarım kaydına göre doğrula."
+    },
+    {
+      "id": "4.3",
+      "title": "Işık, hava ve yüzey durumu",
+      "field": "environment",
+      "when": "*",
+      "question": "Ortam koşulları nerede ve ne zaman değişiyor, hangi etkiler sürüyor?",
+      "method": "Günün saatini, hava hareketini, yüzeylerin önceki durumunu ve değişim hızını senaryo zamanına bağla.",
+      "proof": "Ortam başlangıç ve değişim kaydı",
+      "accept": "Ortamın kaynakları ile yüzeylerde, bedende ve çevrede görülen etkiler aynı zaman çizgisindedir.",
+      "verify": "Çevresel değişimi kaynağından başlayarak tüm yüzeylerde takip et. Devam eden ve azalan etkilerin aynı süreyle açıklanabildiğini doğrula."
+    },
+    {
+      "id": "4.4",
+      "title": "Arka plan ve mekân yoğunluğu",
+      "field": "environment",
+      "when": "*",
+      "question": "Arka planın yoğunluğu, derinliği ve hareket düzeni nasıl olmalı?",
+      "method": "Ön, orta ve arka planı ayrı izle. Görüş kesildiğinde devam eden hareketleri ve sabit ayrıntıları kaydet.",
+      "proof": "Arka plan düzeni ve hareket notları",
+      "accept": "Arka plan beklenmedik biçimde donmaz, tekrarlamaz veya değişmez. Önemli eylemleri gizlemez.",
+      "verify": "Kadrajı bölgelere ayırıp her bölgede tekrarlanan ayrıntıları, giriş çıkışları ve kalabalık yoğunluğunu farklı açılarda karşılaştır."
+    },
+    {
+      "id": "4.5",
+      "title": "Ortam sınırları ve geçişler",
+      "field": "space",
+      "when": "*",
+      "question": "Mekân sınırlarında ışık, ses, temas ve yön nasıl değişecek?",
+      "method": "Geçiş öncesi, geçiş anı ve sonrasını aynı harekete bağla. Yeni ortamın fiziksel ve işitsel etkilerini başladıkları andan itibaren sürdür.",
+      "proof": "Geçiş planı veya tek ortamın sınır tanımı",
+      "accept": "Bir ortamdan diğerine taşınan izler korunur. Işık ve akustik değişimi doğru noktada başlar.",
+      "verify": "Geçişi eşzamanlı ses ve görüntüyle incele. Ortamın değiştiği sınır, görünür hareket ve ses perspektifiyle birlikte anlaşılmalı."
+    },
+    {
+      "id": "5.1",
+      "title": "Fiziksel dünya ve ölçek",
+      "field": "environment",
+      "when": "*",
+      "question": "Ağırlık, yerçekimi, atalet, hız, sürtünme ve esneklik hangi kurallara göre davranıyor?",
+      "method": "Üsluba özgü fizik kurallarını önceden sınırla. Kuvvetin başladığı, aktarıldığı ve bittiği anları hareketle eşleştir.",
+      "proof": "Fiziksel davranış tanımı ve hareket referansı",
+      "accept": "Hareket, kütle hissi ve ivme aynı dünya kurallarına uyar. Nedensiz hızlanma veya durma görülmez.",
+      "verify": "İtki, destek ve serbest hareket evrelerini ayır. Yön ya da hız değişiminin uygulanan etkiyle ve belirlenen fizik kurallarıyla açıklanabildiğini kontrol et."
+    },
+    {
+      "id": "5.2",
+      "title": "Nesne envanteri ve durum",
+      "field": "props",
+      "when": "props",
+      "question": "Kritik nesnelerin kimliği, adedi, ölçüsü, işlevi ve başlangıç konumu nedir?",
+      "method": "Her nesneye kalıcı kimlik ver. Benzer nesneleri ayrı takip et. Görünmeyen yüzey ve içerikleri de değişim kaydına bağla.",
+      "proof": "Nesne listesi, referans ve konum kayıtları",
+      "accept": "Sahiplik, adet, geometri, yüzey ayrıntıları ve içerikler bütün açılarda uyuşur.",
+      "verify": "Her durum değişiminden önce ve sonra adetleri, konumu ve taşıyıcıyı karşılaştır. Kadraj dışındaki öğeleri toplamdan düşme."
+    },
+    {
+      "id": "5.3",
+      "title": "Temas, çarpışma ve destek",
+      "field": "props",
+      "when": "props",
+      "question": "Hangi yüzeyler temas ediyor, yük ve tepki nasıl aktarılıyor?",
+      "method": "Yaklaşma, çarpışma, sürtünme, şekil değişimi ve ayrılmayı karşılaştır. Hareket için gereken boşluk ve destekleri kaydet.",
+      "proof": "Temas akışı ve fiziksel prova kaydı",
+      "accept": "İç içe geçme, havada asılı kalma, kayma veya temas öncesi tepki yalnızca tanımlı fizik izin veriyorsa görülür.",
+      "verify": "Temas kurulmadan önceki boşluğu, temas anındaki yüzey sınırlarını ve ayrılma sonrasındaki tepkiyi farklı açılarda kontrol et."
+    },
+    {
+      "id": "5.4",
+      "title": "Malzemeler ve kalıcı izler",
+      "field": "props",
+      "when": "props",
+      "question": "Hangi malzeme değişimleri geri alınabilir, hangileri kalıcıdır?",
+      "method": "Malzeme miktarı, yüzey, hasar ve kalıntıların başlangıcını ve gelişimini kaydet. Hareket bitse de kalan etkileri izle.",
+      "proof": "Malzeme, iz ve değişim çizelgesi",
+      "accept": "Kütle, miktar, iz ve deformasyon kaynakla uyumludur. Eski duruma sebepsiz dönüş yoktur.",
+      "verify": "Etkiden hemen sonraki durumla sonraki görünümü karşılaştır. Kalıcı izlerin yerini ve biçimini, geçici izlerin kaybolma süresini denetle."
+    },
+    {
+      "id": "5.5",
+      "title": "Dinamik sistemler ve bağımsız hareket",
+      "field": "dynamic",
+      "when": "dynamic",
+      "question": "Hareketli sistemlerin sınırları, birbirleriyle ilişkileri ve kontrol kaynakları nelerdir?",
+      "method": "Hareket eden ortam ve içindeki öğeler için ayrı referanslar kullan. Hız, temas, dönme, yön ve ikincil tepkileri eşleştir.",
+      "proof": "Hareket tasarımı ve sistemler arası etki notları",
+      "accept": "Her hareketin kaynağı ve destek ilişkisi tutarlıdır. Bağlı parçaların gecikmeleri fiziksel davranışla uyumludur.",
+      "verify": "Hareketi önce ortama göre, sonra dış dünyaya göre çözümle. Bağlı parçaların ve serbest öğelerin farklı hareketlerini karşılaştır."
+    },
+    {
+      "id": "6.1",
+      "title": "Sahne hedefi ve değişim",
+      "field": "story",
+      "when": "*",
+      "question": "Her sahnenin başında ve sonunda ne farklı olacak?",
+      "method": "Sahne içindeki yön değişimlerini, gerilim artışlarını ve sessizlikleri belirle. Her planın dramatik işlevini yaz.",
+      "proof": "Sahne hedefleri ve dönüm noktaları",
+      "accept": "Sahnenin belirlenen işlevi görüntü ve sesle anlaşılır. Akışı taşımayan istemsiz tekrar yoktur.",
+      "verify": "Her planın sahne amacına katkısını ve çıkışta değişen bilgiyi, duyguyu veya fiziksel durumu kaydet. Gereksiz tekrarlara karar ver."
+    },
+    {
+      "id": "6.2",
+      "title": "Oyuncu yerleşimi ve hareket rotası",
+      "field": "cast",
+      "when": "cast",
+      "question": "Karakterler nerede başlayacak, hangi güdüyle hareket edip nerede duracak?",
+      "method": "Yönleri ve durakları yürünebilir mesafelerle kur. Kameraya göre değişen işaretlerin hikâye mekânında aynı noktayı temsil ettiğini doğrula.",
+      "proof": "Hareket yerleşimi ve kritik pozlar",
+      "accept": "Hareketin amacını, güzergâhını ve sonucunu izlemek mümkündür. Herkes kendi alanında doğal hareket eder.",
+      "verify": "Prova güzergâhını çekim yerleşimiyle üst üste değerlendir. Hareket başlangıcını, duruş alanını, göz hizasını ve diğer oyuncularla mesafeyi kontrol et."
+    },
+    {
+      "id": "6.3",
+      "title": "Dinleme, sessizlik ve karşılık",
+      "field": "cast",
+      "when": "cast",
+      "question": "Tepkiler hangi ipuçlarıyla tetikleniyor ve hangi duygular saklı kalıyor?",
+      "method": "Yönlendirmeyi amaç ve eylem üzerinden ver. Konuşma dışındaki anlarda nefes, dikkat ve iç tepkiyi sürdür.",
+      "proof": "Performans notu ve tepki zamanları",
+      "accept": "Karakterler kamera kendilerine döndüğünde yeniden başlamaz. Dinleme ve sessizlik dramaturjiyle uyumludur.",
+      "verify": "Dinleyeni konuşmadan bağımsız izle. Her dikkat ve duygu değişiminin zamanını işitilen veya algılanan olayla karşılaştır."
+    },
+    {
+      "id": "6.4",
+      "title": "Toplu hareket ve arka plan oyunculuğu",
+      "field": "crowd",
+      "when": "crowd",
+      "question": "Her grubun amacı, yönü, yoğunluğu ve tepki kaynağı nedir?",
+      "method": "Gruplara birbirinden ayırt edilebilir rota ve davranışlar ver. Eşzamanlılığı yalnız ortak neden veya koreografi gerektiriyorsa kullan.",
+      "proof": "Grup düzeni ve arka plan hareket çizelgesi",
+      "accept": "Kopyalanmış yüzler, mekanik döngüler, çakışan rotalar ve amaçsız eşzamanlı tepkiler yoktur.",
+      "verify": "Grupları ayrı ayrı takip et. Aynı hareketin kopyalandığı döngüleri, kesişen bedenleri ve ortak nedeni olmayan eşzamanlı tepkileri işaretle."
+    },
+    {
+      "id": "6.5",
+      "title": "Prova ve çekim çeşitleri",
+      "field": "story",
+      "when": "*",
+      "question": "Prova hangi belirsizliği çözecek, hangi kararlar tekrarlar boyunca sabit kalacak?",
+      "method": "Önce bütün akışı zamanla. Sonra kritik anları farklı planlarda sınayarak sonuçları birbirine bağla. Yalnız tanımlı değişkenleri değiştir.",
+      "proof": "Prova hedefleri, kapsam ve tekrar ölçütleri",
+      "accept": "Kullanılacak çekimler aynı eylem ve duygu çizgisinde birleşir. Gerekli geçişler eksiksizdir.",
+      "verify": "Seçilen farklı tekrarları aynı kesme noktasında birleştirerek eylem, yön, ses, duygu düzeyi ve zamanlamanın uyuştuğunu doğrula."
+    },
+    {
+      "id": "7.1",
+      "title": "Görüş noktası ve kadraj",
+      "field": "look",
+      "when": "*",
+      "question": "Her planda izleyici neye, hangi mesafeden ve hangi bakış açısından bakacak?",
+      "method": "Ana ilgi noktasını, derinliği, boşlukları ve sınırları çekim öncesinde belirle. Kritik hareketleri kadrajın tamamında izle.",
+      "proof": "Kadraj taslağı ve plan işlevleri",
+      "accept": "Dikkat doğru anda doğru öğeye yönelir. İstem dışı kesilmeler ve örtüşmeler temel bilgiyi gizlemez.",
+      "verify": "Her planı hem hedef gösterim boyutunda hem de tam kare izle. Kritik anda dikkatin başka yere çekilip çekilmediğini ve gerekli hareket alanını kontrol et."
+    },
+    {
+      "id": "7.2",
+      "title": "Optik, perspektif ve ölçek",
+      "field": "look",
+      "when": "*",
+      "question": "Hangi kamera konumu, görüş açısı ve optik karakter hedefleniyor?",
+      "method": "Bakış yüksekliğini, mesafeyi, görüş alanını ve beklenen bozulmayı kaydet. Sanal ve fiziksel kameraları aynı ölçeğe bağla.",
+      "proof": "Kamera ve optik tercihleri ile referans kareler",
+      "accept": "Ölçek ve derinlik bakış noktasına uyar. Kesme sırasında açıklanamayan perspektif sıçraması yoktur.",
+      "verify": "Mekândaki yakın ve uzak sabit noktaları referans al. Optik değişim ile kameranın yer değiştirmesinden doğan derinlik farklarını ayrı incele."
+    },
+    {
+      "id": "7.3",
+      "title": "Kamera hareketi, destek ve hareket bulanıklığı",
+      "field": "look",
+      "when": "*",
+      "question": "Kamera neyi izleyecek, ne zaman hareket edecek veya sabit kalacak?",
+      "method": "Başlangıç, hızlanma, takip, yavaşlama ve bitişi zamanla. Netlik, hareket bulanıklığı ve sarsıntı karakterini amaca göre dene.",
+      "proof": "Hareket tarifi, çekim hızı ve prova planı",
+      "accept": "İstenmeyen kayma, titreşim, yön değişimi veya hız sapması yoktur. Hareket sahnenin okunmasını destekler.",
+      "verify": "Kamera hareketinin başlangıcını, dönüşünü ve sonunu sabit çevre işaretlerine göre kontrol et. Konu hareketiyle kamera hareketini ayır."
+    },
+    {
+      "id": "7.4",
+      "title": "Odak ve alan derinliği",
+      "field": "look",
+      "when": "*",
+      "question": "Hangi mesafe ve anda hangi ayrıntının net okunması gerekiyor?",
+      "method": "Netlik düzlemini, odak değişiminin hedefini ve geçiş süresini tanımla. Kadraj değişimi boyunca kritik hedefi izle.",
+      "proof": "Odak planı ve okunabilirlik ölçütü",
+      "accept": "Odak gerekçesiz atlamaz. Kritik bilgi izleyicinin algılayacağı süre boyunca seçilebilir.",
+      "verify": "Netliğin geçeceği ilk ve son hedefi işaretle. Aradaki geçişin başlama anı ve hedefte kalma süresini normal hızda değerlendir."
+    },
+    {
+      "id": "7.5",
+      "title": "Aks, bakış ve yönlendirme",
+      "field": "space",
+      "when": "*",
+      "question": "Kamera hangi eksenlere göre yerleştirilecek, yön değişimi izleyiciye nasıl anlatılacak?",
+      "method": "Bakış ve hareket eksenlerini işaretle. Eksen geçişinin seyirciye yeni düzeni hangi görsel bilgiyle kuracağını belirle.",
+      "proof": "Eksen ve açı eşleşmeleri",
+      "accept": "Sağ ve sol görüntüde değişse bile gerçek ilişkiler ve hareketin yönü yeniden kurulabilir.",
+      "verify": "Kameraların bakış ve hareket eksenlerine göre yerini işaretle. Aks geçişinin hangi görsel bilgiyle anlaşıldığını plan dizisinde doğrula."
+    },
+    {
+      "id": "7.6",
+      "title": "Formatlar arası kompozisyon",
+      "field": "delivery",
+      "when": "*",
+      "question": "Teslim edilecek her görüntü oranında hangi alanlar korunacak?",
+      "method": "Ana çerçeveyi ve alternatif oranları çekim öncesinde dene. Yazı, yüz, temas ve bakış için korunacak alanları tanımla.",
+      "proof": "Format başına çerçeve sınırları",
+      "accept": "Her oran ayrı izlenmiştir. Yeniden çerçeveleme zorunlu öğeleri, bakış alanını veya hareketi kesmez.",
+      "verify": "Her gösterim oranında gerçek çerçeve sınırlarını uygula. Eylem boyunca kritik temasların, bakış alanının ve yazıların görünür kaldığını izle."
+    },
+    {
+      "id": "8.1",
+      "title": "Işık kaynakları ve gölge yönü",
+      "field": "light",
+      "when": "*",
+      "question": "Ana ve yardımcı ışıklar nereden geliyor, yönleri, sertliği ve değişimleri nasıl olmalı?",
+      "method": "Kaynakları mekânda konumlandır. Işık yönünü kamera ekseninden bağımsız tut. Gölge, parlama ve örtülmeyi farklı açılarda karşılaştır.",
+      "proof": "Işık düzeni ve kaynak değişim akışı",
+      "accept": "Kaynak, yüzey, gölge ve yansımalar aynı geometride buluşur.",
+      "verify": "Farklı açılarda görülen gölge yönlerini aynı mekân planına taşı. Işık kaynağı değişmediyse yön, uzunluk ve gölge sertliği birlikte açıklanabilmeli."
+    },
+    {
+      "id": "8.2",
+      "title": "Pozlama ve ton ayrımı",
+      "field": "light",
+      "when": "*",
+      "question": "Aydınlık ve karanlık bölgelerde hangi bilgiler okunmalı?",
+      "method": "Kritik tonların korunacağı aralığı referans görüntüyle belirle. Zor ışık değişimlerini ve geçiş hızını test et.",
+      "proof": "Pozlama hedefi ve referans görünüm",
+      "accept": "Gerekli ayrıntı kaybolmaz. Parlaklık istem dışı dalgalanmaz veya kesmede sıçramaz.",
+      "verify": "Kritik aydınlık ve karanlık alanları ölçüm görüntüsü ve hedef ekranda birlikte incele. Gerekli ton bilgisinin korunduğunu doğrula."
+    },
+    {
+      "id": "8.3",
+      "title": "Renk paleti ve işleme zinciri",
+      "field": "light",
+      "when": "*",
+      "question": "Palet, beyaz dengesi, renk uzayı ve hedef görüntüleme koşulları nedir?",
+      "method": "Kaynak, çalışma ve teslim renk uzaylarını kaydet. Her dönüşümün nerede ve kaç kez uygulandığını doğrula.",
+      "proof": "Renk referansı ve dönüşüm zinciri",
+      "accept": "Aynı malzemenin görünümü ışıkla açıklanır. Çift dönüşüm, istenmeyen renk kayması veya ton kopması yoktur.",
+      "verify": "Aynı kareyi kaynak, çalışma ve nihai çıktı aşamalarında doğru görüntüleme dönüşümüyle karşılaştır. Beklenmeyen ton farkının başladığı aşamayı bul."
+    },
+    {
+      "id": "8.4",
+      "title": "Zamana ve ortama bağlı görünüm",
+      "field": "environment",
+      "when": "*",
+      "question": "Doğal veya yapay ışık gün, hava ve mekân değiştikçe nasıl gelişecek?",
+      "method": "Kesintisiz sürelerde ışığın ilerleyişini, geçişlerde uyum süresini tanımla. Sırasız çekimlerde hikâye zamanına dön.",
+      "proof": "Zamana göre ışık eşleştirmesi",
+      "accept": "Işık ve atmosfer onaylı zaman akışına uyar. İç ve dış koşulların kesiştiği alanlar birlikte tutarlıdır.",
+      "verify": "Aynı hikâye aralığındaki açıları art arda izle. Işığın şiddeti ve rengi ile hava ve çevre etkilerinin ilerleyişi birbirini desteklemeli."
+    },
+    {
+      "id": "8.5",
+      "title": "Yansıma, saydamlık ve optik izler",
+      "field": "light",
+      "when": "*",
+      "question": "Hangi yansıma, geçirgenlik ve parlamalar isteniyor, nelerin görünmemesi gerekiyor?",
+      "method": "Görünen ve yansıyan alanları birlikte incele. Saydam katmanlarda öncelik, renk ve kırılmayı hareket boyunca izle.",
+      "proof": "Malzeme ve optik kontrol notu",
+      "accept": "Yansıma yönü, zamanlama, derinlik ve parlama tutarlıdır. İstenmeyen ekipman, yazı veya bilgi görünmez.",
+      "verify": "Yansıyan öğenin hareketini ve örtülme anını asıl hareketle eşleştir. Kameranın görmediği alanların yansıma yoluyla görünür hâle geldiği noktaları da tara."
+    },
+    {
+      "id": "9.1",
+      "title": "Açı çeşitliliği ve görsel anlatım",
+      "field": "look",
+      "when": "*",
+      "question": "Hangi açı değişimi bilgi, duygu, mekân veya ritim açısından ne katacak?",
+      "method": "Farklı ölçek ve açıları anlatı işleviyle eşleştir. Sürekli bakışın gerekli olduğu anları koru. Sırf çeşitlilik için zorunlu bir hareketi kesme.",
+      "proof": "Açı tercihleri ve dramatik işlevleri",
+      "accept": "Açı değişimleri yeni bir görsel katkı sağlar. Tekrarlanan mekanik kurgu ve yön kaybı yoktur.",
+      "verify": "Her yeni açının açığa çıkardığı bilgiyi veya yarattığı duygu değişimini belirt. Kesmeden önceki ve sonraki fiziksel durumu Madde 1 üzerinden yeniden karşılaştır."
+    },
+    {
+      "id": "9.2",
+      "title": "Kompozisyon, katman ve hareket dengesi",
+      "field": "look",
+      "when": "*",
+      "question": "Ön, orta ve arka planda hangi öğeler dikkati yönlendirecek?",
+      "method": "Ritim, doku, derinlik, renk ve hareket hiyerarşisini tasarla. Aynı anda dikkat isteyen öğeleri kontrol et.",
+      "proof": "Görsel hiyerarşi ve ritim notları",
+      "accept": "Katmanlar birbirini destekler. Gereksiz hareket, efekt veya detay anlatıdaki önceliği bastırmaz.",
+      "verify": "Karedeki en belirgin hareketi, aydınlık alanı ve netlik noktasını takip et. Üçünün birbiriyle yarıştığı anlarda amaçlanan önceliğin korunduğunu doğrula."
+    },
+    {
+      "id": "9.3",
+      "title": "Efektin amacı ve sınırları",
+      "field": "fx",
+      "when": "fx",
+      "question": "Hangi pratik veya dijital etkiler gerekli, yoğunluk, zaman ve stil sınırları nedir?",
+      "method": "Her efekt için nedeni, başlangıcı, doruğu, sönümü ve çevreye etkisini planla. Karşılaştırma için efekt uygulanmamış görüntüyü sakla.",
+      "proof": "Efekt listesi, sınırlar ve referanslar",
+      "accept": "Efekt amacına hizmet eder. Örtücü efekt bir kusuru gizlemez veya gerekli bilgiyi yok etmez.",
+      "verify": "Mümkünse efektli ve efektsiz görüntüyü aynı anlarda karşılaştır. Etkinin anlatıdaki gerekçesini, görünürlük sınırını ve altında kalan hareketi incele."
+    },
+    {
+      "id": "9.4",
+      "title": "Birleştirme ve derinlik",
+      "field": "fx",
+      "when": "fx",
+      "question": "Katmanlar hangi kamera, ışık ve mekân verilerine göre birleştirilecek?",
+      "method": "Kamera takibini, paralaksı, örtüşme sırasını, kenarları, temas gölgelerini, yansımaları, gren ve bulanıklığı eşleştir.",
+      "proof": "Birleştirme planı ve katman kaynakları",
+      "accept": "Hareket boyunca katmanlarda ayrışma, kenar izi, yüzme veya zeminden kopma yoktur.",
+      "verify": "Hareket yönünün değiştiği, nesnelerin örtüştüğü ve kameranın hızlandığı anlarda kenar, gren, odak ve temas gölgelerini tam çözünürlükte incele."
+    },
+    {
+      "id": "9.5",
+      "title": "Efektin zamansal ve fiziksel etkisi",
+      "field": "fx",
+      "when": "fx",
+      "question": "Etki bittiğinde hangi izler, hareketler ve sesler devam etmeli?",
+      "method": "Efektin süresini diğer hareketlerle eşleştir. Kaynak ortadan kalktıktan sonra devam eden kalıntı ve tepkileri sonraki planlara aktar.",
+      "proof": "Etki ve kalıntı zaman çizelgesi",
+      "accept": "Etki ne sebepsiz başlar ne de kesmeyle yok olur. Görüntü, çevre ve ses tepkileri uyumludur.",
+      "verify": "Etkinin görünür olduğu son kareden sonra gelişen çevre, ses, hareket ve yüzey değişimlerini sırayla takip et."
+    },
+    {
+      "id": "10.1",
+      "title": "Ortam ve sessizlik",
+      "field": "sound",
+      "when": "*",
+      "question": "Sesli veya sessiz anlatım tercihi nedir, mekân duyulmaya nasıl başlayacak?",
+      "method": "Ortamın giriş, devam ve çıkışını tanımla. Diyalogdan önce gerekli atmosferi kur. Amaçlı sessizliğin sınırlarını belirt.",
+      "proof": "Ses yaklaşımı ve ortam geçişleri",
+      "accept": "Ortam kesmelerde kopmaz. Bilinçli sessizliklerde istenmeyen ses veya eksik kanal yoktur.",
+      "verify": "Görüntüyü kapatıp sahne girişlerini ve kesmeleri dinle. Ortamın kurulduğu an ile amaçlı sessizliklerin başlangıç ve bitişini doğrula."
+    },
+    {
+      "id": "10.2",
+      "title": "Konuşma, nefes ve dudak eşleme",
+      "field": "sound",
+      "when": "voice",
+      "question": "Görünür ve kadraj dışı konuşmalar, dil, duygu ve zamanlama nasıl doğrulanacak?",
+      "method": "Repliği kaynak metinle dinle. Ağız hareketi görüldüğünde hece, çene ve nefes uyumunu kontrol et. Görüntü kesmelerinde devam eden kaydı koru.",
+      "proof": "Zamanlı replik çizelgesi ve ses onayı",
+      "accept": "Sözcükler eksiksizdir. Dudak, nefes ve karşılıklar anlam ve zaman bakımından tutarlıdır.",
+      "verify": "Önce sözleri onaylı metinle, sonra görünür ses başlangıçlarını ağız ve nefes hareketiyle karşılaştır. Uzun kayıtlarda son bölümdeki kaymayı ayrıca kontrol et."
+    },
+    {
+      "id": "10.3",
+      "title": "Fiziksel sesler ve dinleme noktası",
+      "field": "sound",
+      "when": "audio",
+      "question": "Ses kaynaklarının yeri, uzaklığı, yönü, malzemesi ve perdeleyen engeller nelerdir?",
+      "method": "Temas, hareket ve yankıyı ilgili görüntü olayıyla eşleştir. Kaynak veya dinleyici hareket ettikçe akustik değişimi izle.",
+      "proof": "Kaynak haritası ve ses olayları",
+      "accept": "Ses doğru kaynaktan, beklenen anda ve uygun mekân hissiyle gelir. Kayıp veya çift vuruş yoktur.",
+      "verify": "Ses kaynaklarının sağ, sol, uzaklık ve engel değişimini dinleme noktasına göre kontrol et. Birden fazla katmana eklenen aynı fiziksel sesi ayıkla."
+    },
+    {
+      "id": "10.4",
+      "title": "Müziğin işlevi ve kullanım sınırları",
+      "field": "music",
+      "when": "music",
+      "question": "Müzik hangi amaçla, hangi bölümlerde ve hangi kullanım izniyle yer alacak?",
+      "method": "Giriş, gelişim, geri çekilme, bitiş ve bilinçli sessizlikleri işaretle. Kullanılan sürümle izin kapsamını eşleştir.",
+      "proof": "Müzik kullanım çizelgesi, karar ve izin kaydı",
+      "accept": "Yalnız kapsamı doğrulanan sürüm kullanılmıştır. Müzik diyalog ve kritik sesleri örtmez.",
+      "verify": "Kullanılan dosya sürümünü ve zaman aralığını kayıtla eşleştir. Kritik sözleri ve ses ipuçlarını müzik açıkken tekrar dinle."
+    },
+    {
+      "id": "10.5",
+      "title": "Miks ve ses teslimi",
+      "field": "tech",
+      "when": "audio",
+      "question": "Hedef kanal düzeni, ses yüksekliği, tepe sınırı ve istenen ayrı kanallar nelerdir?",
+      "method": "Hedef mecraya göre ölçüm yöntemini belirle. Diyalog, ortam, efekt ve müziği ayrı ve birlikte dinle. Ses-görüntü süresini karşılaştır.",
+      "proof": "Ses teslim şartları ve ölçüm planı",
+      "accept": "Ölçüm sonuçları kararlaştırılan sınırlar içindedir. Faz, kırpılma, taşma veya senkron kayması yoktur.",
+      "verify": "Teslim dosyasını yeniden aç ve seviye ölçümünü bu dosya üzerinden tekrarla. Gerekiyorsa farklı kanal düzenlerine indirgenmiş sürümleri ayrıca dinle."
+    },
+    {
+      "id": "11.1",
+      "title": "Ritim ve anlam",
+      "field": "edit",
+      "when": "*",
+      "question": "Akış, duraklar, seyircinin bilgiyi algılama süresi ve tempo değişimleri nasıl kurulacak?",
+      "method": "Önce sahneyi kesintisiz akış olarak izle. Karar, tepki ve kavrayış anlarının süresini ayrı kontrol et.",
+      "proof": "Kurgu yaklaşımı ve süreli akış",
+      "accept": "Anlamı taşıyan hiçbir ayrıntı erken kesilmez. Beklemeler ve hız değişimleri anlatı amacına uyar.",
+      "verify": "Kesin süreyi bilmeyen bir izleyicinin takip edemediği anları kayıt altına al. Durakları, bilgi yoğunluğunu ve kesme zamanını bu anlarla karşılaştır."
+    },
+    {
+      "id": "11.2",
+      "title": "Kesme ve ses köprüleri",
+      "field": "edit",
+      "when": "*",
+      "question": "Hangi bağlantılar hareket, bakış, ses veya fikir üzerinden kurulacak?",
+      "method": "Her bağlantının önceki ve sonraki görüntüsünü, ses girişini ve kalan kuyruğunu işaretle. Örtüşmeleri ortak olay zamanına göre karşılaştır.",
+      "proof": "Bağlantı listesi ve ses geçişleri",
+      "accept": "Boş kare, istenmeyen sıçrama, tekrar eden ses veya eksik hareket yoktur.",
+      "verify": "Her kesmeyi önce ses kapalı, sonra görüntü kapalı, ardından birlikte incele. İki tarafta aynı eylem veya sözün yinelenmediğini doğrula."
+    },
+    {
+      "id": "11.3",
+      "title": "Çapraz kurgu ve zaman yapısı",
+      "field": "time",
+      "when": "*",
+      "question": "Kurgu sırası ile hikâye sırası nasıl eşleşiyor?",
+      "method": "Her anlatı hattını bağımsız zamanla. Geri dönüş, paralel ilerleme, hız değişimi ve tekrarların başlangıç ile bitişini tanımla.",
+      "proof": "Kurgu sırası ile hikâye sırası eşleştirmesi",
+      "accept": "Her hatta geçen süre, paylaşılan olaylar ve farklı kişilerin bilgi düzeyi tutarlıdır.",
+      "verify": "Paralel anlatıların her birini kendi içinde sırala. Paylaşılan olayların zamanını, ulaşım süresini ve bilgi akışını ortak çizelgeye yerleştir."
+    },
+    {
+      "id": "11.4",
+      "title": "Metin, grafik ve ekrandaki bilgiler",
+      "field": "text",
+      "when": "text",
+      "question": "Hangi metinler, diller, sayılar ve işaretler tam olarak görünmeli veya gizlenmeli?",
+      "method": "Kaynak yazımı sabitle. Karakterleri, yönü, yerleşimi, okunma süresini ve yüzey hareketini denetle. Üretim sonrası metni doğrula.",
+      "proof": "Onaylı ekran içeriği ve yerleşim dosyası",
+      "accept": "Yazımlar doğrudur. Metin okunur, titreşmez, değişmez ve anlatı dışı bilgi sızdırmaz.",
+      "verify": "Görünen metni karakter karakter kaynakla karşılaştır. Yazının ilk okunabilir olduğu an ile kaybolduğu son an arasındaki süreyi ölç."
+    },
+    {
+      "id": "11.5",
+      "title": "Alternatif kurgu ve uyarlama",
+      "field": "delivery",
+      "when": "variants",
+      "question": "Hangi sürümler, kısa kesimler ve yeniden biçimlendirmeler isteniyor?",
+      "method": "Her türev için ayrı kapsam, süre, zorunlu içerik ve bilgi verme sırası tanımla. Ana sürümdeki düzeltmeleri ilgili türevlere taşı.",
+      "proof": "Sürüm matrisi ve içerik eşleştirmesi",
+      "accept": "Her teslim kendi başına anlaşılır. Türevlerde süreklilik ve onaylı içerik korunur.",
+      "verify": "Her sürümü bağımsız izle. Ana sürümde bulunup türevde çıkarılan bir öğenin gerekli bir nedeni veya sonucu eksiltmediğini kontrol et."
+    },
+    {
+      "id": "12.1",
+      "title": "Teknik yöntem ve kaynak seçimi",
+      "field": "method",
+      "when": "*",
+      "question": "Hangi işlemler gerçek çekimle, hangileri sayısal yöntemlerle yapılacak?",
+      "method": "Her iş için seçilen yöntemi, giriş malzemesini, sınırını, karşılaştırma kaynağını ve geri dönüş yöntemini yaz.",
+      "proof": "Plan bazında yöntem ve kaynak listesi",
+      "accept": "Gerçekleşen yöntem ve kullanılan kaynaklar onaylı sınırların içindedir.",
+      "verify": "Kullanılan giriş kaynaklarıyla gerçekleştirilen işlemleri plan listesine bağla. Öngörülen yöntem değiştiyse değişiklik kararını kontrol et."
+    },
+    {
+      "id": "12.2",
+      "title": "Animasyon, hareket ve temas",
+      "field": "method",
+      "when": "anim",
+      "question": "Hareketin ağırlığı, eklem sınırları, zamanlaması ve sahneyle teması nasıl yönetilecek?",
+      "method": "Ana pozlar arasındaki hareket yolunu, destek ayağını, hız eğrisini ve ikincil hareketi doğrula. Model ve hareket sürümünü kaydet.",
+      "proof": "Poz, hareket ve temas referansları",
+      "accept": "Ara karelerde kayma, eklem kopması, hacim değişimi veya istenmeyen kesikli hareket yoktur.",
+      "verify": "Temas süresince destek noktasını zemine göre izle. Dönüş ve hız değişimlerinde eklem sınırlarını, ağırlık merkezini ve ikincil hareketi kontrol et."
+    },
+    {
+      "id": "12.3",
+      "title": "Üretken model ve referans yönetimi",
+      "field": "ai",
+      "when": "ai",
+      "question": "Hangi modeller, referanslar, veri aktarımı ve değiştirme sınırları kabul ediliyor?",
+      "method": "Kaynakların kullanım iznini kontrol et. Üretim komutu, araç, model sürümü, ayarlar, varsa tohum, görev ve çıktı kimliğini eşleştir.",
+      "proof": "İzin verilen araç ve veri listesi, üretim reçetesi",
+      "accept": "Her çıktı kaynağına kadar izlenir. Onaysız kimlik, ses, malzeme veya aktarım kullanılmamıştır.",
+      "verify": "Seçilen çıktının komutuna, referanslarına, model sürümüne ve görev kaydına geri dön. İzin verilmeyen bir kaynağın ara aşamalara da girmediğini doğrula."
+    },
+    {
+      "id": "12.4",
+      "title": "Üretim parçaları ve kareler arası kararlılık",
+      "field": "method",
+      "when": "digital",
+      "question": "Uzun akış nasıl parçalara ayrılacak ve parça sınırları nasıl doğrulanacak?",
+      "method": "Önceki çıkış durumunu yeni girişe taşı. Baş, orta, son ve kritik ara karelerde şekil, kimlik, doku, nesne sayısı ve hareketi izle.",
+      "proof": "Parça bağlantısı ve zamansal denetim planı",
+      "accept": "Bağlantı ve plan içinde titreme, erime, kopyalanma, yüz kayması veya eylem tekrarı görülmez.",
+      "verify": "Birleşme sınırlarını kare kare ve gerçek hızda incele. Uzun planlarda başlangıç, orta ve son bölümü aynı ana referansla ayrı ayrı karşılaştır."
+    },
+    {
+      "id": "12.5",
+      "title": "Görüntü ve ses iyileştirme",
+      "field": "method",
+      "when": "digital",
+      "question": "Hangi dönüşümler uygulanabilir ve hangi özellikler aynen kalmalı?",
+      "method": "Ham kaynakla son işlemi aynı zamanlarda karşılaştır. Ölçekleme, ara kare, gürültü giderme, ses dönüşümü ve dudak eşlemenin etkilediği özellikleri izle.",
+      "proof": "İşlem sırası ve karşılaştırma yöntemi",
+      "accept": "Yeni ayrıntı uydurulmamış, hareket, telaffuz, doku ve kimlik bozulmamıştır.",
+      "verify": "İşlenmiş görüntü ve sesi işlem öncesi kayda zaman bakımından hizala. Kimlik, hareket, ağız eşlemesi ve dokuyu eş anlarda karşılaştır."
+    },
+    {
+      "id": "13.1",
+      "title": "Kapsam ve karar yetkisi",
+      "field": "authority",
+      "when": "*",
+      "question": "Siparişi kim veriyor, teslimi kim kabul ediyor ve kapsamın sınırları nedir?",
+      "method": "Karar yetkilisini, teknik sorumluyu, iletişim yolunu ve nihai onay sırasını belirle. Çakışan talimatları kayda geçir.",
+      "proof": "Görev dağılımı ve kabul yetkisi",
+      "accept": "Kritik kararlar tarihli, sorumlusu belli ve geçerli sürümle eşleşir.",
+      "verify": "Her kritik kararın yetkilisini ve dayanağını karar listesinde bul. Birbiriyle çelişen talimatlar varsa hangi sürümün geçerli olduğunu doğrula."
+    },
+    {
+      "id": "13.2",
+      "title": "Zaman, bütçe ve kaynak sınırları",
+      "field": "schedule",
+      "when": "*",
+      "question": "Takvim, maliyet sınırı, kaynak kapasitesi ve tekrar hakkı nedir?",
+      "method": "Sahne sürelerini, üretim kapasitesini, maliyeti ve revizyon payını birlikte hesapla. Sınırsız kabul edilen kalemleri de açıkça belirt.",
+      "proof": "Uygulanabilir takvim, maliyet kararı ve kaynak planı",
+      "accept": "Onay sınırı dışında harcama veya süre taahhüdü yoktur. Plan değişmişse ilgili kabul yenilenmiştir.",
+      "verify": "Zorunlu sahnelerin toplam süresini, kaynak tüketimini ve düzeltme payını hesapla. Bütçe ya da takvim aşımı varsa etkisini kayda geçir."
+    },
+    {
+      "id": "13.3",
+      "title": "Mekân ve saha hazırlığı",
+      "field": "field",
+      "when": "physical",
+      "question": "Çekim alanı, erişim saatleri, ulaşım, altyapı, ekip, ekipman ve yedek plan hazır mı?",
+      "method": "Alanı ve çalışma koşullarını yetkili saha ekibiyle doğrula. Uygunluk, erişilebilirlik, iletişim ve değişen koşullar için sorumluları kaydet.",
+      "proof": "Keşif kaydı, ekip listesi, saha izni ve gün planı",
+      "accept": "Planlanan çekim doğrulanmış alanda ve onaylı koşullar altında yürütülebilir. Değişiklikler sorumluya iletilmiştir.",
+      "verify": "Çekim günündeki alan, erişim, ekip ve altyapı durumunu son keşif kaydıyla karşılaştır. Değişen koşulların yeniden değerlendirildiğini doğrula."
+    },
+    {
+      "id": "13.4",
+      "title": "Risk değerlendirmesi ve durdurma yetkisi",
+      "field": "risk",
+      "when": "*",
+      "question": "Hangi riskler var, kim değerlendirecek ve hangi koşullarda çalışma duracak?",
+      "method": "Üretim yöntemine özgü riskleri sorumlu kişilerle değerlendir. Çözümsüz risk veya değişen koşul varsa ilgili üretimi durdur ve kararı yenile.",
+      "proof": "Risk kaydı, önlemler, durdurma yetkisi ve sorumlu teyidi",
+      "accept": "Açık risk kararları kapanmıştır. Uygulama onaylı sınırlar içinde kalır. Form mesleki değerlendirme yerine geçmez.",
+      "verify": "Açık her riskin sorumlusu, kararı ve kapanış dayanağını incele. Koşul değiştiğinde kimlerin işi durdurup yeniden başlatabileceği belli olmalı."
+    },
+    {
+      "id": "13.5",
+      "title": "Özel koşullar ve ek izinler",
+      "field": "special",
+      "when": "special",
+      "question": "Hangi unsurlar ek uzman, özel düzenleme veya ayrı izin gerektiriyor?",
+      "method": "Uygun uzmanları, kapsamı, belgeleri ve durdurma koşullarını doğrula. İlgili onay tamamlanmadan bu çalışmayı başlatma.",
+      "proof": "Özel çalışma planı ve yetkili teyitleri",
+      "accept": "Sorumlular ve izinler işlemle birebir eşleşir. Koşul değiştiğinde yeni değerlendirme alınmıştır.",
+      "verify": "Uzman teyitlerinin planlanan kapsam ve tarihle eşleştiğini doğrula. Koşul değiştiğinde yenilenmesi gereken teyitleri açık kayda al."
+    },
+    {
+      "id": "14.1",
+      "title": "Kaynak ve kullanım hakları",
+      "field": "rights",
+      "when": "*",
+      "question": "Senaryo, görüntü, ses, tasarım ve diğer kaynaklar kime ait, hangi kullanım kapsamına izin verildi?",
+      "method": "Her kaynağı izin verilen işlem, mecra, süre, bölge ve sürümle eşleştir. Belirsiz kullanım kapsamını yetkili incelemeye yönlendir.",
+      "proof": "Kaynak envanteri ve doğrulanabilir kullanım dayanakları",
+      "accept": "Kullanılan her kaynak geçerli izin kapsamındadır. Kapsam dışındaki sürüm veya mecra engellenir.",
+      "verify": "Nihai çıktıdan geriye giderek kaynakların kullanım kapsamını, kullanım süresini ve dağıtım hedeflerini yetkili kayıtla karşılaştır."
+    },
+    {
+      "id": "14.2",
+      "title": "Kişi, benzerlik ve ses kullanımı",
+      "field": "consent",
+      "when": "identity",
+      "question": "Kimin görüntüsü, performansı veya sesi hangi biçimde kullanılabilir ya da dönüştürülebilir?",
+      "method": "Kayıt, yeniden kullanım, değişiklik ve sentetik üretim yetkilerini ayrı değerlendir. Belgeyi korumalı konumda sakla, forma erişim referansı ekle.",
+      "proof": "Yetkili teyidi ve kullanım kapsamı kaydı",
+      "accept": "Her kimlik ve ses yalnızca kayıtlı amaç ve yöntemle kullanılmıştır.",
+      "verify": "Görüntü, ses, performans ve sentetik uyarlamaları ayrı ayrı incele. Her kullanımın belge referansını ve izin verilen işlemle eşleşmesini doğrula."
+    },
+    {
+      "id": "14.3",
+      "title": "Gizlilik ve veri aktarımı",
+      "field": "privacy",
+      "when": "*",
+      "question": "Hangi bilgiler kimlerle, hangi sistemlerde işlenebilir ve ne zaman silinmelidir?",
+      "method": "Hassas kaynakları en aza indir. Paylaşım ve saklama sınırlarını açıkça yaz. Dış hizmetlere aktarımı ve saklama süresini ayrı doğrula.",
+      "proof": "Yetkili alıcılar, aktarım sınırları ve saklama kararı",
+      "accept": "Kapsam dışı erişim, ifşa veya aktarım saptanmamıştır. Dağıtılacak dosyalar ayrıca kontrol edilmiştir.",
+      "verify": "Dağıtılacak dosyaların içeriğini, gizli katmanları ve dosya bilgilerini incele. Onaylı alıcı listesini gerçek paylaşım kapsamıyla karşılaştır."
+    },
+    {
+      "id": "14.4",
+      "title": "Temsil, marka ve içerik sınırları",
+      "field": "purpose",
+      "when": "*",
+      "question": "Zorunlu öğeler, sakıncalı temsiller, açıklamalar, yasaklı içerikler ve izleyici kısıtları neler?",
+      "method": "Metni, arka planı, konuşmayı ve son sürümü aynı sınırlarla karşılaştır. Gereken uzman veya müşteri incelemesini kaydet.",
+      "proof": "İçerik sınırları ve inceleme sorumlusu",
+      "accept": "Yasaklı veya yanlış temsil yoktur. İstenen açıklamalar ve zorunlu unsurlar tamdır.",
+      "verify": "Ön plan, arka plan, yazı, söz ve ses katmanlarını içerik sınırlarıyla karşılaştır. Gerekli incelemelerin ilgili sürüm üzerinde yapıldığını doğrula."
+    },
+    {
+      "id": "15.1",
+      "title": "Görüntü ve dosya şartları",
+      "field": "tech",
+      "when": "*",
+      "question": "Çözünürlük, oran, kare hızı, tarama, renk, kapsayıcı, kodlama ve boyut sınırları nedir?",
+      "method": "Her teslim için teknik şartları ve toleranslarını kaydet. Kare zamanlarını, oranı ve süreyi çıktı üstünden ölç.",
+      "proof": "Teslim profili ve ölçüm yöntemi",
+      "accept": "Gerçek dosya özellikleri belirlenen değerlerle eşleşir. Hatalı kare temposu, esneme veya istemsiz kırpma yoktur.",
+      "verify": "Teslim dosyasını ölçüm aracıyla aç. Ölçülen değer, birim, hedef ve toleransı aynı kayda yaz. Her teslim profilini bağımsız karşılaştır."
+    },
+    {
+      "id": "15.2",
+      "title": "Erişilebilirlik ve yerelleştirme",
+      "field": "languages",
+      "when": "*",
+      "question": "Hangi diller, altyazı, sesli betimleme, işaret dili veya diğer erişim düzenlemeleri gerekiyor?",
+      "method": "Her sürümün dilini, terminolojisini, okuma ve yerleşim hedeflerini belirle. İstenmeyen seçenekleri de açıkça kaydet.",
+      "proof": "Dil ve erişilebilirlik kapsamı, kontrol sorumlusu",
+      "accept": "İstenen tüm dil ve erişim öğeleri doğru, zamanlı, okunur ve teslim sürümüne bağlıdır.",
+      "verify": "Dil ve erişim seçeneklerini hedef oynatıcıda tek tek etkinleştir. Zaman eşleşmesini, satır bölünmesini, karakterleri ve ekran yerleşimini denetle."
+    },
+    {
+      "id": "15.3",
+      "title": "Kodlama ve oynatma doğrulaması",
+      "field": "delivery",
+      "when": "*",
+      "question": "Çıktı hangi cihaz ve ortamlarda hangi yöntemle denetlenecek?",
+      "method": "Son kodlanmış dosyayı başlangıçtan sona izle. Görüntü, ses, kanal, altyazı, başlangıç ve son bölümleri hedef ortamda doğrula.",
+      "proof": "Test ortamları, hedefler ve kontrol yöntemi",
+      "accept": "Tüm teslimler açılır ve kesintisiz oynar. Hedef ortama ait ölçümler ve izleme kaydı mevcuttur.",
+      "verify": "Kodlanmış son kopyayı hedef ortamda baştan sona oynat. Başlangıç ve bitiş, kanal düzeni, ses-görüntü eşlemesi ve altyazı geçişlerini kaydet."
+    },
+    {
+      "id": "15.4",
+      "title": "Arşiv ve devir",
+      "field": "delivery",
+      "when": "*",
+      "question": "Hangi ana dosyalar, kaynaklar, sürümler, kararlar ve belgeler devredilecek?",
+      "method": "Teslim listesini ve isimlendirmeyi belirle. Kaynakların, sürüm ilişkilerinin ve geri yükleme kopyalarının erişilebilirliğini doğrula.",
+      "proof": "Teslim envanteri, arşiv sorumlusu ve saklama süresi",
+      "accept": "Beklenen her dosya doğru sürümdedir. Devir ve geri yükleme denemesi kayda alınmıştır.",
+      "verify": "Arşivden seçili bir çalışma sürümünü ayrı bir konumda geri aç. Kaynak bağlantılarının, sürüm kaydının ve teslim dosyalarının bulunabildiğini doğrula."
+    },
+    {
+      "id": "16.1",
+      "title": "Senaryonun teslim alınması ve eksik bilgi",
+      "field": "source",
+      "when": "*",
+      "question": "Senaryo dökümünün hangi sürümü esas ve tüm soruların yanıtından kim sorumlu?",
+      "method": "Senaryodan çıkan sahne, karakter, mekân, nesne ve teslim listesini kaynakla karşılaştır. Eksikleri ve çelişkileri sorumlusuna geri gönder.",
+      "proof": "Onaylı döküm, soru listesi ve kapanış kayıtları",
+      "accept": "Her zorunlu bilgi ve çelişki kapatılmıştır. Geçerli olmayan konuların gerekçesi doğrulanmıştır.",
+      "verify": "Senaryo dökümünü asıl metinle yeniden karşılaştır. Her açık sorunun bir yanıtı, her kapsam dışı kararın gerekçesi ve sorumlusu olmalı."
+    },
+    {
+      "id": "16.2",
+      "title": "Çekim öncesi kabul",
+      "field": "schedule",
+      "when": "*",
+      "question": "Hangi sorumlu, hangi sürüm için hazırlığın tamamlandığını doğrulayacak?",
+      "method": "Yanıtları, planları, izinleri, kanıtları ve açık kararları tüm geçerli maddelerle eşleştir. Sorumlu teyidini geçerli sürüme bağla.",
+      "proof": "Hazırlık denetimi ve çekim kararını verecek kişi",
+      "accept": "Eksik veya çelişkili bilgiler çekime geçemez. Üretim kaydı doğrulanmış sürümle aynıdır.",
+      "verify": "Çekime girecek sürümü başlama kaydıyla karşılaştır. Değişen kaynak, eksik kanıt, açık uyuşmazlık veya eski karar varsa izni yenile."
+    },
+    {
+      "id": "16.3",
+      "title": "Plan ve sahne kontrolü",
+      "field": "edit",
+      "when": "*",
+      "question": "Her planı ve sahneyi kim, hangi kayıt ve karşılaştırma yöntemiyle kabul edecek?",
+      "method": "Planı tam hızda, kritik yerleri kare kare, sesli ve sessiz izle. Bağlanan sahneleri birlikte değerlendir. Denetlenemeyen noktayı açık bırak.",
+      "proof": "Plan, bağlantı ve sahne kontrol görevlileri ile yöntemi",
+      "accept": "İlgili her plan için inceleme ve bulgu kaydı bulunur. İlk ve son kare tek başına yeterli sayılmaz.",
+      "verify": "Her plan için zaman aralığı, giriş, çıkış ve inceleme sonucu ara. Planların tamamını sahne akışında tekrar izle ve açık bulguları ayrı kaydet."
+    },
+    {
+      "id": "16.4",
+      "title": "Hata düzeltme ve yeniden kontrol",
+      "field": "edit",
+      "when": "*",
+      "question": "Hata bulunduğunda kim düzeltecek ve hangi bağlantılar tekrar sınanacak?",
+      "method": "İlk hatalı anı, nedeni, sorumluyu, beklenen sonucu ve etkilenen sürümleri kaydet. Hatalı üretimi düzelt veya yenile. Düzeltmeyi aynı koşullarda yeniden denetle.",
+      "proof": "Sorun kaydı yöntemi ve tekrar planı",
+      "accept": "Hata kapatılmış ve bağlı planlarda yeni sorun oluşmadığı kanıtlanmıştır. Kırpılarak gizlenen hata açık sayılır.",
+      "verify": "Düzeltmeden önceki hatanın yeniden görülebildiği koşulu uygula. Aynı kontrolü düzeltmeden sonra ve etkilenen komşu planlarda tekrarla."
+    },
+    {
+      "id": "16.5",
+      "title": "Sürüm, yeniden açma ve nihai kabul",
+      "field": "schedule",
+      "when": "*",
+      "question": "Kararları kim kayıt altına alacak, hangi değişiklikler yeniden kabul gerektirecek?",
+      "method": "Senaryo, kapsam, kaynak veya kabul ölçütü değiştiğinde etkilenen kararları yeniden aç. Tam sürüm eşleşmesini doğrula ve son teslimi yetkiliye sun.",
+      "proof": "Sürüm politikası, değişiklik yetkisi ve teslim onay yöntemi",
+      "accept": "Nihai dosyalar onaylanan kayıtla eşleşir. Açık bulgu ve eski sürüme bağlı geçerli sayılmış onay kalmamıştır.",
+      "verify": "Teslim listesinden güncel dosyaya, oradan nihai karar ve inceleme kayıtlarına geri dön. Tüm kayıtların aynı sürüme ait olduğunu doğrula."
+    }
+  ]
+}

@@ -1,0 +1,2424 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Film çekimlerinin altın kuralları</title>
+<style>
+*{box-sizing:border-box}html{font:100%/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#142339;background:#f5f7fb;--navy:#112139;--blue:#214fbc;--border:#dbe2ec;scroll-padding-top:1rem}body{margin:0}button,input,select{font:inherit}button,select{cursor:pointer}
+header{background:var(--navy);color:white}header>div,.layout{width:min(1310px,96vw);margin:auto;padding-inline:1.3rem}header>div{padding-block:1.75rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+h1,h2,h3,h4{line-height:1.22;margin:0 0 .85rem;letter-spacing:-.03em}h1{font-size:clamp(1.75rem,4vw,2.27rem);margin-bottom:.35rem}h2{font-size:clamp(1.4rem,3vw,1.83rem)}
+header p{color:#bfcde4;font-size:.95rem;margin:0}header button{border:1px solid #6383a6;background:#21395a;color:white}header button:hover{background:#294773}
+input,select,button{padding:.58rem .75rem;border:1px solid #c6d2e1;border-radius:.5rem;background:white;color:var(--navy);font-size:.92rem;font-weight:600}input,select{width:100%;font-size:1rem;font-weight:400;margin:.25rem 0 .6rem}button:hover{color:var(--blue);border-color:var(--blue)}:focus-visible{outline:3px solid #7199fb;outline-offset:2px}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr);align-items:start;gap:2rem;margin-block:1.7rem}nav{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;padding:.3rem .9rem 1rem 0}
+nav button{font-weight:500;border:0;width:100%;display:flex;text-align:left;background:none;gap:.68rem;line-height:1.4;align-items:baseline;padding:.56rem .4rem}nav button[aria-pressed="true"]{color:#143e9b;background:#dfe9ff;font-weight:640}nav button span{font-variant-numeric:tabular-nums;font-size:.86rem;color:#546d90}
+label{font-size:.9rem;font-weight:620}#stat{font-size:.9rem;color:#51647c;padding:.5rem 0;border-top:1px solid var(--border);margin-top:.55rem}
+main{min-width:0}section{background:white;border:1px solid var(--border);border-radius:1rem;padding:clamp(1.2rem,4vw,2.7rem);margin-bottom:1.2rem;overflow-wrap:anywhere}
+h3{font-size:1.32rem;padding:1.8rem 0 0;margin:1.55rem 0 .55rem;color:#123e99;border-top:1px solid #d5e1f7}
+h4{font-size:1.08rem;color:var(--navy);margin-top:1.5rem}p{margin:.5rem 0 1rem}p:has(+p)>strong:only-child{display:inline-block;color:#134e73;font-size:.95rem}p:has(>strong:only-child){margin-bottom:.15rem}p:has(>strong:only-child)+p{margin-top:.15rem}
+em{font-style:normal;font-size:.9rem;color:#44627e}li{margin-block:.45rem}ul,ol{padding-left:1.45rem}table{width:100%;border-collapse:collapse;line-height:1.5;font-size:.94rem;min-width:33rem}
+td,th{text-align:left;vertical-align:top;border-bottom:1px solid #e1e7ef;padding:.65rem .8rem}th{background:#ebf1fc}tbody tr:nth-child(2n){background:#f7f9fc}td:first-child{font-weight:610}.scroll{overflow-x:auto;margin:1rem 0}
+mark{background:#ffed9f;color:inherit}#chooser{display:none}select{appearance:none;padding-right:2rem;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M3 5 L8 10 L13 5' stroke='%233d5a83' fill='none' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .8rem center}
+#empty{padding:1.5rem;color:#47617e}#more{display:flex;gap:.6rem;justify-content:space-between;margin:1rem 0}button:disabled{opacity:.5;cursor:default}
+@media(max-width:850px){header>div,.layout{padding-inline:.7rem}.layout{display:block;margin-block:1rem}nav{position:static;padding:0;max-height:none}#toc{display:none}#chooser{display:block}#stat{margin-top:0}section{padding:1.25rem}}
+@media print{header,nav,#more,#empty{display:none!important}html,body{background:white;font-size:10.5pt}.layout{display:block;margin:0;padding:0;width:100%}section{display:block!important;border:0;padding:0;margin:0;break-before:page}section:first-child{break-before:auto}article[hidden],.lead[hidden]{display:block!important}.scroll{overflow:visible}h2,h3,h4,p:has(>strong:only-child){break-after:avoid}mark{background:white}tr{break-inside:avoid}table{min-width:0}article{break-inside:auto}@page{margin:16mm}}
+</style></head>
+<body><header><div><div><h1>Film çekimlerinin altın kuralları</h1><p>Sürüm 1.0 · 29 Aralık 2026 · 16 bölüm · 85 kabul ölçütü</p></div><button onclick="window.print()">Tümünü yazdır</button></div></header>
+<div class="layout"><nav aria-label="Bölümler"><label for="search">Madde veya sözcük ara</label><input type="search" id="search" autocomplete="off"><select id="chooser" aria-label="Bölüm"></select><div id="stat" role="status"></div><div id="toc"></div></nav>
+<main><section data-name="Uygulama ve başlangıç"><h2 id="uygulama-ve-çekime-başlama">Uygulama ve çekime başlama</h2><div class="lead">
+<p>Bu kurallar her tür film ve görsel anlatımda, iç ve dış mekânlarda, stüdyoda ve sanal ortamlarda uygulanır. Çekim tekniği, anlatım dili, yapım ölçeği, kullanılan araçlar veya ekip değişse de aynı ilkeler geçerlidir. Canlı çekim, animasyon, görsel efekt ve yapay zekâ ile üretilen görüntü ve sesler aynı süreklilik denetiminden geçer.</p>
+<p><strong>Her madde farklı bir yapımda metni değiştirilmeden uygulanabilmelidir.</strong> Kural metninde korunacak özellikleri, değişime yol açabilecek koşulları ve kabul ölçütünü tanımla. Karakter adlarını, replikleri, sahne numaralarını, çekim örneklerini ve tasarım kararlarını ilgili yapımın kendi dosyalarında tut.</p>
+<p><strong>Tüm ekip ve oturumlar için ortak talimat</strong></p>
+<ul>
+<li>Her üretim ve revizyon öncesinde bu belgenin güncel sürümünü oku. İlgili yapımın onaylı senaryosunu, tasarım ve performans referanslarını ve son geçerli devamlılık kaydını esas al.</li>
+<li>Bu kuralları hazırlık, senaryo, çekim planı, üretim komutu, prova, çekim, görüntü ve ses işleme, kurgu ve teslim aşamalarının her birinde uygula. Her aşamada elde edilen sonucu o aşamada denetlenebilen ölçütlerle karşılaştır.</li>
+<li>Hata saptadığında kaynağını düzelt, etkilenen planları yeniden denetle. Doğrulayamadığın bir özelliği açıkça belirt. Çekim sırası, ekip, araç veya oturum değiştiğinde son doğrulanmış durumdan devam et.</li>
+<li>Her yeni senaryoda önce proje kabulünü çalıştır. Eksik bilgi veya açık karar varken çekim, üretim veya ücretli işlem başlatma.</li>
+</ul>
+</div>
+<article data-code=""><h3 id="çekime-başlama-kararı">Çekime başlama kararı</h3>
+<p><strong>Önce senaryoyu çözümle, sonra doğrulanması gereken bilgileri iste.</strong> Metinde açıkça bulunan bilgileri kaynağıyla önceden doldur. Çıkarımları doğrulanmış sayma. Yeni senaryo, müşteri revizyonu ve yeni bölüm için sürümü açıkça tanımla.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Aşama</th>
+<th>Sorumlu</th>
+<th>Tamamlanma koşulu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Senaryo ve kapsam</td>
+<td>Proje sahibi</td>
+<td>Geçerli metin, amaç, yetki, kapsam ve kapsam dışı kararlar kayıtlıdır.</td>
+</tr>
+<tr class="even">
+<td>Döküm</td>
+<td>Proje sahibi ve yapım</td>
+<td>Tüm sahneler, ortamlar, ilgili karakterler, nesneler ve teslimler benzersiz kodlarla eşleşir.</td>
+</tr>
+<tr class="odd">
+<td>Çekim tasarımı</td>
+<td>Yapım ekibi</td>
+<td>Her sahneye plan atanmış, her geçerli madde için uygulanabilir yöntem, doğrulama kaynağı ve inceleme sonucu kaydedilmiştir.</td>
+</tr>
+<tr class="even">
+<td>Başlama izni</td>
+<td>Çekim kararını veren sorumlu</td>
+<td>Yanıtlar teyitli, açık konu sayısı sıfır, kanıtlar doğrulanmış ve karar geçerli sürüme bağlıdır.</td>
+</tr>
+<tr class="odd">
+<td>Sonuç kabulü</td>
+<td>Yapım ve teslim yetkilisi</td>
+<td>Üretilen sürüm her geçerli ölçüte göre incelenmiş, kusurlar giderilmiş ve sonuç ayrıca kabul edilmiştir.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Çekime kapalı.</strong> Bilgi eksik, kaynak ulaşılamaz, yanıt çelişkili, izin belirsiz, sürüm eski veya gerekli teyit yoksa üretim başlatılmaz. Eksikleri madde kodu, soru, sorumlu ve beklenen kanıt ile geri gönder. Beklerken metin inceleme, soru toplama ve planlama yapılabilir. Gerçek çekim, üretken model çağrısı ve ücretli prova bu karara bağlıdır.</p>
+<p><strong>Kapsam dışı.</strong> Yalnız koşullu maddeler, bağlı unsurun bulunmadığı açıkça beyan edilmiş ve gerekçesi doğrulanmışsa kapsam dışıdır. Yanıtsız soru, “sonra”, bilinmezlik veya doğrulanamayan kanıt muafiyet sayılmaz. Bir konu yapım ekibine devredilebilir. Ekip çekim öncesinde tercihi, sınırı ve dayanağını tamamlar.</p>
+<p><strong>Kanıt ve sorumluluk.</strong> Müşteri aynı kapsam bilgisini bir kez verir. Her alt başlık bu bilgiye bağlı ayrı bir kabul sorusudur. Yapım sorumlusu her geçerli maddeyi kendi karar ve kaynak kaydıyla doğrular. Kanıt olarak yetkili kişinin açıp inceleyebildiği belge, kayıt veya kararın sürüm ve bölümünü göster. Formun dolu olması içerik veya yetki doğrulaması sağlamaz.</p>
+<p><strong>İki ayrı karar.</strong> Çekimden önce hedef, yöntem ve kaynak doğrulanır. Henüz üretilmemiş görüntünün veya sesin başarılı olduğu kabul edilmez. Çekimden sonra nihai kaynak, ilgili planlar ve zaman kodları üzerinden sonuç denetlenir. Başlama kararı teslim kararı olarak kullanılamaz.</p>
+<p><strong>Değişiklik.</strong> Kaynak metin, kapsam, tasarım veya bağlantı değişirse yeni sürüm aç. Önceki kaydı sakla. İlgili onayları geçersiz kıl, değişiklikten etkilenen çıktıları yeniden kontrol et. Karar kaydında sürüm, kişi, tarih ve dayanak bulunur. Çözülmemiş bir uyuşmazlığı açık kayıt olarak tut.</p>
+</article>
+<article data-code=""><h3 id="bölüm-dizini">Bölüm dizini</h3>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Bölüm</th>
+<th>Kapsam</th>
+<th>Ölçüt</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>01</td>
+<td>Zaman, mekân ve hareket sürekliliği</td>
+<td>9</td>
+</tr>
+<tr class="even">
+<td>02</td>
+<td>Karakter kimliği ve tutarlılığı</td>
+<td>7</td>
+</tr>
+<tr class="odd">
+<td>03</td>
+<td>Senaryo, amaç ve anlatı bütünlüğü</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>04</td>
+<td>Mekân, çevre ve sanat yönetimi</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>05</td>
+<td>Nesne kimliği, fizik ve etkileşim</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>06</td>
+<td>Reji, oyunculuk ve sahne düzeni</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>07</td>
+<td>Sinematografi ve kamera dili</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>08</td>
+<td>Işık, renk ve görüntü sürekliliği</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>09</td>
+<td>Görsel zenginlik ve efekt kullanımı</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>10</td>
+<td>Ses dünyası, diyalog ve müzik</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>11</td>
+<td>Kurgu, tempo ve izleme deneyimi</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>12</td>
+<td>Üretim yöntemi, animasyon ve yapay zekâ</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>13</td>
+<td>Yapım kapsamı, hazırlık ve saha koşulları</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>14</td>
+<td>İzinler, mahremiyet ve kullanım kapsamı</td>
+<td>4</td>
+</tr>
+<tr class="odd">
+<td>15</td>
+<td>Teknik teslim, dil ve erişilebilirlik</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>16</td>
+<td>Kabul, düzeltme ve değişiklik yönetimi</td>
+<td>5</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Okuma düzeni.</strong> Her alt maddede kapsam, başlangıç sorusu, hazırlık, dayanak, sınama yöntemi ve sonuç ölçütü bulunur. Önceden onaylanan bölümlerin metni korunmuş, kapsamı tamamlayan yeni maddeler aynı standartta birleştirilmiştir.</p>
+</article>
+</section>
+<section data-name="Zaman, mekân ve hareket sürekliliği"><h2 id="01--zaman-mekân-ve-hareket-sürekliliği">01 · Zaman, mekân ve hareket sürekliliği</h2><div class="lead">
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Süreyi sahnedeki hareket ve diyalog belirler.</strong> Onaylı hiçbir repliği, hareketi veya geçişi süreye sığdırmak için atlama. Gerekirse sahneyi uzat.</p>
+<p>Kamera açısı değişebilir. Senaryoda veya onaylı çekim planında açıkça belirtilmiş bir zaman veya mekân atlaması yoksa seyirci karakterin nereden nereye gittiğini, ne yaptığını ve eşyaların nasıl el değiştirdiğini kesintisiz izleyebilmelidir. Kesme anında bedenin konumu, hareketin yönü, bakış, eller, kıyafetler ve nesneler bir sonraki planda kaldıkları yerden devam etmelidir.</p>
+<p><strong>Düzeltme.</strong> Hatalı hareketi kırparak, kadraj dışına taşıyarak veya başka bir görüntüyle örterek gizleme. Hareketin kendisini düzelt. Gerekiyorsa ilgili planı yeniden çek veya üret ve komşu planlarla birlikte izle.</p>
+<p><strong>Kabul ölçütü.</strong> Seyirci, onaylı eylemleri, replikleri ve geçişleri eksiksiz takip edebilmeli. Kesintisiz bir eylemin hiçbir aşaması atlanmamalı veya istemeden tekrarlanmamalı. Planlanan zaman ve mekân geçişlerinde önceki durumla yeni durum arasındaki ilişki korunmalı.</p>
+</div>
+<article data-code="1.1"><h3 id="11--mekânsal-süreklilik-göreli-konumlar-ve-bakış-yönü">1.1 · Mekânsal süreklilik, göreli konumlar ve bakış yönü</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Sabit noktalar, gerçek mesafeler, bakış hedefleri ve kamera konumları nasıl eşleştirilecek?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Kamera açısı değişse de sahnenin fiziksel düzeni korunur.</strong> Karakterlerin ve nesnelerin birbirlerine ve mekânın sabit noktalarına göre üç boyutlu konumları, yönelimleri ve aralarındaki mesafeler, ancak bunları değiştiren bir hareket gerçekleştiğinde değişebilir. Her yeni kamera açısı aynı fiziksel düzeni o bakış noktasından göstermelidir.</p>
+<ul>
+<li><strong>Yerleşim ve mesafe.</strong> Karakter–karakter, karakter–nesne ve nesne–nesne ilişkilerini birlikte izle. Kimin kime yakın olduğunu, neyin kimin önünde, arkasında veya yanında kaldığını, yükseklik farklarını ve aradaki engelleri koru. Kadrajdan çıkan kişi ve nesnelerin konumlarını da takip et.</li>
+<li><strong>Kamera ve perspektif.</strong> Bakış noktası, kamera yüksekliği, çekim uzaklığı ve kadraj değiştiğinde ekrandaki yönler, büyüklükler, örtüşmeler ve boşluklar değişebilir. Her görüntü, o andaki üç boyutlu yerleşimin ilgili kameradan görünümüyle uyumlu olmalı. Kamera değişimi tek başına fiziksel konumu, mesafeyi veya teması değiştiremez.</li>
+<li><strong>Bakış ve beden yönü.</strong> Bakış hedefini bir kişi, nesne, yön veya boşlukta bir nokta olarak belirle. Gözlerin yönünü, başın açısını ve hedefin yüksekliğini birlikte kontrol et. Karakter bakışını başka yere çevirmedikçe aynı kişiye veya nesneye bakmayı sürdürür. Hedef hareket ediyorsa onu izleyen bakış da o harekete uyar. Hedef kadraj dışında kalsa bile bakış doğrultusu gerçek konumuyla örtüşmelidir.</li>
+<li><strong>Hareket ve temas.</strong> Kesme boyunca yön, hız, hareket evresi, kalan mesafe, denge ve temas noktaları tutarlı olmalı. Mesafe kapanmadan temas başlayamaz. Nesneyle etkileşimde yaklaşma, kavrama, yük aktarımı ve bırakma aşamaları fiziksel olarak birbirine bağlanmalı.</li>
+<li><strong>Seyircinin yön duygusu.</strong> Bakış veya hareket ekseni geçildiğinde yeni açıdaki yerleşim anlaşılabilmeli. Gerektiğinde kamera hareketiyle ya da ortak mekânsal işaretleri içeren bir planla yönü yeniden kur. Bu geçiş sırasında onaylı hareketleri koru.</li>
+</ul>
+<p><strong>Çekim öncesi.</strong> Açı değişecekse karakterlerin, nesnelerin, sabit işaretlerin, kameraların ve bakış hedeflerinin konumlarını aynı yerleşim krokisinde veya plan notunda göster. Hareketli bir ortamda öğelerin o ortama göre konumlarıyla ortamın dış dünyaya göre hareketini ayrı izle.</p>
+<p><strong>Kesme kontrolü.</strong> Önceki planın son anı ile sonraki planın ilk anını aynı yerleşim üzerinden karşılaştır. Hikâyede zaman geçmemişse fiziksel durum iki açıda da aynı olmalı. Zaman ilerlemişse değişim, arada geçen süre ve gerçekleşen hareketle uyumlu olmalı. Bağlantıyı normal hızda da izle.</p>
+<p><strong>Uygulama</strong></p>
+<p>Her açıyı aynı üç boyutlu yerleşimden kur. Bakışı hedefin gerçek yüksekliğine ve uzaklığına göre denetle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Ölçekli kroki veya eşdeğer yerleşim kaydı, yönler ve bakış hedefleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı hikâye anını gösteren açılarda sabit noktaları eşleştir. Her bakış ışınını başın, gözün ve hedefin gerçek konumuna göre uzat. Hedef yer değiştirmediyse açı değişiminden sonra da aynı hedefe varmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Aynı anda konumlar ve mesafeler değişmez. Her bakış doğru hedefe ulaşır. Perspektif farkları kamerayla açıklanır.</p>
+</article>
+<article data-code="1.2"><h3 id="12--hikâye-zamanı-ve-geçen-süre">1.2 · Hikâye zamanı ve geçen süre</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi olaylar kesintisiz, eşzamanlı, atlamalı veya geriye dönük anlatılıyor?</p>
+<p><strong>Üç ayrı zamanı izle.</strong> Olayın hikâyedeki tarihi ve saati, ekrandaki anlatım süresi ve çekim ya da üretim sırası birbirinden bağımsızdır. Bir görüntünün daha sonra üretilmesi hikâyede de daha sonra yaşandığı anlamına gelmez.</p>
+<ul>
+<li>Bir sahnenin önceki olayla arasındaki süreyi ve sonraki olaya bıraktığı zamanı belirle. Sayısal zaman bilinmiyorsa kesinmiş gibi yazma. Öncelik, eşzamanlılık veya izin verilen zaman aralığı tanımla.</li>
+<li>Fiziksel eylem, konuşma, dinleme ve sonuç için gereken süreleri prova et. Birlikte yapılabilenleri paralel, önceki eylemin sonucunu gerektirenleri ardışık yerleştir. Ön koşulu oluşmamış bir hareket başlatma.</li>
+<li>Zaman kodu kullanılıyorsa kare hızını, başlangıç değerini ve çıkış karesinin aralığa dahil olup olmadığını belirt. Farklı hızlardaki kayıtları aynı zaman tabanına oturt. Kopya veya kayıp kareleri kontrol et.</li>
+<li>Süre hedefi karşılanamıyorsa gerekçeyi ve gereken ek süreyi kaydet. Çekimi uzat. Değiştirilemez bir teslim sınırı varsa kapsam kararı netleşene kadar çelişkiyi açık tut.</li>
+</ul>
+<p><strong>Uygulama</strong></p>
+<p>Hikâyede geçen süreyi, çekim süresini ve ekrandaki süreyi ayrı yaz. Olayların başlangıcını, bitişini ve aradaki süreyi ilişkilendir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Olay sırası, süreler ve zaman geçişlerini gösteren çizelge.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Tüm kesmelerin karşısına geçen hikâye süresini yaz. Bir olayın ön koşullarının kendisinden sonra tamamlandığı aralıkları ve farkında olmadan iki kez kullanılan süreyi işaretle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hiçbir sonuç nedenden önce oluşmaz. Kasıtlı zaman değişimleri onaylı anlatımla uyumludur.</p>
+</article>
+<article data-code="1.3"><h3 id="13--hareketin-başlangıcı-gelişimi-ve-sonucu">1.3 · Hareketin başlangıcı, gelişimi ve sonucu</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi eylemlerin hangi evreleri görülmeli ve ne kadar doğal süreye ihtiyacı var?</p>
+<p><strong>Bir eylemin yalnızca başlangıcını ve bitişini eşleştirmek yeterli değildir.</strong> Eylemi taşıyan beden ve nesnelerin bütün ara durumlarını takip et.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Evre</th>
+<th>Denetlenecek durum</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Hazırlık</td>
+<td>Başlangıç duruşu, denge, uygun mesafe, dikkat ve mevcut temaslar</td>
+</tr>
+<tr class="even">
+<td>Başlatma</td>
+<td>İlk hareketi yapan öğe, tetikleyici ve yön</td>
+</tr>
+<tr class="odd">
+<td>İlerleme</td>
+<td>Yol, hız, destek değişimi, eklem hareketi ve engeller</td>
+</tr>
+<tr class="even">
+<td>Sonuç</td>
+<td>Hedefe ulaşma, temas, aktarım, bırakma veya bilinçli vazgeçme</td>
+</tr>
+<tr class="odd">
+<td>Devam</td>
+<td>Kalan hareket, durulma, yeni durum ve bir sonraki eyleme bağlanma</td>
+</tr>
+</tbody>
+</table></div>
+<p>Her eylem için geçerli evreleri belirle. Kesme bu evrelerin içinde yapılabilir. Kesmeden önce tamamlanmış bir kısmı ikinci planda yeniden başlatma. Farklı çekimler birbirini karşılamıyorsa eksik geçişi yeniden çek veya üret.</p>
+<p><strong>Uygulama</strong></p>
+<p>Eylemi hazırlık, başlatma, sürdürme, sonuç ve dengelenme evrelerine ayır. Kesme noktalarını evrelerle eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Hareket dökümü, süreli prova veya zamanlanmış plan notu.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her zorunlu eylemi ses kapalıyken izle. Başlama, yön değiştirme, temas ve tamamlanma anlarını sıralayıp onaylı dökümle karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Eylem bütünüyle okunur. Tekrar, atlama, donma ve yer değiştirme yoktur.</p>
+</article>
+<article data-code="1.4"><h3 id="14--temas-kavrama-ve-yük-aktarımı">1.4 · Temas, kavrama ve yük aktarımı</h3>
+<p><em>Koşul · Devamlılığı izlenecek nesne, temas veya eşya devri</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Neyin neyle, hangi yüzeyden ve hangi sırayla etkileşmesi gerekiyor?</p>
+<p><strong>Teması iki taraflı izle.</strong> Hareketi yapanla etkilenen öğenin konumu, yüzey yönü, hızı ve tepkisi aynı anda uyuşmalıdır.</p>
+<ol type="1">
+<li>Başlangıçta her öğenin dayandığı yüzeyi, serbestlik derecesini ve aradaki mesafeyi doğrula.</li>
+<li>İlk temas anında konumları iki bakış açısından denetle. Örtüşen siluetleri tek başına temas kanıtı sayma. Temas geometrisini derinlikle birlikte doğrula.</li>
+<li>Kavrama veya itme sürerken basınç, sürtünme, direnç, şekil değişimi ve bedenin denge tepkisini birlikte izle.</li>
+<li>Destek değişiyorsa ilk desteğin ne zaman sona erdiğini ve yenisinin ne zaman başladığını belirle. Serbest hareket gerekiyorsa aradaki yolu ve süreyi koru.</li>
+<li>Ayrılmadan sonra iki tarafın hareketini ve kalan fiziksel etkileri takip et. Temas sesi, malzeme tepkisi ve görüntünün aynı olaya ait olduğunu doğrula.</li>
+</ol>
+<p><strong>Uygulama</strong></p>
+<p>Temastan önceki boşluğu, ilk teması, yükü taşıyan desteği, devri ve son ayrılmayı kaydet. Her elin ve nesnenin durumunu ayrı izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Temas noktaları, taşıyıcılar ve devir sırası.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>İlk ve son temasın hemen çevresindeki kareleri incele. Destek değişmeden önce yükün nereye aktarıldığı, ayrılmadan sonra neyin hareketi sürdürdüğü seçilebilmeli.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yük her anda doğru destektedir. Tutuş, bırakma ve nesnenin tepkisi zamansal olarak örtüşür.</p>
+</article>
+<article data-code="1.5"><h3 id="15--hız-yön-ve-fiziksel-ivme">1.5 · Hız, yön ve fiziksel ivme</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi yönde, ne hızla ve hangi etkiyle hareket ediliyor?</p>
+<p><strong>Hareketin yönünü görüntü çerçevesi ve fiziksel mekân için ayrı değerlendir.</strong> Kamera döndüğünde ekrandaki hareket yönü değişebilir. Fiziksel güzergâhı ancak eylem değiştirir.</p>
+<ul>
+<li>Karşılaştırmayı tek bir kareye dayandırma. Kesmenin iki yanındaki kısa zaman aralıklarını izle. Konum kadar hız, dönüş yönü, ağırlığın taşındığı taraf ve hareket ritmi de eşleşmeli.</li>
+<li>İvme, duruş, yön değişimi ve savrulma için hareketi başlatan veya değiştiren etkiyi belirle. Doğrusal ilerleme ile dönmeyi ayrı incele.</li>
+<li>Birlikte hareket eden öğelerin aralıklarını, bağlarını ve gecikmelerini koru. Esneklik veya atalet yüzünden devam eden ikincil hareketleri kesmede sıfırlama.</li>
+<li>Onaylı hız değişikliklerinde önceki ve sonraki gerçek zaman ilişkisini kaydet. Hız düzenlemesiyle atlanmış bir hareketi gizleme.</li>
+</ul>
+<p><strong>Uygulama</strong></p>
+<p>Hareketi ortak referans noktalarına göre takip et. Adım evresini, dönüşü, ivmeyi ve durma süresini ardışık çekimlerde koru.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Güzergâh, yön ve hız değişimlerinin zamanları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Hareketli öğenin yerini eşit zaman aralıklarında sabit bir çevre noktasına göre işaretle. Kamera hareketini ayırarak izdeki ani kırılmaların nedenini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yön veya hız değişiminin nedeni görünür ya da kurulmuştur. İki plan arasında hareket doğal olarak devam eder.</p>
+</article>
+<article data-code="1.6"><h3 id="16--kadraj-dışı-süreklilik-ve-örtülme">1.6 · Kadraj dışı süreklilik ve örtülme</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Görüşten çıkan kişi veya nesne arada nerede ve ne durumda kalacak?</p>
+<p><strong>Kadraj görünürlüğü sınırlar. Olaylar kadrajın dışında da aynı zaman içinde devam eder.</strong></p>
+<ul>
+<li>Her çıkışta son konumu, hedefi, yönü, hızı, yükü, sahipliği ve görünmeyen süreyi kaydet. Görüşü engelleyen öğenin hareketini de hesaba kat.</li>
+<li>Yeniden belirme noktasına bu sürede ulaşılabildiğini, engellerin aşıldığını ve konum değiştirirken başka bir öğeyle fiziksel olarak çakışılmadığını denetle.</li>
+<li>Örtülme öncesi ve sonrasındaki kimlik, sayı, katman, yön ve durum eşleşmeli. Belirsizliği doğrulamak için diğer açılardan veya yerleşim kaydından yararlan.</li>
+<li>Hikâyenin anlaşılması için görülmesi gereken hareketleri kadraj dışına taşımak yerine geçerli bir görüş açısı kur.</li>
+</ul>
+<p><strong>Uygulama</strong></p>
+<p>Görüşten kayboluş ve yeniden görünüş anlarını aynı zaman çizgisinde hesapla. Örtülme sırasında yer, hız, sahiplik ve sayıyı izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Giriş ve çıkış konumları ile beklenen dönüş durumları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Örtülmenin iki yanındaki konum, hız ve yönü karşılaştır. Görünmeyen sürede katedilmesi gereken yolun, mevcut hız ve engellerle mümkün olduğunu denetle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yeniden görünme yeri ve zamanı fiziksel olarak mümkündür. Hiçbir öğe kaybolmaz, çoğalmaz veya kendiliğinden başlangıç hâline dönmez.</p>
+</article>
+<article data-code="1.7"><h3 id="17--eşzamanlı-eylem-konuşma-ve-tepki">1.7 · Eşzamanlı eylem, konuşma ve tepki</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Birbirini tetikleyen olaylar ve birlikte süren eylemler hangileri?</p>
+<p><strong>Paralel olayları tek bir ortak zaman çizgisine yerleştir.</strong> Her eylemin bağımsız süresi ve diğer eylemlerle temas ettiği anlar tanımlı olmalı.</p>
+<ul>
+<li>Repliğin başlangıcını, bilgi taşıyan anı, dinleyenin algısını ve tepkinin başlangıcını ayrı takip et. Tepki replik bitmeden başlayabilir. Önceden kurulmuş beklenti yoksa algılanmamış bilgiye tepki verilmez.</li>
+<li>Ses görüntüden önce veya sonra akıyorsa kaynağın ne zaman etkin olduğunu belirt. Her bakış açısında aynı olayın yalnızca bir kez gerçekleştiğini kontrol et.</li>
+<li>Araya giren görüntü sırasında asıl eylemin ne kadar ilerlediğini hesapla. Geri dönüldüğünde süreyi yeniden kullanma veya gerekli bir evreyi atlama.</li>
+<li>Ortak olayların hızını farklı anlatı hatlarında karşılaştır. Bir hatta yapılan süre değişikliğinin diğerlerinde doğurduğu kaymaları gider.</li>
+</ul>
+<p><strong>Uygulama</strong></p>
+<p>Eylem, replik, ses kaynağı, algılanma ve tepki için ortak zaman işaretleri koy. Araya farklı bir görüntü girdiğinde geçen süreyi hesapla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Paralel olay çizelgesi ve eşleşme noktaları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Tetikleyen olayı, algılandığı anı ve tepkinin başlangıcını ayrı işaretle. Bilinçli öngörü veya ön bilgi yoksa tepkinin uyarandan önce gelmediğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Aynı olay farklı açılarda aynı evrededir. Onaylı sözler, tepkiler ve eşzamanlı hareketler eksiksizdir.</p>
+</article>
+<article data-code="1.8"><h3 id="18--mekân-ve-zaman-geçişleri">1.8 · Mekân ve zaman geçişleri</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi geçişlerde ne kadar zaman geçiyor ve yeni duruma nasıl ulaşılıyor?</p>
+<p><strong>Her geçişi sürekli akış, onaylı zaman atlaması, eşzamanlı başka bir bakış veya farklı anlatı zamanı olarak tanımla.</strong> Bir geçişin işlevi kararsız kaldığında çekim öncesi açıklığa kavuştur.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Geçiş</th>
+<th>Korunacak ilişki</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Aynı anın farklı açıları</td>
+<td>Tek fiziksel durum, aynı eylem evresi, aynı temaslar</td>
+</tr>
+<tr class="even">
+<td>Kesintisiz ardışık anlar</td>
+<td>Gerçekleşebilecek kadar hareket, kesintisiz ses ve tepki</td>
+</tr>
+<tr class="odd">
+<td>Zaman atlaması</td>
+<td>Geçen sürede mümkün olan değişimler ve önceki olayların kalıcı etkileri</td>
+</tr>
+<tr class="even">
+<td>Eşzamanlı başka bir yer</td>
+<td>Ortak olay saati ve bilginin ulaşma süresi</td>
+</tr>
+<tr class="odd">
+<td>Farklı anlatı zamanı</td>
+<td>İlgili dönemin bilgi, beden, mekân, ses ve nesne kayıtları</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mekân sınırından geçerken yolun yönünü ve iki tarafın fiziksel bağlantısını koru. İlişkisiz mekânlar arasında onaylanmamış bir fiziksel bağlantı izlenimi yaratma.</p>
+<p><strong>Uygulama</strong></p>
+<p>Başlangıç ve varış hâlini karşılaştır. Sürekli geçişlerin güzergâhını, süre atlamalarının dayanağını ve taşınan etkileri kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Geçiş listesi, önceki ve sonraki durum, izinli zaman atlamaları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Geçişin iki yanındaki durum kaydını karşılaştır. Aradaki değişim için zaman, erişim ve gerekli ön koşulları tek tek denetle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Atlama yalnızca tanımlandığı yerde vardır. Mekân değiştiğinde hareketin ve fiziksel durumun sonucu korunur.</p>
+</article>
+<article data-code="1.9"><h3 id="19--plan-bağlantısı-ve-düzeltme">1.9 · Plan bağlantısı ve düzeltme</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi planlar birlikte incelenecek ve bağlantı hatasında ne yenilenecek?</p>
+<p><strong>Her plan için bir giriş ve bir çıkış durumu kaydet.</strong> Durumlar karakteri, nesneyi, mekânı, ışığı, sesi, hareketi ve kalan etkileri birlikte kapsar.</p>
+<ol type="1">
+<li>Kesmenin iki tarafını normal hızda izle. İlk bakışta yön, anlam ve süre kaybını işaretle.</li>
+<li>Eşleşmesi gereken fiziksel anları kare kare incele. Gerekirse iki açı için aynı yerleşim üzerinden göz, temas ve yön çizgilerini kontrol et.</li>
+<li>Uyuşmazlığın ilk başladığı kareyi, etkisini, nedenini ve düzeltilecek kaynağı belirle. Hatalı kısmı saklamadan yeniden düzenle, çek veya üret.</li>
+<li>Düzeltmeyi bitişik planlar, tüm sahne ve aynı kaynaktan üretilmiş diğer sürümlerle yeniden izle. Süre farklarını, senkron işaretlerini ve karar kayıtlarını güncelle.</li>
+</ol>
+<p><strong>Ret koşulları.</strong> Nedensiz konum değişimi, yanlış hedefe bakış, eksik ya da yinelenen eylem, imkânsız temas, kayıp replik ve kusur gizleyen kesme düzeltilene kadar ilgili plan ve bağlantıları açık kalır.</p>
+<p><strong>Uygulama</strong></p>
+<p>Her bağlantı için çıkış ve giriş durumlarını karşılaştır. Planın ortasındaki hareketi, komşu planlarla birlikte normal hızda ve gerekirse kare kare izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Bağlantı kontrol listesi ve yeniden çekim sorumlusu.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Düzeltilen bağlantıyı önce iki planla, sonra bu planların öncesi ve sonrasıyla izle. Zamanın ve sesin komşu bağlantılarda kaymadığını doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hatayı örten kırpma veya kesme yoktur. Düzeltme sonucunda iki taraftaki bağlantılar ve bütün eylem yeniden doğrulanmıştır.</p>
+</article>
+<article data-code=""><h3 id="madde-1-için-ortak-denetim-ve-planlar-arası-devir">Madde 1 için ortak denetim ve planlar arası devir</h3>
+<p><strong>Her kamera açısı için fiziksel durumu yeniden kurmadan önce, hangi anı gösterdiğini belirle.</strong> İki planın öyküdeki ortak anı, dosya sınırlarından veya çekim sırasından bağımsızdır. Planın tamamında değişen bilgileri yalnızca giriş ve çıkışa sıkıştırma. Her kritik değişim noktasına bir zaman veya olay işareti ekle.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Kaydedilecek bilgi</th>
+<th>Neyi doğrularız?</th>
+<th>Hangi durumda düzeltme gerekir?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Kaynak, sürüm ve komşu planlar</td>
+<td>Kullanılan görüntü ve senaryo aynı karara dayanır.</td>
+<td>Kaynak belirsiz, değişmiş veya yanlış anlatı zamanına ait.</td>
+</tr>
+<tr class="even">
+<td>Kesme anı ve geçen süre</td>
+<td>Eşzamanlılık, kesintisiz devam veya zaman atlaması açıkça tanımlıdır.</td>
+<td>Aynı hareket aralığı iki kez kullanılmış ya da aradan çıkarılmış.</td>
+</tr>
+<tr class="odd">
+<td>Sabit noktalar ve ölçek</td>
+<td>Yatay ve düşey konumlar ile karşılıklı mesafeler tek yerleşimi tarif eder.</td>
+<td>Yalnız kamera değiştiği hâlde biri yer değiştirmiş veya oranlar bozulmuş.</td>
+</tr>
+<tr class="even">
+<td>Baş, göz ve gövde</td>
+<td>Bakışın başlangıcı, hedefi ve hedefe ulaşma anı bellidir.</td>
+<td>Hedef görünmese bile bakışın doğrultusu hedefle kesişmiyor.</td>
+</tr>
+<tr class="odd">
+<td>Hareket evresi ve destek</td>
+<td>Ağırlık, denge, hız, yön ve kalan mesafe fiziksel olarak bağlanır.</td>
+<td>Bir sonraki durum için gereken yol ya da zaman yok.</td>
+</tr>
+<tr class="even">
+<td>Temas ve sahiplik</td>
+<td>Temas eden yüzeyler, taşıyıcı, aktarım anı ve ayrılma birbirini izler.</td>
+<td>Temas kurulmadan yük aktarılmış veya sahiplik açıklamasız değişmiş.</td>
+</tr>
+<tr class="odd">
+<td>Çevre ve ses</td>
+<td>Gölgeler, arka plan, ortam hareketi, sözler ve ses kaynakları aynı zaman çizgisine uyar.</td>
+<td>Görüntü, ses veya arka plan kesme anında başa dönmüş.</td>
+</tr>
+<tr class="even">
+<td>Karşılaştırma ve devir</td>
+<td>Karşılaştırılan planlar, zaman aralığı, bulgu ve son doğrulama kaydı izlenebilir.</td>
+<td>Kanıt eksik ya da düzeltme sonrası komşu planlar tekrar incelenmemiş.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ölçülebilen bir fark için birimi, hedefi, izin verilen sapmayı ve ölçüm yöntemini çekimden önce kaydet. Ölçü verilmeyen durumlarda ortak yerleşime, onaylı hareket referansına veya gözlenebilir bir eşleşmeye dayan. Kamera değişikliği yüzünden ekranda farklı görünen mesafeleri görüntüdeki piksel sayısını doğrudan karşılaştırarak değerlendirme.</p>
+<p><strong>Devir kaydı</strong> önceki planı, geçiş türünü, geçen hikâye süresini, giriş ve çıkış durumunu, son doğrulanmış kaynağı ve varsa açık bulguyu içerir. Sorumlu, doğrudan bağlantıyı ve değişikliğin etkisi sürdüğü müddetçe sonraki bağlantıları da kontrol eder.</p>
+</article>
+</section>
+<section data-name="Karakter kimliği ve tutarlılığı"><h2 id="02--karakter-kimliği-ve-tutarlılığı">02 · Karakter kimliği ve tutarlılığı</h2><div class="lead">
+<p><strong>Karakterin ayırt edici özelliklerini bütün planlarda, sahnelerde, bölümlerde, fragmanlarda ve yeniden çekimlerde koru.</strong> Görüntüsü, sesi veya her ikisiyle temsil edilen karakterin kimliği tanınabilir olmalı. Karakterin geçirdiği her değişikliği hikâye içindeki nedenine ve zamanına bağla.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Denetim</th>
+<th>Başvurulacak kaynak</th>
+<th>Kontrol sorusu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Kalıcı özellikler</td>
+<td>Onaylı tasarım, görüntü, ses ve performans referansları</td>
+<td>Bu karakteri tanımlayan hangi özellikler korunmalı?</td>
+</tr>
+<tr class="even">
+<td>Devralınan durum</td>
+<td>Hikâye sırasındaki son geçerli durum ve arada yaşananlar</td>
+<td>Karakter bu ana hangi fiziksel ve duygusal durumda ulaştı?</td>
+</tr>
+<tr class="odd">
+<td>Anlık davranış</td>
+<td>Sahnenin amacı, ilişkiler ve karakterin bildikleri</td>
+<td>Şu anda hangi değişim gerçekleşiyor ve onu ne tetikliyor?</td>
+</tr>
+</tbody>
+</table></div>
+<p>Her planı hem onaylı ana referansla hem de hikâyede ona bağlanan planlarla karşılaştır. Bir üretimdeki küçük sapmayı sonraki üretimlere taşıma. Kesinleşmemiş özellikleri ve ölçüleri öneri olarak işaretle.</p>
+</div>
+<article data-code="2.1"><h3 id="21--yüz-ve-anatomik-kimlik">2.1 · Yüz ve anatomik kimlik</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her karakterin hangi yüz özellikleri, asimetrileri ve görünüm sürümleri korunacak?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Karakterin yüzü, aynı planın her anında ve farklı çekimler arasında onaylı yüz kimliğini korumalıdır.</strong> Konuşma, duygu ve hareketle birlikte ifade doğal biçimde değişebilir. Bütün ifadeler aynı kişiye ait görünmeli.</p>
+<h4 id="a-korunacak-özellikler">A. Korunacak özellikler</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Özellik</th>
+<th>Denetim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Baş ve yüz yapısı</td>
+<td>Genel biçimi, yüz oranlarını, alnı, elmacık kemiklerini ve çene hattını karşılaştır.</td>
+</tr>
+<tr class="even">
+<td>Gözler ve kaşlar</td>
+<td>Gözlerin yerleşimini, aralığını, rengini, biçimini, kapak yapısını ve kaşların doğal çizgisini koru.</td>
+</tr>
+<tr class="odd">
+<td>Burun, kulaklar ve profil</td>
+<td>Dönüş boyunca biçim, konum ve oranların aynı anatomik yapıyla uyumunu izle.</td>
+</tr>
+<tr class="even">
+<td>Ağız, dişler ve çene</td>
+<td>Konuşma ve mimik sırasında dudak sınırlarının, diş diziliminin ve çene hareketinin tutarlılığını denetle.</td>
+</tr>
+<tr class="odd">
+<td>Cilt ve yaş</td>
+<td>Cilt tonunu, dokuyu, görünen yaşı, kalıcı izleri ve doğal asimetrileri takip et.</td>
+</tr>
+<tr class="even">
+<td>Saç ve yüz kılları</td>
+<td>Saç çizgisini, ayrımını, uzunluğu, yoğunluğu, renk dağılımını ve sınırları koru.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Benleri, çilleri, kalıcı izleri ve doğal asimetrileri karakterin kendi sağına ve soluna göre kaydet. Gerçek bir ayna yansımasını değerlendirirken yansımanın geometrisini hesaba kat. Kurgu sırasında görüntüyü yatay çevirmek bu işaretleri karşı tarafa taşıyorsa o kesmeyi farklı bir çekimle çöz.</p>
+<h4 id="b-referans-seçimi">B. Referans seçimi</h4>
+<ul>
+<li>Hikâyenin o dönemine ait onaylı ana portreyi esas al. Planın açısına en yakın onaylı görüntüyü de seç. Mümkün olduğunda önden, sağ ve sol üç çeyrek açıdan ve iki profilden görüntüler kullan. Doğal hareketi karşılaştırmak için konuşma veya baş dönüşü içeren onaylı bir çekimden yararlan.</li>
+<li>Kalıcı özellikleri, geçici fiziksel etkileri ve hikâye içinde değişen görünümü ayrı kaydet. Her durumun hangi andan itibaren geçerli olduğunu belirt. Geri dönüşler için önceki görünümü sakla.</li>
+<li>Referansın kapsamadığı bir ayrıntıyı doğrulanmış sayma. Yeni çekimdeki bir bozulmayı sonraki çekimlere referans olarak aktarma.</li>
+</ul>
+<h4 id="c-hareket-ve-görüntü-denetimi">C. Hareket ve görüntü denetimi</h4>
+<ol type="1">
+<li><strong>Baş dönüşü ve mimikler.</strong> Planı normal hızda, kesintisiz izle. Konuşma, gülümseme, göz kırpma ve profil geçişlerinde yüzün ara karelerini de incele. İlk ve son kare aynı kişiyi gösterse bile aradaki kimlik değişimi hatadır.</li>
+<li><strong>Örtülme ve yeniden görünme.</strong> Görünürlük geçici olarak azaldığında yüzü kesintinin öncesi ve sonrasıyla karşılaştır. Karakterler birbirlerini örttüğünde yüz özelliklerinin birbirine geçmediğini doğrula.</li>
+<li><strong>Kamera ve ışık.</strong> Yakın planı, geniş planı ve karşı açıyı aynı sahnede birlikte değerlendir. Şüpheli bir fark gördüğünde benzer açı, ifade ve ışıkta bir referansla karşılaştır. Kadrajda seçilemeyen bir ayrıntıyı mümkünse başka bir açıdan kontrol et.</li>
+<li><strong>Son işlemler.</strong> Dudak eşleme, yüz düzeltme, görüntü iyileştirme ve çözünürlük artırma sonrasında işlenen görüntüyü kaynak çekimle ve ana portreyle tekrar karşılaştır. Özellikle ağız, dişler, gözler, cilt dokusu ve yaş görünümünü denetle.</li>
+</ol>
+<p><strong>Kabul ölçütü.</strong> Yüzün değerlendirilebildiği her anda karakter onaylı referansla tutarlı olmalı. Görünen farklar mimik, kamera, ışık veya hikâyede kayıtlı bir değişimle açıklanabilmeli. Bir ayrıntı doğrulanamıyorsa hangi görüntünün eksik olduğunu belirt. Kimlik kayması saptanırsa hatalı aralığı zaman koduyla işaretle, planı düzelt veya yeniden üret. Madde 1’deki hareket bütünlüğünü koruyarak planın tamamını komşu planlarla birlikte yeniden izle.</p>
+<p><strong>Uygulama</strong></p>
+<p>Ana portreyi ve farklı yönlerden onaylı görünümleri eşleştir. Dönüş, mimik, örtülme ve son işlem boyunca kimliği izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Karakter başına onaylı yüz referansı ve dönem bilgisi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Nötr ifade, dönüş, mimik ve örtülme sonrasını aynı kimlik referansıyla karşılaştır. Perspektifin açıklayamadığı yapısal değişimleri ayır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Görünen yüz aynı kişiye aittir. Ara karelerde kimlik değişmez, mimikler doğal kalır.</p>
+</article>
+<article data-code="2.2"><h3 id="22--fiziksel-ve-niceliksel-özellikler">2.2 · Fiziksel ve niceliksel özellikler</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Beden oranları, göreli boylar, hareket sınırları ve ölçülerin dayanağı nedir?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Karakterin boyu, beden yapısı, uzuvlarının birbirine oranı ve çevresine göre fiziksel ölçeği, aynı plan boyunca ve tüm çekimler arasında korunmalıdır.</strong> Duruş, hareket ve perspektif görüntüdeki ölçüleri değiştirebilir. Kalıcı fiziksel değişimler hikâyenin zaman çizelgesiyle ve onaylı karakter tasarımıyla uyumlu olmalı. Yüzün görünmediği planlarda da aynı beden özelliklerini sürdür.</p>
+<h4 id="a-korunacak-özellikler-1">A. Korunacak özellikler</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Özellik</th>
+<th>Denetim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Boy ve ölçek</td>
+<td>Karakterin diğer karakterlere ve mekâna göre büyüklüğünü, zemin seviyesini ve duruşunu birlikte değerlendir.</td>
+</tr>
+<tr class="even">
+<td>Kilo ve beden yapısı</td>
+<td>Hacmi, silueti, kas ve yağ dağılımını onaylı görünüme göre takip et.</td>
+</tr>
+<tr class="odd">
+<td>Baş, boyun ve omuzlar</td>
+<td>Başın gövdeye oranını, boyun uzunluğunu ve kalınlığını, omuz genişliğini ve eğimini koru.</td>
+</tr>
+<tr class="even">
+<td>Gövde, bel ve kalça</td>
+<td>Uzunlukları, genişlikleri, birbirlerine göre oranları ve ağırlık aktarımını izle.</td>
+</tr>
+<tr class="odd">
+<td>Uzuvlar ve eklemler</td>
+<td>Uzuv sayısı, uzunluğu, kalınlığı, eklem konumu ve hareket sınırları onaylı anatomiye uygun olmalı.</td>
+</tr>
+<tr class="even">
+<td>Eller ve ayaklar</td>
+<td>Oranlar, parmak sayısı ve yerleşimi, kavrama biçimi ve temas noktaları tutarlı olmalı.</td>
+</tr>
+<tr class="odd">
+<td>Yaş ve ayırt edici özellikler</td>
+<td>Yaşa bağlı görünümü ve kalıcı asimetrilerin yönünü koru.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="b-ölçüler-ve-referanslar-nasıl-kaydedilmeli">B. Ölçüler ve referanslar nasıl kaydedilmeli?</h4>
+<ul>
+<li>Her karakter için hikâyenin ilgili dönemindeki yaşı, ayakkabısız boyu, biliniyorsa kilosu, beden yapısı ve ayırt edici oranlarını kaydet. Tanımlanmışsa omuz genişliği, kol ve bacak uzunluğu, el ve ayak ölçülerini ekle. Sayısal değerlerin birimini, kaynağını ve onay durumunu belirt.</li>
+<li>Kesinleştirilmiş ölçüler ile taslak önerileri ayrı tut. Bir ölçü henüz belirlenmemişse onaylı tam boy görüntülerden yararlan. Tek bir görüntüden kesin boy veya kilo çıkarma. Aynı boy ve kilodaki iki kişinin silueti farklı olabilir.</li>
+<li>Mümkünse önden, profilden ve arkadan tam boy referanslarla onaylı hareket kayıtlarını birlikte kullan. Kostümün eklediği hacim ve yüksekliği beden ölçülerinden ayrı değerlendir.</li>
+<li>Hikâye gereği kalıcı bir beden değişimi varsa önceki ve sonraki görünümü, değişimin başladığı zamanı ve hangi sahnelerde geçerli olduğunu kaydet. Geri dönüşte o döneme ait referansı kullan.</li>
+</ul>
+<h4 id="c-karakterlerin-birbirlerine-ve-mekâna-göre-ölçeği">C. Karakterlerin birbirlerine ve mekâna göre ölçeği</h4>
+<p><strong>Madde 1.1 konumu, 2.2 o konumdaki fiziksel ölçeği denetler.</strong> Her ikisini ayrı doğrula.</p>
+<ol type="1">
+<li><strong>Zemin ve duruş.</strong> Destek yüzeyinin yüksekliğini ve eğimini, temas noktalarını, bedenin duruşunu ve ağırlık dağılımını hesaba kat.</li>
+<li><strong>Derinlik ve perspektif.</strong> Boy ve hacmi mümkünse aynı zemin seviyesinde, kameraya benzer uzaklıkta ve karşılaştırılabilir duruşta değerlendir. Farklı açılarda sabit piksel oranları arama.</li>
+<li><strong>Sabit referanslar.</strong> Ölçeği bilinen ve karakterle benzer derinlikte bulunan çevre öğelerini kullan. Her yeni açıda beklenen görünümü o bakış açısından kontrol et.</li>
+<li><strong>Erişim ve temas.</strong> Temas, karakterin fiziksel erişim sınırları ve gerçekleştirdiği hareketle mümkün olmalı. Teması sağlamak için beden veya nesne ölçülerinin değişmesi hatadır.</li>
+</ol>
+<h4 id="d-hareket-ve-görüntü-denetimi">D. Hareket ve görüntü denetimi</h4>
+<ul>
+<li>Hareketin başlangıcında, ara evrelerinde ve sonunda uzuv oranlarını, eklemlerin konumunu ve zemine teması izle.</li>
+<li>Örtülme, kesme ve yeniden görünme sonrasında her karakteri kendi önceki görünümüyle karşılaştır. Birden fazla karakterin kesiştiği yerde beden özellikleri birbirine geçmemeli.</li>
+<li>Detay ve geniş planlar arasında beden ile temas ettiği nesnelerin ölçek ilişkisini koru.</li>
+<li>Son kurguda görüntünün en ve boy yönünde orantısız esnetilmediğini, birleştirilen görüntülerin aynı mekân ölçeğine ve perspektife uyduğunu doğrula.</li>
+</ul>
+<h4 id="e-kabul-ölçütü">E. Kabul ölçütü</h4>
+<p><strong>Yüzü bir an için göz ardı ettiğimizde, görünen beden ve çevresiyle kurduğu ölçek ilişkisi onaylı karakterle tutarlı mı?</strong> Boy, hacim, oran veya erişimdeki her fark duruş, perspektif, kıyafet, fiziksel hareket ya da kayıtlı bir hikâye değişimiyle açıklanabilmeli. Bir ölçü doğrulanamıyorsa neyin eksik olduğunu belirt. Açıklanamayan bir sapma varsa zaman kodunu işaretle, ilgili planı düzelt veya yeniden üret. Hareketin tamamını ana referans ve komşu planlarla tekrar kontrol et.</p>
+<p><strong>Uygulama</strong></p>
+<p>Beden, çevre ve diğer karakterleri ortak ölçekte karşılaştır. Poz ve perspektifi hesaba kat.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Tam boy referans, bilinen ölçüler ve göreli ölçek kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı derinlik düzlemine ya da bilinen bir ölçeğe göre boy, erişim ve uzuv oranlarını kontrol et. Duruş ve optikten gelen farkı kaydet.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Boyut, oran ve erişim aynı fiziksel bedenle açıklanır. Kesinleşmemiş ölçü uydurulmaz.</p>
+</article>
+<article data-code="2.3"><h3 id="23--ses-kimliği">2.3 · Ses kimliği</h3>
+<p><em>Koşul · Konuşma, anlatım veya karakter sesi</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her konuşmacının tınısı, dili, söyleyişi ve duygu aralığı hangi kayda göre korunacak?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Karakter, yüzü görünmediğinde de sesinden tanınabilmelidir.</strong> Karakterin ses tonu, karşısındaki kişiye, konuşma amacına ve o anki duygusuna göre değişebilir. O sesi o kişiye özgü kılan özellikler bütün repliklerde, planlarda, bölümlerde, fragmanlarda ve yeniden çekimlerde korunmalıdır.</p>
+<p>Her replikte üç soruyu ayrı ayrı değerlendir. <strong>Kim konuşuyor?</strong> Ses kimliğini kontrol et. <strong>Kime, hangi amaçla konuşuyor?</strong> Oyunculuğu dinle. <strong>Sesi nereden duyuyoruz?</strong> Mekânı, mesafeyi ve varsa iletim kanalını kontrol et. Üçü de aynı sahneyi anlatmalı.</p>
+<h4 id="a-korunacak-özellikler-2">A. Korunacak özellikler</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Özellik</th>
+<th>Denetim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tını, rezonans ve sesin verdiği yaş hissi</td>
+<td>Duygu ve ses şiddeti değiştiğinde konuşmacının tanınabilirliğini koru.</td>
+</tr>
+<tr class="even">
+<td>Ses perdesi ve ezgi</td>
+<td>Karakterin doğal aralığını ve konuşma melodisini korurken duygusal değişime izin ver.</td>
+</tr>
+<tr class="odd">
+<td>Aksan ve söyleyiş</td>
+<td>Dil, ağız, telaffuz ve sesletim alışkanlıklarını karakterin geçmişi ve konuşma koşullarıyla uyumlu tut.</td>
+</tr>
+<tr class="even">
+<td>Ritim, vurgu ve duraklar</td>
+<td>Sözcüklerin anlamına, sahnenin temposuna ve karşılıklı tepkilere göre zamanla.</td>
+</tr>
+<tr class="odd">
+<td>Nefes ve fiziksel efor</td>
+<td>Solunum hızını, nefes aralarını ve toparlanmayı kesmeler boyunca fiziksel duruma uygun sürdür.</td>
+</tr>
+<tr class="even">
+<td>Söz dışı sesler</td>
+<td>Karaktere ait sesli tepkiler, konuşma sesi ve oyunculukla uyumlu olmalı.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="b-ana-ses-referansı-ve-sürümler">B. Ana ses referansı ve sürümler</h4>
+<ul>
+<li>Her karakterin ana ses kaydını, kaynağını, sürümünü ve onay durumunu belirt. Varsa farklı duygu ve hitap biçimlerindeki onaylı performansları da sakla.</li>
+<li>Yeni repliği hem ana referansla hem de sahnedeki önceki ve sonraki repliklerle karşılaştır. Kayıt, ses üretimi, dil veya işleme yöntemi değiştiğinde aynı karşılaştırmayı tekrarla.</li>
+<li>Mümkünse tek konuşmacılı temiz bir kayıt kullan. Kaynağa karışan ortam seslerini, iletim etkilerini ve yankıyı belirle. Bunları karakterin sesiyle birlikte başka mekâna taşıma. Aday kayıtları, onaylı ses referansını ve son kurguyu ayrı işaretle.</li>
+</ul>
+<h4 id="c-doğal-konuşma-ve-replik-doğruluğu">C. Doğal konuşma ve replik doğruluğu</h4>
+<ul>
+<li>Repliği hazırlarken karakterin kimle konuştuğunu, karşısındakinden ne beklediğini ve önceki cümleden nasıl etkilendiğini belirle. Vurguyu anlamın taşıdığı sözcüğe yerleştir. Yanıtın başlangıcını karşı tarafın sözüne, nefesine ve tepkisine göre zamanla.</li>
+<li>Karakter fısıldayabilir, bağırabilir, yutkunabilir veya sözünü yarıda kesebilir. Böyle bir değişimin nedeni sahnede anlaşılmalı. Kesintisiz bir konuşmada sonraki planı aynı duygusal ve fiziksel durumdan sürdür. Oyunculuğu tek bir referansın perde, hız veya durak düzenine sabitleme.</li>
+<li>Onaylı repliği sözcük sözcük dinle. Konuşulan dilin seslerini, anlamı belirleyen sözcükleri, ekleri, olumsuzlukları, özel adları ve sayıları kontrol et. Karaktere özgü doğal söyleyişi koru. Eksik, yinelenen, fazladan üretilen veya anlamı değiştiren heceleri düzelt.</li>
+<li>Replik mevcut süreye doğal biçimde sığmıyorsa Madde 1 uyarınca planı uzat. Sözü hızlandırarak, son heceyi keserek veya anlamlı bir sessizliği kaldırarak süre kazanma.</li>
+</ul>
+<h4 id="d-kamera-mekân-ve-ses-kurgusu">D. Kamera, mekân ve ses kurgusu</h4>
+<ol type="1">
+<li><strong>Açı ve dinleme noktası.</strong> Ortam sesini konuşmaya doğal biçimde bağla. Görüntü kesildiğinde tını, nefes, ses seviyesi veya duygu akışı sıçramamalı. Ses kaynağının yönü, uzaklığı, ortamın akustiği ve dinleme noktası değişiyorsa geçişi buna göre kur.</li>
+<li><strong>İletim kanalı.</strong> Doğrudan ve bir araç üzerinden duyulan sesler arasında geçiş olduğunda kanalın etkisini, başlangıcını ve bitişini sahneyle eşleştir. Aynı konuşmacının tanınmasını sağlayan söyleyiş ve ritmi koru.</li>
+<li><strong>Birden fazla konuşmacı.</strong> Kimin ne söylediğini, kimin kadraj dışında olduğunu ve hangi sesin hangi ağız hareketine ait olduğunu kontrol et. İki kişi aynı anda konuştuğunda sesleri birbirine karışmamalı veya karşılıklı yer değiştirmemeli.</li>
+<li><strong>Kayıt birleştirme ve son işlemler.</strong> Sözcük veya hece düzeltmelerinden, ses dönüşümünden, gürültü temizliğinden ve dudak eşlemeden sonra tüm cümleyi baştan dinle. Ek yerinde tını, vurgu, perde, nefes, seviye veya ortam sesi sıçraması kalmamalı. Görünen konuşmada ağız ve çene hareketleri duyulan hecelerle örtüşmeli.</li>
+</ol>
+<h4 id="e-dinleme-ve-kabul-ölçütü">E. Dinleme ve kabul ölçütü</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Kontrol</th>
+<th>Uygulama</th>
+<th>Kabul sorusu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Ses kimliği</strong></td>
+<td>Görüntüyü ve altyazıyı kapat. Yeni kaydı, ana referansı ve başka sahneden onaylı bir repliği benzer dinleme seviyelerinde art arda dinle.</td>
+<td>Farklı duyguların arkasında aynı kişiyi duyuyor muyuz?</td>
+</tr>
+<tr class="even">
+<td><strong>Metin ve oyunculuk</strong></td>
+<td>Önce senaryoyla karşılaştır, sonra metne bakmadan karşılıklı konuşmanın tamamını dinle.</td>
+<td>Sözcükler eksiksiz mi? Vurgu, tepki süresi ve duygu sahnenin anlamını taşıyor mu?</td>
+</tr>
+<tr class="odd">
+<td><strong>Sahne bütünlüğü</strong></td>
+<td>Önceki ve sonraki planlarla birlikte, görüntü ve ortam sesleri açıkken izle.</td>
+<td>Ses doğru kişiye, fiziksel duruma, mekâna ve varsa iletim kanalına uyuyor mu?</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Üç kontrolü ayrı ayrı değerlendir.</strong> Karakterin sesi doğru olsa bile hatalı söylenen bir sözcüğü düzelt. Metin eksiksiz olsa bile yapay tonlamayı yeniden çalış. Otomatik döküm ve benzerlik puanları sorunlu bölümleri bulmaya yardımcı olabilir. Son kararı repliği sahne içinde dinleyerek ver.</p>
+<p>Sorunlu kaydın karakterini, planını, zaman aralığını ve hatasını belirt. Gerektiğinde repliği yeniden üret. Düzeltmeden sonra üç kontrolü tekrarla. Sessiz veya geçici sesli bir provada doğrulanamayan ses özelliklerini açık bırak.</p>
+<p><strong>Uygulama</strong></p>
+<p>Sesi tek başına, replik bağlamında ve son miks içinde dinle. Kimlik, metin ve oyunculuğu ayrı değerlendir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Onaylı ses kaydı, metin, telaffuz ve kullanım kapsamı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Görüntü kapalıyken benzer koşullardaki konuşmaları karşılaştır. Konuşmacı kimliği, telaffuz, vurgu ve nefes farklarının nedeni anlaşılmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Konuşmacı tanınır. Onaylı metin, tonlama, nefes, kanal ve ağız hareketleri birbiriyle uyumludur.</p>
+</article>
+<article data-code="2.4"><h3 id="24--kıyafet-ve-aksesuar-tutarlılığı">2.4 · Kıyafet ve aksesuar tutarlılığı</h3>
+<p><em>Koşul · Kostüm, aksesuar veya giyilen donanım</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi parçalar kullanılacak, hangi durumda olacak ve her değişim hangi anda gerçekleşecek?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Aynı hikâye anını gösteren tüm çekimlerde kıyafet ve aksesuarların tasarımı, sayısı, konumu, kullanım biçimi ve fiziksel durumu tutarlı olmalıdır. Her parçanın kime ait olduğu ve o anda kimde veya nerede bulunduğu izlenebilmelidir.</strong> Her değişim, onu doğuran eylemle, çevresel etkiyle veya hikâyede geçen süreyle açıklanabilmeli. Değişimin sonucu, onu değiştirecek yeni bir etken ortaya çıkana kadar korunmalı.</p>
+<h4 id="a-parçanın-kimliği-ve-anlık-durumu">A. Parçanın kimliği ve anlık durumu</h4>
+<p>Her parçanın tasarım özellikleriyle çekim anındaki durumunu ayrı kaydet. Aynı tasarım hareket, ışık, kullanım ve çevre koşulları altında farklı görünebilir.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Denetim alanı</th>
+<th>İzlenecek özellikler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tasarım ve malzeme</td>
+<td>Biçim, kesim, ölçü, kalıp, renk, doku, desen, kalınlık, esneklik, saydamlık, yüzey ve yansıtıcılık</td>
+</tr>
+<tr class="even">
+<td>Yapı ve adet</td>
+<td>Parça sayısı, eşleşen parçalar, dikişler, bağlantılar, kapama noktaları, işaretler ve ayrıntıların yerleşimi</td>
+</tr>
+<tr class="odd">
+<td>Bedene uyum</td>
+<td>Bedenle orantı, oturuş, katman sırası, giyiliş ve takılış yönü, sabitleme ve temas noktaları</td>
+</tr>
+<tr class="even">
+<td>Kullanım durumu</td>
+<td>Açıklık, sıkılık, katlanma, bağlanma, yük dağılımı ve hareket serbestliği</td>
+</tr>
+<tr class="odd">
+<td>Konum ve sahiplik</td>
+<td>Kime ait olduğu, kimde bulunduğu, bedendeki tarafı ve yeri, bırakıldığı konum, taşıdığı veya bağlı olduğu diğer parçalar</td>
+</tr>
+<tr class="even">
+<td>Fiziksel durum</td>
+<td>Islaklık, kir, aşınma, hasar, deformasyon ve her etkinin yeri, kapsamı, yoğunluğu ve zaman içindeki gelişimi</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="b-hazırlık-ve-tekrar-çekimleri">B. Hazırlık ve tekrar çekimleri</h4>
+<ul>
+<li>Her karakter için geçerli kostüm sürümünü hikâyenin zamanına göre belirle. Onaylı tasarım referansını ve o ana kadar gerçekleşmiş değişimleri birlikte kullan.</li>
+<li>Katmanları, kısmen görünen veya örtülü parçaları ve özellikle bulunmaması gereken aksesuarları tanımla. Bir parçanın görünmemesi, çıkarıldığını kanıtlamaz.</li>
+<li>Sağ ve solu karakterin bedenine göre, bağımsız parçaların yerini ise mekândaki sabit noktalara göre takip et. Aynı görünüme sahip parçaların sahiplerini, adetlerini ve durumlarını ayrı izle.</li>
+<li>Çekim sırası, çekim günü, oyuncu, dublör, kostüm kopyası veya üretim tekniği değiştiğinde ilgili hikâye anına ait görünümü yeniden kur. Tekrar çekiminde her parçayı o planın başlangıç durumuna getir.</li>
+</ul>
+<h4 id="c-hareket-ve-fiziksel-etkileşim">C. Hareket ve fiziksel etkileşim</h4>
+<ul>
+<li>Giyme, çıkarma, takma, çözme, açma, kapama, bırakma ve devretme sırasında başlangıç durumunu, ara evreleri ve sonucu kesintisiz izle. Açı değiştiğinde işlem kaldığı evreden sürmeli.</li>
+<li>Parçanın hareketi bedenle, temas ettiği yüzeylerle, malzeme özellikleriyle ve üzerine etki eden kuvvetlerle uyumlu olmalı. Parçalar bedenin veya birbirlerinin içinden geçmemeli, bağlantı noktalarından sebepsiz ayrılmamalı.</li>
+<li>Bir parça taşınırken ona bağlı olan ya da altında, içinde veya üzerinde bulunan öğeleri de takip et. Bir öğe başka yere aktarılıyorsa ayrılma ve yeni konuma geçişi fiziksel olarak tutarlı göster.</li>
+<li>Devir sırasında temasın ne zaman kurulduğunu, yükün ne zaman aktarıldığını ve ilk kişinin ne zaman bıraktığını doğrula. Aynı fiziksel parçanın çoğalmasını, ortadan kaybolmasını veya yanlış kişide belirmesini önle.</li>
+</ul>
+<h4 id="d-i̇ç-ve-dış-mekânlar-ile-ortam-geçişleri">D. İç ve dış mekânlar ile ortam geçişleri</h4>
+<ul>
+<li><strong>Işık ve renk.</strong> Işık yönü, şiddeti, renk sıcaklığı, pozlama ve bakış açısının görünüm üzerindeki etkisini hesaba kat. Malzemenin temel özelliklerini benzer aydınlatma koşullarında karşılaştır. Renk düzenlemesi sonrasında kontrolü tekrarla.</li>
+<li><strong>Kuvvet ve hareket.</strong> Esneme, katlanma, sürtünme, salınım ve durulma malzemenin yapısı, hareketin hızı, yerçekimi, hava akımı ve temasla uyumlu gelişmeli. Bir kesme hareketin fiziksel etkilerini sıfırlamamalı.</li>
+<li><strong>Çevresel etkiler.</strong> Nem, yağış, sıcaklık, toz, yüzey teması ve fiziksel zorlanmanın etkilediği bölgeleri izle. Bir etkinin kaynağı ortadan kalktığında geride kalan izler ancak geçen süre, malzeme ve sonraki eylemler ölçüsünde değişebilir.</li>
+<li><strong>Mekân geçişi.</strong> Yeni ortama girildiğinde önceki durum geçerliliğini korur. Yeni koşulların ortaya çıkardığı değişimleri başlangıç anından itibaren takip et. Aynı mekânda koşullar değiştiğinde de bu sürekliliği koru.</li>
+</ul>
+<h4 id="e-kamera-kurgu-ve-son-işlemler">E. Kamera, kurgu ve son işlemler</h4>
+<p>Geniş planları, yakın ve ayrıntı çekimlerini aynı fiziksel durum üzerinden karşılaştır. Örtülme, yansıma, kadraj dışına çıkış ve yeniden görünme sırasında taraf, sayı, konum ve katman sırasını kontrol et. Birden fazla karakterin veya görüntü katmanının kesiştiği anlarda tasarım ayrıntılarının başka bir kişiye veya parçaya geçmediğini doğrula.</p>
+<h4 id="f-kabul-ölçütü">F. Kabul ölçütü</h4>
+<p><strong>Aynı anı gösteren bütün açılar aynı fiziksel durumu gösteriyor mu? Ardışık anlar arasındaki her değişimin nedeni, gerçekleşme süresi ve sonucu tutarlı mı?</strong></p>
+<p>Planı önce normal hızda, ardından değişim ve temas anlarında kare kare incele. Bir ayrıntı doğrulanamıyorsa bunu belirt. Tutarsızlıkta ilk hatalı anı ve beklenen durumu kaydet. Hatayı gizlemeden ilgili hareketi veya görüntüyü düzelt. Düzeltmenin etkilediği önceki ve sonraki bağlantıları yeniden kontrol et.</p>
+<p><strong>Uygulama</strong></p>
+<p>Tasarımı, katmanları, bağlantıları, giyilme ve taşınma durumunu, sahipliği ve ortam etkilerini ayrı kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Parça listesi, görünüm referansları ve değişim çizelgesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Parçaları katman sırasıyla ve bedenin kendi sağı ile soluna göre karşılaştır. Hareketten sonra değişen bağ, kat ve izlerin sonraki planda sürdüğünü kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her açı aynı anda aynı parçaları ve durumu gösterir. Tüm değişimler fiziksel ve zamansal olarak izlenebilir.</p>
+</article>
+<article data-code="2.5"><h3 id="25--davranışsal-kimlik">2.5 · Davranışsal kimlik</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Karakterin hareket ve tepki alışkanlıkları nelerdir, hangi koşullarda değişir?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Karakterin hareket etme, dikkatini yöneltme, çevresiyle etkileşim kurma ve tepki verme biçimi, farklı çekimler boyunca aynı kişiye ait görünmelidir.</strong> Hareketlerin ritmini, yoğunluğunu ve zamanlamasını karakterin alışkanlıkları ve o anki koşullarla birlikte değerlendir. Karaktere özgü bir hareketi her planda aynı biçimde tekrarlatmak oyunculuğu mekanikleştirir.</p>
+<h4 id="a-davranışsal-kimliği-oluşturan-özellikler">A. Davranışsal kimliği oluşturan özellikler</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Alan</th>
+<th>İzlenecek özellikler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Duruş ve denge</td>
+<td>Baş, omuz ve gövdenin doğal duruşu, kas gerginliği, ağırlık dağılımı, dengeyi kurma ve yeniden kazanma biçimi</td>
+</tr>
+<tr class="even">
+<td>Yürüyüş ve yer değiştirme</td>
+<td>Adım uzunluğu ve ritmi, ayak basışı, kol salınımı, hızlanma, yavaşlama, durma ve yön değiştirme biçimi</td>
+</tr>
+<tr class="odd">
+<td>Duruşlar arası geçiş</td>
+<td>Hareketi bedenin hangi bölümünün başlattığı, destek alma, eğilme, doğrulma, oturma ve ayağa kalkma sırası</td>
+</tr>
+<tr class="even">
+<td>El kullanımı ve beceri</td>
+<td>Baskın el, göreve göre el seçimi, iki elin iş bölümü, kavrama, taşıma, bırakma, hareket hassasiyeti ve beceri düzeyi</td>
+</tr>
+<tr class="odd">
+<td>Jest ve mimik</td>
+<td>Hareketin sıklığı, genişliği ve süresi, yüz ile bedenin uyumu, ifadenin oluşması ve çözülmesi</td>
+</tr>
+<tr class="even">
+<td>Bakış ve dikkat</td>
+<td>Bakış hedefi, odaklanma süresi, dikkatin bölünmesi, göz temasını kurma ve kesme, göz, baş ve gövde arasındaki koordinasyon</td>
+</tr>
+<tr class="odd">
+<td>Dinleme ve tepki</td>
+<td>Algılama, duraksama, karşılık verme, tepkiyi bastırma veya sürdürme biçimi</td>
+</tr>
+<tr class="even">
+<td>Kişiler arası etkileşim</td>
+<td>Yaklaşma, mesafe bırakma, yönelme, teması başlatma ve sonlandırma, başkasının hareketine uyum sağlama</td>
+</tr>
+<tr class="odd">
+<td>Hareketsizlik ve ritim</td>
+<td>Bekleme, nefes, küçük denge ayarlamaları, hareketler arasındaki boşluklar ve bilinçli hareketsizlik</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="b-yerleşik-alışkanlıklar-ve-değişen-koşullar">B. Yerleşik alışkanlıklar ve değişen koşullar</h4>
+<ul>
+<li><strong>Temel davranış.</strong> Onaylı performanslarda farklı anlarda tekrar eden özellikleri belirle. Bir kez görülen hareketi kalıcı alışkanlık sayma. Yaş, görünüm veya toplumsal role dayanarak kalıplaşmış davranışlar atama. Karakterin belirgin bir jesti, baskın tarafı veya ayırt edici yürüyüşü tanımlanmamışsa bunları kendiliğinden ekleme.</li>
+<li><strong>Anlık uyarlama.</strong> Karakterin o anda ne yapmak istediğini, kiminle etkileşim kurduğunu ve dikkatini neye verdiğini belirle. Yorgunluk, efor, kısıtlı hareket alanı veya bir uzvun meşgul olması, karakterin olağan hızını ve beden kullanımını değiştirebilir. Baskın el ile o anda işi yapan eli ayrı takip et.</li>
+<li><strong>Çevreye uyum.</strong> Zemin, eğim, görüş, aydınlatma, gürültü, sıcaklık, hava akımı, kıyafet ve taşınan yükün hareket üzerindeki etkisini hesaba kat. Koşullar değiştiğinde tepkinin başlaması, gelişmesi ve sona ermesi doğal bir süre izlemeli.</li>
+<li><strong>Kalıcı değişim.</strong> Davranışta süregelen bir dönüşüm varsa ne zaman başladığını, nedenini ve hangi özellikleri etkilediğini kaydet. Hikâyenin farklı dönemlerinde o döneme ait davranış referansını kullan.</li>
+<li><strong>Niceliksel karşılaştırma.</strong> Gerektiğinde adım sıklığını, tepkiye kadar geçen süreyi, bakış süresini ve jest genişliğini benzer koşullardaki onaylı performanslarla karşılaştır. Doğal değişkenliği koru. Bütün karakterlere tek bir süre, hareket sırası veya tekrar sayısı dayatma.</li>
+</ul>
+<h4 id="c-bakış-dikkat-ve-tepki-zamanlaması">C. Bakış, dikkat ve tepki zamanlaması</h4>
+<ol type="1">
+<li><strong>Algılanabilirlik.</strong> Karakterin o anda neyi görebildiğini, duyabildiğini veya hissedebildiğini belirle. Bir tepki, karakterin erişebildiği bir uyarana ya da önceden oluşmuş bir beklentiye dayanmalı. Seyircinin gördüğü her şeyi karakterin de bildiğini varsayma.</li>
+<li><strong>Tepkinin başlangıcı.</strong> Hareketi tetikleyen anı belirle. Tepki konuşma sürerken, bir duraklamada veya daha sonra başlayabilir. Her tepkiyi repliğin sonuna ya da kamera kesmesine bağlama.</li>
+<li><strong>Yönelme.</strong> Bakışın ne zaman ve neden değiştiğini oyunculukla kur. Gözlerin, başın ve bedenin aynı anda ya da farklı zamanlarda yönelmesi karakterin dikkatine ve eylemine uymalı. Bakışın fiziksel hedefini Madde 1.1’e göre doğrula.</li>
+<li><strong>Tepkinin devamı.</strong> Bir ifadenin ne kadar sürdüğünü, ne zaman azaldığını ve ardından hangi davranışın geldiğini izle. Karşı açıya geçildiğinde veya karakter yeniden göründüğünde tepki bulunduğu evreden sürmeli.</li>
+</ol>
+<h4 id="d-doğal-oyunculuk-ve-karşılıklı-etkileşim">D. Doğal oyunculuk ve karşılıklı etkileşim</h4>
+<ul>
+<li>Konuşan kişi kadar dinleyenin dikkatini, tepkisini ve sürdürdüğü eylemi de takip et. Göz temasını, baş hareketini ve beden yönünü her konuşmacı değişiminde otomatik olarak değiştirme.</li>
+<li>Jestleri konuşmanın anlamı ve karakterin amacıyla ilişkilendir. Her sözcüğe, vurguya veya sessizliğe bir hareket ekleme. Karakter bilinçli olarak tepkisini gizleyebilir veya hareketsiz kalabilir.</li>
+<li>Birden fazla karakter bulunduğunda her birinin dikkat hedefini, görüş alanını, içinde bulunduğu eylemi ve tepki zamanını ayrı değerlendir. Ortak bir uyaran veya onaylı bir koreografi varsa eşzamanlı hareket tutarlı olabilir. Gerekçesiz hareket kopyalarını ve düzenli tekrar döngülerini düzelt.</li>
+<li>Karakterin çevresiyle ilişkisini kadraj dışında da sürdür. Görüntüye yeniden girdiğinde geçen süre, konum ve davranış birbirini desteklemeli. Karakterin eylemi, kamera ona döndüğü anda sebepsiz yere başlamamalı.</li>
+</ul>
+<h4 id="e-planlar-tekrar-çekimleri-ve-üretim-aşamaları-arasında-devamlılık">E. Planlar, tekrar çekimleri ve üretim aşamaları arasında devamlılık</h4>
+<ul>
+<li><strong>Çekim öncesi</strong> karakterin olağan davranışını, o andaki fiziksel ve duygusal durumunu, dikkat hedefini, yapmakta olduğu işi ve beklenen değişimi tanımla.</li>
+<li><strong>Aynı anı gösteren açılarda</strong> ağırlığın hangi tarafta olduğunu, hareketi hangi uzvun sürdürdüğünü, temasları, bakış hedefini, jestin evresini ve tepkinin şiddetini eşleştir. Kesme sırasında hareket gereksiz yere yinelenmemeli veya yarıda kalmamalı.</li>
+<li><strong>Farklı zamanlarda</strong> karaktere özgü eğilimleri korurken yeni koşullara uygun doğal çeşitliliğe izin ver. Her çekimde aynı jesti aynı saniyede tekrarlatmak gerekmez.</li>
+<li><strong>Oyuncu, dublör, animasyon veya üretim yöntemi değiştiğinde</strong> ritmi, ağırlık aktarımını, el tercihini ve tepki biçimini aynı referanslarla karşılaştır. Görüntü işleme ve kurgu sonrasında özellikle kesmelerdeki hız değişimlerini, donmaları, yinelenen hareketleri ve eksik tepkileri kontrol et.</li>
+</ul>
+<h4 id="f-prova-ve-kabul-ölçütleri">F. Prova ve kabul ölçütleri</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Kontrol</th>
+<th>Kabul sorusu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sessiz izleme</td>
+<td>Ses olmadan izlendiğinde duruş, hareket ritmi, jestler ve bakışlar karakterin onaylı davranış biçimiyle uyumlu mu?</td>
+</tr>
+<tr class="even">
+<td>Sesli izleme</td>
+<td>Konuşma, dinleme, nefes ve fiziksel tepkiler zamanlama ve anlam bakımından birbirini destekliyor mu?</td>
+</tr>
+<tr class="odd">
+<td>Plan geçişi</td>
+<td>Açı değiştiğinde karakterin dikkati, tepkisi ve sürmekte olan eylemi aynı noktadan devam ediyor mu?</td>
+</tr>
+<tr class="even">
+<td>Farklı koşullar</td>
+<td>Olağan davranıştan ayrılan hareketler karakterin amacı, fiziksel durumu, ilişkileri, çevresi veya hikâyedeki gelişimiyle açıklanabiliyor mu?</td>
+</tr>
+<tr class="odd">
+<td>Karşılıklı etkileşim</td>
+<td>Her karakterin tepkisi, karşısındaki kişinin davranışından o anda algılayabildiğiyle uyumlu mu?</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Kabul ölçütü.</strong> Karakterin davranışı, aynı anı gösteren planlarda kesintisiz sürmeli ve değişen koşullarda aynı kişiye özgü kalmalıdır. Açıklanamayan bir sapmada ilk hatalı anı ve etkilenen hareketi belirle. Düzeltmeden sonra tepkiyi başlatan andan eylemin sonucuna kadar bütün akışı komşu planlarla birlikte tekrar izle.</p>
+<p><strong>Uygulama</strong></p>
+<p>Duruşu, ağırlık aktarımını, el tercihini, ritmi ve karşılıklı tepkileri önce sessiz sonra sesli izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Davranış referansı ve sahneye özgü değişim notları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı davranışı benzer ve farklı koşullarda karşılaştır. Hem açıklanamayan değişimleri hem de fiziksel koşulları dikkate almadan tekrarlanan hareketleri işaretle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Davranış karaktere özgüdür. Tekrarlar mekanik değildir. Dikkat, hareket ve tepki kesmelerde devam eder.</p>
+</article>
+<article data-code="2.6"><h3 id="26--psikolojik-ve-kişilik-tutarlılığı">2.6 · Psikolojik ve kişilik tutarlılığı</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Karakterin amacı, bildikleri, inançları, ilişkileri ve kararını değiştiren etkenler nelerdir?</p>
+<p><em>Onaylandı · 29 Aralık 2026</em></p>
+<p><strong>Karakterin her önemli kararı, tepkisi ve tutum değişikliği, o ana kadar yaşadıkları, bildikleri, inandıkları ve ulaşmak istediği sonuçla uyumlu olmalıdır.</strong> Karakter yanılabilir, kendisiyle çelişebilir, duygusunu gizleyebilir veya fikrini değiştirebilir. Bu davranışların karakterin bakış açısından anlaşılabilir bir dayanağı olmalıdır.</p>
+<p>Madde 2.5 davranışın nasıl ortaya çıktığını, Madde 2.6 ise karakterin o anda neden böyle davrandığını denetler. Aynı hareket farklı niyetler taşıyabilir. Aynı niyet de koşullar değiştiğinde farklı davranışlarla ifade edilebilir.</p>
+<h4 id="a-kişiliğin-temel-özellikleri">A. Kişiliğin temel özellikleri</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Alan</th>
+<th>İzlenecek özellikler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mizaç ve duygusal eğilimler</td>
+<td>Duyarlılık, sabır, dürtüsellik, tepki eşiği, özdenetim ve toparlanma biçimi</td>
+</tr>
+<tr class="even">
+<td>Değerler ve kişisel sınırlar</td>
+<td>İlkeler, bağlılıklar, sorumluluklar, öncelikler ve hangi koşullarda bunlardan ödün verebildiği</td>
+</tr>
+<tr class="odd">
+<td>İstekler, ihtiyaçlar ve korkular</td>
+<td>Uzun vadeli amaçlar, anlık istekler, kaçındığı sonuçlar ve kaybetmekten çekindiği şeyler</td>
+</tr>
+<tr class="even">
+<td>Benlik algısı</td>
+<td>Kendini nasıl gördüğü, özgüveni, kırılganlıkları ve başkalarınca nasıl algılanmak istediği</td>
+</tr>
+<tr class="odd">
+<td>Muhakeme ve karar verme</td>
+<td>Dikkatini neye verdiği, kanıtları nasıl tarttığı, varsayımları, önyargıları ve belirsizliğe yaklaşımı</td>
+</tr>
+<tr class="even">
+<td>Bilgi, beceri ve deneyim</td>
+<td>Öğrendikleri, yetkinlik alanları, sınırları, geçmiş başarı ve başarısızlıklarının kararlarına etkisi</td>
+</tr>
+<tr class="odd">
+<td>İlişki kurma biçimi</td>
+<td>Güven, yakınlık, aidiyet, bağımlılık, rekabet, otorite ve güç ilişkileri</td>
+</tr>
+<tr class="even">
+<td>Baskıyla başa çıkma</td>
+<td>Risk algısı, savunma biçimleri, duyguyu dışa vurma, bastırma veya erteleme eğilimi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bu özellikleri onaylı karakter tasarımından ve hikâyede kurulmuş davranışlardan çıkar. Tek bir tepkiden kalıcı kişilik özelliği türetme. Henüz belirlenmemiş bir özelliği sonraki çekimler için kesinleşmiş kabul etme.</p>
+<h4 id="b-amaç-motivasyon-ve-iç-çatışma">B. Amaç, motivasyon ve iç çatışma</h4>
+<ul>
+<li><strong>Sahneye giriş.</strong> Karakterin sahneye hangi beklentiyle girdiğini, ne elde etmek veya neyi önlemek istediğini belirle. Bu amacın daha uzun vadeli hedefleriyle ilişkisini kontrol et.</li>
+<li><strong>Seçenekler ve bedel.</strong> Karakterin o anda farkında olduğu seçenekleri, her seçeneğin ona göre taşıdığı riski ve hangi sonucu göze aldığını değerlendir. Kararı değerlendirirken karakterin ancak daha sonra edineceği bilgileri dışarıda tut.</li>
+<li><strong>Çatışan istekler.</strong> Birden fazla istek, korku veya sorumluluk aynı anda etkili olabilir. Karar anında hangisinin ağır bastığını ve diğerlerinin etkisinin sürüp sürmediğini takip et.</li>
+<li><strong>Amaç ve yöntem.</strong> Karakter amacını koruyup yöntemini değiştirebilir. Amacın kendisi değişiyorsa bu değişimi tetikleyen gelişmeyi veya biriken baskıyı belirle.</li>
+<li><strong>Karar inandırıcılığı.</strong> Hatalı, sezgisel veya dürtüsel bir seçim de tutarlı olabilir. Olay örgüsünü ilerletmek uğruna karaktere gerekçesiz bilgi, beceri, unutkanlık veya muhakeme kaybı yükleme.</li>
+</ul>
+<h4 id="c-bilgi-inanç-ve-algı-sınırları">C. Bilgi, inanç ve algı sınırları</h4>
+<p><strong>Hikâyede gerçekte olanı, seyircinin bildiğini ve her karakterin doğru sandığını ayrı ayrı izle.</strong> Bir bilginin senaryoda veya üretim komutunda yer alması, karakterin o bilgiye sahip olduğu anlamına gelmez.</p>
+<ol type="1">
+<li><strong>Erişim.</strong> Karakter bilgiyi ne zaman, hangi kaynaktan ve hangi koşullarda edindi? O anda ilgili olayı algılayabilecek durumda mıydı?</li>
+<li><strong>Yorum.</strong> Karakter neyi doğrudan biliyor, hangi sonuçları çıkarıyor, nelerden kuşkulanıyor ve hangi konularda yanılıyor? Kaynağa ne kadar güveniyor?</li>
+<li><strong>Güncelleme.</strong> Yeni bilgi hangi kanaatini güçlendiriyor, sarsıyor veya değiştiriyor? Bir kuşkunun kesinliğe dönüştüğü anı takip et.</li>
+<li><strong>Paylaşım.</strong> Karakter neyi açıklıyor, neyi saklıyor ve karşısındakinin ne bildiğini sanıyor? Bir bilginin diğer kişilere hangi yolla ulaştığını ayrı doğrula.</li>
+</ol>
+<p>Çekimler hikâye sırasından farklı yapıldığında ve kurgu sırası değiştiğinde bu denetimi tekrarla. Daha sonra edinilen bir bilginin önceki bir planda bakış, vurgu veya tepki yoluyla erken açığa çıkmasını önle.</p>
+<h4 id="d-duygusal-süreklilik-ve-alt-metin">D. Duygusal süreklilik ve alt metin</h4>
+<ul>
+<li>Sahnenin başında önceki olaylardan taşınan duyguyu ve yoğunluğunu belirle. Duygunun ne zaman tetiklendiğini, nasıl geliştiğini, ne kadar sürdüğünü ve sonraki davranışa nasıl yansıdığını izle.</li>
+<li>Karakter aynı anda birden fazla duygu yaşayabilir. Hissettiği, kendine itiraf ettiği, dışarıya gösterdiği ve söylediği şeyler farklı olabilir. Bu farkın karakter açısından bir işlevi olmalı.</li>
+<li>Ses, yüz ifadesi, beden dili, sessizlik ve sözcükler birlikte değerlendirilmeli. Karakterin gizlediği bir duyguyu her kanalda görünür kılmaya çalışmak alt metni zayıflatabilir.</li>
+<li>Aynı anı gösteren farklı açılarda duygunun evresi ve karakterin onu kontrol etme çabası eşleşmeli. Görüntü kesildiğinde veya söz başkasına geçtiğinde duygusal süreç kendiliğinden sıfırlanmamalı.</li>
+<li>Gecikmiş, bastırılmış veya ani tepkilerin zamanlamasını karakterin algısı, içinde bulunduğu baskı, fiziksel durumu ve sahnenin akışıyla karşılaştır.</li>
+</ul>
+<h4 id="e-i̇lişkiler-ve-karakter-gelişimi">E. İlişkiler ve karakter gelişimi</h4>
+<ul>
+<li>Her ilişkinin geçmişini, tarafların birbirinden beklentilerini, güven düzeyini ve güç dengesini iki taraf için ayrı değerlendir. Aynı olay iki karakter için farklı anlamlar taşıyabilir.</li>
+<li>Karakterin muhatabına, bulunduğu ortama ve başkalarının varlığına göre tutumunu nasıl değiştirdiğini takip et. Kalıcı bir yakınlaşma, uzaklaşma veya güven değişikliği varsa sonraki karşılaşmalarda etkisini koru.</li>
+<li>Anlık tepkiyi, bilinçli olarak sergilenen tavrı ve kalıcı kişilik değişimini birbirinden ayır. Bir dönüşümün başlangıcını, onu besleyen deneyimleri, dönüm noktasını ve sonraki tercihlere etkisini hikâye sırasıyla izle.</li>
+<li>Değişim kademeli, ani veya kesintili olabilir. Karakter eski alışkanlıklarına dönebilir. Her aşamayı o tarihteki bilgi, deneyim ve koşullara göre değerlendir.</li>
+<li>Bilinçli belirsizliği ve sonradan açıklanacak gerekçeleri koru. Bir neden seyirciden saklanıyorsa karakterin önceki davranışlarının daha sonraki açıklamayla bağdaştığını kontrol et. Anlatının açık bıraktığı motivasyonu üretim sırasında keyfî biçimde kesinleştirme.</li>
+</ul>
+<h4 id="f-prova-ve-kabul-ölçütleri-1">F. Prova ve kabul ölçütleri</h4>
+<p>Sahneyi önce karakterin o ana kadarki deneyimiyle sınırlandırarak değerlendir. Ardından bağlantılı sahnelerle birlikte izle. İlk incelemede kararın o anki gerekçesini, ikincisinde bu kararın hazırlığını ve sonraki etkilerini kontrol et.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Denetim</th>
+<th>Kabul sorusu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sahneye giriş</td>
+<td>Karakterin beklentisi, duygu durumu ve amacı önceki gelişmelerle uyumlu mu?</td>
+</tr>
+<tr class="even">
+<td>Karar anı</td>
+<td>Alınan karar, karakterin o anda bildikleri ve algıladığı seçenekler içinde inandırıcı mı?</td>
+</tr>
+<tr class="odd">
+<td>Alt metin</td>
+<td>Sözler, sessizlik, ses ve beden dili arasındaki uyum veya gerilim karakterin niyetiyle açıklanabiliyor mu?</td>
+</tr>
+<tr class="even">
+<td>Plan geçişi</td>
+<td>Kesme sonrasında tepkinin zamanlaması ve duygunun gelişimi, tekrara veya atlamaya yol açmadan korunuyor mu?</td>
+</tr>
+<tr class="odd">
+<td>İlişki ve gelişim</td>
+<td>Değişen tutumun dayanağı ve sonraki sahnelere yansıyan sonuçları tutarlı mı?</td>
+</tr>
+<tr class="even">
+<td>Sahne çıkışı</td>
+<td>Karakterin ne öğrendiği, hangi kanaatinin değiştiği ve neyi sonraki sahneye taşıdığı belli mi?</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Kabul ölçütü.</strong> Karakterin önemli seçimleri, yalnızca o ana kadar edindiği bilgiler ve yaşadığı deneyimler dikkate alındığında da inandırıcı kalmalıdır. Seyirciye henüz açıklanmayan nedenler korunabilir. Açıklanamayan bir kopukluk varsa önce bilginin edinildiği anı, ardından kararın gerekçesini, oyunculuğu ve kurgu sırasını incele. Sorunu oluştuğu aşamada düzelt. Değişikliğin etkilediği önceki ve sonraki sahneleri yeniden değerlendir.</p>
+<p><strong>Uygulama</strong></p>
+<p>Bilginin edinildiği zamanı ve her kararın gerekçesini karakter açısından incele. Gizli motivasyonu ve bilinçli belirsizliği koru.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Amaç, bilgi ve ilişki dökümü ile dönüm noktaları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Karar anından sonra edinilen bilgileri inceleme dışında tut. Karakterin o andaki inançları, amacı ve ilişki geçmişiyle kararını açıklayabildiğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Karar anındaki bilgi ve niyet yeterlidir. Yeni tepkiler, alt metin ve sonuçlar birbirini destekler.</p>
+</article>
+<article data-code="2.7"><h3 id="27--karakterin-durum-geçmişi">2.7 · Karakterin durum geçmişi</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kim hangi sahneye hangi durumda giriyor, ne değişiyor ve etkisi nereye kadar sürüyor?</p>
+<p><strong>Karakterin durumu hikâyenin kendi zamanına göre ilerler.</strong> Çekim sırası, kamera, araç, sahne, dosya veya oturum değiştiğinde son geçerli durum korunur. Aynı dönem içinde karakterin başına gelen her değişimin sonraki görünüm ve kararlar üzerindeki etkisini takip et.</p>
+<h4 id="a-birlikte-izlenecek-alanlar">A. Birlikte izlenecek alanlar</h4>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Alan</th>
+<th>Devredilecek bilgi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fiziksel</td>
+<td>Beden durumu, efor, hareket kısıtları, geçici ve kalıcı izler, iyileşme süreci</td>
+</tr>
+<tr class="even">
+<td>Görsel</td>
+<td>Yüz, saç, makyaj, kostüm, yüzey, kullanım ve hasar durumu</td>
+</tr>
+<tr class="odd">
+<td>Mekânsal</td>
+<td>Konum, yön, duruş, destek, hareketin evresi ve temaslar</td>
+</tr>
+<tr class="even">
+<td>Nesneler</td>
+<td>Sahiplik, fiilî taşıyıcı, içerik, konum, erişim ve son işlem</td>
+</tr>
+<tr class="odd">
+<td>İşitsel</td>
+<td>Sesin fiziksel hâli, nefes, konuşmanın sürmekte olan bölümü ve işitilen çevre</td>
+</tr>
+<tr class="even">
+<td>Duygusal</td>
+<td>Baskın ve bastırılan duygular, yoğunluk, amaç, biriken tepki</td>
+</tr>
+<tr class="odd">
+<td>Bilgi ve ilişki</td>
+<td>Edinilen, doğrulanan, unutulan veya saklanan bilgiler, değişen güven ve ilişkiler</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="b-olay-ve-süre-kaydı">B. Olay ve süre kaydı</h4>
+<p>Her değişim için hikâye zamanını, önceki durumu, nedeni, oluştuğu eylemi, yeni durumu ve etkilediği öğeleri belirt. Aynı özellikteki iki kayıt arasında gerekçesiz boşluk bırakma. Değişimin kalıcı mı, geçici mi, tersine çevrilebilir mi olduğunu ve hangi koşulda sona ereceğini kaydet.</p>
+<p>Geçici durumları her yeni sahnede sıfırlama. Arada geçen süre, çevre, efor, müdahale ve malzeme özellikleri sonucu nasıl değiştiriyorsa onu uygula. Zaman veya neden bilinmiyorsa belirsizliği işaretle ve ilgili soruyu kapatmadan üretime geçme.</p>
+<h4 id="c-zaman-sırasından-bağımsız-çekim">C. Zaman sırasından bağımsız çekim</h4>
+<ul>
+<li>Çekim öncesinde karakterin o ana kadarki son geçerli kaydını bul. Yeni bir tekrar için başlangıca dön. Bir devam planı için önceki planın çıkışını devral.</li>
+<li>Karakter görünmediğinde geçen zamanı da işlet. Geri dönüş, paralel anlatı ve alternatif kurgu için doğru zaman hattını seç. Daha sonraki bir olayın sonucunu geçmişe taşıma.</li>
+<li>Aynı olay birden fazla kişiyi ve nesneyi etkiliyorsa kayıtları birlikte güncelle. Her tarafın ne algıladığını ayrıca belirt.</li>
+<li>Bir kaynak plan değiştiğinde, değişen durumun etkisinin sona erdiği ana kadar tüm bağımlı planları bul. Ses, altyazı, efekt ve teslim kopyalarını da taramaya dahil et.</li>
+</ul>
+<h4 id="d-prova-ve-kabul">D. Prova ve kabul</h4>
+<p>Plan girişini son geçerli kayıtla, planın içini eylem sırasıyla ve çıkışı bir sonraki görünümle karşılaştır. Aynı olayın farklı açılarında durumun eşleştiğini ayrıca kontrol et. Çelişkili kayıtları ortalamak yerine yetkili sürümü belirle. Başlangıcı, nedeni veya devri doğrulanamayan bir değişim açık bulgudur.</p>
+<p><strong>Uygulama</strong></p>
+<p>Başlangıç hâli ile her değişimin nedenini, zamanını, etkilenen özelliği, süresini ve devredilen son hâli hikâye sırasıyla kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Karakter bazında giriş, değişim, çıkış ve ilgili sonraki sahne kayıtları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kayıtları üretim sırasından hikâye sırasına diz. Her sahnenin girişini karakterin son görünümü ve aradaki olaylarla karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sırasız çekim, zaman atlaması, geri dönüş ve revizyonlarda her karakter doğru dönemin durumunu taşır.</p>
+</article>
+<article data-code=""><h3 id="madde-2-için-ortak-denetim">Madde 2 için ortak denetim</h3>
+<p><strong>Üretimden önce</strong> planın karakterlerini, onaylı görüntü ve ses referanslarını, kostümü, o andaki fiziksel ve duygusal durumu belirle. Çekim talimatında veya üretim komutunda korunacak özellikleri ve o plana özgü değişimleri ayrı ayrı tarif et.</p>
+<p><strong>Prova ve kurguda</strong> planı baştan sona izle. Karakteri hem ana referansla hem de hikâyede önceki ve sonraki görünümüyle karşılaştır. Yüz dönüşleri, kısa örtülmeler, el ayrıntıları, aynı kadrajdaki karakterler ve birleştirilen ses kayıtlarına özellikle dikkat et. Sadece ilk ve son kareyi karşılaştırmak, planın ortasında oluşan bozulmaları gözden kaçırır.</p>
+<p><strong>Düzeltme ve devir sırasında</strong> sapmanın görüldüğü planı ve zaman aralığını, beklenen durumu ve yapılan düzeltmeyi kaydet. Gerekiyorsa ilgili görüntüyü veya sesi yeniden üret. Sonucu komşu planlar ve ana referansla tekrar karşılaştır. Doğrulanamayan özelliği açıkça belirt. Üretim hatasını yeni karakter özelliği olarak sonraki oturuma aktarma.</p>
+<p><strong>Kabul sorusu.</strong> Seyirci aynı kişiyi tanıyor mu? Görünüşünde, sesinde, davranışında, bilgisinde ve taşıdığı eşyalarda gerçekleşen her değişimin hikâyede karşılığı var mı?</p>
+</article>
+</section>
+<section data-name="Senaryo, amaç ve anlatı bütünlüğü"><h2 id="03--senaryo-amaç-ve-anlatı-bütünlüğü">03 · Senaryo, amaç ve anlatı bütünlüğü</h2><div class="lead">
+<p><strong>Hangi metnin, kimin bakış açısından, hangi izleyici için ve hangi sınırlar içinde anlatılacağını kesinleştir.</strong></p>
+</div>
+<article data-code="3.1"><h3 id="31--yetkili-metin-ve-sürüm">3.1 · Yetkili metin ve sürüm</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Çekime esas senaryonun adı, sürümü ve tarihi nedir? Karar yetkilisi kimdir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Yalnız geçerli metni çekim dökümüne bağla. Alternatifleri ve iptal edilmiş bölümleri ayrı sakla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sürüm işaretli senaryo ve karar kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Metinle çekim dökümünü iki yönde karşılaştır. Kaynaksız planları, plana bağlanmamış zorunlu bölümleri ve yürürlükten kalkmış sürümleri işaretle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kullanılan her plan, replik ve değişiklik geçerli metne veya kayıtlı revizyona bağlıdır.</p>
+</article>
+<article data-code="3.2"><h3 id="32--anlatı-hedefi-ve-izleyici">3.2 · Anlatı hedefi ve izleyici</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Yapımın amacı, hedef kitlesi, beklenen etkisi ve izleyicide kalması gereken temel fikir nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her sahnenin işlevini ve izleyicinin sahne sonunda ne anlaması gerektiğini yaz. Bilinçli belirsizlikleri koru.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Yaratıcı çerçeve ve sahne amaçları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>İlk izleme sonrasında hedeflenen bilgi ve duyguyu, açıklama eklemeden alınan izleme notlarıyla karşılaştır. Bilinçli olarak açık bırakılan konuları ayrıca değerlendir.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>İlk izlemede aktarılması gereken bilgi ve duygu okunur. Kasıtlı belirsizlik korunur.</p>
+</article>
+<article data-code="3.3"><h3 id="33--nedensellik-ve-dramatik-yapı">3.3 · Nedensellik ve dramatik yapı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Olayları bağlayan nedenler, dönüm noktaları ve sonuçlar nelerdir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her zorunlu gelişmenin ön koşulunu ve sonucunu sırala. Eksik kurulumları ve karşılıksız kalan anlatı vaatlerini işaretle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Olay örgüsü ve neden–sonuç dökümü.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her önemli sonuçtan onu mümkün kılan ilk olaya kadar geriye git. Kurgu sırasında çıkarılan bir ön koşul varsa sonucu açıklayan başka bir dayanak bulunmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her önemli sonuç için yeterli dayanak bulunur. Gerekli olay zincirinde boşluk yoktur.</p>
+</article>
+<article data-code="3.4"><h3 id="34--bakış-açısı-ve-bilgi-dağılımı">3.4 · Bakış açısı ve bilgi dağılımı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Seyirci hangi bilgiyi ne zaman almalı, hangi bilgi saklı kalmalı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Görüntü, ses, yansıma, yazı ve oyunculuğun neyi açığa çıkardığını plan bazında incele.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Bilgi verme ve saklama sırası.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her bilgi için izleyicinin onu ilk kez anlayabileceği anı kaydet. Görüntü, ses, yazı ve arka planı ayrı inceleyerek en erken açıklamayı bul.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Bilgi onaylanan anda açılır. Başka bir katman kritik bilgiyi erken açıklamaz.</p>
+</article>
+<article data-code="3.5"><h3 id="35--korunacak-içerik-ve-süre-esnekliği">3.5 · Korunacak içerik ve süre esnekliği</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi söz, eylem, sessizlik ve geçişler zorunlu, neler değişebilir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Metindeki zorunlu öğeleri tek tek çekim ve kurgu planına eşleştir. Sabit süreyle çatışma varsa kapsam veya süre kararını kayda geçir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>İçerik dökümü, süre sınırı ve değişiklik yetkisi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Zorunlu içerik listesini son kurguya tek tek bağla. Metin, eylem, durak ve geçişlerin başını ve sonunu zaman kodlarıyla kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Onaysız eksiltme, ekleme veya yeniden sıralama yoktur. Süre baskısı bir eylemi ya da repliği kesmemiştir.</p>
+</article>
+</section>
+<section data-name="Mekân, çevre ve sanat yönetimi"><h2 id="04--mekân-çevre-ve-sanat-yönetimi">04 · Mekân, çevre ve sanat yönetimi</h2><div class="lead">
+<p><strong>Çevrenin fiziksel ve görsel düzeni, karenin tamamında ve kadraj dışında süreklidir.</strong></p>
+</div>
+<article data-code="4.1"><h3 id="41--mekân-yapısı-ve-güzergâhlar">4.1 · Mekân yapısı ve güzergâhlar</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Boyutlar, sınırlar, erişimler, görüş hatları ve geçilebilir yollar nasıl tanımlanıyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Hareket alanlarını, engelleri, giriş çıkışları ve bölümler arasındaki ilişkileri tek koordinat düzeninde tut.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Mekân planı, ölçek ve güzergâh tarifleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı güzergâhı iki yönde izle. Kapalı yüzeylerden geçen rota, boyut değiştiren açıklık veya uyumsuz yükseklik olup olmadığını araştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Tüm açılar aynı mekâna oturur. İmkânsız bağlantı, engel içinden geçiş veya gizli yer değişimi yoktur.</p>
+</article>
+<article data-code="4.2"><h3 id="42--dönem-ve-görsel-dünya">4.2 · Dönem ve görsel dünya</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Anlatının zamanı, coğrafyası, malzeme dili ve görsel sınırları nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Mimariyi, yüzeyleri, işaretleri, yazıları ve teknolojiyi aynı tasarım kararlarına bağla. Bilinçli sapmaları işaretle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sanat yönetimi referansı ve yasaklı ayrıntılar.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Ana eylemden bağımsız bir izlemede çevreyi ve arka planı tara. Görünen işaretleri, malzemeleri ve düzeni tasarım kaydına göre doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Görüntüdeki tüm katmanlar onaylanan dönem ve tasarım diliyle uyumludur.</p>
+</article>
+<article data-code="4.3"><h3 id="43--işık-hava-ve-yüzey-durumu">4.3 · Işık, hava ve yüzey durumu</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Ortam koşulları nerede ve ne zaman değişiyor, hangi etkiler sürüyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Günün saatini, hava hareketini, yüzeylerin önceki durumunu ve değişim hızını senaryo zamanına bağla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Ortam başlangıç ve değişim kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Çevresel değişimi kaynağından başlayarak tüm yüzeylerde takip et. Devam eden ve azalan etkilerin aynı süreyle açıklanabildiğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ortamın kaynakları ile yüzeylerde, bedende ve çevrede görülen etkiler aynı zaman çizgisindedir.</p>
+</article>
+<article data-code="4.4"><h3 id="44--arka-plan-ve-mekân-yoğunluğu">4.4 · Arka plan ve mekân yoğunluğu</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Arka planın yoğunluğu, derinliği ve hareket düzeni nasıl olmalı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ön, orta ve arka planı ayrı izle. Görüş kesildiğinde devam eden hareketleri ve sabit ayrıntıları kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Arka plan düzeni ve hareket notları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kadrajı bölgelere ayırıp her bölgede tekrarlanan ayrıntıları, giriş çıkışları ve kalabalık yoğunluğunu farklı açılarda karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Arka plan beklenmedik biçimde donmaz, tekrarlamaz veya değişmez. Önemli eylemleri gizlemez.</p>
+</article>
+<article data-code="4.5"><h3 id="45--ortam-sınırları-ve-geçişler">4.5 · Ortam sınırları ve geçişler</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Mekân sınırlarında ışık, ses, temas ve yön nasıl değişecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Geçiş öncesi, geçiş anı ve sonrasını aynı harekete bağla. Yeni ortamın fiziksel ve işitsel etkilerini başladıkları andan itibaren sürdür.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Geçiş planı veya tek ortamın sınır tanımı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Geçişi eşzamanlı ses ve görüntüyle incele. Ortamın değiştiği sınır, görünür hareket ve ses perspektifiyle birlikte anlaşılmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Bir ortamdan diğerine taşınan izler korunur. Işık ve akustik değişimi doğru noktada başlar.</p>
+</article>
+</section>
+<section data-name="Nesne kimliği, fizik ve etkileşim"><h2 id="05--nesne-kimliği-fizik-ve-etkileşim">05 · Nesne kimliği, fizik ve etkileşim</h2><div class="lead">
+<p><strong>Görüntüdeki değişimlerin, yapımın kurduğu fiziksel dünya içinde anlaşılabilir bir nedeni bulunmalıdır.</strong></p>
+</div>
+<article data-code="5.1"><h3 id="51--fiziksel-dünya-ve-ölçek">5.1 · Fiziksel dünya ve ölçek</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Ağırlık, yerçekimi, atalet, hız, sürtünme ve esneklik hangi kurallara göre davranıyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Üsluba özgü fizik kurallarını önceden sınırla. Kuvvetin başladığı, aktarıldığı ve bittiği anları hareketle eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Fiziksel davranış tanımı ve hareket referansı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>İtki, destek ve serbest hareket evrelerini ayır. Yön ya da hız değişiminin uygulanan etkiyle ve belirlenen fizik kurallarıyla açıklanabildiğini kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hareket, kütle hissi ve ivme aynı dünya kurallarına uyar. Nedensiz hızlanma veya durma görülmez.</p>
+</article>
+<article data-code="5.2"><h3 id="52--nesne-envanteri-ve-durum">5.2 · Nesne envanteri ve durum</h3>
+<p><em>Koşul · Devamlılığı izlenecek nesne, temas veya eşya devri</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kritik nesnelerin kimliği, adedi, ölçüsü, işlevi ve başlangıç konumu nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her nesneye kalıcı kimlik ver. Benzer nesneleri ayrı takip et. Görünmeyen yüzey ve içerikleri de değişim kaydına bağla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Nesne listesi, referans ve konum kayıtları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her durum değişiminden önce ve sonra adetleri, konumu ve taşıyıcıyı karşılaştır. Kadraj dışındaki öğeleri toplamdan düşme.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sahiplik, adet, geometri, yüzey ayrıntıları ve içerikler bütün açılarda uyuşur.</p>
+</article>
+<article data-code="5.3"><h3 id="53--temas-çarpışma-ve-destek">5.3 · Temas, çarpışma ve destek</h3>
+<p><em>Koşul · Devamlılığı izlenecek nesne, temas veya eşya devri</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi yüzeyler temas ediyor, yük ve tepki nasıl aktarılıyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Yaklaşma, çarpışma, sürtünme, şekil değişimi ve ayrılmayı karşılaştır. Hareket için gereken boşluk ve destekleri kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Temas akışı ve fiziksel prova kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Temas kurulmadan önceki boşluğu, temas anındaki yüzey sınırlarını ve ayrılma sonrasındaki tepkiyi farklı açılarda kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>İç içe geçme, havada asılı kalma, kayma veya temas öncesi tepki yalnızca tanımlı fizik izin veriyorsa görülür.</p>
+</article>
+<article data-code="5.4"><h3 id="54--malzemeler-ve-kalıcı-izler">5.4 · Malzemeler ve kalıcı izler</h3>
+<p><em>Koşul · Devamlılığı izlenecek nesne, temas veya eşya devri</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi malzeme değişimleri geri alınabilir, hangileri kalıcıdır?</p>
+<p><strong>Uygulama</strong></p>
+<p>Malzeme miktarı, yüzey, hasar ve kalıntıların başlangıcını ve gelişimini kaydet. Hareket bitse de kalan etkileri izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Malzeme, iz ve değişim çizelgesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Etkiden hemen sonraki durumla sonraki görünümü karşılaştır. Kalıcı izlerin yerini ve biçimini, geçici izlerin kaybolma süresini denetle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kütle, miktar, iz ve deformasyon kaynakla uyumludur. Eski duruma sebepsiz dönüş yoktur.</p>
+</article>
+<article data-code="5.5"><h3 id="55--dinamik-sistemler-ve-bağımsız-hareket">5.5 · Dinamik sistemler ve bağımsız hareket</h3>
+<p><em>Koşul · Hareketli ortam, araç veya bağımsız fiziksel sistem</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hareketli sistemlerin sınırları, birbirleriyle ilişkileri ve kontrol kaynakları nelerdir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Hareket eden ortam ve içindeki öğeler için ayrı referanslar kullan. Hız, temas, dönme, yön ve ikincil tepkileri eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Hareket tasarımı ve sistemler arası etki notları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Hareketi önce ortama göre, sonra dış dünyaya göre çözümle. Bağlı parçaların ve serbest öğelerin farklı hareketlerini karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her hareketin kaynağı ve destek ilişkisi tutarlıdır. Bağlı parçaların gecikmeleri fiziksel davranışla uyumludur.</p>
+</article>
+</section>
+<section data-name="Reji, oyunculuk ve sahne düzeni"><h2 id="06--reji-oyunculuk-ve-sahne-düzeni">06 · Reji, oyunculuk ve sahne düzeni</h2><div class="lead">
+<p><strong>Her eylemi bir amaca, her tepkiyi algılanabilir bir etkene bağla. Prova temposunu çekim süresince koru.</strong></p>
+</div>
+<article data-code="6.1"><h3 id="61--sahne-hedefi-ve-değişim">6.1 · Sahne hedefi ve değişim</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her sahnenin başında ve sonunda ne farklı olacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Sahne içindeki yön değişimlerini, gerilim artışlarını ve sessizlikleri belirle. Her planın dramatik işlevini yaz.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sahne hedefleri ve dönüm noktaları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her planın sahne amacına katkısını ve çıkışta değişen bilgiyi, duyguyu veya fiziksel durumu kaydet. Gereksiz tekrarlara karar ver.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sahnenin belirlenen işlevi görüntü ve sesle anlaşılır. Akışı taşımayan istemsiz tekrar yoktur.</p>
+</article>
+<article data-code="6.2"><h3 id="62--oyuncu-yerleşimi-ve-hareket-rotası">6.2 · Oyuncu yerleşimi ve hareket rotası</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Karakterler nerede başlayacak, hangi güdüyle hareket edip nerede duracak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Yönleri ve durakları yürünebilir mesafelerle kur. Kameraya göre değişen işaretlerin hikâye mekânında aynı noktayı temsil ettiğini doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Hareket yerleşimi ve kritik pozlar.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Prova güzergâhını çekim yerleşimiyle üst üste değerlendir. Hareket başlangıcını, duruş alanını, göz hizasını ve diğer oyuncularla mesafeyi kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hareketin amacını, güzergâhını ve sonucunu izlemek mümkündür. Herkes kendi alanında doğal hareket eder.</p>
+</article>
+<article data-code="6.3"><h3 id="63--dinleme-sessizlik-ve-karşılık">6.3 · Dinleme, sessizlik ve karşılık</h3>
+<p><em>Koşul · Görüntüde karakter veya oyuncu</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Tepkiler hangi ipuçlarıyla tetikleniyor ve hangi duygular saklı kalıyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Yönlendirmeyi amaç ve eylem üzerinden ver. Konuşma dışındaki anlarda nefes, dikkat ve iç tepkiyi sürdür.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Performans notu ve tepki zamanları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Dinleyeni konuşmadan bağımsız izle. Her dikkat ve duygu değişiminin zamanını işitilen veya algılanan olayla karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Karakterler kamera kendilerine döndüğünde yeniden başlamaz. Dinleme ve sessizlik dramaturjiyle uyumludur.</p>
+</article>
+<article data-code="6.4"><h3 id="64--toplu-hareket-ve-arka-plan-oyunculuğu">6.4 · Toplu hareket ve arka plan oyunculuğu</h3>
+<p><em>Koşul · Toplu hareket veya arka plan oyuncuları</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her grubun amacı, yönü, yoğunluğu ve tepki kaynağı nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Gruplara birbirinden ayırt edilebilir rota ve davranışlar ver. Eşzamanlılığı yalnız ortak neden veya koreografi gerektiriyorsa kullan.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Grup düzeni ve arka plan hareket çizelgesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Grupları ayrı ayrı takip et. Aynı hareketin kopyalandığı döngüleri, kesişen bedenleri ve ortak nedeni olmayan eşzamanlı tepkileri işaretle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kopyalanmış yüzler, mekanik döngüler, çakışan rotalar ve amaçsız eşzamanlı tepkiler yoktur.</p>
+</article>
+<article data-code="6.5"><h3 id="65--prova-ve-çekim-çeşitleri">6.5 · Prova ve çekim çeşitleri</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Prova hangi belirsizliği çözecek, hangi kararlar tekrarlar boyunca sabit kalacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Önce bütün akışı zamanla. Sonra kritik anları farklı planlarda sınayarak sonuçları birbirine bağla. Yalnız tanımlı değişkenleri değiştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Prova hedefleri, kapsam ve tekrar ölçütleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Seçilen farklı tekrarları aynı kesme noktasında birleştirerek eylem, yön, ses, duygu düzeyi ve zamanlamanın uyuştuğunu doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kullanılacak çekimler aynı eylem ve duygu çizgisinde birleşir. Gerekli geçişler eksiksizdir.</p>
+</article>
+</section>
+<section data-name="Sinematografi ve kamera dili"><h2 id="07--sinematografi-ve-kamera-dili">07 · Sinematografi ve kamera dili</h2><div class="lead">
+<p><strong>Bakış noktasını, kadrajı, optiği ve kamera hareketini sahnenin bilgi ve duygu ihtiyacına göre seç.</strong></p>
+</div>
+<article data-code="7.1"><h3 id="71--görüş-noktası-ve-kadraj">7.1 · Görüş noktası ve kadraj</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her planda izleyici neye, hangi mesafeden ve hangi bakış açısından bakacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ana ilgi noktasını, derinliği, boşlukları ve sınırları çekim öncesinde belirle. Kritik hareketleri kadrajın tamamında izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kadraj taslağı ve plan işlevleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her planı hem hedef gösterim boyutunda hem de tam kare izle. Kritik anda dikkatin başka yere çekilip çekilmediğini ve gerekli hareket alanını kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Dikkat doğru anda doğru öğeye yönelir. İstem dışı kesilmeler ve örtüşmeler temel bilgiyi gizlemez.</p>
+</article>
+<article data-code="7.2"><h3 id="72--optik-perspektif-ve-ölçek">7.2 · Optik, perspektif ve ölçek</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi kamera konumu, görüş açısı ve optik karakter hedefleniyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Bakış yüksekliğini, mesafeyi, görüş alanını ve beklenen bozulmayı kaydet. Sanal ve fiziksel kameraları aynı ölçeğe bağla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kamera ve optik tercihleri ile referans kareler.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Mekândaki yakın ve uzak sabit noktaları referans al. Optik değişim ile kameranın yer değiştirmesinden doğan derinlik farklarını ayrı incele.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ölçek ve derinlik bakış noktasına uyar. Kesme sırasında açıklanamayan perspektif sıçraması yoktur.</p>
+</article>
+<article data-code="7.3"><h3 id="73--kamera-hareketi-destek-ve-hareket-bulanıklığı">7.3 · Kamera hareketi, destek ve hareket bulanıklığı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kamera neyi izleyecek, ne zaman hareket edecek veya sabit kalacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Başlangıç, hızlanma, takip, yavaşlama ve bitişi zamanla. Netlik, hareket bulanıklığı ve sarsıntı karakterini amaca göre dene.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Hareket tarifi, çekim hızı ve prova planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kamera hareketinin başlangıcını, dönüşünü ve sonunu sabit çevre işaretlerine göre kontrol et. Konu hareketiyle kamera hareketini ayır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>İstenmeyen kayma, titreşim, yön değişimi veya hız sapması yoktur. Hareket sahnenin okunmasını destekler.</p>
+</article>
+<article data-code="7.4"><h3 id="74--odak-ve-alan-derinliği">7.4 · Odak ve alan derinliği</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi mesafe ve anda hangi ayrıntının net okunması gerekiyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Netlik düzlemini, odak değişiminin hedefini ve geçiş süresini tanımla. Kadraj değişimi boyunca kritik hedefi izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Odak planı ve okunabilirlik ölçütü.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Netliğin geçeceği ilk ve son hedefi işaretle. Aradaki geçişin başlama anı ve hedefte kalma süresini normal hızda değerlendir.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Odak gerekçesiz atlamaz. Kritik bilgi izleyicinin algılayacağı süre boyunca seçilebilir.</p>
+</article>
+<article data-code="7.5"><h3 id="75--aks-bakış-ve-yönlendirme">7.5 · Aks, bakış ve yönlendirme</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kamera hangi eksenlere göre yerleştirilecek, yön değişimi izleyiciye nasıl anlatılacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Bakış ve hareket eksenlerini işaretle. Eksen geçişinin seyirciye yeni düzeni hangi görsel bilgiyle kuracağını belirle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Eksen ve açı eşleşmeleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kameraların bakış ve hareket eksenlerine göre yerini işaretle. Aks geçişinin hangi görsel bilgiyle anlaşıldığını plan dizisinde doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sağ ve sol görüntüde değişse bile gerçek ilişkiler ve hareketin yönü yeniden kurulabilir.</p>
+</article>
+<article data-code="7.6"><h3 id="76--formatlar-arası-kompozisyon">7.6 · Formatlar arası kompozisyon</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Teslim edilecek her görüntü oranında hangi alanlar korunacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ana çerçeveyi ve alternatif oranları çekim öncesinde dene. Yazı, yüz, temas ve bakış için korunacak alanları tanımla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Format başına çerçeve sınırları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her gösterim oranında gerçek çerçeve sınırlarını uygula. Eylem boyunca kritik temasların, bakış alanının ve yazıların görünür kaldığını izle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her oran ayrı izlenmiştir. Yeniden çerçeveleme zorunlu öğeleri, bakış alanını veya hareketi kesmez.</p>
+</article>
+</section>
+<section data-name="Işık, renk ve görüntü sürekliliği"><h2 id="08--işık-renk-ve-görüntü-sürekliliği">08 · Işık, renk ve görüntü sürekliliği</h2><div class="lead">
+<p><strong>Işık ve renk seçimlerini mekân, zaman, malzeme ve anlatımla birlikte yönet.</strong></p>
+</div>
+<article data-code="8.1"><h3 id="81--işık-kaynakları-ve-gölge-yönü">8.1 · Işık kaynakları ve gölge yönü</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Ana ve yardımcı ışıklar nereden geliyor, yönleri, sertliği ve değişimleri nasıl olmalı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kaynakları mekânda konumlandır. Işık yönünü kamera ekseninden bağımsız tut. Gölge, parlama ve örtülmeyi farklı açılarda karşılaştır.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Işık düzeni ve kaynak değişim akışı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Farklı açılarda görülen gölge yönlerini aynı mekân planına taşı. Işık kaynağı değişmediyse yön, uzunluk ve gölge sertliği birlikte açıklanabilmeli.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kaynak, yüzey, gölge ve yansımalar aynı geometride buluşur.</p>
+</article>
+<article data-code="8.2"><h3 id="82--pozlama-ve-ton-ayrımı">8.2 · Pozlama ve ton ayrımı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Aydınlık ve karanlık bölgelerde hangi bilgiler okunmalı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kritik tonların korunacağı aralığı referans görüntüyle belirle. Zor ışık değişimlerini ve geçiş hızını test et.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Pozlama hedefi ve referans görünüm.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kritik aydınlık ve karanlık alanları ölçüm görüntüsü ve hedef ekranda birlikte incele. Gerekli ton bilgisinin korunduğunu doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Gerekli ayrıntı kaybolmaz. Parlaklık istem dışı dalgalanmaz veya kesmede sıçramaz.</p>
+</article>
+<article data-code="8.3"><h3 id="83--renk-paleti-ve-işleme-zinciri">8.3 · Renk paleti ve işleme zinciri</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Palet, beyaz dengesi, renk uzayı ve hedef görüntüleme koşulları nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kaynak, çalışma ve teslim renk uzaylarını kaydet. Her dönüşümün nerede ve kaç kez uygulandığını doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Renk referansı ve dönüşüm zinciri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı kareyi kaynak, çalışma ve nihai çıktı aşamalarında doğru görüntüleme dönüşümüyle karşılaştır. Beklenmeyen ton farkının başladığı aşamayı bul.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Aynı malzemenin görünümü ışıkla açıklanır. Çift dönüşüm, istenmeyen renk kayması veya ton kopması yoktur.</p>
+</article>
+<article data-code="8.4"><h3 id="84--zamana-ve-ortama-bağlı-görünüm">8.4 · Zamana ve ortama bağlı görünüm</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Doğal veya yapay ışık gün, hava ve mekân değiştikçe nasıl gelişecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kesintisiz sürelerde ışığın ilerleyişini, geçişlerde uyum süresini tanımla. Sırasız çekimlerde hikâye zamanına dön.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Zamana göre ışık eşleştirmesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Aynı hikâye aralığındaki açıları art arda izle. Işığın şiddeti ve rengi ile hava ve çevre etkilerinin ilerleyişi birbirini desteklemeli.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Işık ve atmosfer onaylı zaman akışına uyar. İç ve dış koşulların kesiştiği alanlar birlikte tutarlıdır.</p>
+</article>
+<article data-code="8.5"><h3 id="85--yansıma-saydamlık-ve-optik-izler">8.5 · Yansıma, saydamlık ve optik izler</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi yansıma, geçirgenlik ve parlamalar isteniyor, nelerin görünmemesi gerekiyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Görünen ve yansıyan alanları birlikte incele. Saydam katmanlarda öncelik, renk ve kırılmayı hareket boyunca izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Malzeme ve optik kontrol notu.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Yansıyan öğenin hareketini ve örtülme anını asıl hareketle eşleştir. Kameranın görmediği alanların yansıma yoluyla görünür hâle geldiği noktaları da tara.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yansıma yönü, zamanlama, derinlik ve parlama tutarlıdır. İstenmeyen ekipman, yazı veya bilgi görünmez.</p>
+</article>
+</section>
+<section data-name="Görsel zenginlik ve efekt kullanımı"><h2 id="09--görsel-zenginlik-ve-efekt-kullanımı">09 · Görsel zenginlik ve efekt kullanımı</h2><div class="lead">
+<p><strong>Sahneye görsel zenginlik katmak için farklı kamera açıları tercih edilmelidir. Her açı değişiminde Madde 1’deki zaman, mekân ve hareket sürekliliği korunmalıdır.</strong></p>
+</div>
+<article data-code="9.1"><h3 id="91--açı-çeşitliliği-ve-görsel-anlatım">9.1 · Açı çeşitliliği ve görsel anlatım</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi açı değişimi bilgi, duygu, mekân veya ritim açısından ne katacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Farklı ölçek ve açıları anlatı işleviyle eşleştir. Sürekli bakışın gerekli olduğu anları koru. Sırf çeşitlilik için zorunlu bir hareketi kesme.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Açı tercihleri ve dramatik işlevleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her yeni açının açığa çıkardığı bilgiyi veya yarattığı duygu değişimini belirt. Kesmeden önceki ve sonraki fiziksel durumu Madde 1 üzerinden yeniden karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Açı değişimleri yeni bir görsel katkı sağlar. Tekrarlanan mekanik kurgu ve yön kaybı yoktur.</p>
+</article>
+<article data-code="9.2"><h3 id="92--kompozisyon-katman-ve-hareket-dengesi">9.2 · Kompozisyon, katman ve hareket dengesi</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Ön, orta ve arka planda hangi öğeler dikkati yönlendirecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ritim, doku, derinlik, renk ve hareket hiyerarşisini tasarla. Aynı anda dikkat isteyen öğeleri kontrol et.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Görsel hiyerarşi ve ritim notları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Karedeki en belirgin hareketi, aydınlık alanı ve netlik noktasını takip et. Üçünün birbiriyle yarıştığı anlarda amaçlanan önceliğin korunduğunu doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Katmanlar birbirini destekler. Gereksiz hareket, efekt veya detay anlatıdaki önceliği bastırmaz.</p>
+</article>
+<article data-code="9.3"><h3 id="93--efektin-amacı-ve-sınırları">9.3 · Efektin amacı ve sınırları</h3>
+<p><em>Koşul · Pratik ya da dijital görsel efekt</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi pratik veya dijital etkiler gerekli, yoğunluk, zaman ve stil sınırları nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her efekt için nedeni, başlangıcı, doruğu, sönümü ve çevreye etkisini planla. Karşılaştırma için efekt uygulanmamış görüntüyü sakla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Efekt listesi, sınırlar ve referanslar.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Mümkünse efektli ve efektsiz görüntüyü aynı anlarda karşılaştır. Etkinin anlatıdaki gerekçesini, görünürlük sınırını ve altında kalan hareketi incele.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Efekt amacına hizmet eder. Örtücü efekt bir kusuru gizlemez veya gerekli bilgiyi yok etmez.</p>
+</article>
+<article data-code="9.4"><h3 id="94--birleştirme-ve-derinlik">9.4 · Birleştirme ve derinlik</h3>
+<p><em>Koşul · Pratik ya da dijital görsel efekt</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Katmanlar hangi kamera, ışık ve mekân verilerine göre birleştirilecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kamera takibini, paralaksı, örtüşme sırasını, kenarları, temas gölgelerini, yansımaları, gren ve bulanıklığı eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Birleştirme planı ve katman kaynakları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Hareket yönünün değiştiği, nesnelerin örtüştüğü ve kameranın hızlandığı anlarda kenar, gren, odak ve temas gölgelerini tam çözünürlükte incele.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hareket boyunca katmanlarda ayrışma, kenar izi, yüzme veya zeminden kopma yoktur.</p>
+</article>
+<article data-code="9.5"><h3 id="95--efektin-zamansal-ve-fiziksel-etkisi">9.5 · Efektin zamansal ve fiziksel etkisi</h3>
+<p><em>Koşul · Pratik ya da dijital görsel efekt</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Etki bittiğinde hangi izler, hareketler ve sesler devam etmeli?</p>
+<p><strong>Uygulama</strong></p>
+<p>Efektin süresini diğer hareketlerle eşleştir. Kaynak ortadan kalktıktan sonra devam eden kalıntı ve tepkileri sonraki planlara aktar.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Etki ve kalıntı zaman çizelgesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Etkinin görünür olduğu son kareden sonra gelişen çevre, ses, hareket ve yüzey değişimlerini sırayla takip et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Etki ne sebepsiz başlar ne de kesmeyle yok olur. Görüntü, çevre ve ses tepkileri uyumludur.</p>
+</article>
+</section>
+<section data-name="Ses dünyası, diyalog ve müzik"><h2 id="10--ses-dünyası-diyalog-ve-müzik">10 · Ses dünyası, diyalog ve müzik</h2><div class="lead">
+<p><strong>Dinleme noktasını, mekânı ve anlatının ses önceliklerini zaman içinde koru.</strong></p>
+</div>
+<article data-code="10.1"><h3 id="101--ortam-ve-sessizlik">10.1 · Ortam ve sessizlik</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Sesli veya sessiz anlatım tercihi nedir, mekân duyulmaya nasıl başlayacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ortamın giriş, devam ve çıkışını tanımla. Diyalogdan önce gerekli atmosferi kur. Amaçlı sessizliğin sınırlarını belirt.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Ses yaklaşımı ve ortam geçişleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Görüntüyü kapatıp sahne girişlerini ve kesmeleri dinle. Ortamın kurulduğu an ile amaçlı sessizliklerin başlangıç ve bitişini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ortam kesmelerde kopmaz. Bilinçli sessizliklerde istenmeyen ses veya eksik kanal yoktur.</p>
+</article>
+<article data-code="10.2"><h3 id="102--konuşma-nefes-ve-dudak-eşleme">10.2 · Konuşma, nefes ve dudak eşleme</h3>
+<p><em>Koşul · Konuşma, anlatım veya karakter sesi</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Görünür ve kadraj dışı konuşmalar, dil, duygu ve zamanlama nasıl doğrulanacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Repliği kaynak metinle dinle. Ağız hareketi görüldüğünde hece, çene ve nefes uyumunu kontrol et. Görüntü kesmelerinde devam eden kaydı koru.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Zamanlı replik çizelgesi ve ses onayı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Önce sözleri onaylı metinle, sonra görünür ses başlangıçlarını ağız ve nefes hareketiyle karşılaştır. Uzun kayıtlarda son bölümdeki kaymayı ayrıca kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sözcükler eksiksizdir. Dudak, nefes ve karşılıklar anlam ve zaman bakımından tutarlıdır.</p>
+</article>
+<article data-code="10.3"><h3 id="103--fiziksel-sesler-ve-dinleme-noktası">10.3 · Fiziksel sesler ve dinleme noktası</h3>
+<p><em>Koşul · Sesli çıktı</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Ses kaynaklarının yeri, uzaklığı, yönü, malzemesi ve perdeleyen engeller nelerdir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Temas, hareket ve yankıyı ilgili görüntü olayıyla eşleştir. Kaynak veya dinleyici hareket ettikçe akustik değişimi izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kaynak haritası ve ses olayları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Ses kaynaklarının sağ, sol, uzaklık ve engel değişimini dinleme noktasına göre kontrol et. Birden fazla katmana eklenen aynı fiziksel sesi ayıkla.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ses doğru kaynaktan, beklenen anda ve uygun mekân hissiyle gelir. Kayıp veya çift vuruş yoktur.</p>
+</article>
+<article data-code="10.4"><h3 id="104--müziğin-işlevi-ve-kullanım-sınırları">10.4 · Müziğin işlevi ve kullanım sınırları</h3>
+<p><em>Koşul · Müzik</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Müzik hangi amaçla, hangi bölümlerde ve hangi kullanım izniyle yer alacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Giriş, gelişim, geri çekilme, bitiş ve bilinçli sessizlikleri işaretle. Kullanılan sürümle izin kapsamını eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Müzik kullanım çizelgesi, karar ve izin kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kullanılan dosya sürümünü ve zaman aralığını kayıtla eşleştir. Kritik sözleri ve ses ipuçlarını müzik açıkken tekrar dinle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yalnız kapsamı doğrulanan sürüm kullanılmıştır. Müzik diyalog ve kritik sesleri örtmez.</p>
+</article>
+<article data-code="10.5"><h3 id="105--miks-ve-ses-teslimi">10.5 · Miks ve ses teslimi</h3>
+<p><em>Koşul · Sesli çıktı</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hedef kanal düzeni, ses yüksekliği, tepe sınırı ve istenen ayrı kanallar nelerdir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Hedef mecraya göre ölçüm yöntemini belirle. Diyalog, ortam, efekt ve müziği ayrı ve birlikte dinle. Ses-görüntü süresini karşılaştır.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Ses teslim şartları ve ölçüm planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Teslim dosyasını yeniden aç ve seviye ölçümünü bu dosya üzerinden tekrarla. Gerekiyorsa farklı kanal düzenlerine indirgenmiş sürümleri ayrıca dinle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ölçüm sonuçları kararlaştırılan sınırlar içindedir. Faz, kırpılma, taşma veya senkron kayması yoktur.</p>
+</article>
+</section>
+<section data-name="Kurgu, tempo ve izleme deneyimi"><h2 id="11--kurgu-tempo-ve-izleme-deneyimi">11 · Kurgu, tempo ve izleme deneyimi</h2><div class="lead">
+<p><strong>Her kurguyu hem sahnenin kendi içinde hem de öncesi ve sonrasıyla birlikte denetle.</strong></p>
+</div>
+<article data-code="11.1"><h3 id="111--ritim-ve-anlam">11.1 · Ritim ve anlam</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Akış, duraklar, seyircinin bilgiyi algılama süresi ve tempo değişimleri nasıl kurulacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Önce sahneyi kesintisiz akış olarak izle. Karar, tepki ve kavrayış anlarının süresini ayrı kontrol et.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kurgu yaklaşımı ve süreli akış.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kesin süreyi bilmeyen bir izleyicinin takip edemediği anları kayıt altına al. Durakları, bilgi yoğunluğunu ve kesme zamanını bu anlarla karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Anlamı taşıyan hiçbir ayrıntı erken kesilmez. Beklemeler ve hız değişimleri anlatı amacına uyar.</p>
+</article>
+<article data-code="11.2"><h3 id="112--kesme-ve-ses-köprüleri">11.2 · Kesme ve ses köprüleri</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi bağlantılar hareket, bakış, ses veya fikir üzerinden kurulacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her bağlantının önceki ve sonraki görüntüsünü, ses girişini ve kalan kuyruğunu işaretle. Örtüşmeleri ortak olay zamanına göre karşılaştır.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Bağlantı listesi ve ses geçişleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her kesmeyi önce ses kapalı, sonra görüntü kapalı, ardından birlikte incele. İki tarafta aynı eylem veya sözün yinelenmediğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Boş kare, istenmeyen sıçrama, tekrar eden ses veya eksik hareket yoktur.</p>
+</article>
+<article data-code="11.3"><h3 id="113--çapraz-kurgu-ve-zaman-yapısı">11.3 · Çapraz kurgu ve zaman yapısı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kurgu sırası ile hikâye sırası nasıl eşleşiyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her anlatı hattını bağımsız zamanla. Geri dönüş, paralel ilerleme, hız değişimi ve tekrarların başlangıç ile bitişini tanımla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kurgu sırası ile hikâye sırası eşleştirmesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Paralel anlatıların her birini kendi içinde sırala. Paylaşılan olayların zamanını, ulaşım süresini ve bilgi akışını ortak çizelgeye yerleştir.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her hatta geçen süre, paylaşılan olaylar ve farklı kişilerin bilgi düzeyi tutarlıdır.</p>
+</article>
+<article data-code="11.4"><h3 id="114--metin-grafik-ve-ekrandaki-bilgiler">11.4 · Metin, grafik ve ekrandaki bilgiler</h3>
+<p><em>Koşul · Ekran yazısı, grafik veya altyazı</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi metinler, diller, sayılar ve işaretler tam olarak görünmeli veya gizlenmeli?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kaynak yazımı sabitle. Karakterleri, yönü, yerleşimi, okunma süresini ve yüzey hareketini denetle. Üretim sonrası metni doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Onaylı ekran içeriği ve yerleşim dosyası.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Görünen metni karakter karakter kaynakla karşılaştır. Yazının ilk okunabilir olduğu an ile kaybolduğu son an arasındaki süreyi ölç.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yazımlar doğrudur. Metin okunur, titreşmez, değişmez ve anlatı dışı bilgi sızdırmaz.</p>
+</article>
+<article data-code="11.5"><h3 id="115--alternatif-kurgu-ve-uyarlama">11.5 · Alternatif kurgu ve uyarlama</h3>
+<p><em>Koşul · Birden fazla sürüm, dil veya yeniden biçimlendirme</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi sürümler, kısa kesimler ve yeniden biçimlendirmeler isteniyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her türev için ayrı kapsam, süre, zorunlu içerik ve bilgi verme sırası tanımla. Ana sürümdeki düzeltmeleri ilgili türevlere taşı.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sürüm matrisi ve içerik eşleştirmesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her sürümü bağımsız izle. Ana sürümde bulunup türevde çıkarılan bir öğenin gerekli bir nedeni veya sonucu eksiltmediğini kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her teslim kendi başına anlaşılır. Türevlerde süreklilik ve onaylı içerik korunur.</p>
+</article>
+</section>
+<section data-name="Üretim yöntemi, animasyon ve yapay zekâ"><h2 id="12--üretim-yöntemi-animasyon-ve-yapay-zekâ">12 · Üretim yöntemi, animasyon ve yapay zekâ</h2><div class="lead">
+<p><strong>Üretim tekniği değiştiğinde aynı anlatı, fizik ve kimlik ölçütleri korunur.</strong></p>
+</div>
+<article data-code="12.1"><h3 id="121--teknik-yöntem-ve-kaynak-seçimi">12.1 · Teknik yöntem ve kaynak seçimi</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi işlemler gerçek çekimle, hangileri sayısal yöntemlerle yapılacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her iş için seçilen yöntemi, giriş malzemesini, sınırını, karşılaştırma kaynağını ve geri dönüş yöntemini yaz.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Plan bazında yöntem ve kaynak listesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kullanılan giriş kaynaklarıyla gerçekleştirilen işlemleri plan listesine bağla. Öngörülen yöntem değiştiyse değişiklik kararını kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Gerçekleşen yöntem ve kullanılan kaynaklar onaylı sınırların içindedir.</p>
+</article>
+<article data-code="12.2"><h3 id="122--animasyon-hareket-ve-temas">12.2 · Animasyon, hareket ve temas</h3>
+<p><em>Koşul · Animasyon veya hareket aktarımı</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hareketin ağırlığı, eklem sınırları, zamanlaması ve sahneyle teması nasıl yönetilecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ana pozlar arasındaki hareket yolunu, destek ayağını, hız eğrisini ve ikincil hareketi doğrula. Model ve hareket sürümünü kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Poz, hareket ve temas referansları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Temas süresince destek noktasını zemine göre izle. Dönüş ve hız değişimlerinde eklem sınırlarını, ağırlık merkezini ve ikincil hareketi kontrol et.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Ara karelerde kayma, eklem kopması, hacim değişimi veya istenmeyen kesikli hareket yoktur.</p>
+</article>
+<article data-code="12.3"><h3 id="123--üretken-model-ve-referans-yönetimi">12.3 · Üretken model ve referans yönetimi</h3>
+<p><em>Koşul · Üretken yapay zekâ veya sentetik dönüşüm</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi modeller, referanslar, veri aktarımı ve değiştirme sınırları kabul ediliyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kaynakların kullanım iznini kontrol et. Üretim komutu, araç, model sürümü, ayarlar, varsa tohum, görev ve çıktı kimliğini eşleştir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>İzin verilen araç ve veri listesi, üretim reçetesi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Seçilen çıktının komutuna, referanslarına, model sürümüne ve görev kaydına geri dön. İzin verilmeyen bir kaynağın ara aşamalara da girmediğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her çıktı kaynağına kadar izlenir. Onaysız kimlik, ses, malzeme veya aktarım kullanılmamıştır.</p>
+</article>
+<article data-code="12.4"><h3 id="124--üretim-parçaları-ve-kareler-arası-kararlılık">12.4 · Üretim parçaları ve kareler arası kararlılık</h3>
+<p><em>Koşul · Dijital üretim, birleştirme veya iyileştirme</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Uzun akış nasıl parçalara ayrılacak ve parça sınırları nasıl doğrulanacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Önceki çıkış durumunu yeni girişe taşı. Baş, orta, son ve kritik ara karelerde şekil, kimlik, doku, nesne sayısı ve hareketi izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Parça bağlantısı ve zamansal denetim planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Birleşme sınırlarını kare kare ve gerçek hızda incele. Uzun planlarda başlangıç, orta ve son bölümü aynı ana referansla ayrı ayrı karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Bağlantı ve plan içinde titreme, erime, kopyalanma, yüz kayması veya eylem tekrarı görülmez.</p>
+</article>
+<article data-code="12.5"><h3 id="125--görüntü-ve-ses-iyileştirme">12.5 · Görüntü ve ses iyileştirme</h3>
+<p><em>Koşul · Dijital üretim, birleştirme veya iyileştirme</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi dönüşümler uygulanabilir ve hangi özellikler aynen kalmalı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Ham kaynakla son işlemi aynı zamanlarda karşılaştır. Ölçekleme, ara kare, gürültü giderme, ses dönüşümü ve dudak eşlemenin etkilediği özellikleri izle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>İşlem sırası ve karşılaştırma yöntemi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>İşlenmiş görüntü ve sesi işlem öncesi kayda zaman bakımından hizala. Kimlik, hareket, ağız eşlemesi ve dokuyu eş anlarda karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yeni ayrıntı uydurulmamış, hareket, telaffuz, doku ve kimlik bozulmamıştır.</p>
+</article>
+</section>
+<section data-name="Yapım kapsamı, hazırlık ve saha koşulları"><h2 id="13--yapım-kapsamı-hazırlık-ve-saha-koşulları">13 · Yapım kapsamı, hazırlık ve saha koşulları</h2><div class="lead">
+<p><strong>Sorumlular, kaynaklar, sınırlar ve uygulanabilirlik çekimden önce bilinmelidir.</strong></p>
+</div>
+<article data-code="13.1"><h3 id="131--kapsam-ve-karar-yetkisi">13.1 · Kapsam ve karar yetkisi</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Siparişi kim veriyor, teslimi kim kabul ediyor ve kapsamın sınırları nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Karar yetkilisini, teknik sorumluyu, iletişim yolunu ve nihai onay sırasını belirle. Çakışan talimatları kayda geçir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Görev dağılımı ve kabul yetkisi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her kritik kararın yetkilisini ve dayanağını karar listesinde bul. Birbiriyle çelişen talimatlar varsa hangi sürümün geçerli olduğunu doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kritik kararlar tarihli, sorumlusu belli ve geçerli sürümle eşleşir.</p>
+</article>
+<article data-code="13.2"><h3 id="132--zaman-bütçe-ve-kaynak-sınırları">13.2 · Zaman, bütçe ve kaynak sınırları</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Takvim, maliyet sınırı, kaynak kapasitesi ve tekrar hakkı nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Sahne sürelerini, üretim kapasitesini, maliyeti ve revizyon payını birlikte hesapla. Sınırsız kabul edilen kalemleri de açıkça belirt.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Uygulanabilir takvim, maliyet kararı ve kaynak planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Zorunlu sahnelerin toplam süresini, kaynak tüketimini ve düzeltme payını hesapla. Bütçe ya da takvim aşımı varsa etkisini kayda geçir.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Onay sınırı dışında harcama veya süre taahhüdü yoktur. Plan değişmişse ilgili kabul yenilenmiştir.</p>
+</article>
+<article data-code="13.3"><h3 id="133--mekân-ve-saha-hazırlığı">13.3 · Mekân ve saha hazırlığı</h3>
+<p><em>Koşul · Gerçek mekân, plato veya fiziksel çekim</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Çekim alanı, erişim saatleri, ulaşım, altyapı, ekip, ekipman ve yedek plan hazır mı?</p>
+<p><strong>Uygulama</strong></p>
+<p>Alanı ve çalışma koşullarını yetkili saha ekibiyle doğrula. Uygunluk, erişilebilirlik, iletişim ve değişen koşullar için sorumluları kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Keşif kaydı, ekip listesi, saha izni ve gün planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Çekim günündeki alan, erişim, ekip ve altyapı durumunu son keşif kaydıyla karşılaştır. Değişen koşulların yeniden değerlendirildiğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Planlanan çekim doğrulanmış alanda ve onaylı koşullar altında yürütülebilir. Değişiklikler sorumluya iletilmiştir.</p>
+</article>
+<article data-code="13.4"><h3 id="134--risk-değerlendirmesi-ve-durdurma-yetkisi">13.4 · Risk değerlendirmesi ve durdurma yetkisi</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi riskler var, kim değerlendirecek ve hangi koşullarda çalışma duracak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Üretim yöntemine özgü riskleri sorumlu kişilerle değerlendir. Çözümsüz risk veya değişen koşul varsa ilgili üretimi durdur ve kararı yenile.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Risk kaydı, önlemler, durdurma yetkisi ve sorumlu teyidi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Açık her riskin sorumlusu, kararı ve kapanış dayanağını incele. Koşul değiştiğinde kimlerin işi durdurup yeniden başlatabileceği belli olmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Açık risk kararları kapanmıştır. Uygulama onaylı sınırlar içinde kalır. Form mesleki değerlendirme yerine geçmez.</p>
+</article>
+<article data-code="13.5"><h3 id="135--özel-koşullar-ve-ek-izinler">13.5 · Özel koşullar ve ek izinler</h3>
+<p><em>Koşul · Özel risk, hassas katılım veya ek uzmanlık gereksinimi</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi unsurlar ek uzman, özel düzenleme veya ayrı izin gerektiriyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Uygun uzmanları, kapsamı, belgeleri ve durdurma koşullarını doğrula. İlgili onay tamamlanmadan bu çalışmayı başlatma.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Özel çalışma planı ve yetkili teyitleri.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Uzman teyitlerinin planlanan kapsam ve tarihle eşleştiğini doğrula. Koşul değiştiğinde yenilenmesi gereken teyitleri açık kayda al.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Sorumlular ve izinler işlemle birebir eşleşir. Koşul değiştiğinde yeni değerlendirme alınmıştır.</p>
+</article>
+</section>
+<section data-name="İzinler, mahremiyet ve kullanım kapsamı"><h2 id="14--i̇zinler-mahremiyet-ve-kullanım-kapsamı">14 · İzinler, mahremiyet ve kullanım kapsamı</h2><div class="lead">
+<p><strong>Kullanılacak her kaynağı, işlemi ve paylaşım hedefini üretim başlamadan doğrula.</strong></p>
+</div>
+<article data-code="14.1"><h3 id="141--kaynak-ve-kullanım-hakları">14.1 · Kaynak ve kullanım hakları</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Senaryo, görüntü, ses, tasarım ve diğer kaynaklar kime ait, hangi kullanım kapsamına izin verildi?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her kaynağı izin verilen işlem, mecra, süre, bölge ve sürümle eşleştir. Belirsiz kullanım kapsamını yetkili incelemeye yönlendir.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Kaynak envanteri ve doğrulanabilir kullanım dayanakları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Nihai çıktıdan geriye giderek kaynakların kullanım kapsamını, kullanım süresini ve dağıtım hedeflerini yetkili kayıtla karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kullanılan her kaynak geçerli izin kapsamındadır. Kapsam dışındaki sürüm veya mecra engellenir.</p>
+</article>
+<article data-code="14.2"><h3 id="142--kişi-benzerlik-ve-ses-kullanımı">14.2 · Kişi, benzerlik ve ses kullanımı</h3>
+<p><em>Koşul · Gerçek kişi, görüntü, benzerlik veya ses kullanımı</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kimin görüntüsü, performansı veya sesi hangi biçimde kullanılabilir ya da dönüştürülebilir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Kayıt, yeniden kullanım, değişiklik ve sentetik üretim yetkilerini ayrı değerlendir. Belgeyi korumalı konumda sakla, forma erişim referansı ekle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Yetkili teyidi ve kullanım kapsamı kaydı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Görüntü, ses, performans ve sentetik uyarlamaları ayrı ayrı incele. Her kullanımın belge referansını ve izin verilen işlemle eşleşmesini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her kimlik ve ses yalnızca kayıtlı amaç ve yöntemle kullanılmıştır.</p>
+</article>
+<article data-code="14.3"><h3 id="143--gizlilik-ve-veri-aktarımı">14.3 · Gizlilik ve veri aktarımı</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi bilgiler kimlerle, hangi sistemlerde işlenebilir ve ne zaman silinmelidir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Hassas kaynakları en aza indir. Paylaşım ve saklama sınırlarını açıkça yaz. Dış hizmetlere aktarımı ve saklama süresini ayrı doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Yetkili alıcılar, aktarım sınırları ve saklama kararı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Dağıtılacak dosyaların içeriğini, gizli katmanları ve dosya bilgilerini incele. Onaylı alıcı listesini gerçek paylaşım kapsamıyla karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Kapsam dışı erişim, ifşa veya aktarım saptanmamıştır. Dağıtılacak dosyalar ayrıca kontrol edilmiştir.</p>
+</article>
+<article data-code="14.4"><h3 id="144--temsil-marka-ve-içerik-sınırları">14.4 · Temsil, marka ve içerik sınırları</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Zorunlu öğeler, sakıncalı temsiller, açıklamalar, yasaklı içerikler ve izleyici kısıtları neler?</p>
+<p><strong>Uygulama</strong></p>
+<p>Metni, arka planı, konuşmayı ve son sürümü aynı sınırlarla karşılaştır. Gereken uzman veya müşteri incelemesini kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>İçerik sınırları ve inceleme sorumlusu.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Ön plan, arka plan, yazı, söz ve ses katmanlarını içerik sınırlarıyla karşılaştır. Gerekli incelemelerin ilgili sürüm üzerinde yapıldığını doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Yasaklı veya yanlış temsil yoktur. İstenen açıklamalar ve zorunlu unsurlar tamdır.</p>
+</article>
+</section>
+<section data-name="Teknik teslim, dil ve erişilebilirlik"><h2 id="15--teknik-teslim-dil-ve-erişilebilirlik">15 · Teknik teslim, dil ve erişilebilirlik</h2><div class="lead">
+<p><strong>Kabul koşullarını teslimden önce ölçülebilir hedefler olarak tanımla. Her teslim sürümünü ayrı incele.</strong></p>
+</div>
+<article data-code="15.1"><h3 id="151--görüntü-ve-dosya-şartları">15.1 · Görüntü ve dosya şartları</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Çözünürlük, oran, kare hızı, tarama, renk, kapsayıcı, kodlama ve boyut sınırları nedir?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her teslim için teknik şartları ve toleranslarını kaydet. Kare zamanlarını, oranı ve süreyi çıktı üstünden ölç.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Teslim profili ve ölçüm yöntemi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Teslim dosyasını ölçüm aracıyla aç. Ölçülen değer, birim, hedef ve toleransı aynı kayda yaz. Her teslim profilini bağımsız karşılaştır.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Gerçek dosya özellikleri belirlenen değerlerle eşleşir. Hatalı kare temposu, esneme veya istemsiz kırpma yoktur.</p>
+</article>
+<article data-code="15.2"><h3 id="152--erişilebilirlik-ve-yerelleştirme">15.2 · Erişilebilirlik ve yerelleştirme</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi diller, altyazı, sesli betimleme, işaret dili veya diğer erişim düzenlemeleri gerekiyor?</p>
+<p><strong>Uygulama</strong></p>
+<p>Her sürümün dilini, terminolojisini, okuma ve yerleşim hedeflerini belirle. İstenmeyen seçenekleri de açıkça kaydet.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Dil ve erişilebilirlik kapsamı, kontrol sorumlusu.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Dil ve erişim seçeneklerini hedef oynatıcıda tek tek etkinleştir. Zaman eşleşmesini, satır bölünmesini, karakterleri ve ekran yerleşimini denetle.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>İstenen tüm dil ve erişim öğeleri doğru, zamanlı, okunur ve teslim sürümüne bağlıdır.</p>
+</article>
+<article data-code="15.3"><h3 id="153--kodlama-ve-oynatma-doğrulaması">15.3 · Kodlama ve oynatma doğrulaması</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Çıktı hangi cihaz ve ortamlarda hangi yöntemle denetlenecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Son kodlanmış dosyayı başlangıçtan sona izle. Görüntü, ses, kanal, altyazı, başlangıç ve son bölümleri hedef ortamda doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Test ortamları, hedefler ve kontrol yöntemi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Kodlanmış son kopyayı hedef ortamda baştan sona oynat. Başlangıç ve bitiş, kanal düzeni, ses-görüntü eşlemesi ve altyazı geçişlerini kaydet.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Tüm teslimler açılır ve kesintisiz oynar. Hedef ortama ait ölçümler ve izleme kaydı mevcuttur.</p>
+</article>
+<article data-code="15.4"><h3 id="154--arşiv-ve-devir">15.4 · Arşiv ve devir</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi ana dosyalar, kaynaklar, sürümler, kararlar ve belgeler devredilecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Teslim listesini ve isimlendirmeyi belirle. Kaynakların, sürüm ilişkilerinin ve geri yükleme kopyalarının erişilebilirliğini doğrula.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Teslim envanteri, arşiv sorumlusu ve saklama süresi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Arşivden seçili bir çalışma sürümünü ayrı bir konumda geri aç. Kaynak bağlantılarının, sürüm kaydının ve teslim dosyalarının bulunabildiğini doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Beklenen her dosya doğru sürümdedir. Devir ve geri yükleme denemesi kayda alınmıştır.</p>
+</article>
+</section>
+<section data-name="Kabul, düzeltme ve değişiklik yönetimi"><h2 id="16--kabul-düzeltme-ve-değişiklik-yönetimi">16 · Kabul, düzeltme ve değişiklik yönetimi</h2><div class="lead">
+<p><strong>Bir kontrolün planlanmış olması, uygulanıp geçtiğini göstermez. Çekim izni ile sonuç kabulünü ayrı tut.</strong></p>
+</div>
+<article data-code="16.1"><h3 id="161--senaryonun-teslim-alınması-ve-eksik-bilgi">16.1 · Senaryonun teslim alınması ve eksik bilgi</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Senaryo dökümünün hangi sürümü esas ve tüm soruların yanıtından kim sorumlu?</p>
+<p><strong>Uygulama</strong></p>
+<p>Senaryodan çıkan sahne, karakter, mekân, nesne ve teslim listesini kaynakla karşılaştır. Eksikleri ve çelişkileri sorumlusuna geri gönder.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Onaylı döküm, soru listesi ve kapanış kayıtları.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Senaryo dökümünü asıl metinle yeniden karşılaştır. Her açık sorunun bir yanıtı, her kapsam dışı kararın gerekçesi ve sorumlusu olmalı.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Her zorunlu bilgi ve çelişki kapatılmıştır. Geçerli olmayan konuların gerekçesi doğrulanmıştır.</p>
+</article>
+<article data-code="16.2"><h3 id="162--çekim-öncesi-kabul">16.2 · Çekim öncesi kabul</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hangi sorumlu, hangi sürüm için hazırlığın tamamlandığını doğrulayacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>Yanıtları, planları, izinleri, kanıtları ve açık kararları tüm geçerli maddelerle eşleştir. Sorumlu teyidini geçerli sürüme bağla.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Hazırlık denetimi ve çekim kararını verecek kişi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Çekime girecek sürümü başlama kaydıyla karşılaştır. Değişen kaynak, eksik kanıt, açık uyuşmazlık veya eski karar varsa izni yenile.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Eksik veya çelişkili bilgiler çekime geçemez. Üretim kaydı doğrulanmış sürümle aynıdır.</p>
+</article>
+<article data-code="16.3"><h3 id="163--plan-ve-sahne-kontrolü">16.3 · Plan ve sahne kontrolü</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Her planı ve sahneyi kim, hangi kayıt ve karşılaştırma yöntemiyle kabul edecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Planı tam hızda, kritik yerleri kare kare, sesli ve sessiz izle. Bağlanan sahneleri birlikte değerlendir. Denetlenemeyen noktayı açık bırak.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Plan, bağlantı ve sahne kontrol görevlileri ile yöntemi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Her plan için zaman aralığı, giriş, çıkış ve inceleme sonucu ara. Planların tamamını sahne akışında tekrar izle ve açık bulguları ayrı kaydet.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>İlgili her plan için inceleme ve bulgu kaydı bulunur. İlk ve son kare tek başına yeterli sayılmaz.</p>
+</article>
+<article data-code="16.4"><h3 id="164--hata-düzeltme-ve-yeniden-kontrol">16.4 · Hata düzeltme ve yeniden kontrol</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Hata bulunduğunda kim düzeltecek ve hangi bağlantılar tekrar sınanacak?</p>
+<p><strong>Uygulama</strong></p>
+<p>İlk hatalı anı, nedeni, sorumluyu, beklenen sonucu ve etkilenen sürümleri kaydet. Hatalı üretimi düzelt veya yenile. Düzeltmeyi aynı koşullarda yeniden denetle.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sorun kaydı yöntemi ve tekrar planı.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Düzeltmeden önceki hatanın yeniden görülebildiği koşulu uygula. Aynı kontrolü düzeltmeden sonra ve etkilenen komşu planlarda tekrarla.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Hata kapatılmış ve bağlı planlarda yeni sorun oluşmadığı kanıtlanmıştır. Kırpılarak gizlenen hata açık sayılır.</p>
+</article>
+<article data-code="16.5"><h3 id="165--sürüm-yeniden-açma-ve-nihai-kabul">16.5 · Sürüm, yeniden açma ve nihai kabul</h3>
+<p><em>Tüm yapımlar</em></p>
+<p><strong>Çekim öncesi soru</strong></p>
+<p>Kararları kim kayıt altına alacak, hangi değişiklikler yeniden kabul gerektirecek?</p>
+<p><strong>Uygulama</strong></p>
+<p>Senaryo, kapsam, kaynak veya kabul ölçütü değiştiğinde etkilenen kararları yeniden aç. Tam sürüm eşleşmesini doğrula ve son teslimi yetkiliye sun.</p>
+<p><strong>Başlamadan doğrulanacak kayıt</strong></p>
+<p>Sürüm politikası, değişiklik yetkisi ve teslim onay yöntemi.</p>
+<p><strong>Nasıl sınanır?</strong></p>
+<p>Teslim listesinden güncel dosyaya, oradan nihai karar ve inceleme kayıtlarına geri dön. Tüm kayıtların aynı sürüme ait olduğunu doğrula.</p>
+<p><strong>Sonuç kabulü</strong></p>
+<p>Nihai dosyalar onaylanan kayıtla eşleşir. Açık bulgu ve eski sürüme bağlı geçerli sayılmış onay kalmamıştır.</p>
+</article>
+</section>
+<section data-name="Yeni senaryo ve soru formu"><h2 id="yeni-senaryo-geldiğinde-kullanılacak-talimat">Yeni senaryo geldiğinde kullanılacak talimat</h2><div class="lead">
+<p>Bu belgenin güncel sürümünü oku. Senaryo sürümünü ve karar yetkilisini belirle. Metinde açıkça belirtilen unsurları döküme aktar. Karakter, mekân, nesne ve sahne kayıtlarının her biri için kaynağı göster. Belirsiz veya çelişkili bilgiyi uydurma. Soruları muhatabına göre grupla ve birbiriyle ilişkili maddeleri aynı yanıta bağla. Kapsam sorularının tümünü tamamla. Koşullu bir konuyu gerekçe ve teyit olmadan atlama.</p>
+<p>Yapım ekibi tüm sahneleri planlara, tüm geçerli kabul maddelerini yöntem ve kanıtlara bağlasın. Yetkili başlama kararından önce çekimi ve üretim araçlarını çalıştırma. Çalışma sürerken her aşamada ilgili kuralları tekrar denetle. Bir koşul geçerliliğini yitirirse işi o aşamada durdur. Sonuç kabulünü çekim izninden ayrı kaydet.</p>
+</div>
+<article data-code=""><h3 id="proje-sahibine-yöneltilecek-soru-grupları">Proje sahibine yöneltilecek soru grupları</h3>
+<p>Aşağıdaki sorular ilk bilgi toplama içindir. Her satırda belirtilen maddelerin ayrıntılı kontrolü ilgili bölümde yer alır. Ortak bir yanıt birden fazla kararı besleyebilir.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Soru</th>
+<th>Beklenen açıklama</th>
+<th>Bağlı maddeler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Proje adı</td>
+<td>Yapımı tanımlayan kısa ad.</td>
+<td>Proje kaydı</td>
+</tr>
+<tr class="even">
+<td>Senaryo sürümü</td>
+<td>Tarih veya sürüm kodu. Her yeni metinde değiştirin.</td>
+<td>Proje kaydı</td>
+</tr>
+<tr class="odd">
+<td>Yanıtlayan ve iletişim yolu</td>
+<td>İsim veya ekip ile dönüş kanalı.</td>
+<td>Proje kaydı</td>
+</tr>
+<tr class="even">
+<td>Karar yetkilisi</td>
+<td>Kapsamı ve teslimi kabul edecek kişi veya ekip.</td>
+<td>13.1</td>
+</tr>
+<tr class="odd">
+<td>Hangi metin çekime esas alınacak?</td>
+<td>Senaryonun güvenli erişim adresi veya teslim edilen dosyanın adı ve teslim kaydı. Doğrudan metin de girebilirsiniz.</td>
+<td>3.1, 16.1</td>
+</tr>
+<tr class="even">
+<td>Yapım neyi başarmalı?</td>
+<td>Tür, mecra, hedef kitle, ana fikir, yaratılacak etki ve içerik sınırları.</td>
+<td>3.2, 14.4</td>
+</tr>
+<tr class="odd">
+<td>İzleyici neyi hangi sırada öğrenmeli?</td>
+<td>Öykünün odağı, bakış açısı, ana dönüm noktaları, gizlenecek bilgiler ve korunacak alt metin.</td>
+<td>3.3, 3.4, 6.1, 6.5</td>
+</tr>
+<tr class="even">
+<td>Süre ve süreklilik kararları neler?</td>
+<td>Hedef süre ve tolerans, korunacak sözler, eylemler, sessizlikler, geçişler ve izinli zaman atlamaları.</td>
+<td>1.2, 1.3, 1.5, 1.7, 1.8, 1.9, 3.5, 11.3</td>
+</tr>
+<tr class="odd">
+<td>Görüntü dili nasıl olmalı?</td>
+<td>Dönem, üslup, kamera tercihleri, açı çeşitliliği, görsel sınırlar, örnek alınabilecek onaylı kaynaklar.</td>
+<td>4.2, 7.1, 7.2, 7.3, 7.4, 9.1, 9.2</td>
+</tr>
+<tr class="even">
+<td>Mekânlar ve güzergâhlar nasıl bağlanıyor?</td>
+<td>Yerleşim, yönler, coğrafya, ölçek, geçişler, kritik konumlar ve bakış ilişkileri.</td>
+<td>1.1, 1.6, 4.1, 4.5, 7.5</td>
+</tr>
+<tr class="odd">
+<td>Dünyanın fiziksel koşulları neler?</td>
+<td>İç ve dış ortam, hava, fizik kuralları, malzeme ve korunacak çevresel etkiler.</td>
+<td>4.3, 4.4, 5.1, 8.4</td>
+</tr>
+<tr class="even">
+<td>Işık ve renk yaklaşımı nedir?</td>
+<td>Işık kaynakları, gün içindeki değişimler, renk, kontrast ve özellikle korunacak detaylar.</td>
+<td>8.1, 8.2, 8.3, 8.5</td>
+</tr>
+<tr class="odd">
+<td>Yapım nasıl duyulmalı?</td>
+<td>Sesli veya sessiz anlatım, atmosfer, dil, telaffuz, ses kimlikleri ve dinleme noktası. Ses yoksa bunu açıkça belirtin.</td>
+<td>2.3, 10.1, 10.2, 10.3</td>
+</tr>
+<tr class="even">
+<td>Kurgu ve ritim nasıl olmalı?</td>
+<td>Dikkat süresi, kesmeler, ses geçişleri, korunacak sahneler ve izin verilen değişiklikler.</td>
+<td>11.1, 11.2, 16.3, 16.4</td>
+</tr>
+<tr class="odd">
+<td>Karakterlerle ilgili değişmez kararlar neler?</td>
+<td>Kimlik, beden, oyunculuk, bilgi ve ilişki sınırları. Ayrıntıları karakter kayıtlarında belirtin.</td>
+<td>2.1, 2.2, 2.5, 2.6, 2.7, 6.2, 6.3</td>
+</tr>
+<tr class="even">
+<td>Kostüm ve aksesuar sınırları neler?</td>
+<td>Onaylı görünümler, katmanlar, yasaklar, değişim ve devir koşulları.</td>
+<td>2.4</td>
+</tr>
+<tr class="odd">
+<td>Nesnelerin fiziksel davranışı nasıl olmalı?</td>
+<td>Temas, sahiplik, kullanım, yüzey, deformasyon ve kalıcı etkiler.</td>
+<td>1.4, 5.2, 5.3, 5.4</td>
+</tr>
+<tr class="even">
+<td>Bağımsız hareketler nasıl koordine edilecek?</td>
+<td>Hareket kaynakları, referans noktaları, hız ve etkileşim sınırları.</td>
+<td>5.5</td>
+</tr>
+<tr class="odd">
+<td>Toplu hareket nasıl yönlendirilecek?</td>
+<td>Katılım sayısı, davranış, yön ve tepki kısıtları.</td>
+<td>6.4</td>
+</tr>
+<tr class="even">
+<td>Efekt kullanımı nerede ve hangi sınırlar içinde?</td>
+<td>Amaç, teknik, yoğunluk, izin verilmeyen müdahaleler ve referanslar.</td>
+<td>9.3, 9.4, 9.5</td>
+</tr>
+<tr class="odd">
+<td>Müziğin işlevi ve izin durumu nedir?</td>
+<td>Kaynak, kullanım kapsamı, giriş ve çıkışlar, konuşmayla ilişki ve belge referansı.</td>
+<td>10.4</td>
+</tr>
+<tr class="even">
+<td>Hangi üretim yöntemleri kullanılabilir?</td>
+<td>Canlı çekim, ses, animasyon, dijital işlem, yasaklı yöntemler ve teknik sınırlar.</td>
+<td>12.1, 12.2, 12.4, 12.5</td>
+</tr>
+<tr class="odd">
+<td>Takvim, bütçe ve karar süreci nasıl işleyecek?</td>
+<td>Teslim tarihleri, bütçe veya kullanım sınırı, onay sırası, tekrar hakkı ve değişiklik yetkisi.</td>
+<td>13.2, 16.2, 16.5</td>
+</tr>
+<tr class="even">
+<td>Kullanım yetkisi hangi kaynakları kapsıyor?</td>
+<td>Sahibi, kapsamı, mecra, süre, bölge ve izin belgesinin nereden doğrulanacağı.</td>
+<td>14.1</td>
+</tr>
+<tr class="odd">
+<td>Verilere kim, nereden erişebilir?</td>
+<td>Yetkili alıcılar, dış aktarım sınırları, saklama ve silme kararları. Erişim anahtarı eklemeyin.</td>
+<td>14.3</td>
+</tr>
+<tr class="even">
+<td>Açık riskler ve durdurma koşulları neler?</td>
+<td>Risk değerlendirmesi, alınacak önlemler, sorumlu kişiler, bekleyen kararlar. Risk yoksa dayanağını yazın.</td>
+<td>13.4</td>
+</tr>
+<tr class="odd">
+<td>Gerçek kişilere ait hangi kullanımlar doğrulandı?</td>
+<td>Kayıt, ses, benzerlik ve dönüşüm kapsamı ile izin kaydının konumu. Özel belgeyi forma gömmeyin.</td>
+<td>14.2</td>
+</tr>
+<tr class="even">
+<td>Yapay zekâ araçları için yetki sınırı nedir?</td>
+<td>İzinli araçlar, paylaşılabilecek malzemeler, dönüşüm sınırları, ücret limiti ve saklama kararı.</td>
+<td>12.3</td>
+</tr>
+<tr class="odd">
+<td>Mekân ve ekip hazırlığı nasıl doğrulanacak?</td>
+<td>Erişim, keşif, ekip, altyapı, yetkili teyidi, çekim saatleri ve yedek plan.</td>
+<td>13.3</td>
+</tr>
+<tr class="even">
+<td>Ek koşullarda hangi uzman ve izinler gerekiyor?</td>
+<td>Özel uygulama şartları, uzman teyitleri, ek izinler ve iptal koşulları.</td>
+<td>13.5</td>
+</tr>
+<tr class="odd">
+<td>Teslimde hangi dosyalar bekleniyor?</td>
+<td>Ana sürüm, ek sürümler, kanallar, inceleme ve teslim biçimi, arşiv kapsamı.</td>
+<td>7.6, 11.5, 15.3, 15.4</td>
+</tr>
+<tr class="even">
+<td>Teknik kabul değerleri neler?</td>
+<td>Görüntü ve ses hedefleri, ölçülebilir sınırlar, toleranslar ve teknik şartname bağlantısı.</td>
+<td>10.5, 15.1</td>
+</tr>
+<tr class="odd">
+<td>Dil ve erişilebilirlik gereksinimleri neler?</td>
+<td>Diller, altyazılar, betimleme ve ek hizmetler. İstenmiyorsa kapsamı açıkça belirtin.</td>
+<td>15.2</td>
+</tr>
+<tr class="even">
+<td>Hangi yazı ve grafikler kullanılmalı?</td>
+<td>Kesin metinler, görünürlük, yazım, dil, yerleşim ve onaylı kaynaklar.</td>
+<td>11.4</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+<article data-code=""><h3 id="kapsam-seçimleri">Kapsam seçimleri</h3>
+<p>Her satır için var veya yok kararı ver. Yok olarak işaretlenen alanların gerekçesini yaz.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Konu</th>
+<th>İlgili maddeler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Görüntüde karakter veya oyuncu</td>
+<td>2.1, 2.2, 2.5, 2.6, 2.7, 6.2, 6.3</td>
+</tr>
+<tr class="even">
+<td>Konuşma, anlatım veya karakter sesi</td>
+<td>2.3, 10.2</td>
+</tr>
+<tr class="odd">
+<td>Kostüm, aksesuar veya giyilen donanım</td>
+<td>2.4</td>
+</tr>
+<tr class="even">
+<td>Devamlılığı izlenecek nesne, temas veya eşya devri</td>
+<td>1.4, 5.2, 5.3, 5.4</td>
+</tr>
+<tr class="odd">
+<td>Toplu hareket veya arka plan oyuncuları</td>
+<td>6.4</td>
+</tr>
+<tr class="even">
+<td>Gerçek mekân, plato veya fiziksel çekim</td>
+<td>13.3</td>
+</tr>
+<tr class="odd">
+<td>Gerçek kişi, görüntü, benzerlik veya ses kullanımı</td>
+<td>14.2</td>
+</tr>
+<tr class="even">
+<td>Hareketli ortam, araç veya bağımsız fiziksel sistem</td>
+<td>5.5</td>
+</tr>
+<tr class="odd">
+<td>Animasyon veya hareket aktarımı</td>
+<td>12.2</td>
+</tr>
+<tr class="even">
+<td>Pratik ya da dijital görsel efekt</td>
+<td>9.3, 9.4, 9.5</td>
+</tr>
+<tr class="odd">
+<td>Üretken yapay zekâ veya sentetik dönüşüm</td>
+<td>12.3</td>
+</tr>
+<tr class="even">
+<td>Dijital üretim, birleştirme veya iyileştirme</td>
+<td>12.4, 12.5</td>
+</tr>
+<tr class="odd">
+<td>Ekran yazısı, grafik veya altyazı</td>
+<td>11.4</td>
+</tr>
+<tr class="even">
+<td>Müzik</td>
+<td>10.4</td>
+</tr>
+<tr class="odd">
+<td>Sesli çıktı</td>
+<td>10.3, 10.5</td>
+</tr>
+<tr class="even">
+<td>Birden fazla sürüm, dil veya yeniden biçimlendirme</td>
+<td>11.5</td>
+</tr>
+<tr class="odd">
+<td>Özel risk, hassas katılım veya ek uzmanlık gereksinimi</td>
+<td>13.5</td>
+</tr>
+</tbody>
+</table></div>
+</article>
+<article data-code=""><h3 id="tekrarlanan-kayıtlar">Tekrarlanan kayıtlar</h3>
+<p><strong>Sahne</strong></p>
+<p>Sahne kodu · Başlık · Senaryoda sayfa, başlık veya kaynak konumu · Mekân kodları · Hikâye zamanı ve süre · Amaç, zorunlu sözler ve hareketler · Başlangıç durumu · Sonuç ve geçiş · Karakter kodları · Nesne kodları</p>
+<p>Kodları virgülle ayırın. Kapsamda olup bu sahnede bulunmayan karakter veya nesne için “yok” yazın.</p>
+<p><strong>Mekân</strong></p>
+<p>Mekân kodu · Ad veya ortam türü · Yerleşim, bakış, yön ve erişim · Işık, ses, zaman ve çevresel etkiler</p>
+<p>Fiziksel veya sanal her ortam için bir kayıt açın.</p>
+<p><strong>Karakter</strong></p>
+<p>Karakter kodu · Ad veya rol · Görünüm ve yüz referansı · Beden ve ölçek · Ses ve dil durumu · Kostüm ve aksesuar durumu · Hareket ve tepki alışkanlıkları · Amaç, inanç, bilgi ve ilişkiler · Başlangıç, değişimler ve devredilen durum</p>
+<p>Her özellik için karar veya sürümlü kayıt belirtin. Geçerli olmayan özelliği kısaca gerekçelendirin.</p>
+<p><strong>Nesne</strong></p>
+<p>Nesne kodu · Tanım ve adet · Ölçek, malzeme ve referans · Sahiplik, konum, temas ve değişimler</p>
+<p>Kritik nesnelerin kimliğini ayrı izleyin.</p>
+<p><strong>Teslim</strong></p>
+<p>Teslim kodu · Mecra ve sürüm · Süre ve tolerans · Ölçü, oran ve kare hızı · Kodlama, renk ve dosya sınırı · Ses, dil ve erişim kararları</p>
+<p>Her farklı çıktı profili için bir kayıt oluşturun.</p>
+<p><strong>Plan</strong></p>
+<p>Plan kodu · Sahne kodu · Önceki plan kodu veya başlangıç · Geçiş türü ve geçen hikâye süresi · Söz, eylem, amaç ve süre · Giriş, konum, bakış ve temas · Çıkış ve sonraki bağlantı · Kamera, ışık, ses ve yöntem · Karar, kaynak ve prova referansı</p>
+<p>Her sahneye en az bir plan verin. İlk planın önceki plan alanına “başlangıç” yazın. Diğerlerinde kurguda bağlandığı tek planın kodunu kullanın. Ayrı akışlar için yeni başlangıç tanımlayın.</p>
+</article>
+</section><div id="empty" hidden>Bu aramayla eşleşen madde bulunamadı.</div><div id="more"><button id="prev">Önceki bölüm</button><button id="next">Sonraki bölüm</button></div></main></div>
+<script>
+const $=id=>document.getElementById(id),sections=Array.from(document.querySelectorAll('section')),buttons=[],q=$('search'),pick=$('chooser');
+const lower=v=>v.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+let which=0;
+sections.forEach((s,i)=>{
+ const name=s.dataset.name,b=document.createElement('button'),num=document.createElement('span');
+ num.textContent=i<10?'0'+i:String(i);if(i===17)num.textContent='Ek';
+ b.append(num,document.createTextNode(name));b.onclick=()=>openPage(i);buttons.push(b);$('toc').append(b);pick.add(new Option(name,i));
+});
+const matches=(el,t)=>lower(el.textContent).includes(t);
+function openPage(i,write=true){
+ which=Math.max(0,Math.min(i,sections.length-1));q.value='';pick.value=String(which);
+ if(write)history.replaceState(null,'','#bolum-'+which);
+ update();window.scrollTo(0,0)
+}
+function update(){
+ const x=lower(q.value.trim());let count=0,shown=0;
+ for(const [i,s] of sections.entries()){
+  const title=s.querySelector('h2'),lead=s.querySelector('.lead'),id=/^\d+\.\d+$/.test(x),whole=!x||(!id&&matches(title,x));
+  lead.hidden=!whole&&(id||!matches(lead,x));let n=0;
+  for(const a of s.querySelectorAll('article')){
+   a.hidden=!whole&&!(id?a.dataset.code===x:matches(a,x));if(!a.hidden){n++;if(a.dataset.code&&(x||i===which))count++}
+  }
+  s.hidden=x?(n===0&&lead.hidden):i!==which;if(!s.hidden)shown++;
+  buttons[i].setAttribute('aria-pressed',String(!x&&i===which))
+ }
+ $('empty').hidden=!!shown;$('more').style.display=x?'none':'flex';$('prev').disabled=!which;$('next').disabled=which===sections.length-1;
+ $('stat').textContent=x?shown+' bölüm · '+count+' ölçüt':count?count+' ölçüt · '+sections[which].dataset.name:sections[which].dataset.name;
+}
+q.oninput=()=>{update();if(innerWidth>850)window.scrollTo(0,0)};pick.onchange=()=>openPage(Number(pick.value));$('prev').onclick=()=>openPage(which-1);$('next').onclick=()=>openPage(which+1);
+openPage(Number((location.hash.match(/^#bolum-(\d+)$/)||[])[1]||0),false);
+</script></body></html>
