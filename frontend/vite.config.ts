@@ -42,6 +42,9 @@ export default defineConfig({
   define: { __PICTAL_ASSETS__: JSON.stringify(branded) },
   plugins: [{
     name: 'pictal-local-brand',
+    generateBundle() {
+      this.emitFile({type: 'asset', fileName: 'theme-init.js', source: readFileSync('theme-init.js')})
+    },
     transformIndexHtml(html) {
       return branded ? html.replace('</head>', brandHead + '</head>') : html
     },

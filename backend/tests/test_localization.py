@@ -58,5 +58,5 @@ class LocalizationTests(TestCase):
             return
         self.assertIn("/brand/pictal-symbol-ink.svg", index)
         expected = {Path(filename).name: digest for filename, digest in marka.FILES.items()}
-        self.assertEqual(len(expected), 7)
+        self.assertEqual(len(expected), 8)
         self.assertEqual({p.name: sha256(p.read_bytes()).hexdigest() for p in brand.iterdir()}, expected)

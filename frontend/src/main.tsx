@@ -6,25 +6,30 @@ import { MotionConfig } from 'framer-motion'
 import { type Project, type Work, session, useResource } from './api'
 import { LanguageProvider, useLanguage } from './language'
 import { Loading } from './shared'
+import { ThemeSwitch, useTheme } from './theme'
 import { Workspace } from './Workspace'
 import harbour from './art/harbour.svg'
 import radio from './art/radio.svg'
 
 function Header() {
   const {language, choose, t} = useLanguage()
+  const theme = useTheme()
   return <header className="border-b border-silver">
     <div className="shell row min-h-[76px] justify-between px-4 sm:px-7 md:min-h-[88px]">
       <div className="row gap-6">
         {__PICTAL_ASSETS__
-          ? <img alt="Pictal" src="/brand/pictal-horizontal-ink.svg" className="my-3 w-[108px] sm:w-[132px]"/>
+          ? <img alt="Pictal" src={theme.dark ? '/brand/pictal-horizontal-paper.svg' : '/brand/pictal-horizontal-ink.svg'} className="my-3 w-[108px] sm:w-[132px]"/>
           : <span className="text-3xl font-medium">Pictal</span>}
         <span className="hidden border-l border-silver pl-6 text-ink/70 md:block">{t('Studio', 'Stüdyo')}</span>
       </div>
-      <div className="row gap-3 sm:gap-6">
-        <span className="row"><WifiSlashIcon size={20} className="hidden min-[370px]:block"/>{t('Offline', 'Çevrimdışı')}</span>
+      <div className="row gap-2 sm:gap-4">
+        <span className="row" title={t('Offline', 'Çevrimdışı')}><WifiSlashIcon size={20} aria-hidden="true"/>
+          <span className="max-[429px]:sr-only">{t('Offline', 'Çevrimdışı')}</span>
+        </span>
         <span className="row hidden border-l border-silver pl-6 sm:flex">
           <LockKeyIcon size={18}/>{t('Production locked', 'Üretim kapalı')}
         </span>
+        <ThemeSwitch {...theme}/>
         <div className="row gap-0 rounded-md border border-silver p-0.5" role="group" aria-label={t('Language', 'Dil')}>
           {(['en','tr'] as const).map(code =>
             <button key={code} lang={code} aria-pressed={language === code}

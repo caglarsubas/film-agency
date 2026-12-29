@@ -3,21 +3,39 @@
 @tailwind utilities;
 
 @layer base {
+  /* Ink, Paper and Silver follow the active interface contrast. Artwork uses
+     the fixed Carriage Green, Brass and Ivory colors in both modes. */
+  :root {
+    --ink: 251 248 247;
+    --paper: 20 22 24;
+    --silver: 73 79 81;
+    --panel: 30 33 35;
+    --field: 107 116 117;
+    --accent: 213 173 106;
+  }
+  :root[data-theme="light"] {
+    --ink: 20 22 24;
+    --paper: 251 248 247;
+    --silver: 198 201 199;
+    --panel: 251 248 247;
+    --field: 198 201 199;
+    --accent: 24 60 53;
+  }
   body { @apply bg-paper font-sans text-base leading-normal text-ink antialiased; font-synthesis: none; }
-  :focus-visible { @apply outline outline-2 outline-offset-2 outline-carriage; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-accent; }
   h2 { @apply text-xl font-medium tracking-[-.025em]; }
   h3, label { @apply block font-medium tracking-[-.01em]; }
   input, textarea, select {
-    @apply block w-full min-w-0 rounded-md border border-silver bg-paper px-3 py-2.5 text-base text-ink transition-colors placeholder:text-ink/65 focus:border-carriage focus:outline-carriage;
+    @apply block w-full min-w-0 rounded-md border border-field bg-panel px-3 py-2.5 text-base text-ink placeholder:text-ink/65 focus:border-accent focus:outline-accent;
   }
   select { @apply cursor-pointer pr-6; }
+  input[type="checkbox"] { @apply accent-accent; }
   summary { @apply cursor-pointer list-none; }
   summary::-webkit-details-marker { display: none; }
   details[open] > summary .caret { transform: rotate(180deg); }
-  button { @apply transition-colors; }
   button:enabled:active { transform: scale(.985); }
   :disabled { @apply cursor-not-allowed; }
-  ::selection { @apply bg-silver text-ink; }
+  ::selection { @apply bg-accent text-paper; }
 }
 
 @layer components {
@@ -25,13 +43,14 @@
   .primary, .secondary {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2 font-medium tracking-[-.01em] disabled:opacity-[.65];
   }
-  .primary { @apply bg-ink text-paper enabled:hover:bg-carriage; }
-  .secondary { @apply border border-silver bg-paper text-ink enabled:hover:bg-silver/20; }
+  .primary { @apply bg-ink text-paper enabled:hover:bg-accent; }
+  .secondary { @apply border border-field bg-panel text-ink enabled:hover:bg-silver/20; }
   .surface { @apply min-w-0; }
   .note { @apply leading-normal text-ink/75; }
   .numbers { @apply tabular-nums; }
   .row { @apply flex items-center gap-2; }
-  .cover { @apply grid overflow-hidden rounded-lg bg-carriage text-paper md:grid-cols-[46%_54%]; }
+  .cover { @apply grid overflow-hidden rounded-lg bg-carriage text-ivory md:grid-cols-[46%_54%]; }
+  .cover .numbers { @apply text-ivory/85; }
   .cover img { @apply absolute inset-0 size-full object-cover; object-position: 92% center; }
   .night { filter: brightness(.75) saturate(.8) hue-rotate(28deg); }
   .bone { @apply rounded-md bg-silver/30 motion-safe:animate-pulse; }
@@ -40,6 +59,10 @@
   .tabs button[aria-pressed="true"] { @apply text-ink; }
   .tabs button:focus-visible { outline-offset: -3px; }
   .tab-line { @apply absolute inset-x-0 bottom-0 h-0.5 bg-ink; }
+  :root[data-theme="dark"] .tab-line { @apply bg-brass; }
+  :root[data-theme="dark"] [data-work-id][aria-pressed="true"] {
+    box-shadow: inset 3px 0 #D5AD6A;
+  }
   @media(max-width: 639px) {
     .tabs { @apply justify-between gap-2; }
     .tabs button { @apply min-w-0 flex-col gap-1.5 py-3; }

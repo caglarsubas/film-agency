@@ -6,7 +6,7 @@ Pictal, iki örnek yapımı sahne ve başvuru düzeyinde ayıran yerel bir çal�
 
 ## Dil ve Pictal marka kiti
 
-İlk açılışta arayüz İngilizcedir. **TR** ile Türkçe, **EN** ile İngilizce seçin. Tercih bu tarayıcıda saklanır. Taslaklar ve sorular yazıldıkları dilde kalır. İngilizce açıklamalar, 85 özgün ölçüte kimlikleriyle bağlanır. Kural motoru ve etkinlik koşulları aynı kalır.
+İlk açılışta arayüz İngilizce ve koyu temadadır. Üstteki güneş veya ay düğmesi iki görünüm arasında geçiş yapar. Tema tercihi sekmeler arasında eşitlenir. **TR** ile Türkçe, **EN** ile İngilizce seçin. Tercih bu tarayıcıda saklanır. Taslaklar ve sorular yazıldıkları dilde kalır. İngilizce açıklamalar, 85 özgün ölçüte kimlikleriyle bağlanır. Kural motoru ve etkinlik koşulları aynı kalır.
 
 Depoyu tek başına derlediğinizde Pictal adı düz metinle görünür ve sistem yazı tipleri kullanılır. Özgün marka kitiniz varsa derlemeden önce aşağıdaki komutu çalıştırın. Arşivi depo dışında tutun.
 
@@ -14,7 +14,7 @@ Depoyu tek başına derlediğinizde Pictal adı düz metinle görünür ve siste
 python3 -B araclar/marka.py "/path/to/Pictal Brand Kit.zip"
 ```
 
-Araç iki logo, üç yazı tipi ve iki lisansın SHA-256 değerlerini denetler. Mevcut farklı bir dosyanın üzerine yazmaz. Yalnız doğrulanan dosyalar yerel arayüze eklenir. Yerel derlemeyi veya imajı yayımlamayın. Kit ve özel yapım geçmişi Git dışında kalır.
+Araç üç logo, üç yazı tipi ve iki lisansın SHA-256 değerlerini denetler. Mevcut farklı bir dosyanın üzerine yazmaz. Yalnız doğrulanan dosyalar yerel arayüze eklenir. Yerel derlemeyi veya imajı yayımlamayın. Kit ve özel yapım geçmişi Git dışında kalır.
 
 ## Docker Compose ile açma
 

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:19:41+08:00
+Son güncelleme • 2026-12-30T01:28:00+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -23,11 +23,13 @@ Son güncelleme • 2026-12-30T01:19:41+08:00
 - Karşılaştırıcı, yerel kaydı salt okunur işlemde seçer ve bağlantıyı kapatır. İki durum okuması arasındaki filtreli listede tek ve doğru çalışma, başvuru, senaryo, kural, karar sürümü, sahne ve plan kapsamı aranır. Yerel veya uzak kayıt değişirse sonuç geçersizdir. Ham yanıt saklanmaz. Başarılı eşleşme de izin vermez.
 - Eşleme, salt okunur sorgu ve API için 24 hedefli test geçti. Bağımsız test ortamı ayırt edilemedi. Uzak kayıt açılmadı, ön kontrol, üretim veya harcama yapılmadı. Uygulama çevrimdışı kalır.
 
-## Pictal arayüzü ve dil seçimi
+## Pictal arayüzü, tema ve dil seçimi
+
+- Varsayılan görünüm koyu tema. Açık tema tercihi tarayıcıda saklanır, açık sekmelerde eşitlenir. İki görünümün ilk çizimi React yüklenmeden de doğru renkte. Klavye ile seçim, mobil ekran, logo değişimi, taslağın korunması ve iki dil doğrulandı. TypeScript derlemesi ve dört hedefli arayüz testi geçti.
 
 - Varsayılan dil İngilizce. EN ve TR seçimi tarayıcıda korunur. Taslaklar, sorular ve kimlikler değişmez. Örnek metinlerin çevirisi yapım ve çalışma kapsamına bağlıdır.
 - 85 kuralın altı metin alanı İngilizceye çevrildi. Kaynak kataloğun özeti, kimlik sırası ve 510 metin alanı sınandı. Özgün motor ve etkinlik koşulları korunuyor.
-- Çalışma masası yerel marka kitindeki Pictal logosunu, Inter ve Instrument Serif yazı tiplerini kullanıyor. İki logo, üç yazı tipi ve iki lisans özetle doğrulanır. Kaynak dosyalar ve özel yapım geçmişi herkese açık depoya eklenmedi. Kit yoksa sistem yazı tipleri ve metin başlığı kullanılır.
+- Çalışma masası yerel marka kitindeki Pictal logosunu, Inter ve Instrument Serif yazı tiplerini kullanıyor. Üç logo, üç yazı tipi ve iki lisans özetle doğrulanır. Kaynak dosyalar ve özel yapım geçmişi herkese açık depoya eklenmedi. Kit yoksa sistem yazı tipleri ve metin başlığı kullanılır.
 
 ## Yerel yapım geçmişi
 

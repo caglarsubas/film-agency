@@ -1,4 +1,4 @@
-"""Extract only the seven UI assets from the supplied Pictal kit. Never execute kit code."""
+"""Extract only the eight UI assets from the supplied Pictal kit. Never execute kit code."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -37,4 +37,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("python3 -B araclar/marka.py KIT.zip")
     extract(sys.argv[1])
-    print("Pictal • 2 SVG, 3 yazı tipi ve 2 lisans doğrulandı.")
+    print("Pictal • 3 SVG, 3 yazı tipi ve 2 lisans doğrulandı.")
