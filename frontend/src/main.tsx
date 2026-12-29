@@ -7,6 +7,7 @@ import { type Project, type Work, session, useResource } from './api'
 import { LanguageProvider, useLanguage } from './language'
 import { Loading } from './shared'
 import { ThemeSwitch, useTheme } from './theme'
+import { Library } from './Library'
 import { Workspace } from './Workspace'
 import harbour from './art/harbour.svg'
 import radio from './art/radio.svg'
@@ -121,5 +122,5 @@ function Studio() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <MotionConfig reducedMotion="user"><LanguageProvider><Header/><Studio/></LanguageProvider></MotionConfig>,
+  <MotionConfig reducedMotion="user"><LanguageProvider><Header/><Library><Studio/></Library></LanguageProvider></MotionConfig>,
 )

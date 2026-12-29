@@ -1,0 +1,259 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArchiveIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+  ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
+import { session, useResource } from './api'
+import { useLanguage } from './language'
+import { Loading } from './shared'
+import './library.css'
+
+type Copy = {en:string; tr:string}
+type Group = 'cut' | 'mix' | 'take' | 'extra'
+type Clip = {
+  id:string; title:Copy; description:Copy; group:Group; width:number; height:number; fps:number; frames:number
+  markers:{frame:number; title:Copy}[]
+}
+type Work = {
+  id:string; title:string; revision:string; stage:'approved'|'review'|'rehearsal'
+  summary:Copy; next:Copy; notes:Copy[]; clips:Clip[]
+}
+type Production = {
+  id:string; title:string; subtitle:string; kind:'film'|'series'|'commercial'
+  works:Work[]; has_poster:boolean
+}
+interface Inbox {clips:Clip[]; pending:number; linked:number; unavailable:number}
+interface Catalog {projects:Production[]}
+const prefix = session + '/library/'
+const remember = (key:string, value:string) => sessionStorage.setItem(prefix + key, value)
+const recall = (key:string) => sessionStorage.getItem(prefix + key)
+const time = (seconds:number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)]
+  .map(x => String(x).padStart(2,'0')).join(':')
+const base = (p:Production,w:Work) => '/api/library/' + p.id + '/' + w.id + '/clips/'
+
+export function Library({children}:{children:React.ReactNode}) {
+  const {t} = useLanguage()
+  const resource = useResource<Catalog>('/api/library')
+  const [samples, setSamples] = useState(recall('samples') === '1')
+  const change = (show:boolean) => { setSamples(show); remember('samples',show ? '1' : '0') }
+  if (!resource.data) return <div className="shell p-7">
+    {resource.error && <p className="mb-3">{t('Check the local project catalog.', 'Yerel proje kataloğunu kontrol edin.')}</p>}
+    <Loading {...resource}/>
+  </div>
+  if (!resource.data.projects.length) return children
+  if (samples) return <>
+    <div className="border-b border-silver bg-panel">
+      <div className="shell px-4 py-2 sm:px-7">
+        <button data-library-back className="row py-1 font-medium text-accent" onClick={()=>change(false)}>
+          <CaretLeftIcon/>{t('Back to projects','Projelere dön')}
+        </button>
+      </div>
+    </div>
+    {children}
+  </>
+  return <Projects projects={resource.data.projects} samples={()=>change(true)}/>
+}
+
+function Projects({projects, samples}:{projects:Production[]; samples:()=>void}) {
+  const {t} = useLanguage()
+  const inbox = useResource<Inbox>('/api/inbox')
+  const [id, setId] = useState(recall('project'))
+  const active = projects.find(p=>p.id===id) ?? projects[0]
+  const selected = id === '#inbox'
+  const select = (value:string) => { setId(value); remember('project',value) }
+  const kinds = {film:t('Introductory film','Tanıtım filmi'),commercial:t('Commercial','Reklam'),series:t('Series','Dizi')}
+  return <div className="shell library">
+    <aside aria-label={t('Local projects','Yerel projeler')} className="projects">
+      <div className="row mb-4 justify-between">
+        <h2>{t('Projects','Projeler')}</h2><span className="numbers text-ink/60">{projects.length}</span>
+      </div>
+      <div className="project-list">
+        {projects.map(p=><button key={p.id} data-library-project={p.id} onClick={()=>select(p.id)}
+          className="project-choice" aria-pressed={!selected&&p.id===active.id}>
+          {p.has_poster ? <img src={'/api/library/'+p.id+'/poster'} alt=""/> :
+            <video muted playsInline preload="metadata" aria-hidden="true"
+              src={base(p,p.works[0])+p.works[0].clips[0].id+'#t=3'}/>}
+          <span className="min-w-0">
+            <span className="block font-medium">{p.title}</span>
+            <span className="mt-0.5 block text-sm text-ink/70">{kinds[p.kind]}</span>
+          </span>
+        </button>)}
+      </div>
+      <div className="library-tools">
+        <button className="row py-2 aria-pressed:text-accent" aria-pressed={selected} onClick={()=>select('#inbox')}>
+          <TrayIcon size={20}/>{t('Draft inbox','Taslak kutusu')}
+          {inbox.data && <span className="numbers ml-auto text-sm">{inbox.data.pending}</span>}
+        </button>
+        <button data-library-samples className="row py-2 text-ink/75 hover:text-ink" onClick={samples}>
+          <FilmSlateIcon size={20}/>{t('Sample workspace','Örnek alan')}
+        </button>
+      </div>
+      <div className="mt-6 hidden border-t border-silver/65 pt-5 text-sm leading-6 text-ink/70 lg:block">
+        <div className="row mb-2 font-medium text-ink"><ArchiveIcon size={18}/>{t('Local archive','Yerel arşiv')}</div>
+        {t('Read-only playback. Review decisions stay with their original versions.',
+        'Salt okunur izleme. İnceleme kararları kendi sürümlerine aittir.')}
+      </div>
+    </aside>
+    <main className="screening">
+      {selected ? <Incoming resource={inbox}/> : <Project key={active.id} project={active} kind={kinds[active.kind]}/>}
+    </main>
+  </div>
+}
+
+function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
+  const {t} = useLanguage()
+  const data = resource.data
+  return <>
+    <div className="row flex-wrap justify-between">
+      <h1>{t('Draft inbox','Taslak kutusu')}</h1>
+      <button className="secondary" onClick={resource.reload}><ArrowClockwiseIcon/>{t('Refresh','Yenile')}</button>
+    </div>
+    {!data ? <div className="pt-6"><Loading {...resource}/></div> : <>
+      <p className="my-4 text-ink/75">
+        {t('Higgsfield video drafts on this Mac. Unassigned clips stay here until the project and scene are verified.',
+          'Bu Mac’teki Higgsfield video taslakları. Proje ve sahne doğrulanana kadar eşleşmeyen klipler burada kalır.')}
+      </p>
+      <div className="numbers mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <span>{t('Linked to projects','Projeye bağlı')} · {data.linked}</span>
+        <span>{t('Unassigned','Eşleşmemiş')} · {data.pending}</span>
+        <span>{t('Unavailable','Erişilemiyor')} · {data.unavailable}</span>
+      </div>
+      {data.clips.length ? <Viewer clips={data.clips} path="/api/inbox/clips/"/> :
+        <p>{t('No unassigned clips.','Eşleşmemiş klip yok.')}</p>}
+    </>}
+  </>
+}
+
+function Project({project:p,kind}:{project:Production;kind:string}) {
+  const {t, language} = useLanguage()
+  const [id,setId] = useState(recall(p.id))
+  const work = p.works.find(w=>w.id===id) ?? p.works[0]
+  const stages = {approved:t('Approved version on file','Onaylı sürüm mevcut'),
+    review:t('Under review','İncelemede'), rehearsal:t('Rehearsal','Prova')}
+  return <>
+    <div className="project-heading">
+      <div>
+        <div className="row mb-2 text-sm text-ink/70">
+          <span className="h-0.5 w-6 bg-brass"/>{p.title}<span className="text-ink/40">/</span>{kind}
+        </div>
+        <h1>{work.title}</h1>
+      </div>
+      <div className="text-right text-sm">
+        <span className="numbers mr-2 text-ink/70">{work.revision}</span>
+        <span className="font-medium text-accent">{stages[work.stage]}</span>
+      </div>
+    </div>
+    {p.works.length > 1 && <div className="row mb-5 flex-wrap">
+      {p.works.map(w=><button data-library-work={w.id} key={w.id} aria-pressed={work.id===w.id}
+        onClick={()=>{setId(w.id);remember(p.id,w.id)}} className="secondary text-sm aria-pressed:border-accent aria-pressed:text-accent">
+        {w.id.toUpperCase()} · {w.title}
+      </button>)}
+    </div>}
+    <Viewer key={work.id} clips={work.clips} path={base(p,work)} poster={p.has_poster?'/api/library/'+p.id+'/poster':undefined}/>
+    <section className="project-notes">
+      <div><h2>{t('Project history','Proje geçmişi')}</h2>
+        <p>{work.summary[language]}</p>
+        {work.notes.length>0 && <details className="mt-4">
+          <summary className="font-medium text-accent">{t('Review notes','İnceleme notları')} ({work.notes.length})</summary>
+          <ul className="ml-5 mt-3 list-disc space-y-2 text-ink/80">
+            {work.notes.map((note,i)=><li key={i}>{note[language]}</li>)}
+          </ul>
+        </details>}
+      </div>
+      <div><h2>{t('Next review','Sıradaki inceleme')}</h2><p>{work.next[language]}</p></div>
+    </section>
+  </>
+}
+
+function Viewer({clips,path,poster}:{clips:Clip[]; path:string; poster?:string}) {
+  const {t, language} = useLanguage()
+  const [id,setId] = useState(recall(path))
+  const clip = clips.find(c=>c.id===id) ?? clips[0]
+  const [group,filter] = useState<Group|''>('')
+  const [query,search] = useState('')
+  const list = useRef<HTMLDivElement>(null)
+  const labels = {cut:t('Edits','Kurgular'),take:t('Takes','Denemeler'),mix:t('Sound','Ses'),extra:t('Extras','Ekler')}
+  const groups = Array.from(new Set(clips.map(c=>c.group)))
+  const matches = clips.filter(c=>(!group||c.group===group) &&
+    [c.title[language],c.description[language]].join(' ').toLocaleLowerCase(language).includes(query.toLocaleLowerCase(language).trim()))
+  useEffect(()=>{
+    const focus = list.current?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (list.current) list.current.scrollTop = focus?.offsetTop ?? 0
+  },[group,query])
+  return <div className="viewer">
+    <Player key={clip.id} clip={clip} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
+    <section className="reels">
+      <div className="row justify-between">
+        <h2>{t('Media','Medya')}</h2>
+        <span aria-live="polite" className="numbers text-sm text-ink/65">{matches.length} / {clips.length}</span>
+      </div>
+      <div className="relative my-3">
+        <MagnifyingGlassIcon className="absolute left-3 top-3 text-ink/70" size={18}/>
+        <input type="search" value={query} onChange={e=>search(e.target.value)}
+          className="h-[42px] pl-10 text-[15px]" aria-label={t('Search media','Medya ara')}
+          placeholder={t('Search versions and takes','Sürüm ve deneme ara')}/>
+      </div>
+      {groups.length>1 && <div className="reel-filters">
+        {(['',...groups] as const).map(g=><button key={g} aria-pressed={group===g}
+          onClick={()=>filter(g)}>{g ? labels[g] : t('All','Tümü')}</button>)}
+      </div>}
+      <div className="reel-list" ref={list}>
+        {matches.map((item)=><button key={item.id} data-library-clip={item.id}
+          aria-pressed={item.id===clip.id} onClick={()=>{setId(item.id);remember(path,item.id)}}>
+          {item.id===clip.id ? <PlayCircleIcon weight="fill" size={21}/> : <FolderSimpleIcon size={19}/>}
+          <span>{item.title[language]}</span>
+          <span className="numbers text-xs text-ink/65">{time(item.frames/item.fps)}</span>
+        </button>)}
+        {!matches.length && <p className="py-5 text-sm">{t('No matches. Change the filter or search.','Sonuç yok. Filtreyi veya aramayı değiştir.')}</p>}
+      </div>
+    </section>
+  </div>
+}
+
+function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
+  const {t,language} = useLanguage()
+  const video = useRef<HTMLVideoElement>(null)
+  const [frame,setFrame] = useState(0)
+  const [failure,fail] = useState(false)
+  const [ready,loaded] = useState(false)
+  const seek = (n:number) => {
+    const v=video.current
+    if (!v || !ready) return
+    v.pause()
+    const target = Math.max(0,Math.min(n,clip.frames-1))
+    v.currentTime = (target + 0.1) / clip.fps
+    setFrame(target)
+  }
+  const update = () => {
+    const v=video.current
+    if (v && !v.seeking) setFrame(Math.min(clip.frames-1,Math.floor(v.currentTime*clip.fps)))
+  }
+  const marker = clip.markers.filter(m=>m.frame<=frame).at(-1)
+  return <section className="min-w-0">
+    <div className="projection">
+      <video ref={video} data-screening controls playsInline preload="metadata" src={url} poster={poster}
+        aria-label={clip.title[language]} onTimeUpdate={update} onSeeked={update} onLoadedMetadata={()=>loaded(true)}
+        onError={()=>fail(true)} disableRemotePlayback/>
+      {failure && <div role="alert" className="absolute inset-0 grid place-content-center gap-3 bg-black/90 px-8 text-center text-ivory">
+        <WarningCircleIcon className="mx-auto" size={28}/>
+        {t('Cannot open this copy. Check the local file and browser codec.','Bu kopya açılamadı. Yerel dosyayı ve tarayıcının biçim desteğini kontrol edin.')}
+      </div>}
+    </div>
+    <div className="transport">
+      <div className="row gap-1">
+        <button aria-label={t('Previous frame','Önceki kare')} disabled={!ready||frame===0} onClick={()=>seek(frame-1)}><CaretLeftIcon/></button>
+        <span className="numbers">{t('Frame','Kare')} {frame} / {clip.frames-1}</span>
+        <button aria-label={t('Next frame','Sonraki kare')} disabled={!ready||frame===clip.frames-1} onClick={()=>seek(frame+1)}><CaretRightIcon/></button>
+      </div>
+      <span className="numbers">{clip.width} × {clip.height} · {Number(clip.fps.toFixed(3))} fps</span>
+    </div>
+    <h2 className="mt-4">{clip.title[language]}</h2>
+    <p className="mt-1 text-[15px] leading-6 text-ink/75">{clip.description[language]}</p>
+    {!!clip.markers.length && <div className="mt-4">
+      <label htmlFor="markers" className="mb-1.5 text-sm">{t('Jump to a shot','Plana git')} · {clip.markers.length}</label>
+      <select id="markers" className="text-[15px]" disabled={!ready} value={marker?.frame??''}
+        onChange={e=>seek(Number(e.target.value))}>
+        {!marker && <option value="" disabled>{t('Choose a marker','İşaret seç')}</option>}
+        {clip.markers.map(m=><option key={m.frame} value={m.frame}>{time(m.frame/clip.fps)} · {m.title[language]}</option>)}
+      </select>
+    </div>}
+  </section>
+}
