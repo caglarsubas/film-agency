@@ -10,10 +10,10 @@ const Comparison = lazy(async () => ({default: (await import('./Comparison')).Co
 
 type Copy = {en:string; tr:string}
 type Group = 'cut' | 'mix' | 'take' | 'extra'
-type Clip = {
+export type Clip = {
   id:string; title:Copy; description:Copy; group:Group; width:number; height:number; fps:number; frames:number
   markers:{frame:number; title:Copy}[]
-  provider?:string|null; model?:string|null; plan?:string|null; take?:string|null
+  local_import?:boolean; provider?:string|null; model?:string|null; plan?:string|null; take?:string|null
 }
 type Work = {
   id:string; title:string; revision:string; stage:'approved'|'review'|'rehearsal'
@@ -25,7 +25,8 @@ type Production = {
 }
 interface LocalCheck {checked_at:number; receipts:number; verified:number; verified_bytes:number; errors:number}
 interface Inbox {clips:Clip[]; pending:number; linked:number; unavailable:number; check?:LocalCheck}
-interface Catalog {projects:Production[]}
+export interface Catalog {projects:Production[]}
+type Refresh = {onCatalog:(catalog:Catalog)=>void}
 const prefix = session + '/library/'
 const remember = (key:string, value:string) => sessionStorage.setItem(prefix + key, value)
 const recall = (key:string) => sessionStorage.getItem(prefix + key)
@@ -36,6 +37,7 @@ const base = (p:Production,w:Work) => '/api/library/' + p.id + '/' + w.id + '/cl
 export function Library({children}:{children:React.ReactNode}) {
   const {t} = useLanguage()
   const resource = useResource<Catalog>('/api/library')
+  const [refreshed, setRefreshed] = useState<Catalog>()
   const [samples, setSamples] = useState(recall('samples') === '1')
   const change = (show:boolean) => { setSamples(show); remember('samples',show ? '1' : '0') }
   if (!resource.data) return <div className="shell p-7">
@@ -53,10 +55,10 @@ export function Library({children}:{children:React.ReactNode}) {
     </div>
     {children}
   </>
-  return <Projects projects={resource.data.projects} samples={()=>change(true)}/>
+  return <Projects projects={(refreshed ?? resource.data).projects} onCatalog={setRefreshed} samples={()=>change(true)}/>
 }
 
-function Projects({projects, samples}:{projects:Production[]; samples:()=>void}) {
+function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()=>void}) {
   const {t} = useLanguage()
   const inbox = useResource<Inbox>('/api/inbox')
   const [id, setId] = useState(recall('project'))
@@ -97,7 +99,7 @@ function Projects({projects, samples}:{projects:Production[]; samples:()=>void})
       </div>
     </aside>
     <main className="screening">
-      {selected ? <Incoming resource={inbox}/> : <Project key={active.id} project={active} kind={kinds[active.kind]}/>}
+      {selected ? <Incoming resource={inbox}/> : <Project key={active.id} project={active} onCatalog={onCatalog} kind={kinds[active.kind]}/>}
     </main>
   </div>
 }
@@ -159,7 +161,7 @@ function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
   </>
 }
 
-function Project({project:p,kind}:{project:Production;kind:string}) {
+function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:string}) {
   const {t, language} = useLanguage()
   const [id,setId] = useState(recall(p.id))
   const [compare, setCompare] = useState(recall(p.id+'/view')==='compare')
@@ -196,18 +198,12 @@ function Project({project:p,kind}:{project:Production;kind:string}) {
         {w.id.toUpperCase()} · {w.title}
       </button>)}
     </div>}
-    {compare ? <>
+    {compare ?
       <Suspense fallback={<p role="status">{t('Loading comparison…','Karşılaştırma açılıyor…')}</p>}>
-        <Comparison key={work.id} projectId={p.id} workId={work.id} revision={work.revision}
+        <Comparison key={work.id} onCatalog={onCatalog} projectId={p.id} workId={work.id} revision={work.revision}
           clips={work.clips} initialClip={recall(base(p,work)) ?? undefined}/>
       </Suspense>
-      <details className="mt-7 border-t border-silver pt-4 text-sm leading-6 text-ink/75">
-        <summary className="text-accent">{t('Adding existing results','Mevcut sonuçları ekleme')}</summary>
-        <p className="mt-2">{t('Use the local take archive tool on this Mac to add an existing MP4. It checks the file before adding it. Reload the page after saving your comparison.',
-        'Mevcut bir MP4 için bu Mac’teki yerel deneme arşivi aracını kullanın. Araç dosyayı doğruladıktan sonra ekler. Karşılaştırmayı kaydedip sayfayı yenileyin.')}</p>
-        <code className="mt-2 block break-words">araclar.take_archive · {t('Project','Yapım')} {p.id} · {t('Work','Çalışma')} {work.id} · {work.revision}</code>
-      </details>
-    </> : <>
+    : <>
     <Viewer key={work.id} clips={work.clips} path={base(p,work)} poster={p.has_poster?'/api/library/'+p.id+'/poster':undefined}/>
     <section className="project-notes">
       <div><h2>{t('Project history','Proje geçmişi')}</h2>

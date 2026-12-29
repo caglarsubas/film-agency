@@ -4,6 +4,8 @@ import { CheckCircleIcon, CopySimpleIcon, FilmStripIcon, FloppyDiskIcon, PauseIc
 import { api, RequestError, type Route, session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
+import type { Clip, Catalog } from './Library'
+import { LocalTake } from './LocalTake'
 import './comparison.css'
 
 const names = {higgsfield: 'Higgsfield', brioi: 'Brioi', loopling: 'Loopling'}
@@ -12,11 +14,10 @@ const providers = Object.keys(names) as Provider[]
 const aspects = ['16:9', '9:16', '1:1', '4:3', '2.39:1']
 const code = '[A-Za-z0-9_\\-]{1,32}'
 
-type Clip = {
-  id: string; title: {en: string; tr: string}; group: string; frames: number; fps: number
-  width: number; height: number; provider?: string | null; model?: string | null; plan?: string | null; take?: string | null
+type Props = {
+  projectId: string; workId: string; revision: string; clips: Clip[]; initialClip?: string
+  onCatalog: (data: Catalog) => void
 }
-type Props = {projectId: string; workId: string; revision: string; clips: Clip[]; initialClip?: string}
 type Choice = Pick<Route, 'model' | 'height' | 'mode'>
 type Variant = Choice & {
   provider: Provider; override: string; seed: number | null; clip_id: string | null; note: string
@@ -102,7 +103,7 @@ export function Comparison(props: Props) {
 
 type BoardProps = Props & {routes: Route[]; history: Version[]; endpoint: string; media: string}
 
-function Board({projectId, workId, revision, clips, initialClip, history, routes, endpoint, media}: BoardProps) {
+function Board({projectId, workId, revision, clips, initialClip, history, routes, endpoint, media, onCatalog}: BoardProps) {
   const {language, t} = useLanguage()
   const key = [session, 'comparisons', projectId, workId, encodeURIComponent(revision), 'draft'].join('/')
   const [versions, setVersions] = useState(history)
@@ -115,7 +116,9 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
   const [edited, setEdited] = useState(() => readDraft(key))
   const [storageError, setStorageError] = useState(false)
   const {draft, manual, request_id} = edited ?? fresh
-  const [pending, setPending] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const pending = saving || checking
   const [error, setError] = useState<number>()
   const [saved, setSaved] = useState(false)
   const columns = useRef<HTMLDivElement>(null)
@@ -162,7 +165,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
     const data = {revision, plan, take, prompt, seconds, aspect, variants: selected.map(settings)}
     const submitted = {draft, manual, request_id: request_id ?? crypto.randomUUID()}
     keep(submitted)
-    setPending(true)
+    setSaving(true)
     try {
       const item = await api<Version>(endpoint, {
         method: 'POST', body: JSON.stringify({...data, request_id: submitted.request_id}),
@@ -174,7 +177,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
     } catch (cause) {
       setError(cause instanceof RequestError ? cause.status : 0)
     } finally {
-      setPending(false)
+      setSaving(false)
     }
   }
 
@@ -220,7 +223,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
         setSaved(false)
       }}><CopySimpleIcon size={19}/>{t('New version','Yeni sürüm')}</button> :
         <button key="save" type="submit" data-compare-save className="primary" disabled={pending || !valid || !draft.prompt.trim()}>
-          <FloppyDiskIcon size={19}/>{pending ? t('Saving…','Kaydediliyor…') : t('Simulate and save','Prova yap ve kaydet')}
+          <FloppyDiskIcon size={19}/>{saving ? t('Saving…','Kaydediliyor…') : t('Simulate and save','Prova yap ve kaydet')}
         </button>}
     </div>
     {storageError && <p role="alert" className="cmp-message">
@@ -276,12 +279,22 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
       {selected.map(v => <Column key={v.provider} variant={v} media={media} shot={active.plan} take={active.take}
         simulated={view?.variants.find(item => item.provider === v.provider)} locked={pending || !!view}
         clips={clips.filter(c => c.provider === v.provider)} routes={routes.filter(r => r.provider === v.provider)}
-        onChange={patch => update(v.provider, patch)}/>)}
+        onChange={patch => update(v.provider, patch)}>
+        {!view && <LocalTake
+          labels={{project:projectId, work:workId, revision, plan:active.plan, take:active.take,
+            provider:v.provider, model:v.model}}
+          disabled={pending} available={matches(v)} selected={v.clip_id}
+          onChecking={setChecking} onLink={(catalog, id) => {
+            onCatalog(catalog)
+            update(v.provider, {clip_id:id})
+          }}/>}
+      </Column>)}
     </div>
   </form>
 }
 
-function Column({variant: v, media, shot, take, simulated, clips, routes, locked, onChange}: {
+function Column({variant: v, media, shot, take, simulated, clips, routes, locked, onChange, children}: {
+  children: React.ReactNode
   variant: Variant; media: string; shot: string; take: string; simulated?: Estimate
   clips: Clip[]; routes: Route[]; locked: boolean; onChange: (change: Partial<Variant>) => void
 }) {
@@ -320,8 +333,9 @@ function Column({variant: v, media, shot, take, simulated, clips, routes, locked
         value={v.clip_id ?? ''} disabled={(!clips.length && !v.clip_id) || locked} onChange={e => onChange({clip_id: e.target.value || null})}>
         {v.clip_id && !clip && <option value={v.clip_id} disabled>{t('Unavailable','Kullanılamıyor')}</option>}
         <option value="">{t('No archive clip','Arşiv klibi yok')}</option>
-        {clips.map(c => <option key={c.id} value={c.id}>{c.title[language]}</option>)}
+        {clips.map(c => <option key={c.id} value={c.id}>{c.title[language]}{c.model ? ' · ' + c.model : ''}</option>)}
       </select>
+      {children}
       {clip && <p>
         {t('Source','Kaynak')} · {clip.plan ?? '—'} / {clip.take ?? '—'} · {clip.model || t('Model unknown','Model bilinmiyor')}
         <span className="block numbers">{clip.width} × {clip.height} · {(clip.frames / clip.fps).toFixed(2)} s</span>

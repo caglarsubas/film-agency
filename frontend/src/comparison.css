@@ -128,3 +128,32 @@
   .cmp-player button span { display: none; }
   .cmp-player input[type=range] { flex-basis: 1rem; }
 }
+.cmp-add {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.45rem;
+  color: var(--cmp-active);
+  font-size: .875rem;
+  font-weight: 500;
+}
+.cmp-add:hover { text-decoration: underline; text-underline-offset: .22rem; }
+.cmp-import {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--cmp-line);
+  border-radius: .4rem;
+  background: rgb(var(--silver) / .07);
+}
+.cmp-import p:first-child { margin-top: 0; }
+.cmp-import code {
+  display: block;
+  margin-top: .45rem;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cmp-import label { margin-top: .3rem; font-weight: 400; line-height: 1.55; }
+.cmp-import textarea { font: .82rem/1.45 monospace; overflow-wrap: anywhere; }
+.cmp-import .secondary { width: 100%; margin-top: .35rem; font-size: .875rem; }
+.cmp-import [role=status] { color: var(--cmp-active); }

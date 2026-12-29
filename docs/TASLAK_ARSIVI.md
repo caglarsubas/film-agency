@@ -50,7 +50,26 @@ printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME
 
 Bu yol elle verilen yerel dosyalar içindir. Brioi ve Loopling hesaplarına bağlanmaz. Sağlayıcı ve model etiketini operatör beyan eder. Dosya doğrulaması sağlayıcının bu videoyu gerçekten üretmiş olduğunu kanıtlamaz.
 
-Özel katalog dizininde `takes/` oluşturun. Uygulamaya salt okunur `PICTAL_LIBRARY/takes` olarak bağlayın. Karşılaştırma görünümünün altındaki kaynak bilgisi yapım ve çalışma kodlarını gösterir. Uygulama açıkken de içe aktarabilirsiniz. Her dosya için aşağıdaki alanlarla Git dışında yerel bir JSON hazırlayın. Buradaki değerler örnektir.
+Özel katalog dizininde `takes/` oluşturun. Uygulamaya salt okunur `PICTAL_LIBRARY/takes` olarak bağlayın. Kopyayı Mac’te çalışan yerel komut yazar. Web uygulaması dosya yüklemesi kabul etmez.
+
+### Studio’dan etiketlerle ekleme
+
+1. İlgili çalışmada **Compare models** açın. Gerekirse kayıtlı karşılaştırmadan **New version** ile taslak başlatın. Plan ve deneme kodlarını girin. İlgili sağlayıcı sütununda videoyu üreten modeli seçin.
+2. **Add local MP4** ile yönergeleri açın. **Copy command** ile sabit komutu kopyalayın ve Terminal’de geliştirme dizininin kökünde çalıştırın.
+
+   ```bash
+   .venv/bin/python -B -m araclar.take_archive --interactive
+   ```
+
+   Varsayılan katalog `$HOME/FilmAgencyData/library` altındadır. Farklı bir yerel katalog kullanıyorsanız komuta `--root` ile o dizinin tam yolunu ekleyin.
+
+3. İlk istemde **Copy labels** ile yedi etiketi kopyalayıp yapıştırın ve Enter’a basın. İkinci istemde mevcut MP4 dosyasını Finder’dan Terminal’e sürükleyip tekrar Enter’a basın. Her iki giriş de gizlidir. Dosya yolu, ortak komut ve notlar Studio’nun kopyaladığı etiketlere girmez. Etiketler özel olabilir. Paylaşılan panolara dikkat edin.
+4. Komut `archived` veya `verified` döndürünce **Refresh and link** seçin. Studio yalnızca aynı yapım, çalışma, sürüm, plan, deneme, sağlayıcı ve modelle eşleşen tek makbuzlu dosyayı bağlar. Önce sunucu dosyanın boyutunu ve özetini kontrol eder. Eşleşme veya doğrulama başarısız olursa taslakta önceki seçim kalır.
+5. Diğer sütunlar için aynı adımları tekrarlayın. Seçimleri ve notları kalıcı bir sürüme kaydetmek için **Simulate and save** kullanın. Sayfayı yenilemeniz gerekmez. Taslağı silseniz de arşivdeki kopya kalır.
+
+### JSON dosyasından ekleme
+
+Etkileşimli giriş yerine her dosya için Git dışında yerel bir JSON hazırlayabilirsiniz. Örnek değerleri kendi etiketleriniz ve yerel dosyanızın tam yoluyla değiştirin.
 
 ```json
 {

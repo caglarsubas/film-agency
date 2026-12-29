@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:54:54+08:00
+Son güncelleme • 2026-12-30T02:59:52+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -84,6 +84,13 @@ Son güncelleme • 2026-12-30T01:54:54+08:00
 - Düzenlenen istem, rota, tohum, klip seçimi ve notlar aynı sekmede yapım, çalışma ve katalog sürümüne göre saklanır. Kalıcı sürüm ancak kullanıcının kaydetme işlemiyle oluşturulur. Başarıdan sonra geçici taslak temizlenir. Kaydedilmemiş taslağı değiştirme ve silme onay gerektirir.
 - Aynı sekmede yenileme, çalışma ekranına dönme, ayrı sekme, geçmişi açma, kaydı yeniden deneme ve silmeyi iptal etme akışları sınandı. Eşzamanlı derleme sırasında bir tarayıcı zaman aşımı görüldü. Derleme tamamlandıktan sonra tekrarlı denetim ve tam iki test kümesi geçti.
 - Özgün devir paketi temiz bir geçici dizinde tekrar doğrulandı. Özel kurulumda gelen kutusundaki tarihli bütünlük özeti, arşiv klibi seçimi ve tüm yapımlarda yerel oynatma kontrol edildi. Uygulama ile PostgreSQL sağlıklı. Açık kaynak imajı yalnız kaynak kodundan oluşturuldu.
+
+## Hazır videoyu karşılaştırmaya bağlama
+
+- Üç sağlayıcı sütununda **Add local MP4** yedi etiketi hazırlar. Yerel komut etiketleri ve dosya yolunu gizli girişle alır. Dosya yolunu Studio’ya göndermeden kopyayı ve makbuzu oluşturur. Eski JSON girişi korunuyor.
+- **Refresh and link** yalnız güncel sürümdeki tek makbuzlu eşleşmeyi seçer. Sunucu dosyanın boyutunu ve SHA-256 özetini kontrol eder. Hata durumunda seçim ve yazılan notlar korunur. Kalıcı karşılaştırma sürümü ayrı kaydedilir. Sağlayıcı ve model bilgisi operatör beyanıdır.
+- TypeScript ve Vite geçti. Önce 28 hedefli test, ardından geçici PostgreSQL üzerinde 85 uygulama testi geçti. Chromium’da iki dil, dar ekran, yanlış model, değişen sürüm, makbuzsuz kayıt, aynı boyutta bozuk video, oynatma ve tek kayıt denetlendi. Geçici terminalde iki giriş de ekrana yansımadı.
+- Bu adım yalnız sentetik verilerle sınandı. Özel kurulum yeniden başlatılmadı. Canlı bağlantı, kuyruk işi veya harcama yok. Yerel engel yok. Sıradaki çevrimdışı adım kayıtlı karşılaştırmaları plan, deneme ve modelle süzmek.
 
 ## Son tam test turu
 

@@ -32,6 +32,8 @@ Yerel katalogda bir çalışma seçin ve **Compare models** ile karşılaştırm
 
 Karşılaştırma için önce ortak istemi ve mümkünse aynı referans türünü kullanın. Ardından bir defada tek parametreyi değiştirerek yeni sürüm oluşturun. Aynı tohum iki modelde aynı çıktıyı garanti etmez. Farklı model, sağlayıcı, referans türü veya çözünürlük birlikte değişirse sonucu o yapılandırmaların karşılaştırması olarak yorumlayın. Tek örnekten genel bir model sıralaması çıkarmayın.
 
+Elinizde hazır video varsa taslakta ilgili sağlayıcı sütunundan **Add local MP4** seçin. Etiketlerle yerel kopyayı oluşturduktan sonra **Refresh and link** dosyayı doğrular ve yalnız o sütunun seçimini değiştirir. Bir kaydı incelerken önce **New version** ile düzenlenebilir kopya açın. Bağı kalıcı hale getirmek için taslağı kaydedin.
+
 Bir arşiv klibi yeni ayarların ürettiği çıktı olarak etiketlenmez. Kayıt aynı yapım ve çalışmaya ait bir deneme ve doğru sağlayıcı ister. Oynatılacak dosya özet ve boyutla sabitlenir. Kopya veya sürüm değiştiğinde eski bağ otomatik devralınmaz. Mevcut dosyaları eklemek için [yerel arşiv kılavuzuna](TASLAK_ARSIVI.md) bakın.
 
 ### Kalıcılık ve sınırlar

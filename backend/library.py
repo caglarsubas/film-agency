@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PrivateAttr, computed_field, model_validator
 
 router = APIRouter(prefix="/api/library")
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")]
@@ -48,7 +48,15 @@ class Marker(Record):
 
 Provider = Literal["higgsfield", "brioi", "loopling"]
 ShotCode = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
-ModelName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,79}$")]
+
+
+def display_name(value: str) -> str:
+    if re.search(r"[0-9a-f]{12}|www\.|\.[a-z]{2,}\b", value, re.I):
+        raise ValueError("Expected a display name")
+    return value
+
+
+ModelName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,79}$"), AfterValidator(display_name)]
 
 
 class Clip(Record):
@@ -67,14 +75,23 @@ class Clip(Record):
     plan: ShotCode | None = None
     take: ShotCode | None = None
 
+    # Only the receipt reader can mark an import. A catalog ID or an
+    # operator-supplied field cannot assert that a receipt was found.
+    _from_receipt: bool = PrivateAttr(default=False)
+
+    @computed_field
+    @property
+    def local_import(self) -> bool:
+        return self._from_receipt
+
     @model_validator(mode="after")
     def check_cut(self):
         if not self.source.path.lower().endswith(".mp4"):
             raise ValueError("Expected MP4")
         if self.group != "take" and any((self.provider, self.model, self.plan, self.take)):
             raise ValueError("Provenance is attached to takes only")
-        if self.model and (not self.provider or re.search(r"[0-9a-f]{12}|www\.|\.[a-z]{2,}\b", self.model, re.I)):
-            raise ValueError("Expected a display name")
+        if self.model and not self.provider:
+            raise ValueError("Model requires a provider")
         previous = -1
         for marker in self.markers:
             if not previous < marker.frame < self.frames:
@@ -130,8 +147,8 @@ class Catalog(Record):
         return self
 
 
-class ArchivedTake(Record):
-    """One operator-labelled local file. No external identifiers or authority."""
+class TakeLabels(Record):
+    """Operator labels used by the importer and the receipt reader."""
     project: Slug
     work: Slug
     revision: str = Field(max_length=120)
@@ -139,6 +156,10 @@ class ArchivedTake(Record):
     model: ModelName
     plan: ShotCode
     take: ShotCode
+
+
+class ArchivedTake(TakeLabels):
+    """One operator-labelled local file. No external identifiers or authority."""
     size: int = Field(gt=0)
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     frames: int = Field(gt=0)
@@ -182,6 +203,7 @@ def _local_takes(root, projects):
             clip = row.clip()
             video = root / clip.source.path
             if video.is_file() and video.resolve(strict=True) == video and video.stat().st_size == row.size:
+                clip._from_receipt = True
                 work.clips.append(clip)
         except (OSError, ValueError, RuntimeError):
             continue
