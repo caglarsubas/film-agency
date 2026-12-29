@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T07:04:38+08:00
+Son güncelleme • 2026-12-30T07:05:52+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -118,7 +118,7 @@ Son güncelleme • 2026-12-30T07:04:38+08:00
 - [Review cut boundaries](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme) oynatmayı durdurur. İşaretli kliplerde önceki planın son, seçili planın ilk ve son, sonraki planın ilk karesi birlikte görülebilir. Bir kareye tıklamak ana oynatıcıyı oraya taşır ve plan seçimini korur.
 - Tarayıcının bildirdiği görüntü zamanı hedefle karşılaştırılır. Bu bilgi yoksa konum tahmini olarak belirtilir. Komşusu olmayan uçlar boş kalır. Otomatik kalite kararı verilmez.
 - Sentetik kliplerde tek karelik plan, ilk ve son kesmeler, işaretsiz giriş, hızlı seçim, zaman bilgisi desteği olmayan tarayıcı, iki dil ve mobil ekran geçti. Önizlemeler yeni dosya, dış istek veya kuyruk işi oluşturmadı. İki temada toplam altı genişlik incelendi.
-- TypeScript, Vite, Compose yapılandırmaları, 98 uygulama, 16 M3, 15 bağımsız QC testi ve 798 kural doğrulaması geçti. Yerel engel yok. Çalışan özel kurulum değişmedi. Temiz Git kopyasındaki denetim bekliyor.
+- TypeScript, Vite, Compose yapılandırmaları, 98 uygulama, 16 M3, 15 bağımsız QC testi ve 798 kural doğrulaması geçti. Yerel engel yok. Çalışan özel kurulum değişmedi.
 
 ## Son tam test turu
 
@@ -129,13 +129,15 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | 81 test geçti. Önceki 48 denetime ek olarak 5 katalog, 1 oynatma, 9 taslak arşivi, 7 gelen kutusu, 3 sağlayıcı dosyası, 7 karşılaştırma API ve 1 üçlü oynatma testi |
-| Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
-| Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
-| Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 77 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
-| Gizlilik | 48 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
+| Uygulama | Geçici PostgreSQL üzerinde 98 test geçti. Atlanan test yok. |
+| Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü ve kesme noktaları sınandı. |
+| Temiz Git kopyası | `e3d73c5` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 94 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Yapılandırma | Compose boş ortam ve örnek ayarlarla doğrulandı. Çalışan hizmetler yeniden başlatılmadı. |
+| Gizlilik | 48 Git dışlama örneği, 113 Git yolu, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Son tam turda 112 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
+**Tam pakette 129 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 110 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Gerçek arşiv taranmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+
+Önceki denetimlerde PostgreSQL 16 üzerinde geri yükleme ve iki farklı Docker derlemesi geçmişti. Bu turda imaj oluşturulmadı ve özel kurulum güncellenmedi.
 
 ## Mimari kararlar
 
