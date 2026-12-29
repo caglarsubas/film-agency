@@ -1,13 +1,13 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:44:01+08:00
+Son güncelleme • 2026-12-29T22:45:45+08:00
 
 ## Aşamalar
 
 | Aşama | Durum | Kanıt veya sıradaki iş |
 | --- | --- | --- |
-| M0 | Geliştiriliyor | PostgreSQL, sürümlü şema ve iki sentetik yapım hazır. Yerel API ve arayüz sırada. |
-| M1 | Bekliyor | İnceleme durumu ve işlem izni ayrı değerlendirilecek. Canlı bağlantı kapalı. |
+| M0 | Geliştiriliyor | PostgreSQL, sürümlü şema ve iki sentetik yapım hazır. FastAPI erişim ve düzenleme testleri geçti. Arayüz doğrulaması sürüyor. |
+| M1 | Çevrimdışı sınandı | Normal yanıt ve beş olumsuz örnek bağdaştırıcı üzerinden sınandı. Canlı bağlantı kapalı. |
 | M2 | Bekliyor | Gerçek kaynak taşıma ve bağımsız medya yedeği yapılmadı. |
 | M3 | Çevrimdışı kuyruk doğrulandı | Brioi ve Loopling taklitleri, tek kuyruk, yarış ve kesinti testleri geçti. |
 | M4 | Yerel bağlantı sınandı | Dört sentetik kare bağımsız tarayıcıda incelendi. İnsan kararı verilmedi. |
@@ -16,12 +16,13 @@ Son güncelleme • 2026-12-29T22:44:01+08:00
 
 - İlk incelemede tam uygulama bulunmadı. Temiz paket doğrulaması geçti. Kural motorunda 798 doğrulama ve 85 ölçüt, M3 sözleşmesinde 16 test, bağımsız QC aracında 15 test geçti.
 - İzole PostgreSQL üzerinde 10 kuyruk ve 4 makbuz testi geçti. İki işçi aynı kapasiteyi alamadı. Kesintiden sonra kimliği belirsiz iş gönderilmedi. Geç olay, yanlış kapsam ve değiştirilmiş dosya reddedildi.
-- Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Toplam 20 uygulama testi geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
+- Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Kuyruk, makbuz, envanter ve yedek için toplam 20 test geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
+- FastAPI için 8 test geçti. Oturum, yapım ve çalışma ayrımı, eski revizyonda 409, aynı isteğin tekrarı ve yanlış kapsamda çıktı erişimi doğrulandı. Sağlayıcı taklitleri ağ bağlantısı olmadan çalıştı.
 - Özel envanter, medya, erişim bilgileri ve özel oturum notları sürüm kontrolü dışında. Üretim çağrısı ve yeni harcama sıfır.
 
 ## Devam eden ve bekleyen işler
 
-Yerel API, oturuma özel taslaklar ve sahne seçimi geliştiriliyor. Tarayıcı denetimi bekliyor. M1 için öncelik sentetik panel yanıtları.
+React arayüzü, masaüstü ve mobil tarayıcı denetimi ile yerel çalıştırma rehberi tamamlanıyor. M1 için yetkili eşitleme bekliyor.
 
 ## Teknik engeller
 
