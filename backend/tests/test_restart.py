@@ -17,6 +17,7 @@ def snapshot(conn):
             'SELECT * FROM applications ORDER BY project_id, work_id, attempt').fetchall(),
         'mappings': conn.execute('SELECT * FROM panel_mapping ORDER BY project_id, work_id').fetchall(),
         'drafts': conn.execute('SELECT * FROM drafts ORDER BY project_id, work_id, attempt, session_id').fetchall(),
+        'comparisons': conn.execute('SELECT * FROM comparison_plans ORDER BY request_id').fetchall(),
         'jobs': conn.execute('SELECT * FROM queue_jobs ORDER BY job_id').fetchall(),
         'trials': conn.execute('SELECT * FROM queue_trials ORDER BY trial_id').fetchall(),
     }
@@ -45,6 +46,15 @@ class RestartTests(unittest.TestCase):
             trial_id = trial['trial_id']
             queue.claim(conn, scope, trial_id, str(uuid4()))
         with db.connect() as conn:
+            from psycopg.types.json import Jsonb
+            conn.execute("""INSERT INTO comparison_plans
+                (request_id,project_id,work_id,version,fingerprint,payload,simulations)
+                VALUES (%s,'demo','local',1,%s,%s,%s)""",
+                (uuid4(), '0' * 64, Jsonb(dict(plan='P01', take='T01', revision='v2',
+                    prompt='A local comparison', aspect='16:9', seconds=5,
+                    variants=[dict(provider='brioi', model='HappyWan', height=480, mode='standard',
+                                   seed=None, override='', note='', clip_id=None)])),
+                 Jsonb([dict(estimate='0.07', reference_kind='video', pin=None, fingerprint='1'*64)])))
             queue.record_event(conn, scope, trial_id, 'sent', 'fixture-external-job')
             before = snapshot(conn)
             self.assertEqual([len(before[k]) for k in ('projects', 'works', 'applications')], [2, 3, 6])

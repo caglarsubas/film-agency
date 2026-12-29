@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArchiveIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ColumnsIcon, ArchiveIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
   ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import './library.css'
 
+const Comparison = lazy(async () => ({default: (await import('./Comparison')).Comparison}))
+
 type Copy = {en:string; tr:string}
 type Group = 'cut' | 'mix' | 'take' | 'extra'
 type Clip = {
   id:string; title:Copy; description:Copy; group:Group; width:number; height:number; fps:number; frames:number
   markers:{frame:number; title:Copy}[]
+  provider?:string|null; model?:string|null; plan?:string|null; take?:string|null
 }
 type Work = {
   id:string; title:string; revision:string; stage:'approved'|'review'|'rehearsal'
@@ -125,6 +128,11 @@ function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
 function Project({project:p,kind}:{project:Production;kind:string}) {
   const {t, language} = useLanguage()
   const [id,setId] = useState(recall(p.id))
+  const [compare, setCompare] = useState(recall(p.id+'/view')==='compare')
+  const toggle = (value:boolean) => {
+    remember(p.id+'/view',value?'compare':'view')
+    setCompare(value)
+  }
   const work = p.works.find(w=>w.id===id) ?? p.works[0]
   const stages = {approved:t('Approved version on file','Onaylı sürüm mevcut'),
     review:t('Under review','İncelemede'), rehearsal:t('Rehearsal','Prova')}
@@ -136,9 +144,16 @@ function Project({project:p,kind}:{project:Production;kind:string}) {
         </div>
         <h1>{work.title}</h1>
       </div>
-      <div className="text-right text-sm">
-        <span className="numbers mr-2 text-ink/70">{work.revision}</span>
-        <span className="font-medium text-accent">{stages[work.stage]}</span>
+      <div className="row flex-wrap gap-x-5 text-sm">
+        <span><span className="numbers mr-2 text-ink/70">{work.revision}</span>
+          <span className="font-medium text-accent">{stages[work.stage]}</span></span>
+        {compare
+          ? <button data-compare-close className="secondary" onClick={()=>toggle(false)}>
+              <CaretLeftIcon size={17}/>{t('Back to media','Medyaya dön')}
+            </button>
+          : <button data-compare-open className="primary" onClick={()=>toggle(true)}>
+              <ColumnsIcon size={18}/>{t('Compare models','Modelleri karşılaştır')}
+            </button>}
       </div>
     </div>
     {p.works.length > 1 && <div className="row mb-5 flex-wrap">
@@ -147,6 +162,18 @@ function Project({project:p,kind}:{project:Production;kind:string}) {
         {w.id.toUpperCase()} · {w.title}
       </button>)}
     </div>}
+    {compare ? <>
+      <Suspense fallback={<p role="status">{t('Loading comparison…','Karşılaştırma açılıyor…')}</p>}>
+        <Comparison key={work.id} projectId={p.id} workId={work.id} revision={work.revision}
+          clips={work.clips} initialClip={recall(base(p,work)) ?? undefined}/>
+      </Suspense>
+      <details className="mt-7 border-t border-silver pt-4 text-sm leading-6 text-ink/75">
+        <summary className="text-accent">{t('Adding existing results','Mevcut sonuçları ekleme')}</summary>
+        <p className="mt-2">{t('Use the local take archive tool on this Mac to add an existing MP4. It checks the file before adding it. Reload the page after saving your comparison.',
+        'Mevcut bir MP4 için bu Mac’teki yerel deneme arşivi aracını kullanın. Araç dosyayı doğruladıktan sonra ekler. Karşılaştırmayı kaydedip sayfayı yenileyin.')}</p>
+        <code className="mt-2 block break-words">araclar.take_archive · {t('Project','Yapım')} {p.id} · {t('Work','Çalışma')} {work.id} · {work.revision}</code>
+      </details>
+    </> : <>
     <Viewer key={work.id} clips={work.clips} path={base(p,work)} poster={p.has_poster?'/api/library/'+p.id+'/poster':undefined}/>
     <section className="project-notes">
       <div><h2>{t('Project history','Proje geçmişi')}</h2>
@@ -160,6 +187,7 @@ function Project({project:p,kind}:{project:Production;kind:string}) {
       </div>
       <div><h2>{t('Next review','Sıradaki inceleme')}</h2><p>{work.next[language]}</p></div>
     </section>
+    </>}
   </>
 }
 
@@ -173,7 +201,7 @@ function Viewer({clips,path,poster}:{clips:Clip[]; path:string; poster?:string})
   const labels = {cut:t('Edits','Kurgular'),take:t('Takes','Denemeler'),mix:t('Sound','Ses'),extra:t('Extras','Ekler')}
   const groups = Array.from(new Set(clips.map(c=>c.group)))
   const matches = clips.filter(c=>(!group||c.group===group) &&
-    [c.title[language],c.description[language]].join(' ').toLocaleLowerCase(language).includes(query.toLocaleLowerCase(language).trim()))
+    [c.title[language],c.description[language],c.provider,c.model,c.plan,c.take].join(' ').toLocaleLowerCase(language).includes(query.toLocaleLowerCase(language).trim()))
   useEffect(()=>{
     const focus = list.current?.querySelector<HTMLElement>('[aria-pressed=true]')
     if (list.current) list.current.scrollTop = focus?.offsetTop ?? 0
@@ -246,6 +274,9 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
       <span className="numbers">{clip.width} × {clip.height} · {Number(clip.fps.toFixed(3))} fps</span>
     </div>
     <h2 className="mt-4">{clip.title[language]}</h2>
+    {clip.provider && <div className="mt-1 text-sm text-accent">
+      <span className="capitalize">{clip.provider}</span>{clip.model && <> · {clip.model}</>}
+    </div>}
     <p className="mt-1 text-[15px] leading-6 text-ink/75">{clip.description[language]}</p>
     {!!clip.markers.length && <div className="mt-4">
       <label htmlFor="markers" className="mb-1.5 text-sm">{t('Jump to a shot','Plana git')} · {clip.markers.length}</label>

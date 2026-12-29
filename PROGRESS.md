@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:45:31+08:00
+Son güncelleme • 2026-12-30T01:49:42+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -8,10 +8,10 @@ Son güncelleme • 2026-12-30T01:45:31+08:00
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
-| M0 | FastAPI, React, TypeScript, PostgreSQL, dört şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
+| M0 | FastAPI, React, TypeScript, PostgreSQL, beş şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Yerel taslak kopyaları doğrulandı. Bağımsız fiziksel medya yedeği ve geri yükleme provası bekliyor |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -67,6 +67,13 @@ Son güncelleme • 2026-12-30T01:45:31+08:00
 - [Yerel dosya kabulü](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları) aynı plan ve deneme için üç farklı sağlayıcının mevcut çıktısını saklıyor. Etiket, kaynak dosya ve geçerli sürüm ayrıldı. Operatörün kaynak beyanı sağlayıcı doğrulaması sayılmaz. Sunucu özgünleri ve ek klasörü salt okunur açar.
 - Üç yeni arşiv testiyle birlikte 14 denetim geçti. Sürüm ayrımı, aynı dosyanın tekrarı, farklı içeriğin üzerine yazılmaması, kayıp kopya ve hatalı video kontrol edildi. Sağlayıcıdan yeni çıktı talep edilmedi.
 
+## Aynı planı üç sağlayıcıyla karşılaştırma
+
+- [Yapım düzeni ve kararlar](docs/YAPIM_MODELI.md) yapım, çalışma, plan ve deneme bağını korur. Erişim alanı ve sezon düzeni öneri aşamasında. İçerik türü, dağıtım biçimi, tür etiketleri ve sağlayıcılar ayrı özelliklerdir.
+- Ortak istem, süre, kadraj oranı ve sağlayıcı başına rota, model, farklı istem, tohum, kaynak ve not bir sürümde saklanıyor. PostgreSQL kaydı değişmez. Tekrarlar, eşzamanlı kayıt, yabancı klip, eski sürüm ve içerik değişimi sınandı. Kayıtlar bu cihazdaki oturumlar arasında görülebilir.
+- Yerel görüntüler yan yana oynatılabilir. Farklı plan, deneme ve model etiketleri görünür. Geçmiş klipler yeni bir üretime mal edilmez. Prova üretim kuyruğuna iş bırakmaz. Gerçek çoklu gönderim için ayrı işlem izinleri, rota doğrulaması ve maliyet denetimi gerekecek.
+- Tarayıcı testinde yeni sürüm açılırken ikinci bir kayıt yazılabildiği görüldü. Düzenleme ve kayıt düğmeleri ayrıldı. İki bilinçli kaydetme için tam iki POST denetlendi. Bağımsız Git kopyasında geçici dizinin tümü paket sanılıyordu. Kardeş QC klasörü bulunan paket ile tek başına kaynak kurulumu ayrıldı. İki test kümesi de yeniden geçti.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -76,13 +83,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | 48 test geçti. 8 API, 1 tarayıcı, 5 envanter, 3 eşleme, 13 salt okunur karşılaştırma, 3 yerelleştirme, 10 kuyruk, 4 makbuz, 1 yeniden başlatma ve yedek testi |
+| Uygulama | 79 test geçti. Önceki 48 denetime ek olarak 5 katalog, 1 oynatma, 8 taslak arşivi, 6 gelen kutusu, 3 sağlayıcı dosyası, 7 karşılaştırma API ve 1 üçlü oynatma testi |
 | Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
 | Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
-| Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 44 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
+| Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 75 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
 | Gizlilik | 48 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
-**Son tam turda 79 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
+**Son tam turda 110 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 
 ## Mimari kararlar
 

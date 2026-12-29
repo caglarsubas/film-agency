@@ -37,13 +37,21 @@ def _higgsfield(route):
 _ADAPTERS = {'brioi': _brioi, 'loopling': _loopling, 'higgsfield': _higgsfield}
 
 
-def simulate(job: m.Job, route: dict) -> Simulation:
+def simulate(job: m.Job, route: dict, *, seconds: int = 5, prompt: str | None = None,
+             aspect: str | None = None, seed: int | None = None) -> Simulation:
     expected = m.choose(route['model'], route['height'], route['mode'])
     m.require(route == expected and expected['origin'] == 'M3', 'Rota kullanılamıyor.')
     provider = route['provider']
     kind, references, quote = _ADAPTERS[provider](route)
     body = {k: route[k] for k in ('provider', 'model', 'model_id', 'height', 'mode')}
-    body.update(seconds=5, reference_kind=kind, references=references, job_id=job.uid)
+    body.update(seconds=seconds, reference_kind=kind, references=references, job_id=job.uid)
+    # Keep existing queue request bytes unchanged. Only comparison rehearsals
+    # carry a per-variant prompt, aspect and seed in their local fingerprint.
+    if prompt is not None:
+        m.require(prompt.strip() and aspect, 'Eksik prova ayarı.')
+        body.update(prompt=prompt, aspect=aspect, seed=seed)
+        if 'aspect' in references:
+            references['aspect'] = aspect
     data = json.dumps(body, sort_keys=True, separators=(',', ':')).encode()
     trial = m.simulate(job, route, f'mock.{provider}.video', f'fixture-{provider}', data)
     estimate = m.fixture_cost(route, body['seconds'], **quote)

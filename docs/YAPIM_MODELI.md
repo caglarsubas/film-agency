@@ -1,0 +1,42 @@
+# Pictal Studio · Yapım düzeni ve model karşılaştırması
+
+## Karar
+
+Ana dizin yapımın sahibini ve çekimin yerini gösterir. İçerik türü, tür etiketi, süre ve sağlayıcı arama filtresidir. Bir video ikinci bir türe girdiğinde veya yeni bir model denendiğinde yapımın kimliği değişmez.
+
+| Düzey | Önerilen İngilizce ad | Ne zaman açılır |
+| --- | --- | --- |
+| Stüdyo | Studio | Kurum, ortak kurallar ve depolama politikası için |
+| Çalışma alanı | Workspace | Ekip, gizlilik veya müşteri erişimi değiştiğinde |
+| Yapım | Production | Ayrı brief, bütçe ve yaratıcı sorumluluk için. Mevcut project_id korunur |
+| Sezon | Season | Yalnız sezonlu işlerde |
+| Film, spot veya bölüm | Film, Spot, Episode | Bağımsız hikâye ya da ana kurgu için |
+| Sahne | Scene | Ayrı hazırlık ve karar kaydı için. Sahne kodu çalışma kimliğiyle eşlenir |
+| Plan | Shot | Çerçeve, kamera ve olay hedefi için |
+| Deneme | Take | Aynı planın yaratıcı bir yorumu için |
+| Karşılaştırma sürümü | Comparison version | Bir veya daha fazla rota, ortak hedef, ayarlar ve gözlemlerin sabit kaydı için |
+| Sağlayıcı denemesi | Provider trial | Tek sağlayıcı, model ve çalışma modu için. Yeniden deneme ayrı izlenir |
+
+İlk iki düzey ürün tasarımı önerisidir. Bugünkü kullanıcı arayüzünde yerel yapımlar doğrudan açılır. Yeni bir yetkilendirme katmanı veya sezon geçişi uygulanmadı. Mevcut bölüm, çalışma, başvuru, sürüm ve kuyruk anahtarları korunur. Sahne ve sezon kısaltmasını karıştırmamak için yeni adlarda sezon için SE, bölüm için EP, sahne için SC, plan için SH ve deneme için TK önerilir. Var olan S ve P kodları yerinde kalır.
+
+### Katalog ve dosyalar
+
+- Yapım türleri reklam, tanıtım, dizi, bağımsız film gibi oluşturma ve teslim biçimlerini tanımlar. Kısa video süresi ve dağıtım biçimini anlatabilir. Bölüm dizinin parçasıdır. Dram ve komedi gibi türler çoklu etikettir. Varlık birden fazla kayıtlı aramada görünebilir.
+- Müşteri, kampanya, dil, mecra, süre, en boy oranı ve hak durumu ayrı tutulur. Aynı yaratıcı kurgunun 30, 15 ve 6 saniyelik sürümleri, yeni brief veya bağımsız hikâye gerektirmedikçe aynı yapımın kurgu varyantlarıdır.
+- Ortak oyuncu, mekan, marka ve ses varlıkları yapım düzeyindedir. Her sahneye ayrı kopya yaratmayın. Kurgu zaman çizelgesi plan denemelerini referansla kullanır. Miksler, altyazılar, inceleme kopyaları ve teslimler ilgili kurguya bağlanır.
+- Fiziksel arşiv yerel kalır. Kayıp bir taslak önce gelen kutusuna alınabilir. Projeye bağlama ayrı adımdır. Model adı ve dosya yolu kalıcı kimlik değildir. Dosya kimliği için özet ve boyut, içerik bağlamı için yapım ve çalışma anahtarları kullanılır.
+
+### Kıyaslama
+
+Yerel katalogda bir çalışma seçin ve **Compare models** ile karşılaştırmayı açın. Her kayıtta aynı plan, deneme, ortak istem, süre ve en boy oranı bulunur. Bir ila üç sağlayıcı seçilebilir. Her sağlayıcı için model, çözünürlük, mod, isteğe bağlı tohum, istem değişikliği, arşiv klibi ve not ayrıdır. Özel istem boşsa ortak metin kullanılır. Kaydetme tam yerel bir provadır. Sürüm, arayüzdeki seçimlerin ve sağlayıcılara göre hesaplanan örnek tahminlerin kaydıdır.
+
+Karşılaştırma için önce ortak istemi ve mümkünse aynı referans türünü kullanın. Ardından bir defada tek parametreyi değiştirerek yeni sürüm oluşturun. Aynı tohum iki modelde aynı çıktıyı garanti etmez. Farklı model, sağlayıcı, referans türü veya çözünürlük birlikte değişirse sonucu o yapılandırmaların karşılaştırması olarak yorumlayın. Tek örnekten genel bir model sıralaması çıkarmayın.
+
+Bir arşiv klibi yeni ayarların ürettiği çıktı olarak etiketlenmez. Kayıt aynı yapım ve çalışmaya ait bir deneme ve doğru sağlayıcı ister. Oynatılacak dosya özet ve boyutla sabitlenir. Kopya veya sürüm değiştiğinde eski bağ otomatik devralınmaz. Mevcut dosyaları eklemek için [yerel arşiv kılavuzuna](TASLAK_ARSIVI.md) bakın.
+
+### Kalıcılık ve sınırlar
+
+- Karşılaştırma sürümleri yerel PostgreSQL içindeki `comparison_plans` tablosunda saklanır. Aynı cihazda kaydedilmiş sürümler farklı oturumlarda açılabilir. Paylaşılmayan oturum taslakları ayrı kalır. Özel istemler ve değerlendirme notları yerel veritabanı yedeğinin de parçasıdır. Kişisel hesap sırlarını bu alanlara girmeyin.
+- İstek anahtarının aynı içerikle tekrarı aynı sürümü döndürür. Farklı içerik çakışmadır. İki eşzamanlı kayıt aynı sürüm numarasını alamaz. Sürüm değişiklikleri önceki kaydın üzerine yazılmaz.
+- Çevrimdışı prova mevcut rota ve fiyat örneklerini kullanır. Başvuru, yetki, üretim işi, uzak çıktı veya fiili maliyet oluşturmaz. Model listesi gerçek hesapta erişim kanıtı değildir.
+- Canlı bağlantı ileride etkinleştirilecekse her varyant ayrı doğrulama, yetki, maliyet tavanı ve mevcut tek kuyruk üzerinden kayıt gerektirir. Mevcut iş başına tek etkin rota kısıtı korunur. Aynı çekimi farklı sağlayıcılarda gerçekten yürütmek için karşılaştırma üst kaydına bağlı ayrı işler ve her biri için yeniden doğrulama tasarlanmalıdır. Otomatik geçiş, başarısız isteği yeniden gönderme ve ücretli paralel çalışma kapalıdır.

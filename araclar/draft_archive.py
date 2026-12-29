@@ -23,7 +23,10 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 HOST = "d8j0ntlcm91z4.cloudfront.net"
-CODE = Path(__file__).resolve().parents[2]
+# A full handoff includes sibling QC code. A standalone clone can live
+# directly under the user's home or the system temporary directory.
+REPOSITORY = Path(__file__).resolve().parents[1]
+CODE = REPOSITORY.parent if (REPOSITORY.parent / "film-agency-qc").is_dir() else REPOSITORY
 MAX_BYTES = 1024**3
 CHUNK = 1024**2
 FIELDS = {"id", "draft", "status", "type", "url", "created", "model"}

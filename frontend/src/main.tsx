@@ -1,6 +1,6 @@
 import './style.css'
 import { createRoot } from 'react-dom/client'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { FilmReelIcon, LockKeyIcon, WifiSlashIcon, CaretDownIcon } from '@phosphor-icons/react'
 import { MotionConfig } from 'framer-motion'
 import { type Project, type Work, session, useResource } from './api'
@@ -8,9 +8,10 @@ import { LanguageProvider, useLanguage } from './language'
 import { Loading } from './shared'
 import { ThemeSwitch, useTheme } from './theme'
 import { Library } from './Library'
-import { Workspace } from './Workspace'
 import harbour from './art/harbour.svg'
 import radio from './art/radio.svg'
+
+const Workspace = lazy(async () => ({default: (await import('./Workspace')).Workspace}))
 
 function Header() {
   const {language, choose, t} = useLanguage()
@@ -116,7 +117,9 @@ function Studio() {
         </div>
         <div className="relative order-first h-[116px] sm:h-[165px] md:order-last md:h-auto"><Poster work={work}/></div>
       </div>
-      <Workspace key={value} project={project} work={work}/>
+      <Suspense fallback={<p role="status">{t('Loading workspace…', 'Çalışma alanı açılıyor…')}</p>}>
+        <Workspace key={value} project={project} work={work}/>
+      </Suspense>
     </main>
   </div>
 }
