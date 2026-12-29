@@ -1,6 +1,6 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:06:01+08:00
+Son güncelleme • 2026-12-30T01:12:52+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -9,17 +9,17 @@ Son güncelleme • 2026-12-30T01:06:01+08:00
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, dört şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
-| M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Yetkili test paneliyle salt okunur eşleştirme bekliyor |
+| M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Gerçek medya aktarımı ve bağımsız fiziksel medya yedeği yapılmadı |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
 
-- Çalışan yerel veritabanında üç sentetik eşleme var. Uzak karşılıklar henüz doğrulanmadı.
-- Yerel denetim yalnız güncel başvuru ve kapsam alanlarını okur. Satır kilidi almaz. Dış kaynağa başvurmadan önce veritabanı bağlantısını kapatır. Eksik veya başka yapıma ait kayıtlar reddedilir.
-- Eşleme, salt okunur sorgu ve API için 14 hedefli test geçti. Üç yeni test salt okunur işlem, doğru kapsam ve alan tipi denetimini kapsıyor.
-- Bağlı panelde bağımsız bir test ortamı ayırt edilemedi. Panel okuması için hedefin kesinleşmesi bekleniyor. Panelde değişiklik, ön kontrol, üretim veya harcama yapılmadı.
+- Bağlı panelde yalnız durum ve çalışma koduna göre filtrelenmiş liste okundu. Üç örneğin hiçbirinde karşılık bulunmadı. Durum yanıtının istenen kodu geri döndürmesi, kaydın varlığını kanıtlamaz.
+- Ayrı bir kontrolde iki geçmiş kaydın karşılaştırılabilen alanları güncel okumalarla uyuştu. Karar sürümü iki okuma arasında sabitti. Tarihli özette bu alan bulunmadığından geçmişle sürüm eşitliği doğrulanamadı. Bu kayıtlar yerel örneklere bağlanmadı.
+- Karşılaştırıcı, yerel kaydı salt okunur işlemde seçer ve bağlantıyı kapatır. İki durum okuması arasındaki filtreli listede tek ve doğru çalışma, başvuru, senaryo, kural, karar sürümü, sahne ve plan kapsamı aranır. Yerel veya uzak kayıt değişirse sonuç geçersizdir. Ham yanıt saklanmaz. Başarılı eşleşme de izin vermez.
+- Eşleme, salt okunur sorgu ve API için 21 hedefli test geçti. Bağımsız test ortamı ayırt edilemedi. Uzak kayıt açılmadı, ön kontrol, üretim veya harcama yapılmadı. Uygulama çevrimdışı kalır.
 
 ## Son tam test turu
 
@@ -49,7 +49,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Açık bir yerel test engeli kalmadı.
 
-**Sıradaki tek adım** M1 için erişimi onaylanmış test panelinde çalışma kodu, başvuru, senaryo, kural ve karar sürümlerini salt okunur karşılaştırmak. Canlı erişim ve harcama kapalı kalır.
+**Sıradaki M1 adımı** Yetkili test ortamında karşılığı olan bir sentetik kaydın çalışma kodunu ve tüm sürümlerini salt okunur karşılaştırmak. Mevcut üç örnekte olumlu eşleşme kanıtlanamadı. Üretim ve harcama kapalı kalır.
 
 ## Geliştirme kaydı
 

@@ -55,7 +55,7 @@ class Binding:
     epoch: str
 
     def matches(self, scope: Scope):
-        return (self.local_work == scope.work and
+        return (self.local_work == scope.work and type(scope.attempt) is int and
                 all(getattr(scope, k) == getattr(self, k) for k in (
                     "project", "episode", "production", "scene", "attempt", "revision", "edition", "epoch"
                 )))
@@ -113,3 +113,85 @@ def evaluate(scope: Scope, source: StatusSource):
         else:
             state = "normal"
     return {"state": state, "message": MESSAGES[state], "allowed": False}
+
+
+def verify_mapping(project: str, episode: str, local_work: str, remote_work: str, read_status, read_works):
+    """Compare a scoped, independently read status. Never expose a raw decision.
+
+    Both readers take only the mapped remote code. The works reader must use
+    the work filter and view=works. This never calls a preflight or a provider.
+    """
+    def result(state, *, missing=(), different=()):
+        return {"state": state, "missing": list(missing), "different": list(different),
+                "allowed": False}
+
+    first = snapshot(project, local_work)
+    if first is None or first.episode != episode or first.remote_work != remote_work:
+        return result("unmapped")
+    if first.edition != db.EDITION:
+        return result("local_rule_mismatch")
+    try:
+        before = read_status(remote_work)
+        inbox = read_works(remote_work)
+        row = read_status(remote_work)
+    except (ConnectionError, TimeoutError):
+        return result("unavailable")
+    if first != snapshot(project, local_work):
+        return result("changed_during_read")
+    if not all(isinstance(r, dict) for r in (row, before, inbox)):
+        return result("invalid_response")
+    stable = ("project", "work", "attempt", "revision", "edition", "epoch", "status",
+              "reason", "production", "release", "plans", "active", "excluded", "total")
+    if any(type(before.get(k)) is not type(row.get(k)) or before.get(k) != row.get(k) for k in stable):
+        return result("changed_during_read")
+    records = inbox.get("works")
+    if not isinstance(records, list) or "next_works" not in inbox:
+        return result("invalid_response")
+    if inbox["next_works"] is not None or len(records) > 1:
+        return result("ambiguous")
+    if not records:
+        return result("not_found")  # status can echo the input code even for an unknown work
+    record = records[0]
+    if not isinstance(record, dict):
+        return result("invalid_response")
+    if record.get("work") != remote_work:
+        return result("mismatch", different=["work"])
+    if row.get("reason") == "NO_RELEASE":
+        return result("no_release")
+    if row.get("status") != "AVAILABLE_FOR_CHECK":
+        return result("blocked")
+    required = {"project": "film-agency", "production": first.production, "work": remote_work,
+                "attempt": first.attempt, "revision": first.revision, "edition": first.edition,
+                "epoch": first.epoch, "total": len(db.RULES)}
+    missing = []
+    different = []
+
+    def check(source, key, expected):
+        value = source.get(key)
+        if value is None or value == "":
+            missing.append(key)
+        elif type(value) is not type(expected) or value != expected:
+            different.append(key)
+
+    for key, expected in required.items():
+        check(row, key, expected)
+    for key in ("attempt", "revision", "edition"):
+        check(record, key, required[key])
+    check(record, "scenes", [first.scene])
+    if "scene" in row:
+        check(row, "scene", first.scene)
+    if not isinstance(row.get("release"), str) or not row["release"].strip():
+        missing.append("release")
+    else:
+        check(record, "active_release", row["release"])
+    plans = row.get("plans")
+    if not isinstance(plans, list) or not plans:
+        missing.append("plans")
+    elif (any(not isinstance(p, dict) or p.get("scene") != first.scene
+              or not isinstance(p.get("plan"), str) or not p["plan"].strip() for p in plans)
+          or len({p["plan"] for p in plans}) != len(plans)):
+        different.append("plans")
+    else:
+        check(record, "plans", len(plans))
+    state = "mismatch" if different else "incomplete" if missing else "matched"
+    return result(state, missing=sorted(set(missing)), different=sorted(set(different)))
