@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import db, panel, queue_service
+from backend import db, library, panel, queue_service
 from m3 import contract as m
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -189,6 +189,8 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
         except ValueError:
             raise HTTPException(409, "Rota kullanılamıyor veya istek kimliği farklı bir işleme ait.") from None
 
+
+app.include_router(library.router)
 
 dist = db.ROOT / "frontend/dist"
 if (dist / "index.html").is_file():

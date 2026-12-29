@@ -112,3 +112,12 @@ coverage/
 *.otf
 *.pptx
 **/*[Pp]roduction-[Hh]istory*
+
+# Local, read-only screening and archive data
+**/catalog.json
+**/known-history.json
+**/compose.private.y*ml
+**/compose.override.y*ml
+**/receipts/
+**/*drafts*.json*
+**/library/

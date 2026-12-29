@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:28:00+08:00
+Son güncelleme • 2026-12-30T01:31:25+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -33,6 +33,10 @@ Son güncelleme • 2026-12-30T01:28:00+08:00
 
 ## Yerel yapım geçmişi
 
+- İsteğe bağlı özel katalog mevcut FastAPI sunucusunda salt okunur çalışır. Yapım, çalışma ve görüntü kimliği birlikte aranır. Uygulama yalnız katalogda kayıtlı MP4 dosyalarını ve kapakları sunar. Dosya yolunu ve içerik özetini tarayıcıya göndermez. Veritabanına başvuru, onay veya kuyruk kaydı açılmaz.
+- Katalog ve bağlama tanımları kod kökü dışında kalır. Dosyalar yerel hizmete salt okunur bağlanır. Katalog bulunmadığında örnek çalışma alanı kullanılabilir.
+- Beş API testi geçti. Kapsam, dosya bütünlüğü, eksik kaynak, zaman işaretleri, tarayıcı erişim sınırı ve kısmi okuma denetlendi. Arayüz bağlantısı sürüyor.
+
 Özel kaynakları açan iki dilli dizin ve çalışma notları Git kökünün dışında tutuluyor. Masaüstü ve mobil genişlikte dil geçişi, yenileme ve yerel dosya yolları kontrol edildi. Sayfa açılışında dış istek gözlenmedi. Özel oturum bağlantıları, yapım bilgileri ve arşivler örnek veritabanına, derleme kapsamına veya depoya eklenmedi. Geçmişteki bir kabul yeni bir izin oluşturmaz.
 
 ## Son tam test turu
@@ -48,7 +52,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
 | Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
 | Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 44 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
-| Gizlilik | 33 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
+| Gizlilik | 40 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
 **Son tam turda 79 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 
