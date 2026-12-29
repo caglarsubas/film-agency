@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { CheckCircleIcon, CopySimpleIcon, FilmStripIcon, FloppyDiskIcon, PauseIcon,
   PlayIcon, SkipBackIcon, WarningCircleIcon } from '@phosphor-icons/react'
-import { api, RequestError, type Route, useResource } from './api'
+import { api, RequestError, type Route, session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import './comparison.css'
@@ -28,6 +28,31 @@ type Version = Shared & {
   variants: (Variant & Estimate)[]
 }
 type Draft = Shared & {variants: (Variant & {enabled: boolean})[]}
+type TabDraft = {draft: Draft; manual: Provider[]; request_id: string | null}
+
+// Allow incomplete inputs while editing. Catalog references are checked separately
+// so a removed clip or route never erases the rest of an otherwise readable draft.
+function readDraft(key: string): TabDraft | undefined | null {
+  try {
+    const raw = sessionStorage.getItem(key)
+    if (raw === null) return undefined
+    const {draft: d, manual, request_id}: TabDraft = JSON.parse(raw)
+    const text = (s: unknown, max: number) => typeof s === 'string' && s.length <= max
+    if (!text(d.plan, 32) || !text(d.take, 32) || !text(d.prompt, 4000) || !aspects.includes(d.aspect) ||
+      !(d.seconds === '' || Number.isFinite(d.seconds)) || !Array.isArray(manual) ||
+      !manual.every(p => providers.includes(p)) || !Array.isArray(d.variants) ||
+      d.variants.length !== providers.length || !d.variants.every((v, i) =>
+        v.provider === providers[i] && typeof v.enabled === 'boolean' &&
+        text(v.model, 100) && text(v.mode, 64) && Number.isInteger(v.height) &&
+        text(v.override, 4000) && text(v.note, 1000) && (v.seed === null || Number.isFinite(v.seed)) &&
+        (v.clip_id === null || text(v.clip_id, 64) && !!v.clip_id)) ||
+      !(request_id === null || typeof request_id === 'string' &&
+        /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(request_id))) return null
+    return {draft: d, manual, request_id}
+  } catch {
+    return null
+  }
+}
 
 function routeId(r: Choice) {
   return JSON.stringify([r.model, r.height, r.mode])
@@ -77,49 +102,72 @@ export function Comparison(props: Props) {
 
 type BoardProps = Props & {routes: Route[]; history: Version[]; endpoint: string; media: string}
 
-function Board({revision, clips, initialClip, history, routes, endpoint, media}: BoardProps) {
+function Board({projectId, workId, revision, clips, initialClip, history, routes, endpoint, media}: BoardProps) {
   const {language, t} = useLanguage()
+  const key = [session, 'comparisons', projectId, workId, encodeURIComponent(revision), 'draft'].join('/')
   const [versions, setVersions] = useState(history)
   const [view, setView] = useState<Version>()
-  const [draft, setDraft] = useState(() => setup(clips, routes, initialClip))
+  const [fresh] = useState<TabDraft>(() => ({
+    draft: setup(clips, routes, initialClip),
+    manual: providers.filter(p => clips.some(c => c.id === initialClip && c.provider === p)),
+    request_id: null,
+  }))
+  const [edited, setEdited] = useState(() => readDraft(key))
+  const [storageError, setStorageError] = useState(false)
+  const {draft, manual, request_id} = edited ?? fresh
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<number>()
   const [saved, setSaved] = useState(false)
-  const retry = useRef<{payload: string; id: string} | null>(null)
   const columns = useRef<HTMLDivElement>(null)
-  const manual = useRef(new Set(clips.filter(c => c.id === initialClip).map(c => c.provider)))
   const active = view ? setup(clips, routes, initialClip, view) : draft
   const selected = active.variants.filter(v => v.enabled)
   const matches = (v: Variant) => routes.some(r => r.provider === v.provider && routeId(r) === routeId(v))
-  const valid = selected.length > 0 && selected.every(matches)
-  const change = (patch: Partial<Draft>) => {
-    setDraft(prev => ({...prev, ...patch}))
+  const linked = (v: Variant) => v.clip_id === null || clips.some(c => c.provider === v.provider && c.id === v.clip_id)
+  const valid = selected.length > 0 && selected.every(v => matches(v) && linked(v))
+  function keep(next?: TabDraft, submitted?: TabDraft) {
+    // Write during the edit, including the retry ID before POST. A late response
+    // from a previous visit must not clear a newer edit to the same scene.
+    try {
+      if (next) sessionStorage.setItem(key, JSON.stringify(next))
+      else if (!submitted || sessionStorage.getItem(key) === JSON.stringify(submitted)) sessionStorage.removeItem(key)
+      setStorageError(false)
+    } catch {
+      setStorageError(true)
+    }
+    setEdited(next)
     setError(undefined)
+  }
+  const discard = () => {
+    if (window.confirm(t('Discard this tab’s draft? Saved versions will stay in your history.',
+      'Bu sekmedeki taslaktan vazgeçilsin mi? Kayıtlı sürümler geçmişte kalacak.'))) keep()
+  }
+  const change = (patch: Partial<Draft>, pinned = manual) => {
+    const next = {draft: {...draft, ...patch}, manual: pinned, request_id: null}
+    keep(JSON.stringify(next) === JSON.stringify(fresh) ? undefined : next)
   }
   const changeShot = (plan: string, take: string) => {
     // Keep explicit selections for cross-shot review. Automatic matches never
     // carry across shot IDs, even when a provider has just one take.
-    change({plan, take, variants: draft.variants.map(v => manual.current.has(v.provider)
+    change({plan, take, variants: draft.variants.map(v => manual.includes(v.provider) || !linked(v)
       ? v : {...v, clip_id: match(clips, v.provider, plan, take)?.id ?? null})})
   }
   const update = (provider: Provider, patch: Partial<Variant & {enabled: boolean}>) => {
-    if ('clip_id' in patch) manual.current.add(provider)
-    change({variants: draft.variants.map(v => v.provider === provider ? {...v, ...patch} : v)})
+    const pinned = 'clip_id' in patch && !manual.includes(provider) ? [...manual, provider] : manual
+    change({variants: draft.variants.map(v => v.provider === provider ? {...v, ...patch} : v)}, pinned)
   }
 
   async function save() {
     if (pending || view || !valid || !active.prompt.trim()) return
     const {plan, take, prompt, seconds, aspect} = active
     const data = {revision, plan, take, prompt, seconds, aspect, variants: selected.map(settings)}
-    const payload = JSON.stringify(data)
-    if (retry.current?.payload !== payload) retry.current = {payload, id: crypto.randomUUID()}
+    const submitted = {draft, manual, request_id: request_id ?? crypto.randomUUID()}
+    keep(submitted)
     setPending(true)
-    setError(undefined)
     try {
       const item = await api<Version>(endpoint, {
-        method: 'POST', body: JSON.stringify({...data, request_id: retry.current.id}),
+        method: 'POST', body: JSON.stringify({...data, request_id: submitted.request_id}),
       })
-      retry.current = null
+      keep(undefined, submitted)
       setVersions(prev => [item, ...prev.filter(v => v.request_id !== item.request_id)])
       setView(item)
       setSaved(true)
@@ -130,15 +178,27 @@ function Board({revision, clips, initialClip, history, routes, endpoint, media}:
     }
   }
 
+  if (edited === null) return <div className="cmp row flex-wrap" role="alert" data-compare-unreadable>
+    {t('This tab’s draft could not be read. Discard it to start again.',
+      'Bu sekmedeki taslak okunamadı. Yeniden başlamak için taslaktan vazgeçin.')}
+    <button type="button" className="secondary" data-compare-discard onClick={discard}>{t('Discard draft','Taslaktan vazgeç')}</button>
+  </div>
+
   return <form className="cmp" data-comparison onSubmit={e => { e.preventDefault(); void save() }}>
     <div className="cmp-actions">
       <div className="cmp-caption">
         {view ? <span className="row font-medium" role="status" data-compare-version={view.version}>
           {saved && <CheckCircleIcon weight="fill" className="text-accent" size={19}/>}
           {saved ? t('Saved', 'Kaydedildi') + ' · ' : ''}{t('Version','Sürüm')} {view.version}
-        </span> : <span className="font-medium">{t('Comparison draft','Karşılaştırma taslağı')}</span>}
+        </span> : <span className="row flex-wrap font-medium">{t('Comparison draft','Karşılaştırma taslağı')}
+          {edited && !storageError && <span role="status" className="text-sm font-normal text-accent" data-compare-draft>
+            {t('Kept in this tab','Bu sekmede korundu')}
+          </span>}
+        </span>}
         <span className="text-ink/70">{t('Offline simulation · No spending','Çevrimdışı prova · Harcama yok')}</span>
       </div>
+      {!view && edited && <button type="button" data-compare-discard className="cmp-discard" disabled={pending}
+        onClick={discard}>{t('Discard draft','Taslaktan vazgeç')}</button>}
       <select data-compare-history aria-label={t('Saved comparisons','Kayıtlı karşılaştırmalar')}
         disabled={pending || !versions.length} value={view?.request_id ?? ''}
         onChange={e => {
@@ -153,8 +213,9 @@ function Board({revision, clips, initialClip, history, routes, endpoint, media}:
       </select>
       {view ? <button key="new" type="button" data-compare-new className="primary" onClick={e => {
         e.preventDefault()
-        manual.current = new Set(selected.map(v => v.provider))
-        setDraft(active)
+        if (edited && !window.confirm(t('Replace this tab’s draft with a copy of this version? Your unsaved edits will be lost.',
+          'Bu sürümün kopyası sekmedeki taslağın yerini alsın mı? Kaydedilmemiş değişiklikleriniz silinecek.'))) return
+        keep({draft: active, manual: selected.map(v => v.provider), request_id: null})
         setView(undefined)
         setSaved(false)
       }}><CopySimpleIcon size={19}/>{t('New version','Yeni sürüm')}</button> :
@@ -162,6 +223,14 @@ function Board({revision, clips, initialClip, history, routes, endpoint, media}:
           <FloppyDiskIcon size={19}/>{pending ? t('Saving…','Kaydediliyor…') : t('Simulate and save','Prova yap ve kaydet')}
         </button>}
     </div>
+    {storageError && <p role="alert" className="cmp-message">
+      {t('This tab could not update the draft. Changes may be lost when you leave.',
+        'Sekme taslağı güncelleyemedi. Ayrıldığınızda değişiklikler kaybolabilir.')}
+    </p>}
+    {!view && !valid && <p role="alert" className="cmp-message" data-compare-unavailable>
+      {t('Check unavailable takes or routes before saving. Choose another option or remove the selection.',
+        'Kaydetmeden önce kullanılamayan deneme veya rotaları kontrol edin. Başka bir seçenek belirleyin veya seçimi kaldırın.')}
+    </p>}
     {view && view.revision !== revision && <p role="status" className="cmp-message">
       {t('Earlier scene revision','Önceki sahne sürümü')} · {view.revision}. {t('Start a new version to use the current revision.', 'Güncel sürümle çalışmak için yeni sürüm açın.')}
     </p>}
@@ -193,7 +262,7 @@ function Board({revision, clips, initialClip, history, routes, endpoint, media}:
       <div className="cmp-providers" role="group" aria-label={t('Providers', 'Sağlayıcılar')}>
         {active.variants.map(v => <button key={v.provider} type="button" data-compare-provider={v.provider}
           aria-pressed={v.enabled} onClick={() => update(v.provider, {enabled: !v.enabled})}
-          disabled={pending || !!view || (v.enabled && selected.length === 1) || !routes.some(r => r.provider === v.provider)}>
+          disabled={pending || !!view || (v.enabled ? selected.length === 1 : !routes.some(r => r.provider === v.provider))}>
           <span aria-hidden="true"/>{names[v.provider]}
         </button>)}
       </div>
@@ -242,12 +311,14 @@ function Column({variant: v, media, shot, take, simulated, clips, routes, locked
     {clip ? <Screen key={clip.id} clip={clip} provider={id} src={media + encodeURIComponent(clip.id)}/> :
       <div className="cmp-empty">
         <FilmStripIcon size={28}/>
-        {clips.length && !locked ? t('Select an archived take','Arşivden deneme seçin') :
+        {v.clip_id ? t('Linked take unavailable','Bağlı deneme kullanılamıyor') :
+          clips.length && !locked ? t('Select an archived take','Arşivden deneme seçin') :
           t('No linked take for this provider. You can still compare settings.', 'Bu sağlayıcıya bağlı deneme yok. Ayarları yine de karşılaştırabilirsiniz.')}
       </div>}
     <div className="cmp-source">
       <select data-compare-clip={id} aria-label={names[id] + ' · ' + t('Archived take','Arşiv denemesi')}
-        value={clip?.id ?? ''} disabled={!clips.length || locked} onChange={e => onChange({clip_id: e.target.value || null})}>
+        value={v.clip_id ?? ''} disabled={(!clips.length && !v.clip_id) || locked} onChange={e => onChange({clip_id: e.target.value || null})}>
+        {v.clip_id && !clip && <option value={v.clip_id} disabled>{t('Unavailable','Kullanılamıyor')}</option>}
         <option value="">{t('No archive clip','Arşiv klibi yok')}</option>
         {clips.map(c => <option key={c.id} value={c.id}>{c.title[language]}</option>)}
       </select>

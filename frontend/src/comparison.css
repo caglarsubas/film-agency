@@ -15,6 +15,8 @@
 .cmp-caption { display: grid; gap: .15rem; margin-right: auto; }
 .cmp-caption > :last-child, .cmp-explainer, .cmp-message { font-size: .875rem; }
 .cmp-actions > select { width: min(100%, 16rem); font-size: .875rem; }
+.cmp-discard { padding: .65rem .2rem; color: var(--cmp-dim); font-size: .875rem; }
+.cmp-discard:enabled:hover { color: var(--cmp-active); text-decoration: underline; text-underline-offset: .2rem; }
 .cmp-message { margin-top: .8rem; color: var(--cmp-active); }
 .cmp-shared, .cmp-settings, .cmp-fields, .cmp-columns {
   display: grid;

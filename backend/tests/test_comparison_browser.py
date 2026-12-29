@@ -84,15 +84,36 @@ class ComparisonBrowserTests(TestCase):
 
         context.route("**/*", local_only)
         context.route_web_socket("**/*", lambda ws: blocked.append("websocket"))
+        context.on("page", lambda tab: tab.on("pageerror", lambda error: errors.append(str(error))))
         page = context.new_page()
-        page.on("pageerror", lambda error: errors.append(str(error)))
         h264 = page.evaluate("""document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"')""")
         make_comparison_library(root, project, "libx264" if h264 else "libvpx-vp9")
         before = snapshot(root)
 
-        def control(name, provider=None):
+        def control(name, provider=None, *, tab=page):
             key = f'="{provider}"' if provider else ""
-            return page.locator(f"[data-compare-{name}{key}]")
+            return tab.locator(f"[data-compare-{name}{key}]")
+
+        def expect_blank(tab):
+            expect(control("prompt", tab=tab)).to_have_value("")
+            expect(control("override", "brioi", tab=tab)).to_have_value("")
+            expect(control("seed", "loopling", tab=tab)).to_have_value("")
+            expect(control("note", "higgsfield", tab=tab)).to_have_value("")
+            expect(control("draft", tab=tab)).to_have_count(0)
+            expect(control("discard", tab=tab)).to_have_count(0)
+            expect(control("save", tab=tab)).to_be_disabled()
+
+        def expect_unsaved():
+            expect(control("draft")).to_contain_text("Bu sekmede korundu")
+            expect(control("prompt")).to_have_value(first)
+            expect(control("override", "brioi")).to_have_value(custom)
+            expect(control("seed", "loopling")).to_have_value("0")
+            expect(control("note", "higgsfield")).to_have_value(note)
+            expect(control("seconds")).to_have_value("6")
+            expect(control("aspect")).to_have_value("4:3")
+            expect(control("history")).to_be_disabled()
+            expect(control("save")).to_be_enabled()
+            self.assertEqual(writes, [], "Restoring an unsaved comparison must not submit it.")
 
         def check_transport(button, state):
             control(button).click()
@@ -130,6 +151,7 @@ class ComparisonBrowserTests(TestCase):
             variants = {v["provider"]: v for v in result["variants"]}
             self.assertEqual(set(variants), set(TAKES))
             self.assertEqual(variants["loopling"]["seed"], 0)
+            self.assertEqual(variants["higgsfield"]["note"], note)
             expect(control("version")).to_have_attribute("data-compare-version", str(version))
             expect(control("prompt")).not_to_be_editable()
             for provider, variant in variants.items():
@@ -178,18 +200,50 @@ class ComparisonBrowserTests(TestCase):
             first = "A paper boat drifts into frame."
             second = "A paper boat moves left."
             custom = "Keep the camera fixed. Kamera sabit."
+            note = "Check the boat's shadow."
             control("prompt").fill(first)
             control("seconds").fill("6")
             control("aspect").select_option(value="4:3")
             control("override", "brioi").fill(custom)
             control("seed", "loopling").fill("0")
+            control("note", "higgsfield").fill(note)
+            expect(control("draft")).to_contain_text("Kept in this tab")
             en_save = control("save").inner_text()
             page.get_by_role("button", name="TR", exact=True).click()
             expect(page.locator("html")).to_have_attribute("lang", "tr")
             expect(control("save")).not_to_have_text(en_save)
-            expect(control("prompt")).to_have_value(first)
-            expect(control("override", "brioi")).to_have_value(custom)
+            expect_unsaved()
+            with page.expect_response(lambda r: r.url == endpoint and r.request.method == "GET") as initial:
+                page.reload()
+            self.assertEqual(initial.value.json()["items"], [])
+            expect_unsaved()
+            control("close").click()
+            expect(page.locator("video[data-screening]")).to_be_visible()
+            control("open").click()
+            expect_unsaved()
+
+            # Opening from the editor copies sessionStorage into a new tab.
+            # The second editor must still start empty and discard only its own edits.
+            with page.expect_popup() as opened:
+                page.evaluate("() => { window.open(location.href, '_blank') }")
+            peer = opened.value
+            control("open", tab=peer).click()
+            expect_blank(peer)
+            control("prompt", tab=peer).fill("A different draft.")
+            peer.once("dialog", lambda dialog: dialog.dismiss())
+            control("discard", tab=peer).click()
+            expect(control("prompt", tab=peer)).to_have_value("A different draft.")
+            peer.once("dialog", lambda dialog: dialog.accept())
+            control("discard", tab=peer).click()
+            expect_blank(peer)
+            peer.close()
+            page.reload()
+            expect_unsaved()
+
             v1 = save(1, first, custom)
+            page.reload()
+            expect_blank(page)
+            control("history").select_option(value=v1)
             control("new").click()
             expect(control("save")).to_be_enabled()
             expect(control("prompt")).to_be_editable()
@@ -211,6 +265,7 @@ class ComparisonBrowserTests(TestCase):
             self.assertIs(history["allowed"], False)
             self.assertEqual({r["request_id"]: r["prompt"] for r in history["items"]}, {v1: first, v2: second})
             expect(page.locator("html")).to_have_attribute("lang", "tr")
+            expect_blank(page)
             for revision, shared, override in ((v1, first, custom), (v2, second, "")):
                 control("history").select_option(value=revision)
                 expect(control("prompt")).to_have_value(shared)

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T01:52:43+08:00
+Son güncelleme • 2026-12-30T01:54:54+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -79,6 +79,12 @@ Son güncelleme • 2026-12-30T01:52:43+08:00
 - Günlük komut tarama zamanı, makbuz ve doğrulanmış bayt sayısı ile hata toplamını tek adımda yayımlar. Taslak kutusu dosya durumunu ve tarihli sonucu ayırır. Eksik, eski veya hatalı kontrolü belirtir. Yedeklenen veritabanının kapsamı ayrıca görünür.
 - 16 hedefli test, TypeScript ve arayüz derlemesi geçti. Yalnız yerel dosyalarla yapılan yeni SHA-256 kontrolü eksik kopya göstermedi.
 
+## Karşılaştırma taslaklarının korunması
+
+- Düzenlenen istem, rota, tohum, klip seçimi ve notlar aynı sekmede yapım, çalışma ve katalog sürümüne göre saklanır. Kalıcı sürüm ancak kullanıcının kaydetme işlemiyle oluşturulur. Başarıdan sonra geçici taslak temizlenir. Kaydedilmemiş taslağı değiştirme ve silme onay gerektirir.
+- Aynı sekmede yenileme, çalışma ekranına dönme, ayrı sekme, geçmişi açma, kaydı yeniden deneme ve silmeyi iptal etme akışları sınandı. Eşzamanlı derleme sırasında bir tarayıcı zaman aşımı görüldü. Derleme tamamlandıktan sonra tekrarlı denetim ve tam iki test kümesi geçti.
+- Özgün devir paketi temiz bir geçici dizinde tekrar doğrulandı. Özel kurulumda gelen kutusundaki tarihli bütünlük özeti, arşiv klibi seçimi ve tüm yapımlarda yerel oynatma kontrol edildi. Uygulama ile PostgreSQL sağlıklı. Açık kaynak imajı yalnız kaynak kodundan oluşturuldu.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -88,13 +94,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | 79 test geçti. Önceki 48 denetime ek olarak 5 katalog, 1 oynatma, 8 taslak arşivi, 6 gelen kutusu, 3 sağlayıcı dosyası, 7 karşılaştırma API ve 1 üçlü oynatma testi |
+| Uygulama | 81 test geçti. Önceki 48 denetime ek olarak 5 katalog, 1 oynatma, 9 taslak arşivi, 7 gelen kutusu, 3 sağlayıcı dosyası, 7 karşılaştırma API ve 1 üçlü oynatma testi |
 | Arayüz | TypeScript ve Vite geçti. Chromium'da iki sekme, EN/TR, 85 kural, iki sağlayıcı provası, masaüstü ve mobil görünüm, sayfa yenileme ve sunucu yeniden başlatma sınandı. Dış istek gözlenmedi. |
 | Veri kalıcılığı | PostgreSQL 14 üzerinde ayrı geçici kümeler ve PostgreSQL 16 üzerinde Compose ile yeniden başlatma ve farklı veritabanına geri yükleme geçti |
-| Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 75 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
+| Dağıtım | Hem yerel marka kitiyle hem de yalnız Git kaynaklarıyla ağsız Docker derlemesi geçti. Marka kiti ve bağımsız QC paketi olmayan ayrı kopyada 77 uygulama testi ayrıca geçti. İki yerel hizmet çalışıyor. |
 | Gizlilik | 48 Git dışlama örneği, Gitleaks, Docker derleme kapsamı ve uygulama imajı denetlendi. Özel klasör ve medya dışarıda. |
 
-**Son tam turda 110 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
+**Son tam turda 112 test ve 798 kural doğrulaması geçti.** Gerçek üretim çağrısı 0, yeni harcama 0 USD. Özel envanter sayımı yerel medya varlığını kanıtlamaz. Otomatik kontroller insan kabulü sağlamaz.
 
 ## Mimari kararlar
 

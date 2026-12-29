@@ -40,3 +40,9 @@ Bir arşiv klibi yeni ayarların ürettiği çıktı olarak etiketlenmez. Kayıt
 - İstek anahtarının aynı içerikle tekrarı aynı sürümü döndürür. Farklı içerik çakışmadır. İki eşzamanlı kayıt aynı sürüm numarasını alamaz. Sürüm değişiklikleri önceki kaydın üzerine yazılmaz.
 - Çevrimdışı prova mevcut rota ve fiyat örneklerini kullanır. Başvuru, yetki, üretim işi, uzak çıktı veya fiili maliyet oluşturmaz. Model listesi gerçek hesapta erişim kanıtı değildir.
 - Canlı bağlantı ileride etkinleştirilecekse her varyant ayrı doğrulama, yetki, maliyet tavanı ve mevcut tek kuyruk üzerinden kayıt gerektirir. Mevcut iş başına tek etkin rota kısıtı korunur. Aynı çekimi farklı sağlayıcılarda gerçekten yürütmek için karşılaştırma üst kaydına bağlı ayrı işler ve her biri için yeniden doğrulama tasarlanmalıdır. Otomatik geçiş, başarısız isteği yeniden gönderme ve ücretli paralel çalışma kapalıdır.
+
+### Taslak ile kayıtlı sürüm arasındaki fark
+
+Bir karşılaştırmayı düzenleyince **Kept in this tab** durumu görünür. Aynı sekmede sayfayı yenilemek veya medyaya geri dönmek notları kaybettirmez. Geçici taslak tarayıcının sekme belleğinde yapım, çalışma ve katalog sürümüne göre ayrılır. Sekme kapandığında kaybolabilir. Başka bir sekmede düzenlemeye açılmaz.
+
+**Simulate and save** seçildiğinde ayarlar, notlar ve doğrulanabilen klip bağları yerel PostgreSQL geçmişinde yeni bir sürüm olarak saklanır. Aynı isteğin tekrarında ikinci bir sürüm oluşmaz. Başarılı kayıt geçici taslağı temizler. Eski bir sürümü incelemek yarım taslağın yerine yazmaz. Taslağı silmek veya başka bir sürümden kopyalayarak üzerine yazmak ayrıca onay gerektirir. Geçici taslağın klibi ya da rotası artık yoksa farklı bir sonuç seçmeniz veya bağlantıyı kaldırmanız gerekir.
