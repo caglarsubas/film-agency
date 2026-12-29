@@ -1,12 +1,12 @@
 # Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-29T22:45:45+08:00
+Son güncelleme • 2026-12-29T22:49:36+08:00
 
 ## Aşamalar
 
 | Aşama | Durum | Kanıt veya sıradaki iş |
 | --- | --- | --- |
-| M0 | Geliştiriliyor | PostgreSQL, sürümlü şema ve iki sentetik yapım hazır. FastAPI erişim ve düzenleme testleri geçti. Arayüz doğrulaması sürüyor. |
+| M0 | Yerel kabul testleri geçti | PostgreSQL, sürümlü şema ve iki sentetik yapım hazır. FastAPI erişim ve düzenleme testleri geçti. React arayüzü Chromium ile doğrulandı. |
 | M1 | Çevrimdışı sınandı | Normal yanıt ve beş olumsuz örnek bağdaştırıcı üzerinden sınandı. Canlı bağlantı kapalı. |
 | M2 | Bekliyor | Gerçek kaynak taşıma ve bağımsız medya yedeği yapılmadı. |
 | M3 | Çevrimdışı kuyruk doğrulandı | Brioi ve Loopling taklitleri, tek kuyruk, yarış ve kesinti testleri geçti. |
@@ -18,15 +18,16 @@ Son güncelleme • 2026-12-29T22:45:45+08:00
 - İzole PostgreSQL üzerinde 10 kuyruk ve 4 makbuz testi geçti. İki işçi aynı kapasiteyi alamadı. Kesintiden sonra kimliği belirsiz iş gönderilmedi. Geç olay, yanlış kapsam ve değiştirilmiş dosya reddedildi.
 - Envanter provasının 5 testi ve PostgreSQL yeniden başlatma ve ayrı veritabanına geri yükleme testi geçti. Kuyruk, makbuz, envanter ve yedek için toplam 20 test geçti. İkinci envanter provasında yeni kayıt oluşmadı. Geri yüklenen kopyada yapılan değişiklikler kaynağı etkilemedi.
 - FastAPI için 8 test geçti. Oturum, yapım ve çalışma ayrımı, eski revizyonda 409, aynı isteğin tekrarı ve yanlış kapsamda çıktı erişimi doğrulandı. Sağlayıcı taklitleri ağ bağlantısı olmadan çalıştı.
+- TypeScript ve Vite derlemesi geçti. Playwright masaüstü ve mobil görünümü, uygulama yeniden başlatma, iki sekme, 85 kural, altı panel durumu ve her iki sağlayıcının provasını sınadı. 29 uygulama testi birlikte geçti.
 - Özel envanter, medya, erişim bilgileri ve özel oturum notları sürüm kontrolü dışında. Üretim çağrısı ve yeni harcama sıfır.
 
 ## Devam eden ve bekleyen işler
 
-React arayüzü, masaüstü ve mobil tarayıcı denetimi ile yerel çalıştırma rehberi tamamlanıyor. M1 için yetkili eşitleme bekliyor.
+Docker Compose denetimi ve çalıştırma rehberi tamamlanıyor. M1 için yetkili eşitleme bekliyor.
 
 ## Teknik engeller
 
-Docker motoru kapalı. Kurulu PostgreSQL ile her test turunda ayrı bir yerel küme başlatılıyor. GitHub deposu sahibinin seçimiyle herkese açıktır. Yalnızca paylaşılabilir kaynak kodu ve teknik belgeler gönderilir.
+Docker motoru ilk kontrolde kapalıydı. Sonraki denemede erişilebildi. Kurulu PostgreSQL ile her test turunda ayrı bir yerel küme başlatılıyor. GitHub deposu sahibinin seçimiyle herkese açıktır. Yalnızca paylaşılabilir kaynak kodu ve teknik belgeler gönderilir.
 
 ## Mimari kararlar
 

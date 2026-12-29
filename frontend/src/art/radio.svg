@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 270">
+  <defs>
+    <linearGradient id="walls" x2=".95" y2=".3"><stop stop-color="#211f21"/><stop offset="1" stop-color="#a76641"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd6a1"/><stop offset="1" stop-color="#c37951" stop-opacity="0"/></radialGradient>
+    <pattern id="leds" width="25" height="62" patternUnits="userSpaceOnUse">
+      <path d="M4 0h8v58H4z" fill="#311e18"/>
+      <path d="M5 37h6v9H5zM5 12h6v14H5z" fill="#f8c583"/>
+    </pattern>
+    <pattern id="grille" width="3" height="3" patternUnits="userSpaceOnUse">
+      <path d="M0 0h3v.5H0zM0 0v3h.5V0" fill="#e0b890" opacity=".8"/>
+    </pattern>
+    <pattern id="slats" width="48" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 0h48v8H0z" fill="#542a22" opacity=".7"/>
+    </pattern>
+  </defs>
+  <path d="M0 0h1200v270H0z" fill="url(#walls)"/>
+  <circle cx="926" cy="137" r="279" fill="url(#glow)"/>
+  <path d="M648 0h474v174H648z" fill="url(#slats)"/>
+  <path d="M635 0h19v183h469V0h-23v156H655V0zm162 0h6v169h-6z" fill="#382723"/>
+  <path d="M0 180h1200v90H0z" fill="#291e1b"/>
+  <path d="M639 206h235l-12 64H612" fill="#412f26"/>
+  <path d="M657 213h200v57H636z" fill="url(#leds)"/>
+  <rect x="676" y="125" width="93" height="34" fill="#49271e" rx="4"/>
+  <rect x="679" y="128" width="87" height="28" fill="#f67a46" rx="3"/>
+  <path d="M700 136h-8v13h8zm5 13v-13l8 13v-13m10 13 5-13 5 13m-8-4h6m7-9v13m6 0v-13h8v7h-8l9 6" fill="none" stroke="#fff3be" stroke-width="2.2"/>
+  <g fill="none" stroke="#221d1d">
+    <path d="m1193 270-91-232-159 81m246 164-95-219-140 70" stroke-width="10"/>
+    <path d="M1193 226Q1151-43 1040 37L898 114Q891 206 996 222" stroke-width="4"/>
+    <circle cx="1100" cy="52" r="18" fill="#322321" stroke-width="6"/>
+  </g>
+  <g transform="translate(904 133) rotate(23)" stroke="#292022" stroke-width="4">
+    <rect x="-28" y="-67" width="56" height="112" rx="27" fill="#503b32"/>
+    <rect x="-28" y="-67" width="56" height="72" rx="24" fill="url(#grille)"/>
+    <path d="M-22-50v44" stroke="#efa86b" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-45-8Q-45 57 0 57T45-8M-39-21h81M-37 0h74M-32 13h64M0 54v23" fill="none" stroke-width="7"/>
+    <path d="M-7 25H6" stroke="#faae6d"/>
+  </g>
+  <path d="M853 82v126" stroke="#39221f" stroke-width="4"/>
+  <ellipse cx="852" cy="110" rx="11" ry="43" fill="#211c1c"/>
+</svg>
