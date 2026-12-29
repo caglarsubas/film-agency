@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import comparisons, db, inbox, library, panel, queue_service
+from backend import archive_health, comparisons, db, inbox, library, panel, queue_service
 from m3 import contract as m
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -192,6 +192,7 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
 
 app.include_router(library.router)
 app.include_router(inbox.router)
+app.include_router(archive_health.router)
 app.include_router(comparisons.router)
 
 dist = db.ROOT / "frontend/dist"

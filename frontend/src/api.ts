@@ -70,8 +70,8 @@ export class RequestError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const timeout = AbortSignal.timeout(15000)
+export async function api<T>(path: string, init?: RequestInit, timeoutMs = 15000): Promise<T> {
+  const timeout = AbortSignal.timeout(timeoutMs)
   const response = await fetch(path, {
     ...init,
     signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T05:07:35+08:00
+Son güncelleme • 2026-12-30T06:05:55+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -104,7 +104,14 @@ Son güncelleme • 2026-12-30T05:07:35+08:00
 - **Compare with** seçilen referansı solda ve açık kaydı sağda gösterir. Ortak ayarlar, sağlayıcıya özgü seçenekler, kullanılabilir klip bağları, tahminler ve inceleme notları yan yana görülebilir. **Changes only** aynı kalan satırları gizler.
 - Aynı numaralı farklı planlar, değişen sağlayıcı sırası, eklenen veya çıkarılan sağlayıcı, boş tohum ve sıfır ayrı sınandı. Filtre dışında kalan referans ve taslağa dönüşte kaydedilmemiş notlar korundu. İnceleme yeni kayıt veya kuyruk işi oluşturmadı.
 - TypeScript, Vite, 11 hedefli karşılaştırma testi ve geçici PostgreSQL üzerinde 87 uygulama testi geçti. İngilizce koyu ve Türkçe açık görünüm toplam altı genişlikte incelendi. Uzun istem ve notlar 320 piksel genişlikte yatay taşma yapmadı.
-- Özel kurulum ve arşiv değiştirilmedi. Canlı işlem veya harcama yapılmadı. Yerel engel yok. Sıradaki çevrimdışı adım kaynakların bağımsız arşiv durumunu salt okunur göstermek.
+- Özel kurulum ve arşiv değiştirilmedi. Canlı işlem veya harcama yapılmadı. Yerel engel yok.
+
+## Kaynaklara göre yerel arşiv kontrolü
+
+- [Archive health](docs/TASLAK_ARSIVI.md#kaynak-bazında-kontrol) açık istekle proje kataloğunu, Higgsfield taslaklarını ve üç sağlayıcıdan içe aktarılan denemeleri ayrı ayrı denetler. Katalogda aynı içerik yer alsa bile kayıp taslak kopyası eksik sayılır. Boyut ve SHA-256 doğrulaması oynatma önbelleğinden bağımsızdır.
+- Eksik, değişmiş veya okunamayan dosyalar sağlayıcıya göre sayılır. Hatalı makbuzlar ve makbuzsuz dosyalar kaynak düzeyinde görünür. İstemci yalnız sayısal özet, kaynak, sağlayıcı ve kontrol saatini alır. Durdurma ve diğer kaynakta hata olsa da incelemeye devam etme sınandı.
+- TypeScript ve Vite, 29 hedefli test ve geçici PostgreSQL üzerinde 97 uygulama testi geçti. Okuma sırasında değiştirilen dosya, aynı boyutta bozulma, eski sürüm, sembolik bağlantılar, boş klasör, erişim sınırları ve yinelenen denetimler sentetik örneklerle kontrol edildi. İki dil ve iki tema toplam altı ekran genişliğinde denendi.
+- Gerçek arşiv okunmadı. Günlük görev ve özel kurulum değişmedi. Bu kontrol bağımsız fiziksel yedek kanıtı sağlamaz. Yerel test engeli yok. Sırada komşu planların sınır kareleri ve temiz Git kopyasıyla son çevrimdışı denetim var.
 
 ## Son tam test turu
 

@@ -186,6 +186,15 @@ class ArchivedTake(TakeLabels):
                                                "fps", "width", "height"}))
 
 
+def take_receipt(file):
+    if file.is_symlink() or not file.is_file() or file.stat().st_size > 4096:
+        raise ValueError
+    row = ArchivedTake.model_validate_json(file.read_bytes())
+    if file.stem != row.key:
+        raise ValueError
+    return row
+
+
 def _local_takes(root, projects):
     # The host publishes the receipt last. The app only reads this directory.
     folder = root / "takes"
@@ -194,11 +203,9 @@ def _local_takes(root, projects):
     lookup = {(p.id, w.id, w.revision): w for p in projects for w in p.works}
     for file in sorted(folder.glob("local-*.json")):
         try:
-            if file.is_symlink() or not file.is_file() or file.stat().st_size > 4096:
-                continue
-            row = ArchivedTake.model_validate_json(file.read_bytes())
+            row = take_receipt(file)
             work = lookup.get((row.project, row.work, row.revision))
-            if not work or file.stem != row.key or any(c.id == row.key for c in work.clips):
+            if not work or any(c.id == row.key for c in work.clips):
                 continue
             clip = row.clip()
             video = root / clip.source.path
@@ -209,17 +216,29 @@ def _local_takes(root, projects):
             continue
 
 
-def snapshot():
+def library_root():
     folder = os.getenv("PICTAL_LIBRARY")
     if not folder:
-        return None, []
+        return None
     root = Path(folder)
+    if not root.is_absolute() or root.resolve(strict=True) != root or not root.is_dir():
+        raise ValueError
+    return root
+
+
+def base_catalog(root):
+    path = root / "catalog.json"
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
+        raise ValueError
+    return Catalog.model_validate_json(path.read_bytes()).projects
+
+
+def snapshot():
     try:
-        path = root / "catalog.json"
-        if (not root.is_absolute() or root.resolve(strict=True) != root or path.is_symlink()
-                or not path.is_file() or path.stat().st_size > 8 * 1024 * 1024):
-            raise ValueError
-        projects = Catalog.model_validate_json(path.read_bytes()).projects
+        root = library_root()
+        if root is None:
+            return None, []
+        projects = base_catalog(root)
         _local_takes(root, projects)
         return root, projects
     except (OSError, RuntimeError, ValueError):

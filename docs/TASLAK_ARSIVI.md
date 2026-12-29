@@ -95,3 +95,19 @@ Aynı sağlayıcı ve model için aynı yapım, çalışma, sürüm, plan ve den
 ## Son bütünlük kontrolü
 
 Günlük veya yalnız yerel tarama bittiğinde arşiv komutu `receipts/last-check` içine tarih, makbuz sayısı, doğrulanan dosya ve bayt sayısı ile hata sayısını yazar. Dosya tek adımda yenilenir. Çalışma alanı yalnız sayısal alanları gösterir. **Draft inbox** içindeki yenileme komutu en son raporu ve güncel yerel dosya durumunu okur. Sağlayıcıyı sorgulamaz. SHA-256 sayımı rapor zamanına aittir. Sayı değişmişse, rapor 25 saatten eskiyse veya hata varsa yeni doğrulama gerekir. Bu denetim ayrı bir depolama aygıtına yedek alındığını göstermez.
+
+## Kaynak bazında kontrol
+
+Proje menüsünden **Archive health** seçin. **Check local files** ile yerel dosyaların boyutu ve SHA-256 özeti yeniden okunur. Sayfayı açmak kontrolü başlatmaz. Sonuçlar yalnız açık ekranda tutulur. Günlük görev, son kontrol raporu, makbuzlar, asıl dosyalar ve veritabanı değişmez.
+
+| Kaynak | Kontrol edilen kayıtlar |
+| --- | --- |
+| Project catalog | Ana katalogdaki klipler. Kapaklar ve sonradan eklenen denemeler kapsam dışındadır. |
+| Higgsfield drafts | Her taslak makbuzu için gelen kutusundaki MP4. Katalogda aynı içeriğin bulunması kayıp arşiv kopyasını telafi etmez. |
+| Imported takes | Üç sağlayıcı için yerel komutla eklenen denemeler. Önceki sahne sürümlerine ait makbuzlar da denetlenir. |
+
+- Her kaynak ayrı bir salt okunur istekle denetlenir. Bir kaynağa erişilemezse kontrol diğerleriyle sürer. Boş klasör, tamamlanamayan kontrol ve doğrulanmış dosyalar ayrı gösterilir.
+- Dosya sayıları kaynağa ve tanımlı sağlayıcıya göre ayrılır. Eksik dosya, farklı boyut veya özet ve okunamayan dosya ayrı sayılır. Aynı klibe birden çok kayıt başvurabilir. Toplamlar benzersiz dosya veya fiziksel depolama kapasitesi hesabı değildir.
+- Makbuzlu iki kaynakta geçersiz makbuz ve aynı adlı makbuzu bulunmayan MP4 ayrıca sayılır. Hatalı makbuzla aynı adı taşıyan video tekrar makbuzsuz sayılmaz. Kontrol, makbuzsuz dosyaları açmaz. Sonuçlar dosya yolu, özet, model adı veya üretim kimliği içermez.
+- Tarama uzun sürebilir. **Stop** sonraki kaynakları durdurur. Sunucu bağlantının kesildiğini dosyalar arasında kontrol eder. Etkin dosyanın okunması tamamlanabilir. Aynı sunucu sürecinde aynı kaynak için eşzamanlı ikinci kontrol başlatılmaz.
+- Sonuçlar tarama sırasındaki içerik eşleşmesini gösterir. Oynatılabilirlik, üretici beyanı, uzak geçmişin tamlığı ve ayrı diske yedekleme için farklı kanıt gerekir.

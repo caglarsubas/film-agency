@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ColumnsIcon, ArchiveIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+import { ColumnsIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
   ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
+import { ArchiveHealth } from './ArchiveHealth'
 import './library.css'
 
 const Comparison = lazy(async () => ({default: (await import('./Comparison')).Comparison}))
@@ -43,6 +44,7 @@ export function Library({children}:{children:React.ReactNode}) {
   if (!resource.data) return <div className="shell p-7">
     {resource.error && <p className="mb-3">{t('Check the local project catalog.', 'Yerel proje kataloğunu kontrol edin.')}</p>}
     <Loading {...resource}/>
+    {resource.error && <div className="screening"><ArchiveHealth/></div>}
   </div>
   if (!resource.data.projects.length) return children
   if (samples) return <>
@@ -64,6 +66,7 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
   const [id, setId] = useState(recall('project'))
   const active = projects.find(p=>p.id===id) ?? projects[0]
   const selected = id === '#inbox'
+  const checking = id === '#archive'
   const select = (value:string) => { setId(value); remember('project',value) }
   const kinds = {film:t('Introductory film','Tanıtım filmi'),commercial:t('Commercial','Reklam'),series:t('Series','Dizi')}
   return <div className="shell library">
@@ -73,7 +76,7 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
       </div>
       <div className="project-list">
         {projects.map(p=><button key={p.id} data-library-project={p.id} onClick={()=>select(p.id)}
-          className="project-choice" aria-pressed={!selected&&p.id===active.id}>
+          className="project-choice" aria-pressed={!selected&&!checking&&p.id===active.id}>
           {p.has_poster ? <img src={'/api/library/'+p.id+'/poster'} alt=""/> :
             <video muted playsInline preload="metadata" aria-hidden="true"
               src={base(p,p.works[0])+p.works[0].clips[0].id+'#t=3'}/>}
@@ -88,6 +91,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
           <TrayIcon size={20}/>{t('Draft inbox','Taslak kutusu')}
           {inbox.data && <span className="numbers ml-auto text-sm">{inbox.data.pending}</span>}
         </button>
+        <button data-archive-open className="row py-2 aria-pressed:text-accent" aria-pressed={checking} onClick={()=>select('#archive')}>
+          <HardDrivesIcon size={20}/>{t('Archive health','Arşiv durumu')}
+        </button>
         <button data-library-samples className="row py-2 text-ink/75 hover:text-ink" onClick={samples}>
           <FilmSlateIcon size={20}/>{t('Sample workspace','Örnek alan')}
         </button>
@@ -99,7 +105,7 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
       </div>
     </aside>
     <main className="screening">
-      {selected ? <Incoming resource={inbox}/> : <Project key={active.id} project={active} onCatalog={onCatalog} kind={kinds[active.kind]}/>}
+      {checking ? <ArchiveHealth/> : selected ? <Incoming resource={inbox}/> : <Project key={active.id} project={active} onCatalog={onCatalog} kind={kinds[active.kind]}/>}
     </main>
   </div>
 }
