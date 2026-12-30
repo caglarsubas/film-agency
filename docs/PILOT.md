@@ -23,7 +23,7 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 Çalışan yerel hizmette `node clients/pictal.mjs routes --view draft` istekleri JSON olarak döndürür. [API ve MCP](PROGRAMATIK_ERISIM.md) aynı çıktıyı sağlar. `estimate` alanları yalnızca `fixture-text-v1` test tarifesindendir. Gerçek fiyat `live_estimate_usd=null` kalır. Harcama tavanı 0 USD. Taslak gövdelerini gönderen bir ağ bağlantısı yoktur. Çalışan bir gönderim komutu yoktur.
 
-Bağlı panelde henüz sentetik pilotun eşleşen kaydı yok. İlk dış adım, test panelinde tam eşleşen kaydı yalnızca okumak. Arşiv çalışmaları ayrı kapsamda kalır. Önce hesap, katalog ve teklif kontrol edilir. Her gerçek üretim işlemi ayrıca güncel karar, o isteğe özel ön kontrol ve açık yetki gerektirir. Bunlardan biri eksikse deneme başlamaz.
+İmzasız pilotun ikinci başvurusu [bağlı panelle eşleşti](../README.md#pilot-başvurusunun-eşlenmesi). Belge değerlendirmesi geçti. İnsan incelemesi bekleniyor. Çekim kararı açılmadı. Arşiv çalışmaları ayrı kapsamda kalır. Önce hesap, katalog ve teklif kontrol edilir. Her gerçek üretim işlemi ayrıca güncel karar, o isteğe özel ön kontrol ve açık yetki gerektirir. Bunlardan biri eksikse deneme başlamaz.
 
 ### Salt okunur sağlayıcı denetimi
 
@@ -97,7 +97,7 @@ Aynı rapor MCP'de `pictal_routes` aracına `{"view":"pilot"}` verilerek veya ge
 
 `offline_fixture` yerel prova ayarının bulunduğunu, `reference_kind` örnek girdinin türünü gösterir. `reference_source=mock` olan satırlarda gerçek medya kullanılmaz. Aynı görsel referansların bütün modellerde kullanıldığı kanıtlanmadığı için `aligned_references_verified=false` kalır. `unavailable` durumunda `reason` alanı eksik, belirsiz veya prova sözleşmesine uymayan rotayı açıklar. Bir sağlayıcıdaki kayıt diğerine taşınmaz.
 
-Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sınırı 0 USD'dir. Ortak `blockers` alanı pilotun dış eşlemesini, gerçek deneme onaylarını, canlı bağlantıyı ve her işlem için güncel karar, ön kontrol ve üretim iznini kapsar. Satır engelleri katalog, hesap erişimi, Unlimited kapsamı veya fiyat ve harcama yetkisi için hangi kanıtların eksik olduğunu gösterir.
+Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sınırı 0 USD'dir. Ortak `blockers` alanı pilotun güncel çekim kararına bağlanmasını, gerçek deneme onaylarını, canlı bağlantıyı ve her işlem için güncel karar, ön kontrol ve üretim iznini kapsar. Satır engelleri katalog, hesap erişimi, Unlimited kapsamı veya fiyat ve harcama yetkisi için hangi kanıtların eksik olduğunu gösterir.
 
 ## Daha sonraki ölçüm planı
 

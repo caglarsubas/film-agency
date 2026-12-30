@@ -1,17 +1,17 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T20:12:47+08:00
+Son güncelleme • 2026-12-30T20:14:54+08:00
 
-**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Çalışan sürüm ve geliştirme sürümü ayrı doğrulanıyor. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Çalışan sürüm ve geliştirme sürümü ayrı doğrulanıyor. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
-| M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Bağlı panelde 0/3 sentetik örnek bulundu. Pilotun dış eşlemesi açık |
+| M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Pilot belgesi eşleşti ve değerlendirmeyi geçti. İnsan incelemesi bekleniyor. Çekim izni kapalı |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi ve Loopling API erişimi, hesaba özel teklifler, kapasite ve pilotun dış eşlemesi bekliyor |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi ve Loopling API erişimi, hesaba özel teklifler, kapasite ve işlem izni bekliyor |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -425,6 +425,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - Docker Desktop normal yeniden başlatma ile yanıt verdi. Var olan PostgreSQL birimi ve özel yapılandırma korundu. İki hizmet sağlıklı. Yerel proje sorgusu HTTP 200 döndü. Geçiş öncesi yedeğin içindekiler doğrulandı.
 - Mac'teki daraltılmış erişim raporunu doğrudan uygulama belleğine aktarmak için tek yönlü komut eklendi. Üç aktarım testi ve iki Compose yapılandırması geçti. Yeni uygulama imajı ile kalıcı çalışma masası doğrulaması sırada.
+
+## M1 · Pilot başvurusu ve çekim kararının ayrılması
+
+- Sabit pilot için tek bir test kaydı açıldı. İlk değerlendirmedeki eksik uygulama kararları ve kaynak konumları ikinci sürümde tamamlandı. Belge sonucu olumlu, açık madde sayısı sıfır. İnsan incelemesi bekleniyor.
+- İki bağımsız okumada imzasız belgenin tamamı, istem, sahne, plan, başvuru, baskı, kapsam, makbuz ve filtreli liste eşleşti. Kayıt eşlemesi tamamlandı. Canlı karar hâlâ kapalı. Yerel prova, arşiv ve pilot kararı birbirine taşınmadı.
+- 13 hedefli test geçti. Başvuru içerikleri ve sorgu yanıtları depoya alınmadı.
 
 ## Mimari kararlar
 

@@ -88,6 +88,12 @@ Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her
 
 Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
 
+### Pilot başvurusunun eşlenmesi
+
+[Başvuru eşlemesi](backend/pilot_record.py) paneldeki belgenin aynı çalışma, istem, sürüm ve plan olduğunu doğrular. Yetkili istemci önce durumu ve tek çalışma için gelen kutusunu okur. Ardından kesin başvuru numarasıyla `film_agency_review` ve `view=draft` kullanır. Parçaları sırayla birleştirir. Her parçada aynı çalışma, başvuru, sürüm, tarih ve ardışık `next_offset` doğrulanır. Sonunda listeyi ve durumu yeniden alır.
+
+`verify(local, receipt, inbox, header, draft, second_inbox, before, after)` yerel imzasız dosya, ilk gönderim makbuzu ve yeni okumalardaki tüm belgeyi karşılaştırır. `application_matched` ile `no_release` birlikte geçerli olabilir. M1'in başvuru eşlemesi burada tamamlanır. Canlı çekim kararı ayrıca gerekir. Pilot sessiz ve kırmızı bilet bir aksesuardır. Pilotun 70 etkin ve 15 kapsam dışı maddesi, 68 maddelik eski yerel karar provasından bağımsızdır.
+
 ### Pilotun bağlı panelde denetlenmesi
 
 `.venv/bin/python -B -m backend.pilot_mapping` bağımsız geçici PostgreSQL üzerinde yalnız `D01 / E01 / D01-S04` örneğini denetler. Panel kodu `demo-D01-S04`, başvuru 2, senaryo `v2`, sahne `S04`, aranan plan `PILOT480`. Durum, tek çalışmanın listesi ve tekrar durum olmak üzere yukarıdaki üç okuma ile çalışır. Aracı yetkili bir istemciyle kullanın. Her yanıttan yalnızca [okuyucunun tanımladığı alanları](backend/pilot_mapping.py) seçin. Komut bir panel kaydı veya kuyruk işi açmaz.
