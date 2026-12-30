@@ -200,3 +200,9 @@ Python sürümlerini eşleştirin. İlk komut her notlu kaynağın tamamında k�
 - `reach` için `first`, `stop`, `hand`, `prop` ve sabit kamera işareti `locked_camera` veya sabit bir `background` ayrıntısı seçin. Birlikte hareket ile elden bağımsız hareketi karşılaştırın. Niyet ve fiziksel temas kanıtlanmaz.
 - `release` işaretli yerleştirme karesi `placed` ve ardışık `views` gerektirir. Her açı için `first`, `stop`, `hand`, `prop` alanlarını girin. Kesmede veya el döndüğünde yeniden işaretleyin. Çekilme zamanının en az altı komşu ölçümle desteklenmesi gerekir. İsteğe bağlı `pace_seconds` bir kurgu tercihidir. Hedefin aşılması fiziksel kusur sayılmaz.
 - `unverified` ve `uncertain` durumlarını başarılı sonuçlardan ayrı raporlayın. Bir önerinin kabulü sonraki çekimlere onay vermez. Bağımsız deneme öncesinde kaynak ve açı seçimini, işaretleri ve kod sürümünü sabitleyin. Kalibrasyon, daha önce taranmış kontroller ve kısmi aralıkları bağımsız çekimlerle birleştirmeyin.
+
+#### İkinci inceleme
+
+- `stutter.cadence_review` bir açının içinde iki yerel duraklama ile aralarındaki süreyi ölçer. Yalnızca komşu karelerde gerçekten yavaşlama ve yeniden hareket varsa ek aday döndürür. `anchors` dayanak karelerini, `peer` aynı aralıkla ayrılmış bir başka ölçümü gösterir. Bu adayları doğrulanmış kusur saymayın.
+- `partial_lift` derin eğimden yukarı hareketi belirtir. Başın düzeldiğini veya göz temasını doğrulamaz. Kesme değerlendirme anından sonraysa yalnızca kalan kuyruk kısaltılır ve `trimmed_stop` eklenir. Kesme değerlendirme anında veya öncesindeyse sonuç belirsiz kalır.
+- `inspect` takibin kaybolduğu ilk kareyi ve kontrol edilecek kısa aralığı gösterir. Takip kaybını elin nesneyi bıraktığı an olarak yorumlamayın. Gerekirse hareketin daha erken bir karesini işaretleyerek tekrar inceleyin.

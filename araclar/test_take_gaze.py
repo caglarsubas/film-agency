@@ -62,6 +62,17 @@ class GazeTests(TestCase):
         for observations in (track(pitch=0.01), rows, track()[:-1] + track(pitch=0)[-1:]):
             self.assertEqual(head_lift(observations, deadline=25, stable_view=True)["state"], "uncertain")
 
+    def test_sustained_relative_lift_is_distinct_from_level_head(self):
+        rows = track(pitch=0.51)
+        rows[5:] = track(pitch=0.22)[5:]
+        cue = head_lift(rows, deadline=25, stable_view=True)
+        self.assertEqual((cue["state"], cue["onset"], cue["by_deadline"]), ("partial_lift", 25, True))
+        self.assertFalse(head_lift(rows, deadline=22, stable_view=True)["by_deadline"])
+        rows[5:] = track(pitch=0.24, yaw=-0.2)[5:]
+        self.assertEqual(head_lift(rows, deadline=25, stable_view=True)["reason"], "turn_confounds_pitch")
+        rows[5:] = track(pitch=0.43)[5:]
+        self.assertEqual(head_lift(rows, deadline=25, stable_view=True)["state"], "no_clear_lift")
+
     def test_invalid_frame_inputs_are_rejected_before_processing(self):
         for first, stop in ((-1, 5), (3, 3), (False, 2)):
             with self.assertRaises(ValueError):

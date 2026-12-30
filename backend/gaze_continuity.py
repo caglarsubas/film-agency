@@ -277,4 +277,18 @@ def head_lift(rows, *, deadline, stable_view=False):
             )
     if any(r["pitch"] <= min(0.04, baseline - 0.14) for r in track[-2:]):
         return dict(result, reason="incomplete_lift")
+    # A rise from a deep bow can be substantial even if the chin never
+    # reaches level. Keep it separate from a full lift or eye contact.
+    if baseline >= 0.35:
+        for i in range(3, len(track) - 2):
+            run = track[i:i+3]
+            if not all(0.04 < r["pitch"] <= baseline - 0.20 for r in run):
+                continue
+            if run[-1]["frame"] - track[i-1]["frame"] > 3 * stride:
+                continue
+            if max(abs(r["yaw"] - track[0]["yaw"]) for r in run) > 0.35:
+                return dict(result, reason="turn_confounds_pitch")
+            onset = run[0]["frame"]
+            return dict(result, state="partial_lift", onset=onset, by_deadline=onset <= deadline,
+                        confidence="low")
     return dict(result, state="no_clear_lift", confidence="low")

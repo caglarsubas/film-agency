@@ -114,6 +114,7 @@ class Plan(Window):
 
 def _motion(frames, clip, *, plan):
     import numpy as np
+    from backend.motion_cadence import analyze_cadence
     from backend.motion_stutter import analyze_stutter
 
     # Ignore the surrounding sequence even when the selected range is part of a larger edit.
@@ -129,8 +130,14 @@ def _motion(frames, clip, *, plan):
     cuts = sorted(set(plan.cuts) | {s.frame + plan.first for s in after_cut.observe(batch, segment)
                                     if s.kind == "internal_change"})
     gray = np.frombuffer(b"".join(batch), np.uint8).reshape(-1, 90, 160)
-    result = analyze_stutter(gray, clip.fps, [0] + [n - plan.first for n in cuts])
-    for event in result["events"]:
+    starts = [0] + [n - plan.first for n in cuts]
+    result = analyze_stutter(gray, clip.fps, starts)
+    candidates = analyze_cadence(gray, clip.fps, starts, result)
+    for candidate in candidates:
+        candidate["peer"] += plan.first
+        candidate["anchors"] = [n + plan.first for n in candidate["anchors"]]
+    result["cadence_review"] = candidates
+    for event in result["events"] + candidates:
         for field in ("before", "hold", "after"):
             event[field] += plan.first
     return cuts, result
@@ -166,6 +173,14 @@ def _interaction(path, fps, action):
     for view in result["coverage"]:
         for key in ("first", "stop", "tracked_stop"):
             view[key] += start
+    if result["reason"] == "insufficient_track":
+        # Report the first missing sample, never turn disappearance into release.
+        for view in result["coverage"]:
+            n = view["tracked_stop"]
+            if n < view["stop"]:
+                result["inspect"] = dict(first=max(view["first"], n - 2), stop=min(view["stop"], n + 3),
+                                         lost_at=n)
+                break
     result.pop("views")  # No individual movement tracks on the CLI.
     return result
 
@@ -191,10 +206,18 @@ def check(path: Path, clip, plan: Plan):
         else:
             checks["direction"] = gaze_continuity.directions(faces(d.left), faces(d.right), same_axis=True)
     if lift := plan.lift:
-        if not lift.stable_view or crosses(lift.view):
+        # Only shorten the tail after the deadline. Never change the subject,
+        # baseline or deadline by splicing two angles.
+        view = lift.view
+        boundary = next((n for n in cuts if view.first < n < view.stop), view.stop)
+        if not lift.stable_view or boundary <= lift.deadline:
             checks["lift"] = dict(state="uncertain", reason="view_unverified" if not lift.stable_view else "cut")
         else:
-            checks["lift"] = gaze_continuity.head_lift(faces(lift.view), deadline=lift.deadline, stable_view=True)
+            visible = view.model_copy(update={"stop": boundary})
+            result_lift = gaze_continuity.head_lift(faces(visible), deadline=lift.deadline, stable_view=True)
+            if boundary < view.stop:
+                result_lift["trimmed_stop"] = boundary
+            checks["lift"] = result_lift
     if reach := plan.reach:
         if crosses(reach) or not (reach.locked_camera or reach.background):
             checks["reach"] = dict(status="unverified", reason="cut" if crosses(reach) else "camera_unverified")

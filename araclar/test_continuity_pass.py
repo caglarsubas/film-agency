@@ -66,6 +66,25 @@ class TestPass(TestCase):
             if not cuts:
                 self.assertEqual(checks["release"]["coverage"][0]["first"], 12)
                 self.assertNotIn("views", checks["release"])
+                self.assertEqual(checks["release"]["inspect"], dict(first=12, stop=15, lost_at=12))
+
+    def test_cut_after_deadline_trims_only_the_tail(self):
+        with patch("araclar.continuity_pass.gaze_continuity.sample", return_value=[]) as sample:
+            def run(cut):
+                plan = self.plan(cuts=[cut], lift=dict(view=self.face, deadline=30, stable_view=True))
+                return inspect(self.root, self.entry, plan)["checks"]["lift"]
+            self.assertEqual(run(30)["reason"], "cut")
+            sample.assert_not_called()
+            cue = run(33)
+            self.assertEqual((cue["state"], cue["trimmed_stop"]), ("uncertain", 33))
+            self.assertEqual(sample.call_args.args[1:], (12, 33))
+
+    def test_extra_review_cues_use_the_same_absolute_clock(self):
+        cue = dict(before=4, hold=5, after=6, peer=8, anchors=[8, 11])
+        with patch("backend.motion_cadence.analyze_cadence", return_value=[cue]):
+            result = inspect(self.root, self.entry, self.plan())
+        self.assertEqual(result["checks"]["stutter"]["cadence_review"],
+                         [dict(before=14, hold=15, after=16, peer=18, anchors=[18, 21])])
 
     def test_split_and_absolute_frame_reporting(self):
         frames = pan(list(range(15)) + [14] + list(range(16, 60)), box=(50, 25, 100, 66))

@@ -1,11 +1,13 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T02:50:07+08:00
+Son güncelleme • 2026-12-31T02:54:15+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Kör tarama sonrasında aynı görüntülerle yapılan tekrar denetiminde önceden kaçan hareket anları işaretlendi. Ek adaylar doğrulanmış kusurlardan ayrı tutuluyor. Kısmi baş kaldırma, kesme sınırları ve takip kaybı inceleme aralıkları eklendi. Değişiklikler için yeni ve bağımsız kusurlu çekimler hâlâ gerekli.
+- Son çevrimdışı çalıştırmada 798 kural doğrulaması ve 546 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite, 18 istemci, 385 uygulama, 105 sayısal ve 7 birleşik tarama testidir. Yerel arayüz, API, CLI, MCP, özel rapor ve karar defteri doğrulandı. Kalıcı veritabanı hizmeti korundu. Üretim kuyruğu boş.
 - [Yerel devamlılık denetimi](docs/SONUC_TOPLAMA.md#hareket-ve-etkileşim-taraması) hareket duraklaması, yön, baş kaldırma, el ve nesne hareketi ile çekilme zamanını ayrı inceliyor. Kamera kesmesi veya takip kaybı zamanlamayı belirsiz bırakabiliyor. Kurgu hedefi kusur veya çekim yetkisi sayılmıyor.
 - 798 kural doğrulaması, 16 sözleşme, 15 bağımsız kalite, 18 istemci, 385 uygulama, 96 sayısal ve 5 birleşik tarama testi geçti. Arayüz çevrimdışı derlendi. Kör değerlendirmede bağımsız çekimler, önceki otomatik taramalar ve kısmi aralıklar ayrı tutuldu. Bir yapımda yeni tam çekim bulunmadı. Hareket kesintilerinin bir bölümü kaçtı. Yeni örneklerde karşı açı ve el takibi kapsamı sınırlı.
 - [Yönetmen kararları](http://127.0.0.1:8777/#collected/decisions) yerel deftere kaydedildi. Bekleyen kartlar ayrı filtreleniyor. Değişen öneri veya kanıt eski kararı devralmıyor. 31 toplama testi, 18 istemci testi ve arayüz derlemesi geçti. Kalıcı hizmette tüm kararların, iki dildeki karşılaştırmaların ve API, CLI, MCP eşitliğinin doğrulaması tamamlandı. Kaynaklar, plan bağlantıları ve veritabanı hizmeti korundu.
