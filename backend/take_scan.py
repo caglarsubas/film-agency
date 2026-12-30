@@ -5,6 +5,7 @@ from pathlib import Path
 from statistics import median
 import subprocess
 import sys
+from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import Field, model_validator
@@ -15,7 +16,7 @@ from backend.continuity import ReviewKey
 from backend.cut_review import picture
 from backend.semantic import Evidence, Record, Sample, Unit, evaluate
 from backend.semantic_scan import detector, digest, sample, sample_indexes, view_matches
-from backend.take_motion import Motion, pose_cues, texture_cues
+from backend.take_motion import Motion, PullArea, edge_reveal, paired_highlights, pose_cues, texture_cues
 from backend.take_review import Signal, TakeReport
 
 
@@ -53,7 +54,17 @@ class Detail(Record):
         return self
 
 
+class Staging(Record):
+    """An operator locates a fixed reference and specifies the required screen side."""
+
+    anchor: Unit
+    side: Literal["left", "right"]
+
+
 class Brief(Record):
+    staging: Staging | None = None
+    single_pull: PullArea | None = None
+    establish_pair_at_end: bool = False
     continuous_pullback: bool = False
     passing_greeting: bool = False
     background_plate: bool = False
@@ -126,6 +137,23 @@ def track(rows, brief):
     first, last = rows[0].frame, rows[-1].frame
     subjects = [people(row) for row in rows]
     widths = [max((r - x for x, y, r, b in group), default=0) for group in subjects]
+    if brief.staging:
+        anchor = brief.staging.anchor
+        side = 1 if brief.staging.side == "left" else -1
+        positions = []
+        for row in rows[:3]:
+            visible = [
+                d.box
+                for d in row.detections
+                if d.label == "person" and d.score >= 0.6 and d.box[3] - d.box[1] >= 0.15
+            ]
+            if len(visible) == 1:
+                x, _, r, _ = visible[0]
+                positions.append(((x + r) / 2 - anchor) * side)
+        if len(positions) == 3 and min(positions) > 0.04:
+            signals.append(
+                Signal(kind="screen_side", before=first, after=rows[2].frame, value=round(min(positions), 3))
+            )
     if brief.seated_reveal:
         for i in range(2, len(rows) - 1):
             if (
@@ -169,7 +197,16 @@ def track(rows, brief):
             return valid[0] if len(valid) == 1 else None
 
         bottom = [foot(g) for g in subjects]
-        if all(n is not None and n < line.limit - 0.02 for n in bottom[:2]):
+        if all(n is not None and n > line.limit + 0.02 for n in bottom[:3]):
+            signals.append(
+                Signal(
+                    kind="floor_start",
+                    before=first,
+                    after=rows[2].frame,
+                    value=round(min(bottom[:3]) - line.limit, 3),
+                )
+            )
+        elif all(n is not None and n < line.limit - 0.02 for n in bottom[:2]):
             for i in range(2, len(rows) - 1):
                 if all(n is not None and n > line.limit + 0.02 for n in bottom[i : i + 2]):
                     signals.append(
@@ -305,7 +342,24 @@ def evaluate_take(raw, gray, brief):
     for lo, hi in zip(starts, starts[1:] + [length], strict=True):
         if hi - lo >= 10:
             window = [s for s in rows if lo <= s.frame < hi]
-            found.extend(track(window, brief))
+            for signal in track(window, brief):
+                if signal.kind == "crowd_reveal" and edge_reveal(a[signal.before : signal.after + 1]):
+                    continue
+                found.append(signal)
+            if brief.single_pull:
+                found.extend(paired_highlights(a[lo:hi], lo, brief.single_pull))
+            if brief.establish_pair_at_end and hi == length:
+                end = window[-3:]
+                counts = [sum(d.label == "person" for d in row.detections) for row in end]
+                if max(counts) < 2:
+                    found.append(
+                        Signal(
+                            kind="unverified_pair",
+                            before=end[0].frame,
+                            after=end[-1].frame,
+                            value=max(counts),
+                        )
+                    )
             if brief.background_plate and raw["fps"] == 24 and not any(people(s) for s in window):
                 found.extend(texture_cues(a[lo:hi], lo))
         elif hi - lo > 1:

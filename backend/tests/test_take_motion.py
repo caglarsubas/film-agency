@@ -70,3 +70,18 @@ class MotionTests(TestCase):
         self.assertEqual(track(rows, brief)[0].kind, "approach_stop")
         rows[-1] = row(21, A, CLOSE)
         self.assertEqual(track(rows, brief), [])
+
+    def test_beyond_floor_at_opening_requires_three_clear_samples(self):
+        brief = Brief(floor=dict(left=0.42, right=0.75, limit=0.80))
+        rows = [row(i, B) for i in (0, 4, 9, 15)]
+        self.assertEqual(track(rows, brief)[0].kind, "floor_start")
+        rows[1] = row(4)
+        self.assertEqual(track(rows, brief), [])
+
+    def test_mark_requires_one_repeated_detection_and_declared_side(self):
+        rows = [row(i, B) for i in (0, 4, 9, 15)]
+        brief = Brief(staging=dict(side="left", anchor=0.4))
+        self.assertEqual(track(rows, brief)[0].kind, "screen_side")
+        self.assertFalse(track(rows, Brief(staging=dict(side="right", anchor=0.4))))
+        rows[1] = row(4, B, A)
+        self.assertFalse(track(rows, brief))

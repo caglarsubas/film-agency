@@ -78,3 +78,32 @@ class PixelTests(TestCase):
         self.assertFalse(evaluate_take(source, a.tobytes(), Brief()).signals)
         (cue,) = evaluate_take(source, a.tobytes(), Brief(continuous_pullback=True)).signals
         self.assertEqual((cue.kind, cue.before, cue.after), ("interrupted_pullback", 31, 32))
+
+    def test_edge_entry_precedes_interior_in_a_widening_frame(self):
+        from backend.take_motion import edge_reveal
+
+        a = scene(12)
+        a[3:, :, :6] = 160
+        a[3:, :, -6:] = 160
+        a[7:, :, :22] = 160
+        a[7:, :, -22:] = 160
+        self.assertTrue(edge_reveal(a))
+        a[3:, :, :22] = 160
+        self.assertFalse(edge_reveal(a))
+
+    def test_stable_vertical_features_require_separation_and_persistence(self):
+        from backend.take_motion import paired_highlights, PullArea
+
+        a = scene(12)
+        a[:, 31:39, 12] = 180
+        area = PullArea(x=0, y=0)
+        self.assertEqual(paired_highlights(a, 0, area), [])
+        a[6:10, 8:22, 37] = 180
+        self.assertEqual(paired_highlights(a, 0, area), [])
+        a[10:, 8:22, 37] = 180
+        self.assertEqual(paired_highlights(a, 8, area)[0].after, 18)
+
+    def test_missing_background_figure_is_only_an_uncertainty(self):
+        a = scene()
+        (cue,) = evaluate_take(raw([0], 64), a.tobytes(), Brief(establish_pair_at_end=True)).signals
+        self.assertTrue(cue.uncertain)

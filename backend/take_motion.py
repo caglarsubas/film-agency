@@ -131,3 +131,65 @@ def texture_cues(gray, offset):
             value=round(float(rank[peak]), 2),
         )
     ]
+
+
+def edge_reveal(frames):
+    """Test whether change at both outer edges precedes interior change during a pullback."""
+    import numpy as np
+
+    if len(frames) < 6:
+        return False
+    changes = np.abs(frames.astype(np.int16) - frames[0].astype(np.int16))
+
+    def onset(band):
+        score = band[:, 14:60].mean(axis=(1, 2))
+        seen = np.flatnonzero((score[:-1] >= 15) & (score[1:] >= 15))
+        return int(seen[0]) if seen.size else None
+
+    for half in (changes, changes[:, :, ::-1]):
+        outside = onset(half[:, :, :6])
+        inside = onset(half[:, :, 12:22])
+        if outside is None or inside is None or outside + 2 > inside:
+            return False
+    return True
+
+
+class PullArea(Record):
+    """Lower, nearer pull at left, upper, farther pull at right. Mirror for the opposite direction."""
+
+    x: int = Field(ge=0, le=96)
+    y: int = Field(ge=0, le=50)
+    mirror: bool = False
+
+
+def paired_highlights(gray, offset, area):
+    """Look for two separated narrow vertical highlights. Shape alone cannot identify a handle."""
+    import numpy as np
+
+    region = gray[:, area.y : area.y + 40, area.x : area.x + 64].astype(np.int16)
+    if area.mirror:
+        region = region[:, :, ::-1]
+    ridges = region[:, :, 2:-2] - np.maximum(region[:, :, :-4], region[:, :, 4:]) > 22
+    counts = ridges.sum(1)
+    mean_y = (ridges * np.arange(40)[None, :, None]).sum(1) / np.maximum(counts, 1)
+    near = (counts >= 5) & (mean_y > 29)
+    far = (counts >= 9) & (mean_y < 27)
+    previous = None
+    duration = 0
+    for n, (lower, upper) in enumerate(zip(near, far)):
+        pairs = [
+            (int(x), int(y)) for x in np.flatnonzero(lower) for y in np.flatnonzero(upper) if y - x >= 12
+        ]
+        matched = next(
+            (pair for pair in pairs if previous and max(abs(i - j) for i, j in zip(pair, previous)) <= 3),
+            None,
+        )
+        duration = duration + 1 if matched else int(bool(pairs))
+        previous = matched or (pairs[0] if pairs else None)
+        if duration == 5:
+            return [
+                Signal(
+                    kind="paired_highlights", before=offset + max(0, n - 9), after=offset + n, value=duration
+                )
+            ]
+    return []

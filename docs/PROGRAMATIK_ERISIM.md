@@ -185,3 +185,9 @@ python3 -B -m backend.take_pose < "$REQUEST" | python3 -B -m backend.take_scan >
 ```
 
 Her iki uç kare sıfır tabanlı ve dahildir. Her denemede nesne örnekleri kesmelerin iki yanını, orta kareyi ve her 15. kareyi kapsar. Karşılaştırma için ölçümleri önce sabitleyin. Ardından `assessment` içinde bağımsız `status` (`issue`, `clear`, `uncertain`), `kind`, sıralı `frames`, `feedback`, `source`, `observed`, `next` alanlarını ekleyebilirsiniz. Otomatik ipucunu aynı olayın kareleriyle karşılaştırın. Şüpheli kaynak eşleşmelerini ve örtüşen görüntüleri puanlamadan ayırın. Düzeltme sonrası aynı görüntüdeki başarı yeni bir kör sınama sayılmaz. İpucu yokluğu kabul veya yayın izni vermez.
+
+### Yerleşim ve görünür alan
+
+- Genişlemede iki dış kenardaki değişim iç kısımdan önce geliyorsa yeni kişilerin görünmesi tek başına uyarı üretmez. `floor_start` ilk üç ölçümde zemin çizgisinin yanlış tarafındaki özneyi, `floor_crossing` sonradan gerçekleşen geçişi işaretler.
+- Sabit kamera için `"staging":{"anchor":0.5,"side":"left"}` gibi bir koşul, açılışta tek görünen kişinin merkezini elle işaretlenmiş sabit bir yatay konumla karşılaştırır. İşaretin ne olduğunu sistem belirlemez. `establish_pair_at_end` son görünümde ikinci kişi doğrulanamadığında belirsizlik bildirir.
+- `"single_pull":{"x":0,"y":20,"mirror":false}` koşulunda 160 × 90 gri düzlemde 64 × 40 piksellik pencere incelenir. Solda aşağıda ve sağda yukarıda beş kare boyunca iki ayrı dikey parlama aranır. Ters açı için `mirror` kullanılır. Çıktı yalnızca olası ikinci tutamağın görsel incelemesine yönlendirir. Yansımalar da benzer izler bırakabilir.

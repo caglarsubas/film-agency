@@ -20,6 +20,10 @@ class Signal(Record):
         "scale_reset",
         "edge_crop",
         "floor_crossing",
+        "floor_start",
+        "screen_side",
+        "paired_highlights",
+        "unverified_pair",
         "head_lift",
         "high_step",
         "interrupted_pullback",
@@ -42,7 +46,7 @@ class Signal(Record):
 
     @property
     def uncertain(self):
-        return self.kind in {"missing_prop", "blocked_view", "short_sample"}
+        return self.kind in {"missing_prop", "blocked_view", "short_sample", "unverified_pair"}
 
 
 class Assessment(Record):

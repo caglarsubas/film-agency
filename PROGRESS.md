@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T14:41:29+08:00
+Son güncelleme • 2026-12-30T14:44:43+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -240,6 +240,11 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - [Deneme taraması](docs/PROGRAMATIK_ERISIM.md#alternatif-deneme-incelemesi) kesintisiz geri çekilme koşulunu, sabit arka plandaki ayrıntı kaybını ve görünür yaklaşma hareketini ölçer. Yerel Vision ile 24 fps görüntüde baş ve bilek hareketleri gövdeye göre karşılaştırılır. Kadraj dışı bagaj kayıp sayılmaz.
 - 36 kural testi ve dört piksel testi geçti. Üç ayrı komut satırı taraması önbellekten bağımsız olarak aynı raporu üretti. İlk kör grupta kaçırılan hareketler düzeltme sonrası yeniden değerlendirildi. Yeni kör grup, genişleyen kadraj ve başlangıç konumu için ek denetim gerektiğini gösterdi. İlk tahminler korunuyor.
+
+### Yeni örneklerde düzeltme
+
+- İkinci kör ölçümün ilk tahminleri saklandı. Kadraja kenardan kademeli giriş, ilk görünümde hatalı zemin konumu, sabit işarete göre kişi sırası ve çift dikey parlama denetimleri eklendi. İkinci kişinin görülemediği plan açık inceleme olarak kalır. Elle konmuş işaret ve sensör ölçümü ayrıdır.
+- 45 hedefli çevrimdışı test geçti. Aynı örneklerdeki düzeltmeler ayrı kaydedildi. Yeni ölçümün bağımsız doğrulaması için farklı çekimler gerekir. Özel notlar ve kaynak görüntüler yerel kalır.
 
 ## Mimari kararlar
 
