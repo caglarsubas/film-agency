@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:31:23+08:00
+Son güncelleme • 2026-12-30T12:34:36+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -169,7 +169,9 @@ Son güncelleme • 2026-12-30T12:31:23+08:00
 - [Yerel ilk sürüm aktarımı](docs/PROGRAMATIK_ERISIM.md#arşivden-ilk-plan-sürümü-ve-çekim-sonrası-inceleme) kaynak ve geri bildirim kayıtlarını doğru işaret aralığına bağlar. Aday, seçilen referans ve insan kararı ayrıdır. Aktarım var olan notları değiştirmez. PostgreSQL işleminde prova, yeniden deneme ve toplu geri alma sınandı.
 - Kadraj, kısa aralık, tek kare sıçraması, düşük hareket ve işaret içi görüntü değişimi için yerel ölçüm eklendi. İki dilde geri bildirim konu başlıkları ile kontrol özetleri API, CLI ve MCP üzerinden okunur. 24 hedefli uygulama testi ve 5 istemci testi geçti. Panoda gösterim ve tam test turu tamamlandı.
 - İlk sürümün kaynakları, yönetmen notlarından türetilen kontroller, belirsiz eşleşmeler ve ölçüm noktalarının komşu kareleri panoda açılır. Ses örnekleri ayrı dinlenir. Aday önizlemesi kayıtlı referansı değiştirmez. Proje özeti ile aralık filtreleri inceleme işaretlerini ve bağlantısız kayıtları gösterir.
-- İlk tarayıcı denemesinde açık panoyu yenileme sonrasında ikinci kez açmaya çalışan test düzeltildi. Hedefli deneme ve tam tur geçti. Yerel kurulum ve veri doğrulaması sırada.
+- İlk tarayıcı denemesinde açık panoyu yenileme sonrasında ikinci kez açmaya çalışan test düzeltildi. Hedefli deneme ve tam tur geçti. Yerel kurulum ve veri doğrulaması tamamlandı.
+- Tüm işaretli aralıkların ilk sürümleri özel arşivden aktarıldı. Altı not alanı ve komşu aralıkların giriş çıkış notları kayıtlı. Eşleşmesi belirsiz veya karşılığı bulunmayan kaynaklar boş bırakıldı. Kısmi referansların kapsamı yerel kaynak notlarında belirtilir. Kullanıcının incelemesi bekleniyor.
+- Kayıtlar uygulamadan tekrar okundu. Notlar, referanslar, kaynaklar ve ölçümler girdiyle karşılaştırıldı. Aynı aktarımın tekrarı yeni kayıt önermedi. Yalnız bu Mac’teki süzülebilir rapor ve özel veri dosyaları depo dışında tutuldu.
 
 ## Son tam test turu
 
@@ -183,15 +185,17 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Uygulama | Geçici PostgreSQL üzerinde 151 test geçti. Atlanan test yok. |
 | CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `cdbe99b` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 140 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Temiz Git kopyası | `38d38b8` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 147 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 187 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 161 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 187 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 168 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
 
-- Son kurulumda yalnız uygulama `cdbe99b` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
+- Son kurulumda yalnız uygulama `38d38b8` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
+- Aktarım öncesi ve sonrasında yerel veritabanı yedekleri okundu. Özgün kaynaklar salt okunur bağlandı. Prova işlemi geri alındı ve ardından yerel ilk sürümler kaydedildi. Başvuru, iş, deneme, karşılaştırma ve süreklilik bulgusu sayıları değişmedi. Kullanıcıya ait sürümler korunur.
+- Arşiv aktarımından sonra tarayıcıda işaret süzme, aday görüntüleme, yalnız ses örneği, işaretler arasında ilerleme ve ölçülen konumun iki komşusuyla birlikte gösterimi sınandı. Panel kararı ve otomatik yaratıcı kabul üretilmedi.
 - Kurulu sürümde yedi okuma işlemi API, CLI ve MCP üzerinden aynı sonuçları verdi. Tüm işaretli kurguların özet ve plan ayrıntıları karşılaştırıldı. Tarayıcıda her çalışmanın proje kontrollerinden doğru panoya geçildi. İki dil ve iki temada masaüstü ve mobil görünümler denendi. Dış istek ve kayıt değişikliği gözlenmedi.
 - Kaynak bütünlüğü, görüntü ve ses akışları ile seçili geçiş kareleri yerelde incelendi. Görsel gözlemler ve kare örnekleri depo dışındaki özel raporda tutuldu. Onaylar ve yapım kayıtları değiştirilmedi.
 
