@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T17:06:33+08:00
+Son güncelleme • 2026-12-30T18:25:08+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -349,6 +349,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - İlk sayısal kenar setinde 8/12, üç karelik düzeltme sonrasında aynı örneklerde 9/12 eşleşme görüldü. İkinci bağımsız sette 6/8 sonuç eşleşti. Üç kusur doğru aralıkta saptandı, iki temiz görüntü incelemeye kaldı. Zemin ayrımı ve yalnızca temas eden tabanlar hâlâ insan kontrolü gerektiriyor.
 - 219 uygulama testi, 61 görüntü testi, 798 kural, 16 sözleşme, 15 QC ve altı istemci testi geçti. Derleme, envanter ve Compose doğrulandı. 12 yerel komut satırı ölçümü eşleşti. Yalıtılmış API, MCP, CLI ve tarayıcı kontrolleri geçti. Kuyruk değişmedi. Çevrimdışı rapor iki ekran genişliğinde doğrulandı.
 - Sıradaki üretim adımı M1 olumlu dış eşleme ve M3 karşılaştırma sürümünden sağlayıcı başına ayrı iş hazırlığı. Canlı bağdaştırıcılar, ortak referans, erişim, maliyet ve işlem yetkisi doğrulanmadan pilot açılmaz. Docker motoru ve kalıcı uygulama süre aşımında. Özel dosyalar yerel kaldı. Canlı üretim veya harcama yok.
+
+## M3 · Üç sağlayıcı için istek ve yanıt bağdaştırıcıları
+
+- Beş saniyelik tek bir sentetik iskele planı, aynı İngilizce metinle 16:9 ve 480p olarak hazırlanıyor. Üç ayrı model için yalnız metin kullanılıyor. Kamera, el, ayakkabı ve arka plan hareketi karşılaştırılabilecek. Gerçek yapım verileri kullanılmıyor.
+- Higgsfield MCP taslağında Unlimited seçili, kredi kullanımı kapalı. Model takma adı geçmişte gözlendi. Brioi HappyWan ve Loopling Kling 4.5 için REST gövdeleri ile durum yanıtları ayrıştırılıyor. Loopling tekrar anahtarı denemeye ait. Belirsiz yanıt uzlaştırma gerektiriyor.
+- 13 bağdaştırıcı ve 16 sözleşme testi geçti. İstek gövdesi ve prova zarfı ayrı özetleniyor. Gerçek fiyatlar bilinmiyor. Hesap, güncel katalog ve canlı taşıma doğrulanmadı. Gönderim ve harcama yok.
 
 ## Mimari kararlar
 
