@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from araclar import collect_results as collector, director_frames, draft_archive, rest_history
+from araclar import collect_results as collector, director_frames, draft_archive, record_director, rest_history
 from backend import collected, director, library
 from backend.main import app
 from backend.tests.test_pilot_videos import make_clip
@@ -412,6 +412,49 @@ class CollectionTests(TestCase):
         self.assertEqual(self.report()["items"][0]["status"], "linked")
         self.assertEqual(self.client.get(url).json(), hidden)
         self.assertEqual(self.client.get(updated).status_code, 404)
+
+    def test_editorial_acceptance_is_atomic_idempotent_and_bound_to_reviewed_card(self):
+        card = self.director_card()
+        case, = director_frames.prepare(self.root, [card]).cases
+        original = (self.view / "collection.json").read_bytes()
+        ledger = self.view / "director-decisions.json"
+        for keys in ([], [case.key, "a" * 24], [case.key] * 2):
+            with self.assertRaises(ValueError):
+                record_director.record(self.root, keys)
+            self.assertFalse(ledger.exists())
+        self.assertEqual(record_director.record(self.root, [case.key]), 1)
+        saved = ledger.read_bytes()
+        self.assertEqual(record_director.record(self.root, [case.key]), 0)
+        self.assertEqual(ledger.read_bytes(), saved)
+        self.assertEqual((self.view / "collection.json").read_bytes(), original)
+        report = self.report()
+        self.assertFalse(report["allowed"])
+        url = "/api/collected/director"
+        shown = self.client.get(url).json()
+        self.assertFalse(shown["allowed"])
+        stamp = shown["cases"][0]["decision"]
+        self.assertEqual(stamp, dict(number=case.number, status="accepted", recorded_at=director.ledger(
+            self.view).decisions[0].recorded_at))
+        self.assertEqual(report["items"][0]["continuity"]["decision"], stamp)
+        self.assertEqual(self.client.post(url).status_code, 405)
+        ledger.write_bytes(b"{}")
+        self.assertNotIn("decision", self.report()["items"][0]["continuity"])
+        self.assertEqual(self.client.get(url).status_code, 503)
+        ledger.write_bytes(saved)
+        other = card.model_copy(update={"recommendation": library.Text(en="Hold.", tr="Bekle.")})
+        director_frames.prepare(self.root, [other])
+        self.assertNotIn("decision", self.report()["items"][0]["continuity"])
+        self.assertNotIn("decision", self.client.get(url).json()["cases"][0])
+        with self.assertRaises(ValueError):
+            record_director.record(self.root, [case.key])
+
+    def test_editorial_acceptance_requires_verified_stills(self):
+        case, = director_frames.prepare(self.root, [self.director_card()]).cases
+        record_director.record(self.root, [case.key])
+        (self.view / Path(case.images[0].source().path).name).write_bytes(b"bad")
+        with self.assertRaises(ValueError):
+            record_director.record(self.root, [case.key])
+        self.assertNotIn("decision", self.report()["items"][0]["continuity"])
 
     def test_repeated_focus_cannot_cross_the_frame_boundary(self):
         for update in (dict(left=-.1), dict(top=.9), dict(fraction=0)):

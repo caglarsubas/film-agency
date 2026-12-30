@@ -369,7 +369,11 @@ def listing(session: library.Session):
         index = read(root)
         if index is None:
             return dict(allowed=False, checked_at=0, items=[], providers=[])
-        return project(root, projects, index)
+        from backend import director
+
+        report = project(root, projects, index)
+        director.project_decisions(root, index, report)
+        return report
     except (OSError, ValueError, RuntimeError):
         raise HTTPException(503, "Local results unavailable.") from None
 

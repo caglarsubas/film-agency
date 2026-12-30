@@ -268,16 +268,21 @@ class CollectedBrowserTests(TestCase):
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         page.get_by_role("button", name="EN", exact=True).click()
         expect(card).to_contain_text(case["title"]["en"])
+        expect(page.locator("[data-decision-summary]")).to_contain_text("0 / 1")
+        case["decision"] = dict(status="accepted", recorded_at=123, number=7)
         page.goto(origin + "/#collected/director/7")
         page.reload()
         for field in ("title", "history", "observation", "recommendation"):
             expect(card).to_contain_text(case[field]["en"])
+        expect(page.locator("[data-decision-summary]")).to_contain_text("1 / 1")
+        expect(card.locator("[data-accepted]")).to_contain_text("Accepted")
         check_pair(0, "en")
         for index in (1, 0):
             card.locator(f'[data-director-pair="{index}"]').click()
             check_pair(index, "en")
         page.get_by_role("button", name="TR", exact=True).click()
         expect(card).to_contain_text(case["title"]["tr"])
+        expect(card.locator("[data-accepted]")).to_contain_text("Kabul edildi")
         board["cases"] = []
         page.goto(origin + "/#collected/director")
         page.reload()

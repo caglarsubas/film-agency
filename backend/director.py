@@ -152,14 +152,50 @@ class Board(library.Record):
         return self
 
 
+class Acceptance(library.Record):
+    key: Annotated[str, Field(pattern=r"^[0-9a-f]{24}$")]
+    id: ResultId
+    project: library.Slug
+    recommendation: library.Text
+    recorded_at: int = Field(gt=0, lt=253402300800)
+    status: Literal["accepted"]
+
+
+class Ledger(library.Record):
+    version: Literal[1]
+    decisions: list[Acceptance] = Field(max_length=5000)
+
+    @model_validator(mode="after")
+    def distinct(self):
+        if len({d.key for d in self.decisions}) != len(self.decisions):
+            raise ValueError("Duplicate acceptance")
+        return self
+
+
+def ledger(view):
+    path = view / "director-decisions.json"
+    if path.is_symlink():
+        raise ValueError
+    if not path.exists():
+        return Ledger(version=1, decisions=[])
+    if not path.is_file() or path.resolve(strict=True) != path or path.stat().st_size > 16_000_000:
+        raise ValueError
+    return Ledger.model_validate_json(path.read_bytes())
+
+
+def board_at(view):
+    path = view / "director.json"
+    if not path.is_file() or path.resolve(strict=True) != path or path.stat().st_size > 2_000_000:
+        raise ValueError
+    return Board.model_validate_json(path.read_bytes())
+
+
 def _read():
     root = library.library_root()
     if root:
         path = root / "collected/director.json"
         if path.exists():
-            if not path.is_file() or path.resolve(strict=True) != path or path.stat().st_size > 2_000_000:
-                raise ValueError
-            board = Board.model_validate_json(path.read_bytes())
+            board = board_at(path.parent)
             index = collected.read(root)
             if not index:
                 raise ValueError
@@ -192,6 +228,37 @@ def _present(case, entries, linked, root):
     return dict(case.model_dump(exclude={"proof", "images", "pairs"}), pairs=pairs)
 
 
+def _visible(root, cases, index, report):
+    linked = {r["id"] for r in report["items"] if r["status"] == "linked" and r["playable"]}
+    entries = {e.id: e for e in index.items}
+    accepted = {d.key: d for d in ledger(root / "collected").decisions}
+    for case in cases:
+        try:
+            data = _present(case, entries, linked, root)
+        except (ValueError, HTTPException):
+            continue
+        decision = accepted.get(case.key)
+        if (decision and decision.id == case.id and decision.project == case.project
+                and decision.recommendation == case.recommendation):
+            data["decision"] = dict(number=case.number, status=decision.status, recorded_at=decision.recorded_at)
+        yield data
+
+
+def project_decisions(root, index, report):
+    """Expose only verified editorial status. Keep the original evidence immutable."""
+    try:
+        view = root / "collected"
+        if not (view / "director-decisions.json").exists():
+            return
+        cases = board_at(view).cases
+        decisions = {c["id"]: c["decision"] for c in _visible(root, cases, index, report) if "decision" in c}
+    except (OSError, ValueError, RuntimeError):
+        return  # Ambiguous or unreadable evidence leaves every affected review open.
+    for row in report["items"]:
+        if row["id"] in decisions:
+            row["continuity"]["decision"] = decisions[row["id"]]
+
+
 @router.get("")
 def comparisons(session: library.Session):
     try:
@@ -200,14 +267,7 @@ def comparisons(session: library.Session):
             return dict(allowed=False, cases=[], unavailable=0)
         _, projects = library.snapshot(with_collection=False)
         report = collected.project(root, projects, index)
-        linked = {r["id"] for r in report["items"] if r["status"] == "linked" and r["playable"]}
-        entries = {e.id: e for e in index.items}
-        visible = []
-        for case in cases:
-            try:
-                visible.append(_present(case, entries, linked, root))
-            except (ValueError, HTTPException):
-                continue
+        visible = list(_visible(root, cases, index, report))
         return dict(allowed=False, cases=visible, unavailable=len(cases) - len(visible))
     except (OSError, RuntimeError, ValueError):
         raise HTTPException(503, "Local review unavailable.") from None

@@ -5,9 +5,12 @@ import { useLanguage } from './language'
 import { Loading } from './shared'
 import type { Catalog } from './Library'
 
+import type { EditorialDecision } from './ContinuityEvidence'
+
 type Copy = {en:string; tr:string}
 type Moment = {url:string; frame:number; label:Copy; fps:number; kind:'source'|'guide'|'reference'}
 type Case = {
+  decision?:EditorialDecision
   id:string; number:number; project:string; title:Copy
   history:Copy; basis:'director'|'production'|'brief'; observation:Copy; recommendation:Copy
   focus?:{left:number;top:number;fraction:number}
@@ -95,7 +98,11 @@ function Comparison({item,project,detail}:{item:Case;project:string;detail:boole
         <p className="mt-2 leading-relaxed">{item.history[l]}</p></section>
       <section><h3 className={heading}>{t('Frame evidence','Görüntü kanıtı')}</h3>
         <p className="mt-2 leading-relaxed">{item.observation[l]}</p></section>
-      <section><h3 className={heading+' !text-accent'}>{t('Recommendation','Öneri')}</h3>
+      <section><h3 className={heading+' !text-accent'}>{item.decision ? t('Director decision','Yönetmen kararı') : t('Recommendation','Öneri')}</h3>
+        {item.decision && <time className="mt-2 block text-sm text-ink/75" data-accepted={item.number}
+          dateTime={new Date(item.decision.recorded_at*1000).toISOString()}>
+          {t('Accepted','Kabul edildi')} · {new Date(item.decision.recorded_at*1000).toLocaleString(l,{dateStyle:'medium',timeStyle:'short'})}
+        </time>}
         <p className="mt-2 leading-relaxed">{item.recommendation[l]}</p></section>
     </div>
   </article>
@@ -108,12 +115,13 @@ export default function DirectorReview({route}:{route:string}) {
   const catalog = useResource<Catalog>('/api/library')
   const board = useResource<Board>('/api/collected/director')
   const cards = board.data?.cases ?? []
+  const accepted = cards.filter(c=>c.decision).length
   const detail = route!=='#collected/director'
   const visible = detail ? cards.filter(item=>link(item)===route) : cards
   const index = cards.indexOf(visible[0])
   return <div className="[overflow-wrap:anywhere]">
     <nav className="row mt-6 flex-wrap justify-between gap-2 text-sm">
-      <a href={detail ? '#collected/director' : '#collected/uncertain'} className="row min-h-11 hover:underline">
+      <a href={detail ? '#collected/director' : accepted ? '#collected/decisions' : '#collected/uncertain'} className="row min-h-11 hover:underline">
         <CaretLeftIcon/>{detail ? t('All comparisons','Tüm karşılaştırmalar') : t('Review videos','İnceleme videoları')}</a>
       {detail && index>=0 && <div className="row numbers">
         {index>0 && <a className="secondary size-11 p-0" href={link(cards[index-1])}
@@ -124,10 +132,15 @@ export default function DirectorReview({route}:{route:string}) {
       </div>}
     </nav>
     <h1 className="mt-3 font-display text-[clamp(2.4rem,4.5vw,3.8rem)] leading-none">{t('Director review','Yönetmen incelemesi')}</h1>
-    <p className="note mb-5 mt-3">{t('Open a still at full size. Frames start at zero. Viewing leaves all decisions open.',
-      'Kareye tıklayarak tam boyutta açın. Kareler sıfırdan başlar. Görüntüleme kararları değiştirmez.')}</p>
+    <p className="note mb-5 mt-3">{t('Open a still at full size. Frames start at zero. Editorial decisions keep production locked.',
+      'Kareye tıklayarak tam boyutta açın. Kareler sıfırdan başlar. Kurgu kararları üretim izni vermez.')}</p>
     {board.error ? <button className="secondary" onClick={board.reload}>{t('Retry comparison','Karşılaştırmayı yeniden dene')}</button>
     : !board.data ? <Loading reload={board.reload}/> : <>
+      {!!cards.length && <p className="numbers mb-4 text-sm font-medium" data-decision-summary>
+        {t('Decisions recorded','Kaydedilen kararlar')} · {accepted} / {cards.length}
+        {accepted<cards.length && <a href="#collected/uncertain" className="ml-4 underline">
+          {t('Awaiting review','İnceleme bekleyenler')} · {cards.length-accepted}</a>}
+      </p>}
       {board.data.unavailable>0 && <p role="alert">{t('Unavailable comparisons','Erişilemeyen karşılaştırmalar')} · {board.data.unavailable}</p>}
       {!visible.length && <p data-director-empty role="status">{t('No verified comparison available.','Doğrulanmış karşılaştırma yok.')}</p>}
       {!detail && visible.length>1 && <nav className="mb-3 flex flex-wrap gap-2" aria-label={t('Cases','Kayıtlar')}>

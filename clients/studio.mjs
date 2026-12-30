@@ -147,7 +147,7 @@ function validPilotVideos(data) {
 // Local report only. Provider jobs, paths, prompt text and original download
 // references stay outside both clients, including inside a suggested match.
 function validContinuity(data, window) {
-  const {scope,check,frames,length,fps,guide_frames,inventory,target_frames} = data ?? {}
+  const {scope,check,frames,length,fps,guide_frames,inventory,target_frames,decision} = data ?? {}
   const integer = n => Number.isSafeInteger(n) && n >= 0
   const marks = (list,limit) => Array.isArray(list) && list.length >= 2 && list.length <= 6 &&
     list.every((n,i) => integer(n) && n < limit && (!i || n > list[i-1]))
@@ -169,7 +169,13 @@ function validContinuity(data, window) {
   }
   if (check === 'duration' && (scope !== 'source' || !integer(target_frames) ||
       target_frames <= length || target_frames > 10000000)) return false
-  return isDeepStrictEqual(data,{scope,check,frames,length,fps,...(guide_frames ? {guide_frames} : {}),
+  if (decision !== undefined) {
+    const {number,status,recorded_at} = decision ?? {}
+    if (scope !== 'review' || status !== 'accepted' || !integer(number) || !number || number>999999 ||
+        !integer(recorded_at) || !recorded_at || recorded_at>=253402300800 ||
+        !isDeepStrictEqual(decision,{number,status,recorded_at})) return false
+  }
+  return isDeepStrictEqual(data,{scope,check,frames,length,fps,...(decision ? {decision} : {}),...(guide_frames ? {guide_frames} : {}),
     ...(inventory ? {inventory} : {}),...(target_frames ? {target_frames} : {})})
 }
 

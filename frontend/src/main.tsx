@@ -141,7 +141,7 @@ function Screen() {
   const videos = hash === '#pilot-videos'
   const archive = hash === '#archived-takes'
   const director = /^#collected\/director(\/[1-9]\d{0,5})?$/.test(hash)
-  const collected = director || /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
+  const collected = director || /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|decisions|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
   const submission = hash === '#work=demo-D01-S04'
   if (!videos && !archive && !collected && !hash.startsWith('#work=')) return <Library><Studio/></Library>
   return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>

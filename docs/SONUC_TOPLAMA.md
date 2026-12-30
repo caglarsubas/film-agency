@@ -154,3 +154,15 @@ Aynı kadrajdaki ardışık çiftler için isteğe bağlı `focus` alanı kullan
 oranını belirtir. Örneğin `{"left":0.1,"top":0.2,"fraction":0.3}` tüm çiftlerde
 aynı bölgeyi gösterir. Bu ayrıntı şeridini aynı oranlı görüntülere uygulayın.
 Kare seçimi ve büyütme yalnızca görüntülemeyi değiştirir.
+
+### Yönetmen kararını kaydetme
+
+Yönetmenin kabul ettiği her öneri için karşılaştırma bağlantısındaki tam anahtarı kullanın. Anahtar, kare URL'sinde `/api/collected/director/` ile son eğik çizgi arasındaki 24 karakterdir. Yalnızca açıkça kabul edilen kartları aynı komuta ekleyin. Sıra numarası tek başına yeterli değildir.
+
+```sh
+.venv/bin/python -m araclar.record_director --accept "$CASE_KEY"
+```
+
+Araç, özel dizindeki kaynak, kurgu, karşılaştırma ve görüntü özetlerini denetleyip kabul edilen iki dilli öneriyi ve kayıt zamanını `collected/view/director-decisions.json` dosyasına birlikte yazar. Aynı karar tekrarlandığında tarih değişmez. Dizin, öneri veya görsel kanıt artık ilgili kartla eşleşmezse eski karar yeni bir değerlendirmeyi kapatmaz. Dosyaları ve anahtarları paylaşmayın.
+
+[Kararlar](http://127.0.0.1:8777/#collected/decisions) ve [bekleyenler](http://127.0.0.1:8777/#collected/uncertain) ayrı listelenir. API, CLI ve MCP sonuçlarında özgün inceleme kapsamı korunur. Doğrulanmış kararlarda `continuity.decision` yalnızca durum, kart numarası ve kayıt zamanını içerir. Karar metni özel [karşılaştırma ekranında](http://127.0.0.1:8777/#collected/director) kalır. Kurgu kararı videoyu değiştirmez, üretime veya harcamaya izin vermez.

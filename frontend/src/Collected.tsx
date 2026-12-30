@@ -272,7 +272,8 @@ export default function Collected({route}:{route:string}) {
     {key:'issues',label:t('Continuity issues','Devamlılık sorunları'),test:(i:Result)=>
       ['source','proposed','edit'].includes(i.continuity?.scope ?? '')},
     {key:'uncertain',label:t('Needs director review','Yönetmen incelemesi gerekenler'),test:(i:Result)=>
-      i.continuity?.scope==='review'},
+      i.continuity?.scope==='review' && !i.continuity.decision},
+    {key:'decisions',label:t('Director decisions','Yönetmen kararları'),test:(i:Result)=>!!i.continuity?.decision},
   ]
   const review = reviews.find(r=>r.key===slug)
   const selectedReason = review?.key ?? match?.[0] ?? ''

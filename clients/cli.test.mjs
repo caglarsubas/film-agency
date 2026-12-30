@@ -111,9 +111,12 @@ test('collected validates local provider results, review candidates and the empt
   const reviewed=update=>changed({...failed,continuity:{...cue,...update}})
   const guide={...historical,match_note:'layer',continuity:{scope:'edit',check:'set_change',
     length:60,fps:12,frames:[1,8],guide_frames:[10,38]}}
-  const audited=[reviewed({}),changed(guide),changed(failed),changed({...historical,match_note:'derived'}),changed(archive),changed({...rehearsal,archive_scope:'v3'}),changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
+  const decision={status:'accepted',number:5,recorded_at:123}
+  const decided=update=>changed({...guide,continuity:{...guide.continuity,scope:'review',decision:{...decision,...update}}})
+  const audited=[decided({}),reviewed({}),changed(guide),changed(failed),changed({...historical,match_note:'derived'}),changed(archive),changed({...rehearsal,archive_scope:'v3'}),changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
     changed({...shared,reason:'edit_source'}),changed({status:'review',reason:'visual_candidate',plan:null,take:null,candidates:[shot]})]
-  const invalid=[reviewed({frames:[-1,4]}),reviewed({frames:[3,3]}),reviewed({frames:[0,60]}),
+  const invalid=[decided({status:'approved'}),decided({number:0}),decided({recorded_at:-1}),
+    decided({history:'private'}),reviewed({decision}),reviewed({frames:[-1,4]}),reviewed({frames:[3,3]}),reviewed({frames:[0,60]}),
     reviewed({scope:'edit'}),reviewed({note:'hidden'}),reviewed({inventory:{...cue.inventory,path:'hidden'}}),
     reviewed({check:'unknown'}),reviewed({fps:0}),reviewed({inventory:null}),reviewed({guide_frames:[0,3]}),
     changed({continuity:cue}),changed({...guide,continuity:{...guide.continuity,guide_frames:[0,1]}}),

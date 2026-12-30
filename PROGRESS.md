@@ -1,17 +1,18 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T02:21:41+08:00
+Son güncelleme • 2026-12-31T02:44:27+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Yönetmen kararları](http://127.0.0.1:8777/#collected/decisions) yerel deftere kaydedildi. Bekleyen kartlar ayrı filtreleniyor. Değişen öneri veya kanıt eski kararı devralmıyor. 31 toplama testi, 18 istemci testi ve arayüz derlemesi geçti. Kalıcı hizmette tüm kararların, iki dildeki karşılaştırmaların ve API, CLI, MCP eşitliğinin doğrulaması tamamlandı. Kaynaklar, plan bağlantıları ve veritabanı hizmeti korundu.
 - [Yan yana kare incelemesi](http://127.0.0.1:8777/#collected/director) sürümleri kendi kare saatleriyle gösteriyor. Yönetmen geri bildirimi, özgün çekim tarifi ve ekip yorumu ayrı etiketlendi. Karşılaştırma seçimleri, tam kareler, hareket ayrıntıları ve doğrudan kayıt bağlantıları eklendi.
-- Güncel özel kartların tamamı dosya özetleri ve kaynak kayıtlarıyla doğrulandı. Gerçek yerel arayüzde tüm görüntü çiftleri, Türkçe mobil görünüm ve İngilizce masaüstü görünümü sınandı. Proje ve plan bağlantıları değişmedi. Yönetmen kararları açık, üretim kuyruğu boş.
+- Güncel özel kartların tamamı dosya özetleri ve kaynak kayıtlarıyla doğrulandı. Gerçek yerel arayüzde tüm görüntü çiftleri, Türkçe mobil görünüm ve İngilizce masaüstü görünümü sınandı. Proje ve plan bağlantıları değişmedi. Kartların hazırlandığı sırada kararlar beklemedeydi.
 - M3 ve M4 için [özel yönetmen karşılaştırması](docs/SONUC_TOPLAMA.md#yönetmen-karşılaştırmaları) eklendi. Kaynak kareleri, eski kurgu ve aynı yapıma ait alternatif kanıtları ayrı doğrulanıyor. Oturum geçmişi ve kişisel kararlar genel sonuç listesine eklenmedi. Toplayıcı ve karşılaştırmaya ilişkin 28 test geçti. İki dilli görünüm kalıcı yerel hizmette doğrulandı.
 - [Devamlılık sorunları](http://127.0.0.1:8777/#collected/issues) kaynağı, önerilen kesmeyi ve eski kurguyu ayırıyor. [Yönetmen incelemesi](http://127.0.0.1:8777/#collected/uncertain) yaratıcı karar veya ek açı gerektiren görüntüleri topluyor. Katman veya önceki ret tek başına kusur sayılmıyor.
 - Notlu kaynaklar [yerel tarayıcıyla](docs/SONUC_TOPLAMA.md#kareli-devamlılık-incelemesi) yeniden çözüldü. İki eşleme aynı dizini üretti. Hizmette tüm kaynak ve kurgu aralıkları, mevcut katalog bağlantıları, API, CLI ve MCP doğrulandı. Özel inceleme raporu ve kareler yalnızca yerel diskte.
-- Tarayıcı testinde gezinme sonrası yanıt gövdesine erişim hatası giderildi. Yeniden çalıştırılan tam paket geçti. Kalıcı hizmette her notlu videoda kareye giderek duraklatma, iki dil ve dar ekran doğrulandı. Veritabanı hizmeti aynı kaldı. Yönetmen değerlendirmeleri bekliyor.
+- Tarayıcı testinde gezinme sonrası yanıt gövdesine erişim hatası giderildi. Yeniden çalıştırılan tam paket geçti. Kalıcı hizmette her notlu videoda kareye giderek duraklatma, iki dil ve dar ekran doğrulandı. Veritabanı hizmeti aynı kaldı. O aşamada yönetmen değerlendirmeleri beklemedeydi.
 - Alt kenar denetimi artık sabit zemin çizgileri ile hareketi ayırıyor. Önceki gerçek görüntü denetimlerinde uyarı aralıkları değişmedi. Sentetik tekrar denemelerinde sınıflar aynı kaldı, beş uyarının kare aralığı değişti. 72 sayısal test geçti. Durağanlık denetiminde bölgesel değişim ile zayıf sinyal ayrıldı. Sekiz yeni birim testi geçti.
 - Sabit çekimlerde aksesuar dizilimi, ilk adet, boşalan konum ve alım sayısı ayrı denetleniyor. Fazladan sıranın son elemanı, hedef sıranın sağ ucuyla karıştırılmıyor. Kesme, eksik kadraj ve yer değiştirmede karar erteleniyor. 68 sayısal test ve arayüz tip denetimi geçti.
 - Yönetmen kararına bağlı başarısız prova sınıfı eklendi. Özgün hedefin doğrulanması çekim onayı vermiyor. Yerel karar işlendi. Önceki kanıt ve dizin korundu.

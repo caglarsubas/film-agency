@@ -23,7 +23,10 @@ const topics = {
   contact:['Physical contact','Fiziksel temas'],
 } as const
 
+export type EditorialDecision = {status:'accepted'; number:number; recorded_at:number}
+
 export type ContinuityCue = {
+  decision?:EditorialDecision
   scope:'source'|'proposed'|'edit'|'limited'|'review'
   check:keyof typeof topics
   frames:number[]
@@ -57,7 +60,10 @@ export default function ContinuityEvidence({cue,video}:{
   }
   return <section data-continuity={cue.scope} className="mt-3 space-y-2 rounded-md border border-silver bg-panel p-3 text-sm">
     <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 font-medium">
-      <span className="text-accent">{headings[cue.scope]}</span>
+      <span className="text-accent">{cue.decision
+        ? <a className="underline" href={'#collected/director/'+cue.decision.number}>
+          {t('Director decision','Yönetmen kararı')} · {cue.decision.number}</a>
+        : headings[cue.scope]}</span>
       <span>{t(en,tr)}</span>
     </h3>
     {cue.scope==='limited' && <p className="note">{t('No independent source issue established.',
