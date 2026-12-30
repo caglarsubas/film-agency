@@ -65,6 +65,26 @@ def job_key(provider, job):
     return sha256(f"pictal-result-v1/{provider}/{job}".encode()).hexdigest()
 
 
+class Window(library.Record):
+    """One observed sequence in a pinned historical cut. Frame out is exclusive."""
+    edit: library.Slug
+    start: int = Field(ge=0)
+    stop: int = Field(gt=0)
+    frames: int = Field(gt=0)
+    fps: float = Field(gt=0, le=1000)
+    sha256: Digest
+    size: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def bounds(self):
+        if not self.start < self.stop <= self.frames:
+            raise ValueError("Invalid edit interval")
+        return self
+
+    def media(self):
+        return library.Source(path=f"collected/guide-{self.sha256}.mp4", size=self.size, sha256=self.sha256)
+
+
 class Resolution(library.Record):
     """A private, versioned review of one immutable result. Never an approval."""
     job_key: Digest
@@ -73,7 +93,9 @@ class Resolution(library.Record):
     sha256: Digest
     prompt_sha256: Digest | None
     evidence_sha256: Digest
-    kind: Literal["shared", "edit_source", "alternate", "visual_candidate", "project_only", "other_project"]
+    window: Window | None = None
+    kind: Literal["historical", "rehearsal", "voice_test", "shared", "edit_source", "alternate",
+                  "visual_candidate", "project_only", "other_project"]
     project: library.Slug | None
     work: library.Slug | None
     revision: str | None
@@ -86,9 +108,13 @@ class Resolution(library.Record):
     @model_validator(mode="after")
     def scope(self):
         scoped = self.kind in ("shared", "edit_source", "alternate", "visual_candidate")
-        if (bool(self.project) != (self.kind != "other_project")
+        earlier = self.kind in ("rehearsal", "voice_test")
+        if ((self.kind == "historical") != bool(self.window)
+                or (self.window and (self.work or self.model == "unknown" or self.sha256 == self.window.sha256))
+                or bool(self.project) != (self.kind != "other_project")
                 or bool(self.work) != bool(self.revision) or (self.work and not self.project)
-                or (scoped and not self.work) or bool(self.plans) != scoped
+                or (earlier and (self.work or self.model == "unknown" or not self.prompt_sha256))
+                or (scoped and not self.work) or bool(self.plans) != (scoped or earlier)
                 or len(set(self.plans)) != len(self.plans)
                 or (self.kind == "shared" and len(self.plans) < 2)
                 or (self.links and self.model == "unknown")):
@@ -101,6 +127,8 @@ class Resolution(library.Record):
                 and self.prompt_sha256 == entry.prompt_sha256)
 
     def targets(self):
+        if not self.work:
+            return []
         return [Shot(project=self.project, work=self.work, revision=self.revision, plan=p, take=None)
                 for p in self.plans]
 
@@ -157,13 +185,13 @@ def _new_take(entry, plan, take, label):
         source=entry.source, width=entry.width, height=entry.height, fps=entry.fps, frames=entry.frames)
 
 
-def _associate(entry, works, catalog, repeated, playable):
+def _associate(entry, works, catalog, repeated, playable, guide_ok):
     """An existing project attachment alone cannot identify a shot."""
     matches = catalog.get((entry.source.sha256, entry.source.size), [])
     original = matches[0] if len(matches) == 1 else None
     project, work, clip = original or (None, None, None)
     reason = "missing_shot" if original else "no_match"
-    conflict = bool(entry.conflict or len(matches) > 1 or repeated or not playable)
+    conflict = bool(entry.conflict or entry.disputed or len(matches) > 1 or repeated or not playable or not guide_ok)
     shots = list(entry.shots)
     if original:
         if (clip.provider != entry.provider or (clip.model and clip.model not in
@@ -187,7 +215,8 @@ def _associate(entry, works, catalog, repeated, playable):
                                   (decision.work and scope != (project, work.id, work.revision))))
                 or (decision.kind == "shared" and (len(entry.shots) != len(targets)
                     or any(s not in entry.shots for s in targets) or (clip and (clip.plan or clip.take))))
-                or (decision.kind != "shared" and shots)):
+                or (decision.kind != "shared" and shots)
+                or (decision.kind in ("historical", "rehearsal", "voice_test") and original)):
             conflict = True
         elif decision.links:
             shots = targets
@@ -229,7 +258,11 @@ def _associate(entry, works, catalog, repeated, playable):
             if not clip.plan:
                 clip.title = library.Text(en=f"{label} · {clip.title.en}"[:2000],
                                           tr=f"{label} · {clip.title.tr}"[:2000])
-    linked = bool(shots and not conflict)
+    if reason == "historical":
+        extra["window"] = decision.window.model_dump(include={"edit", "start", "stop", "fps"})
+    if reason in ("rehearsal", "voice_test"):
+        extra["archive_plans"] = decision.plans
+    linked = bool((shots or extra) and not conflict)
     candidates = []
     if not linked:
         hints = decision.targets() if decision and not conflict else shots + entry.suggestions
@@ -286,7 +319,13 @@ def project(root, projects, index, *, attach_only=False):
             archived[entry.provider] += 1
         collision = copies[entry.source.sha256] > 1 or any(
             shot.take and len(slots[_slot(entry.provider, shot)]) > 1 for shot in entry.shots)
-        items.append(_associate(entry, works, catalog, collision, playable))
+        guide_ok = True
+        if entry.resolution and entry.resolution.window:
+            try:
+                library.verified_media(root, entry.resolution.window.media())
+            except HTTPException:
+                guide_ok = False
+        items.append(_associate(entry, works, catalog, collision, playable, guide_ok))
     return dict(allowed=False, checked_at=index.checked_at, items=items,
                 providers=[dict(**p.model_dump(), archived=archived[p.provider]) for p in index.providers])
 
@@ -313,5 +352,23 @@ def play(request: Request, clip: str):
         if entry.damaged:
             raise HTTPException(409, "Archived result needs verification.")
         return library.serve(root, entry.source, request)
+    except (ValueError, OSError, RuntimeError):
+        raise HTTPException(503, "Local results unavailable.") from None
+
+
+@router.get("/clips/{clip}/guide")
+@router.head("/clips/{clip}/guide")
+def guide(request: Request, clip: str):
+    try:
+        root, projects = library.snapshot(with_collection=False)
+        index = read(root)
+        entry = library.select(index.items if index else [], clip)
+        decision = entry.resolution
+        if not decision or not decision.window:
+            raise HTTPException(404, "No edit reference.")
+        listing = project(root, projects, index)
+        if not any(r["id"] == clip and r["reason"] == "historical" for r in listing["items"]):
+            raise HTTPException(409, "Edit reference needs verification.")
+        return library.serve(root, decision.window.media(), request)
     except (ValueError, OSError, RuntimeError):
         raise HTTPException(503, "Local results unavailable.") from None

@@ -43,7 +43,10 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 [Geçmiş sonuçlar ve eşleme](SONUC_TOPLAMA.md) için `GET /api/collected`, `node clients/pictal.mjs collected` veya `pictal_collected` ve `{}` kullanılır. Tümü salt okunur. Sağlayıcıya gitmez ve özel dosya konumlarını, kimlikleri, URL’leri veya istemleri döndürmez. Her istek `allowed=false` ile yanıtlanır. İlk taramadan önce `checked_at=0` gelir.
 
 - `providers` son taramanın kapsamını ve görülen, arşivlenen, alınamayan video sayılarını gösterir. `known_only` yalnızca defterdeki işlere aittir.
-- `items` içinde `linked` doğrulanmış planı, `review` inceleme gereksinimini belirtir. `candidates` olası planları taşır. Bilinen yapım ve çalışma varsa doğrulanmamış plan boş kalır.
+- `items` içinde `linked` doğrulanmış ilişkiyi, `review` inceleme gereksinimini belirtir. `candidates` olası planları taşır. Bağlantı türünü `reason` gösterir. Hiçbir ilişki çekim onayı vermez.
+- `shared`, `edit_source` ve `alternate` için güncel çalışma kapsamındaki tüm kodlar `plans` dizisindedir. Çoklu kaynağa tekil plan veya deneme numarası verilmez.
+- `historical` için `window` eski kurgunun kodunu, kare hızını ve `[start, stop)` aralığını verir. `rehearsal` ve `voice_test` için özgün kodlar yalnız `archive_plans` içindedir. Bu üç türde güncel çalışma, plan ve deneme boş kalır.
+- `GET /api/collected/clips/{id}/guide` doğrulanmış geçmiş kurgu dosyasını yerel olarak oynatır. İstemci başlangıç ve bitiş saniyelerini kare numaralarını `fps` değerine bölerek bulur.
 - `GET /api/collected/clips/{id}` yerel oynatma için rapordaki görüntüleme kimliğini alır. Tek aralık ve HEAD desteklenir. İçerik özeti sunucuda doğrulanır.
 
 ## Pilot videolarını bulma

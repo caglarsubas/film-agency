@@ -188,6 +188,41 @@ class CollectionTests(TestCase):
             collector.collect(self.root)
             self.assertEqual(self.report()["items"][0]["reason"], "conflict")
 
+    def test_observed_window_verifies_both_files_and_stays_out_of_current_work(self):
+        collector.collect(self.root, pages(self.hg))
+        data = self.media["brioi"]
+        window = dict(edit="guide-v2", start=10, stop=34, fps=12.0, frames=60, size=len(data), sha256=digest(data))
+        guide = self.view / ("guide-" + digest(data) + ".mp4")
+        guide.write_bytes(data)
+        self.audit("historical", [], work=None, revision=None, window=window)
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual((row["status"], row["reason"], row["work"], row["plan"]), ("linked","historical",None,None))
+        self.assertEqual(row["window"], dict(edit="guide-v2",start=10,stop=34,fps=12.0))
+        self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+        url = "/api/collected/clips/" + row["id"] + "/guide"
+        self.assertEqual(self.client.get(url, headers={"Range":"bytes=4-20"}).content, data[4:21])
+        self.assertEqual(self.client.post(url).status_code, 405)
+        guide.write_bytes(b"x" * len(data))
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        self.assertEqual(self.client.get(url).status_code, 409)
+        with self.assertRaises(ValueError):
+            collected.Window(**dict(window,stop=61))
+
+    def test_legacy_targets_do_not_become_current_picture_takes(self):
+        collector.collect(self.root, pages(self.hg))
+        for kind in ("voice_test", "rehearsal"):
+            self.audit(kind, ["A02"], work=None, revision=None)
+            collector.collect(self.root)
+            row = self.report()["items"][0]
+            self.assertEqual((row["status"],row["reason"],row["archive_plans"]), ("linked",kind,["A02"]))
+            self.assertTrue(all(row[k] is None for k in ("work","clip","plan","take")))
+            self.assertNotIn("plans", row)
+            self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+            self.audit(kind, ["A02"])
+            with self.assertRaises(ValueError):
+                collector.collect(self.root)
+
     def test_scoped_candidates_and_older_work_are_review_only(self):
         collector.collect(self.root, pages(self.hg))
         for kind, plans, scope in (("visual_candidate", ["P2","P1"], {}),

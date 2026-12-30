@@ -54,6 +54,9 @@ def review_projection(report):
     for reason, plans in (("shared", ["P05", "P07"]), ("alternate", ["P06"]), ("edit_source", ["P08", "P09"])):
         report["items"].append(dict(north, id="test-" + reason, reason=reason, plans=plans,
                                     take=None, plan=plans[0] if len(plans) == 1 else None, playable=False))
+    for reason in ("rehearsal", "voice_test"):
+        report["items"].append(dict(north, id="test-" + reason, reason=reason, archive_plans=["A02"],
+                                    clip=None, plan=None, take=None, work=None, playable=False))
     for reason in ("project_only", "other_project"):
         report["items"].append(dict(candidate, id="test-" + reason, reason=reason, candidates=[],
                                     project="p01" if reason == "project_only" else None, work=None, playable=False))
@@ -83,7 +86,11 @@ class CollectedBrowserTests(TestCase):
         select.select_option("alternate")
         expect(page).to_have_url(origin + "/#collected/alternates")
         expect(detail).to_contain_text("North · S04 · P06")
-        expect(detail).to_contain_text("not selected")
+        expect(detail).to_contain_text("separate decision")
+        for option, slug in (("rehearsal", "rehearsals"), ("voice_test", "voice-tests")):
+            select.select_option(option)
+            expect(page).to_have_url(origin + "/#collected/" + slug)
+            expect(detail).to_contain_text("Original plan A02")
         select.select_option("edit_source")
         expect(detail).to_contain_text("North · S04 · P08, P09")
         expect(detail).to_contain_text("Documented edit source")

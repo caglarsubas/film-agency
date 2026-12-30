@@ -342,7 +342,7 @@ def _apply_reviews(root, entries):
             proof = json.loads(raw)
             if (not d.matches(entry) or sha256(raw).hexdigest() != d.evidence_sha256
                     or not isinstance(proof, dict)
-                    or proof.get("resolution") != d.model_dump(exclude={"evidence_sha256"})
+                    or proof.get("resolution") != d.model_dump(exclude={"evidence_sha256"}, exclude_unset=True)
                     or any(not isinstance(proof.get(k), dict) or not proof[k] for k in ("history", "visual"))):
                 raise ValueError
             entry.resolution = d

@@ -167,11 +167,23 @@ function validCollection(data) {
   const local = value => typeof value === 'string' && slug.test(value)
   const ids = new Set()
   const audited = ['shared','edit_source','alternate']
-  const reasons = {linked:['exact_job','catalog','reference',...audited],
+  const reasons = {linked:['exact_job','catalog','reference','historical','rehearsal','voice_test',...audited],
     review:['prompt_only','conflict','no_match','missing_shot','visual_candidate','project_only','other_project']}
   return items.every(item => {
-    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans} = item ?? {}
+    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans} = item ?? {}
     const reviewed = audited.includes(reason)
+    const historical = reason === 'historical'
+    const rehearsal = ['rehearsal','voice_test'].includes(reason)
+    if (rehearsal && (!Array.isArray(archive_plans) || !archive_plans.length || archive_plans.length > 32 ||
+        !archive_plans.every(code) || new Set(archive_plans).size !== archive_plans.length)) return false
+    if ((historical || rehearsal) && (!project || work !== null || clip !== null || plan !== null ||
+        take !== null || !playable || candidates?.length !== 0)) return false
+    if (historical) {
+      const {edit,start,stop,fps} = window ?? {}
+      if (!local(edit) || !count(start) || !count(stop) || start >= stop ||
+          !Number.isFinite(fps) || fps <= 0 || fps > 1000 ||
+          !isDeepStrictEqual(window,{edit,start,stop,fps})) return false
+    }
     if (reviewed && (!Array.isArray(plans) || !plans.length || plans.length > 32 ||
         !plans.every(code) || new Set(plans).size !== plans.length ||
         (reason === 'shared' && plans.length < 2) || plan !== (plans.length === 1 ? plans[0] : null) ||
@@ -183,14 +195,15 @@ function validCollection(data) {
         !['linked','review'].includes(status) || !reasons[status].includes(reason) ||
         ![project,work,clip].every(v => v === null || local(v)) ||
         ![plan,take].every(v => v === null || code(v)) ||
-        (status === 'linked' && !(project && work && (plan || reviewed))) ||
+        (status === 'linked' && !historical && !rehearsal && !(project && work && (plan || reviewed))) ||
         (status === 'review' && (plan !== null || take !== null)) ||
         (reason === 'visual_candidate' && !(project && work && candidates?.length)) ||
         (reason === 'project_only' && (!project || candidates?.length)) ||
         (reason === 'other_project' && (project || work || clip || candidates?.length)) ||
         !Array.isArray(candidates) ||
         !isDeepStrictEqual(item, {id, provider, model, created, status, reason, project, work, clip, plan, take,
-          candidates, playable, ...reviewed ? {plans} : {}})) return false
+          candidates, playable, ...(reviewed ? {plans} : {}), ...(historical ? {window} : {}),
+          ...(rehearsal ? {archive_plans} : {})})) return false
     ids.add(id)
     return candidates.every(row => {
       const {project, work, plan} = row ?? {}
