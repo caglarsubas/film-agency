@@ -25,6 +25,14 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 Bağlı panelde henüz sentetik pilotun eşleşen kaydı yok. İlk dış adım, test panelinde tam eşleşen kaydı yalnızca okumak. Arşiv çalışmaları ayrı kapsamda kalır. Önce hesap, katalog ve teklif kontrol edilir. Her gerçek üretim işlemi ayrıca güncel karar, o isteğe özel ön kontrol ve açık yetki gerektirir. Bunlardan biri eksikse deneme başlamaz.
 
+### Yanıt kesilirse
+
+Sağlayıcı kimliği kayıtlı bir sentetik deneme için `preview_status` yalnız durum sorgusunun biçimini üretir. Higgsfield için tek kimlikli `jobs_wait`, Brioi ve Loopling için kimlikle sınırlı GET hazırlanır. Metin, başvuru gövdesi ve tekrar anahtarı durum sorgusuna girmez. Bu sorgular da sağlayıcıya gönderilmez.
+
+- Kimlik yoksa yeni iş veya tahmini kimlikle sorgu oluşturulmaz. İş ve olası ücret birlikte uzlaştırılır.
+- Kimlik biliniyorsa yanıt kesildiğinde aynı kimlik korunur. Aynı durum tekrar gelirse kayıt ilerletilmez. Başka bir işe ait yanıt kabul edilmez.
+- Tamamlanma bildirimi yerel makbuz, dosya doğrulaması, kalite kabulü ve ücret bilgisi yerine geçmez. Sonuç adresi yalnızca yanıt biçimi kontrolünde kullanılır.
+
 ## Her sağlayıcı için değerlendirme şablonu
 
 Bir raporda bir sağlayıcı, model, rota, çözünürlük ve paralellik düzeyi kullan. Aday iki sağlayıcıda aynı model ve referans modu yoksa deneyleri ayrı raporla. Kişisel veya özel yapım verisi kullanarak bağlantı testi yapma.

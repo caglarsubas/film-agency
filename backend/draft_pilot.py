@@ -139,11 +139,43 @@ def preview(trial: m.Trial) -> dict:
                 allowed=False, network=False)
 
 
+def preview_status(trial: m.Trial) -> dict:
+    """A provider ID can only be used for an inert, single-job lookup."""
+    _variant(trial)
+    job = trial.provider_job
+    m.require(trial.state in ("sent", "running", "uncertain") and type(job) is str
+              and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", job),
+              "Durum sorgusu için kayıtlı sağlayıcı işi gerekli.")
+    if trial.provider == "higgsfield":
+        lookup = dict(transport="mcp", operation="jobs_wait",
+                      payload=dict(jobs=[dict(index=0, job_id=job)], timeout_seconds=0))
+    else:
+        lookup = draft_wire.status_request(trial.provider, job)
+    return dict(lookup, allowed=False, network=False)
+
+
+def _wait_response(response, model):
+    """Adapt the compact jobs_wait response to the single video decoder."""
+    jobs = response.get("jobs")
+    if (type(jobs) is not list or len(jobs) != 1 or type(jobs[0]) is not dict
+            or type(jobs[0].get("index")) is not int or jobs[0]["index"] != 0
+            or "results" in response or response.get("error") or response.get("aborted")):
+        return {}
+    row = jobs[0]
+    return dict(results=[dict(id=row.get("job_id"), status=row.get("status"),
+                              type=row.get("type", "video"), model=row.get("model", model),
+                              results=dict(rawUrl=row.get("result_url")))],
+                error=row.get("error") if row.get("status") != "failed" else None)
+
+
 def observe(trial: m.Trial, response: dict) -> m.Trial:
     """Apply a fixture response without resubmission, charge inference or downloading media."""
-    _variant(trial)
+    variant = _variant(trial)
+    if trial.provider == "higgsfield" and type(response) is dict and "jobs" in response:
+        m.require(trial.provider_job and trial.state != "dry_run", "Sorgu yanıtı bilinen bir işe ait olmalı.")
+        response = _wait_response(response, variant["model_id"])
     event = decode(trial.provider, response)
-    job = event["provider_job"]
-    if event["ambiguous"] and trial.state == "uncertain" and not job:
+    job = event["provider_job"] or trial.provider_job
+    if job == trial.provider_job and event["status"] == trial.state:
         return trial
-    return m.status_update(trial, job or trial.provider_job, event["status"])
+    return m.status_update(trial, job, event["status"])

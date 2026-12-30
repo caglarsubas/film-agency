@@ -2,6 +2,7 @@
 
 https://docs.brioi.com/english/2556109m0
 https://docs.brioi.com/english/2552252m0
+https://docs.brioi.com/english/2552260m0
 https://loopling.ai/developers/docs/create-video-generation
 https://loopling.ai/developers/docs/get-video-generation
 https://loopling.ai/developers/docs/idempotency
@@ -51,6 +52,20 @@ def encode(provider: str, prompt: str, seconds: int) -> dict:
     return dict(transport="rest", operation=route.operation, payload=payload)
 
 
+def _valid_job(route: _Route, job) -> bool:
+    return (type(job) is str and len(job) <= 128
+            and re.fullmatch(route.id_prefix + r"[A-Za-z0-9][A-Za-z0-9_-]*", job) is not None)
+
+
+def status_request(provider: str, job: str) -> dict:
+    """Durum için yalnız kimliği bilinen tek bir işe GET taslağı hazırla."""
+    route = _route(provider)
+    if not _valid_job(route, job):
+        raise ValueError("Geçersiz sağlayıcı işi.")
+    path = "/v1/videos/" if provider == "brioi" else "/v1/video/generations/"
+    return dict(transport="rest", operation="GET " + path + job, payload=None)
+
+
 def _has_result(provider: str, response: dict) -> bool:
     # Yalnız bağlantı varlığını denetle. Erişim ve dosya doğrulaması ayrıdır.
     container = response.get("metadata" if provider == "brioi" else "video")
@@ -67,8 +82,7 @@ def decode(provider: str, response: dict) -> dict:
     if type(response) is not dict:
         return result
     job = response.get("id")
-    if (type(job) is not str or len(job) > 128
-            or not re.fullmatch(route.id_prefix + r"[A-Za-z0-9][A-Za-z0-9_-]*", job)
+    if (not _valid_job(route, job)
             or response.get("task_id", job) != job
             or response.get("model", route.model) != route.model
             or response.get("object", route.object_type) != route.object_type):
