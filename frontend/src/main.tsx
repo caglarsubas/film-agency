@@ -1,7 +1,7 @@
 import './style.css'
 import { createRoot } from 'react-dom/client'
-import { lazy, Suspense, useState } from 'react'
-import { FilmReelIcon, LockKeyIcon, WifiSlashIcon, CaretDownIcon } from '@phosphor-icons/react'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
+import { CaretLeftIcon, FilmReelIcon, LockKeyIcon, WifiSlashIcon, CaretDownIcon } from '@phosphor-icons/react'
 import { MotionConfig } from 'framer-motion'
 import { type Project, type Work, session, useResource } from './api'
 import { LanguageProvider, useLanguage } from './language'
@@ -124,6 +124,28 @@ function Studio() {
   </div>
 }
 
+const PilotSubmission = lazy(() => import('./PilotSubmission'))
+const currentHash = () => window.location.hash
+function onHashChange(notify: () => void) {
+  window.addEventListener('hashchange', notify)
+  return () => window.removeEventListener('hashchange', notify)
+}
+
+function Screen() {
+  const hash = useSyncExternalStore(onHashChange, currentHash)
+  const {t} = useLanguage()
+  if (!hash.startsWith('#work=')) return <Library><Studio/></Library>
+  return <main className="mx-auto max-w-[1100px] px-4 pb-12 sm:px-7">
+    <a href="/" className="row my-4 w-fit py-1 font-medium text-accent"><CaretLeftIcon/>
+      {t('Back to Studio','Stüdyoya dön')}</a>
+    {hash === '#work=demo-D01-S04'
+      ? <Suspense fallback={<p role="status">{t('Loading submission…','Başvuru açılıyor…')}</p>}>
+          <PilotSubmission/>
+        </Suspense>
+      : <p role="alert">{t('Unknown local submission.', 'Yerel başvuru bulunamadı.')}</p>}
+  </main>
+}
+
 createRoot(document.getElementById('root')!).render(
-  <MotionConfig reducedMotion="user"><LanguageProvider><Header/><Library><Studio/></Library></LanguageProvider></MotionConfig>,
+  <MotionConfig reducedMotion="user"><LanguageProvider><Header/><Screen/></LanguageProvider></MotionConfig>,
 )

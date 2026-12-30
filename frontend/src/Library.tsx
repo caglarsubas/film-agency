@@ -109,6 +109,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
         <button data-archive-open className="row py-2 aria-pressed:text-accent" aria-pressed={checking} onClick={()=>select('#archive')}>
           <HardDrivesIcon size={20}/>{t('Archive health','Arşiv durumu')}
         </button>
+        <a className="row py-2 hover:text-accent" href="#work=demo-D01-S04">
+          <ListChecksIcon size={20}/>{t('Pilot submission','Pilot başvurusu')}
+        </a>
         <button data-library-samples className="row py-2 text-ink/75 hover:text-ink" onClick={samples}>
           <FilmSlateIcon size={20}/>{t('Sample workspace','Örnek alan')}
         </button>

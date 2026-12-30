@@ -1,0 +1,12 @@
+# Optional local snapshot. Never mount the panel records or the full data root.
+services:
+  app:
+    environment:
+      PICTAL_PILOT_SNAPSHOT: "1"
+    volumes:
+      - type: bind
+        source: ${HOME}/FilmAgencyData/pilot/studio-pilot.json
+        target: /run/pictal-pilot.json
+        read_only: true
+        bind:
+          create_host_path: false

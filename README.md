@@ -88,6 +88,28 @@ Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her
 
 Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
 
+### Studio'da pilot başvurusunu açma
+
+[Pilot başvurusu](http://127.0.0.1:8777/#work=demo-D01-S04) bu Mac'teki Studio'da açılır. [Ana sayfadaki](http://127.0.0.1:8777/) **Pilot submission** bağlantısı da aynı görünüme gider. D01-S04 örnek çalışma alanındaki bağlantı taslağı korumak için ayrı sekmede açılır.
+
+Studio, Çekim Öncesi paneliyle daha önce eşleşmiş v2 başvurusunun yerel kopyasını gösterir. İstem, başvuru zamanı, 70 karar ve kaynakları burada incelenebilir. Örnek alandaki 68 kurallı prova bağımsızdır. Görünüm paneli canlı sorgulamaz, çekim izni vermez ve yeni başvuru göndermez. Kopya eksikse veya doğrulanamazsa kayıt açılamaz.
+
+Yerel kopya isteğe bağlıdır. Yalnızca eşleme, makbuz ve imzasız v2 belgesi hazırsa depo kökünde çalıştırın. Dosya özel veri dizininde kalır.
+
+```bash
+(
+  set -eu
+  umask 077
+  dir="$HOME/FilmAgencyData/pilot"
+  tmp=$(mktemp "$dir/studio-pilot.XXXXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  .venv/bin/python -B -m backend.pilot_snapshot --export > "$tmp"
+  mv "$tmp" "$dir/studio-pilot.json"
+)
+```
+
+Docker için yerel `.env` dosyasındaki `COMPOSE_FILE` listesinin sonuna `:compose.pilot.yaml` ekleyin. Mevcut özel katalog ayarlarını koruyun. Liste yoksa `COMPOSE_FILE=compose.yaml:compose.pilot.yaml` kullanın. Güncel uygulama imajıyla `docker compose up -d --no-deps --no-build --pull never --wait --force-recreate app` çalıştırın. Bağlanan tek ek dosya salt okunurdur. Kopyayı yenilediğinizde uygulamayı bu komutla yeniden oluşturun.
+
 ### Pilot başvurusunun eşlenmesi
 
 [Başvuru eşlemesi](backend/pilot_record.py) paneldeki belgenin aynı çalışma, istem, sürüm ve plan olduğunu doğrular. Yetkili istemci önce durumu ve tek çalışma için gelen kutusunu okur. Ardından kesin başvuru numarasıyla `film_agency_review` ve `view=draft` kullanır. Parçaları sırayla birleştirir. Her parçada aynı çalışma, başvuru, sürüm, tarih ve ardışık `next_offset` doğrulanır. Sonunda listeyi ve durumu yeniden alır.

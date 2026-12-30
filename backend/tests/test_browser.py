@@ -340,6 +340,46 @@ class BrowserTests(unittest.TestCase):
             expect(compact_access).to_contain_text("Kontrolün süresi doldu.")
             expect(compact_access).not_to_contain_text("USD")
             expect(compact).to_contain_text("Brioi, Loopling · Tarife doğrulanmadı.")
+            # A direct work link must never show the editable rehearsal instead.
+            from backend import db, pilot_record
+
+            review = context.new_page()
+            review.set_viewport_size({"width": 390, "height": 844})
+            link = origin + "/#work=demo-D01-S04"
+            endpoint = origin + "/api/pilot/submission"
+            decisions = [
+                dict(id=r["id"], title=r["title"], answer=f"Örnek karar {i}.", ref=f"PILOT480 v2 · {i}")
+                for i, r in enumerate(db.RULES) if r["when"] == "*" or r["when"] in pilot_record.FLAGS]
+            snapshot = dict(state="available", allowed=False, work="demo-D01-S04", plan="PILOT480",
+                            revision="v2", submitted_at="2026-01-01T01:02:03.000Z", verdict="GEÇER",
+                            stage="AWAITING_HUMAN_REVIEW", release_state="no_release", prompt=PROMPT,
+                            active=70, excluded=15, issues=0, decisions=decisions)
+            review.route(endpoint, lambda route: route.fulfill(json=snapshot))
+            review.goto(link)
+            review.get_by_title("English").click()
+            rows = review.locator("[data-decision]")
+            expect(rows).to_have_count(70)
+            expect(review.locator("#draft")).to_have_count(0)
+            expect(review.get_by_text("Awaiting human review")).to_be_visible()
+            review.get_by_role("searchbox").fill(decisions[-1]["answer"].replace("Ö", "o"))
+            expect(rows).to_have_count(1)
+            rows.locator("summary").click()
+            expect(rows).to_contain_text(decisions[-1]["ref"])
+            self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
+            review.reload()
+            expect(rows).to_have_count(70)
+            review.get_by_title("Türkçe").click()
+            expect(review.get_by_text("Çekim izni yok", exact=True)).to_be_visible()
+            review.goto(origin + "/#work=unknown")
+            expect(review.get_by_role("alert")).to_contain_text("Yerel başvuru bulunamadı")
+            expect(rows).to_have_count(0)
+            review.route(endpoint, lambda route: route.fulfill(json={"state": "unavailable", "allowed": False}))
+            review.go_back()
+            expect(review.get_by_role("alert")).to_contain_text("yerel kopyası bulunamadı")
+            expect(rows).to_have_count(0)
+            review.get_by_role("link", name="Stüdyoya dön").click()
+            expect(review).to_have_url(origin + "/")
+            expect(review.get_by_role("link", name="Pilot başvurusu")).to_have_attribute("href", "#work=demo-D01-S04")
             self.assertEqual(external, [])
             self.assertEqual(errors, [])
             context.close()

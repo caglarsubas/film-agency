@@ -11,7 +11,7 @@ SAMPLES = [
     "frontend/src/brand-local/brand/LICENSE", "brand/pictal-symbol-ink.svg", "Pictal Brand Kit/file",
     "font.woff2", "font.ttf", "pitch.pptx", "Pictal-Production-History.md",
     "Pictal-Production-History.html", "reports-copy/production-history.json", "Pictal-History-Preview.png",
-    "catalog.json", "known-history.json", "compose.private.yaml", "compose.override.yml",
+    "catalog.json", "known-history.json", "studio-pilot.json", "compose.private.yaml", "compose.override.yml",
     "takes/file.json", "import.json", "drafts/tmp", "incoming/tmp", "existing.json", "initial-locations.json", "sample-takes.json",
     "provider-checks/access.json", "record-prep/pilot-v2.json", "Pictal Access.app/Contents/Info.plist",
     "Pictal-Access.html", "Pictal-Verified.png", "Pictal-Mapping.json", "Pictal-Pilot.json",

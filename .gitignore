@@ -116,6 +116,7 @@ coverage/
 # Local, read-only screening and archive data
 **/catalog.json
 **/known-history.json
+**/studio-pilot.json
 **/compose.private.y*ml
 **/compose.override.y*ml
 **/receipts/

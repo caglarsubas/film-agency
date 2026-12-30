@@ -60,6 +60,10 @@ function Desk({base, data, current}: {base: string; data: Detail; current: Appli
           questions={questions} update={setQuestions}/></div>
       </div>
       <div className="min-w-0 space-y-6 border-t border-silver pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0 xl:pl-9">
+        {data.project_id === 'D01' && data.work_id === 'D01-S04' &&
+          <a href="#work=demo-D01-S04" target="_blank" rel="noopener" className="row w-fit font-medium text-accent hover:underline">
+            <FilesIcon size={18}/>{t('Pilot submission', 'Pilot başvurusu')}
+          </a>}
         <Permission base={base} normal={data.panel} attempt={current.attempt}/>
         <section className="border-t border-silver pt-5">
           <h3 className="row mb-2"><ClockCounterClockwiseIcon size={20}/>{t('Submission history','Başvuru geçmişi')}</h3>

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T20:21:53+08:00
+Son güncelleme • 2026-12-30T20:33:32+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -437,6 +437,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Mac Anahtar Zinciri yardımcısı iki sabit salt okunur hesap sorgusuyla çalıştı. Brioi'de erişilen modelin grup tarifesi, Loopling'de hesap kademesi ve 480p model kartı karşılaştırıldı. Hesap tarifesi, genel tarife ve çekim teklifi ayrı tutuldu. Anahtarlar, tutarlar ve kişisel kayıtlar depoya alınmadı.
 - Çevrimdışı imaj derlemesi ve sekizinci şema geçişi tamamlandı. İki konteyner sağlıklı. PostgreSQL birimi ve özel salt okunur bağlar korundu. Kalıcı Studio, HTTP, CLI ve MCP aynı zaman sınırlı sonuçları gösterdi.
 - Çevrimdışı 798 kural doğrulaması, 308 uygulama, 16 sözleşme, 15 QC, 13 istemci ve 61 sayısal test geçti. 413 testin tamamı başarılı. Üç taslak için canlı alma talebi prova kuyruğunda reddedildi. Üretim, yükleme, harcama ve otomatik ödeme yapılmadı.
+
+## M1 · Studio'da yerel pilot bağlantısı
+
+- [Pilot başvurusu](http://127.0.0.1:8777/#work=demo-D01-S04) artık doğrudan Studio'da açılıyor. Proje listesinden ve örnek çalışma alanından erişilebilir. Başvuruya ait 70 karar ve kaynak yerel v2 belgesiyle tek tek eşleşti. Kapsam dışı 15 kural, açık madde yok. İnsan incelemesi bekleniyor ve çekim izni kapalı.
+- [İsteğe bağlı yerel kopya](README.md#studioda-pilot-başvurusunu-açma) uygulamaya salt okunur bağlandı. Kopya yoksa, değişmişse veya çalışma kodu bilinmiyorsa farklı bir kayıt gösterilmez. Mevcut 68 kurallı prova, özel arşiv bağları ve PostgreSQL konteyneri korundu. Uzak panelde değişiklik, üretim ve harcama yapılmadı.
+- Docker üzerinde bağlantı yönlendirmesiz HTTP 200 döndürdü. Masaüstü ve mobil görünüm, dil değişimi, arama, yenileme ve ana sayfaya dönüş doğrulandı. Çevrimdışı 798 kural doğrulaması, 312 uygulama, 16 sözleşme, 15 QC, 13 istemci ve 61 sayısal test geçti. TypeScript ve çevrimdışı imaj derlemeleri başarılı.
 
 ## Mimari kararlar
 
