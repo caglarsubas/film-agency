@@ -16,6 +16,8 @@ class Passenger(Record):
     right: Unit
     top: Unit
     sill: Unit
+    # A reviewer may mark a strip of visible road below the bodywork.
+    road_y: Unit | None = None
     # Only a completely visible portion of a forbidden pane may be marked.
     exclude_left: Unit | None = None
     exclude_right: Unit | None = None
@@ -24,15 +26,15 @@ class Passenger(Record):
     def ordered(self):
         if self.right - self.left < 0.05 or self.sill - self.top < 0.04:
             raise ValueError("Empty side view")
+        if self.road_y is not None and not self.sill + 0.15 < self.road_y < 0.97:
+            raise ValueError("Road must be visibly below the window")
         if self.exclude_left is not None or self.exclude_right is not None:
             if (
                 self.exclude_left is None
                 or self.exclude_right is None
                 or not self.left <= self.exclude_left < self.exclude_right <= self.right
             ):
-                raise ValueError(
-                    "Mark both edges of the excluded opening within the side view"
-                )
+                raise ValueError("Mark both edges of the excluded opening within the side view")
         return self
 
     def locate(self, row, poses):
@@ -55,10 +57,7 @@ class Passenger(Record):
                 continue
             x, y, r, b = d.box
             cx = (x + r) / 2
-            if (
-                not self.left < cx < self.right
-                or not self.top - 0.15 * band <= y < self.sill
-            ):
+            if not self.left < cx < self.right or not self.top - 0.15 * band <= y < self.sill:
                 continue
             if (
                 y >= self.top
@@ -70,9 +69,7 @@ class Passenger(Record):
             if b - self.sill < 0.2 or b >= 0.99 or not poses:
                 continue
             for p in poses.people:
-                if not all(
-                    k in p and p[k][2] >= 0.35 for k in ("neck", "left", "right")
-                ):
+                if not all(k in p and p[k][2] >= 0.35 for k in ("neck", "left", "right")):
                     continue
                 nx, ny, _ = p["neck"]
                 if not (x <= nx <= r and max(y, self.top) < ny <= self.sill + 0.04):
@@ -83,22 +80,53 @@ class Passenger(Record):
                     and p[k][1] > self.sill + 0.15
                     for k in ("left", "right")
                 ):
-                    standing.append(nx)
+                    standing.append((p, d))
+        # Projected head position cannot establish seating. Require a continuous
+        # person box, a visible face and two ankles on the marked ground.
+        if self.road_y is not None and len(standing) == 1 and len(heads) <= 1:
+            p, subject = standing[0]
+            x, y, r, b = subject.box
+            nx, ny, _ = p["neck"]
+            face = p.get("nose")
+            if (
+                face
+                and face[2] >= 0.5
+                and (subject.score >= 0.65 or heads)
+                and x <= face[0] <= r
+                and self.left <= face[0] <= self.right
+                and max(y, self.top) <= face[1] < ny
+                and all(
+                    p[k][2] >= 0.4
+                    and p[k][1] >= self.road_y + 0.01
+                    and self.left - 0.01 <= p[k][0] <= self.right + 0.01
+                    for k in ("left", "right")
+                )
+                and abs(p["left"][1] - p["right"][1]) <= 0.06
+                and cars[0][3] > self.road_y
+            ):
+                if heads:
+                    hx, hy, hr, hb = heads[0]
+                    if not (
+                        hx <= face[0] <= hr
+                        and hx <= nx <= hr
+                        and hy <= face[1] < ny <= hb
+                        and abs(hy - y) <= 0.03
+                        and x - 0.02 <= hx
+                        and hr <= r + 0.02
+                    ):
+                        return None
+                return "passenger_outside", nx, cars[0]
         # A separate seated figure may legitimately appear beside someone standing.
         if len(heads) > 1:
             return None
         if heads:
             x, y, r, b = heads[0]
-            if not any(x <= vx <= r for vx in standing):
-                if (
-                    self.exclude_left is None
-                    or x < self.exclude_left
-                    or r > self.exclude_right
-                ):
+            if not any(x <= p["neck"][0] <= r for p, _ in standing):
+                if self.exclude_left is None or x < self.exclude_left or r > self.exclude_right:
                     return None
                 return "window_mismatch", (x + r) / 2, cars[0]
         if len(standing) == 1:
-            return "feet_below_window", standing[0], cars[0]
+            return "feet_below_window", standing[0][0]["neck"][0], cars[0]
         return None
 
     def measure(self, rows, poses):
@@ -111,9 +139,7 @@ class Passenger(Record):
                 candidates.clear()
                 continue
             kind, x, car = point
-            if candidates and (
-                row.frame - candidates[-1][0] > 15 or candidates[-1][1] != kind
-            ):
+            if candidates and (row.frame - candidates[-1][0] > 15 or candidates[-1][1] != kind):
                 candidates.clear()
             candidates.append((row.frame, kind, x, *car))
             if len(candidates) < 3 or row.frame - candidates[0][0] < 8:
@@ -121,14 +147,36 @@ class Passenger(Record):
             if any(max(axis) - min(axis) > 0.04 for axis in list(zip(*candidates))[2:]):
                 continue
             if result and result[0] != kind:
-                return None
+                # A weaker projection of the same standing track must not
+                # outweigh corroborated road contact, in either time order.
+                if {result[0], kind} != {"feet_below_window", "passenger_outside"} or abs(
+                    result[2] - x
+                ) > 0.04:
+                    return None
+                if kind == "passenger_outside":
+                    result = None
             result = result or (kind, (candidates[0][0], row.frame), round(x, 4))
         return result
 
 
-def edge_run(rows, count):
+def border_contrast(image, x, right, side):
+    """Contrast of a narrow patch at the edge against the surrounding border."""
+    import numpy as np
+
+    line = image[0 if side == 0 else -1]
+    lo, hi = round(x * len(line)), round(right * len(line))
+    if hi - lo < 4:
+        return 0.0
+    background = np.median(line[max(0, lo - 6) : hi + 6])
+    # Average before taking absolute contrast to reduce single pixel noise.
+    local = line[lo:hi].astype(float) - background
+    return float(np.max(np.abs(np.convolve(local, [0.25] * 4, mode="valid"))))
+
+
+def edge_run(rows, count, gray):
     """A brief crop needs a consistent foreground track and contact with the same edge."""
-    possible = None
+    best = None
+    best_rank = None
     tracks = []
     for row in rows:
         boxes = [
@@ -159,17 +207,19 @@ def edge_run(rows, count):
                     for t in tracks
                     if t[0] == side and t[1] == row.frame - 1 and abs(t[2] - cx) <= 0.05
                 ]
-                gaps = previous[0][3][-3:] if len(previous) == 1 else []
-                gaps = gaps + [gap]
+                history = previous[0][3][-3:] if len(previous) == 1 else []
+                history = history + [(gap, border_contrast(gray[row.frame], x, r, side))]
+                gaps, contrast = zip(*history)
                 if len(gaps) >= 3 and min(gaps) <= 0.005 and median(gaps) <= 0.0095:
-                    # Prefer a sustained contact to an earlier, marginal near miss.
-                    pair = row.frame - len(gaps) + 1, row.frame
-                    if median(gaps) <= 0.005:
-                        return pair
-                    possible = possible or pair
-                updated.append((side, row.frame, cx, gaps))
+                    # Rank sustained edge evidence across the track. A single
+                    # high-contrast frame cannot override a visible gap.
+                    rank = (median(gaps) <= 0.005, min(contrast), median(contrast))
+                    if best_rank is None or rank > best_rank:
+                        best_rank = rank
+                        best = row.frame - len(gaps) + 1, row.frame
+                updated.append((side, row.frame, cx, history))
         tracks = updated
-    return possible
+    return best
 
 
 def late_step(data, deadline, stop, left, right):
@@ -210,10 +260,7 @@ def late_step(data, deadline, stop, left, right):
                 continue
             if max(abs(axis[0] - axis[1]), abs(axis[-1] - axis[-2])) > 0.03:
                 continue
-            if any(
-                (b - a) * (1 if change > 0 else -1) < -0.012
-                for a, b in zip(axis, axis[1:])
-            ):
+            if any((b - a) * (1 if change > 0 else -1) < -0.012 for a, b in zip(axis, axis[1:])):
                 continue
             # Two anomalous detections with no intermediate position can mimic a step.
             if max(abs(b - a) for a, b in zip(axis, axis[1:])) > 0.8 * abs(change):
@@ -282,11 +329,7 @@ def lead_uncertain(boxes):
             return True
         if previous:
             left, top, right, bottom = previous
-            if (
-                r < left
-                or x > right
-                or min(b - y, bottom - top) < 0.65 * max(b - y, bottom - top)
-            ):
+            if r < left or x > right or min(b - y, bottom - top) < 0.65 * max(b - y, bottom - top):
                 return True
         previous = box
     return previous is None
@@ -305,10 +348,6 @@ def unstable_pair(data, deadline, stop, left, right):
         trace.append((*a, *b))
         if len(trace) == 4:
             for start, x, y, end in zip(*trace):
-                if (
-                    abs(start - end) < 0.015
-                    and abs(x - y) < 0.015
-                    and abs(x - start) > 0.035
-                ):
+                if abs(start - end) < 0.015 and abs(x - y) < 0.015 and abs(x - start) > 0.035:
                     return True
     return False

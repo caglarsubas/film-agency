@@ -343,7 +343,7 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
                 detail = [
                     r for r in sampled if lo <= r.frame < hi and r.frame not in returns
                 ]
-                if pair := edge_run(detail, spec.count or 1):
+                if pair := edge_run(detail, spec.count or 1, gray):
                     return pair
         return None
 

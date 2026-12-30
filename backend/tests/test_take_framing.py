@@ -81,6 +81,8 @@ class BlockingContracts(TestCase):
         self.assertTrue(Brief(shot=dict(dense=True, lead=True, hold_from=8)).shot.dense_pose)
         for shot in [
             dict(passenger=dict(band, left=0.83)),
+            dict(passenger=dict(band, road_y=0.50)),
+            dict(passenger=dict(band, road_y=0.99)),
             dict(passenger=dict(band, exclude_left=0.37)),
             dict(passenger=dict(band, exclude_left=0.17, exclude_right=0.31)),
             dict(passenger=band, count=1, planted=True),

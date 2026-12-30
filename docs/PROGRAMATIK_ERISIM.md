@@ -260,3 +260,7 @@ Aşağıdaki örnek yalnızca `brief` alanını gösterir. Koordinatlar kaynak k
 Kesme zamanında birden fazla aday varsa ölçüm, tek belirgin görüntü değişimini benzer dokudaki aydınlatma değişimlerinden ayırır. İki belirgin geçiş veya yetersiz doku varsa sayı uyarısı korunur. Ham kesme adayları, kesintisiz plan koşulu ve diğer kontroller bu süzgeci kullanmaz.
 
 Kare sıklığında incelemede aynı kenara sürekli yaklaşan kutular, daha önceki zayıf temastan önceliklidir. Ana kişinin izi kaybolursa ya da iki karelik temas doğrulanamıyorsa gövde görünürlüğü incelemeye kalır. Ayaklar için yavaş yatay hareket kalçanın aynı yönde ilerlemesiyle desteklenmelidir. İki kare süren ani sıçrama ve dönüş tek başına yeni adım sayılmaz.
+
+Sabit araçta `shot.passenger.road_y` yalnızca kapının altında açıkça görülen yolun başladığı yükseklik biliniyorsa işaretlenir. Değer, üstten itibaren görüntü yüksekliğinin kesridir. Yüz, boyun ve iki ayak aynı kişiye bağlanıyor ve iki bilek yolun üzerinde görünüyorsa `passenger_outside` inceleme işareti verilir. Bu sinyal oturma koşulunu değerlendirir. Camın hangisi olduğunu veya kişinin kimliğini belirlemez. Ayrı bir oturan kişi, örtülü zemin veya değişen açı varsa yol çizgisini varsaymayın. `window_mismatch` yalnızca belirgin yanlış açıklık içindir.
+
+Kare sıklığında gövde denetiminde, kenara değen birden fazla aralık varsa kişi kutusunun içindeki yerel kenar karşıtlığı art arda ölçülür. İnceleme için seçilen aralık en erken temas veya kesilmenin toplam süresi anlamına gelmez.

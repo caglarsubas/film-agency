@@ -466,3 +466,49 @@ class DetailedChecks(TestCase):
             person_pose["right"][0] = 0.54 + step
             person_pose["root"][0] = 0.5 + step / 2
         self.assertIn("late_stop", scan(self.frames, self.data, **shot)[0])
+
+    def test_seated_passenger_requires_corroborated_road_evidence(self):
+        self.pose["rows"] = self.pose["rows"][::3]
+        for row in self.pose["rows"]:
+            row["people"][0]["nose"] = [0.48, 0.32, 0.85]
+        for row in self.data["samples"]:
+            row["detections"] = [
+                dict(label="car", box=[0.1, 0.14, 0.93, 0.93], score=0.9),
+                dict(label="person", box=[0.42, 0.28, 0.58, 0.87], score=0.8),
+            ]
+
+        def check(**kw):
+            return scan(self.frames, self.data, passenger=dict(self.band, **kw))[0]
+
+        self.assertIn("passenger_outside", check(road_y=0.75))
+        self.assertIn("feet_below_window", check())
+        self.assertNotIn("passenger_outside", check(road_y=0.82))
+        for row in self.pose["rows"]:
+            row["people"][0]["left"][2] = 0.36
+        self.assertNotIn("passenger_outside", check(road_y=0.75))
+        for row in self.pose["rows"]:
+            row["people"][0]["left"][2] = 0.9
+        for row in self.data["samples"]:
+            row["detections"][1]["score"] = 0.55
+        self.assertNotIn("passenger_outside", check(road_y=0.75))
+        for row in self.data["samples"]:
+            row["detections"].append(dict(label="person", box=[0.43, 0.28, 0.56, 0.42], score=0.75))
+        self.assertIn("passenger_outside", check(road_y=0.75))
+        for row in self.data["samples"]:
+            row["detections"][-1]["box"] = [0.25, 0.28, 0.36, 0.42]
+        self.assertIn("window_unverified", check(road_y=0.75))
+
+    def test_full_frame_boxes_prefer_real_border_detail_within_track(self):
+        shot = dict(dense=True, full_body=True, lead=True)
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=1.0)]) for i in range(61)
+        ]
+        for light, dark in [(220, 45), (25, 185)]:
+            self.frames.fill(dark)
+            self.frames[1, -1, 22:38] = light
+            self.frames[5:14, -1, 90:120] = light
+            self.frames[18:24, -2, 26:40] = light
+            self.frames[39:47, -1, 26:40] = light
+            pulse = scan(self.frames, self.data, **shot)[0]["lead_crop"]
+            self.assertGreaterEqual(pulse.before, 39)
+            self.assertLess(pulse.after, 47)

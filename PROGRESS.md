@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T16:59:08+08:00
+Son güncelleme • 2026-12-30T17:01:12+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -336,6 +336,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - İlk üçlü için Higgsfield Seedance 2.5 Unlimited, Brioi HappyWan ve Loopling Kling 4.5 öneriliyor. Prova girdileri sırasıyla metin, video ve kare örneği. Ortak referans kanıtı, hesap kapsamı ve maliyet bilinmeden adil kıyas veya otomatik gönderim yapılamaz.
 - M1 olumlu dış eşlemesi ve sağlayıcı erişimi açık. Tek kuyruğa bağlanacak ayrı varyant işleri, canlı bağdaştırıcılar, işleme özel karar, fiyat ve yetki kayıtları gerekiyor. Süreklilik denetimlerinin tüm olası kusurları bulması pilot ön koşulu değildir.
 - Üç hazırlık testi, altı istemci testi, 16 sözleşme ve 19 geçici veritabanı testi geçti. Yanıtlar yalnızca çevrimdışı bilgi verir. Sağlayıcı çağrısı, canlı üretim ve harcama yok.
+
+## M4 · Yolcu konumu ve kadraj kanıtı
+
+- Önceki iki yolcu olayı için aynı kişi üzerindeki yüz, boyun ve iki bilek görünür yol çizgisiyle eşleştirildi. Dışarıda durma ve yanlış cam farklı sinyallerdir. Önceki yanlış cam puanları değiştirilmedi. Kadrajda ilk kutu teması yerine ardışık karelerdeki kenar karşıtlığı karşılaştırılıyor. Önceki yanlış aralık doğrulanan kesilmeye taşındı.
+- İki ayrı incelemeyle karşılaştırılan beş yeni kaynakta bir kesilme doğru bulundu, iki temiz kadrajda uyarı olmadı, bir kadrajda yanlış uyarı çıktı ve bir pencere ölçümü sonuçsuz kaldı. Yol çizgisi görülemeyen kayıt yeni yolcu koşulunun olumlu kanıtı sayılmadı. Bağımsız 12 sayısal yolcu sınamasında tüm kararlar eşleşti.
+- 219 uygulama testi, 60 sayısal görüntü testi, 798 kural, 16 sözleşme, 15 QC ve altı istemci testi geçti. 12 komut satırı tekrarı ölçümlerle eşleşti. Yanlış kadraj uyarısında kaynak çözünürlüğü inceleniyor. Canlı üretim ve harcama kapalı.
 
 ## Mimari kararlar
 

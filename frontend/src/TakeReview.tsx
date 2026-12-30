@@ -54,6 +54,7 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     body_visible:t('Full figure in view','Tam boy görünüm'),
     steady_feet:t('Foot positions steady','Ayak konumları sabit'),
     window_aligned:t('Figure in the requested window','Kişi istenen camda görünüyor'),
+    passenger_outside:t('Both ankles appear on the road outside the vehicle','İki ayak bileği de aracın dışında, yol üzerinde görünüyor'),
     feet_below_window:t('Check for a standing figure at the window','Cam yanında ayakta duran kişiyi incele'),
     window_mismatch:t('Figure in the other side window','Kişi diğer yan camda görünüyor'),
     window_unverified:t('Window position unverified','Cam konumu doğrulanamadı'),

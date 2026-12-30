@@ -52,6 +52,7 @@ class Signal(Measurement):
         "lead_crop",
         "window_mismatch",
         "feet_below_window",
+        "passenger_outside",
         "side_loss",
         "cut_count",
         "cut_timing",
