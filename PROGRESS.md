@@ -1,8 +1,8 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:52:56+08:00
+Son güncelleme • 2026-12-30T20:12:47+08:00
 
-**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Çalışan sürüm ve geliştirme sürümü ayrı doğrulanıyor. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
@@ -420,6 +420,11 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Yetkili MCP istemcisine iki ayrı okuyucu eklendi. Okuma sırası, araç, model ve çalışma kodu sabit. M1 raporunda beklenen yerel kapsam ile gözlenen sonuç ayrıldı. Üç istek özeti taslakla, pilot kimliği sağlayıcı raporuyla eşleşti.
 - İki okuyucu bağlı hizmetlerde denendi. Panelin iki durum sorgusu arasında filtreli listede pilot bulunmadı. Dış eşleme açık. Yeni kayıt oluşturulmadı. Ücretli hesapların programatik erişimi ve kesin teklifleri doğrulanmadı. Hesap bakiyeleri, tarayıcı görünümleri ve pilot sonuç dosyaları yalnız yerelde.
 - Son tam turda 798 kural doğrulaması, 290 uygulama, 13 istemci, 16 sözleşme, 15 QC ve 61 sayısal test geçti. Arayüz derlemesi ve Compose yapılandırmaları geçti. M1 provasında üç olumlu ve dokuz olumsuz durum beklenen sonucu verdi. Üç kuyruk denemesinde canlı iş alma engellendi. Üretim ve harcama sıfır.
+
+## M0 ve M3 · Docker erişimi ve rapor aktarımı
+
+- Docker Desktop normal yeniden başlatma ile yanıt verdi. Var olan PostgreSQL birimi ve özel yapılandırma korundu. İki hizmet sağlıklı. Yerel proje sorgusu HTTP 200 döndü. Geçiş öncesi yedeğin içindekiler doğrulandı.
+- Mac'teki daraltılmış erişim raporunu doğrudan uygulama belleğine aktarmak için tek yönlü komut eklendi. Üç aktarım testi ve iki Compose yapılandırması geçti. Yeni uygulama imajı ile kalıcı çalışma masası doğrulaması sırada.
 
 ## Mimari kararlar
 

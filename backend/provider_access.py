@@ -16,7 +16,13 @@ REASONS = {"unavailable", "not_configured", "unauthorized", "invalid_response", 
 ITEM = {"access", "catalog", "price_usd", "price_scope", "reason", "allowed"}
 
 
+PROJECTION_DIR = Path("/run/pictal-checks")
+MAX_REPORT_BYTES = 8192
+
+
 def _file() -> Path:
+    if os.getenv("PICTAL_PROVIDER_PROJECTION") == "1":
+        return PROJECTION_DIR / "access.json"
     return db.data_root() / "provider-checks" / "access.json"
 
 
@@ -70,8 +76,14 @@ def save(pilot_id, rows, *, checked_at):
     if pilot_id != pilot["pilot_id"] or checked_at.tzinfo != timezone.utc:
         raise ValueError("scope_changed")
     value = _view(pilot, state="fresh", stamp=checked_at.isoformat(timespec="seconds"), rows=rows)
+    if os.getenv("PICTAL_PROVIDER_PROJECTION") == "1":
+        raise ValueError("host_only")
     path = _file()
     path.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
+    _store(path, value)
+
+
+def _store(path, value):
     if path.parent.is_symlink() or path.is_symlink():
         raise ValueError("invalid_path")
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False, encoding="utf-8") as fp:
@@ -91,18 +103,12 @@ def _unique(pairs):
     return result
 
 
-def report():
-    """Reconstruct the allowed output fields. Stale and malformed caches lose all claims."""
-    pilot = draft_pilot.build_pilot()
+def decode_report(raw, pilot):
+    """One strict schema and lifetime for local files and Compose transfers."""
     try:
-        path = _file()
-        if path.parent.is_symlink():
+        if len(raw) > MAX_REPORT_BYTES:
             return _view(pilot)
-        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as fp:
-            attr = os.fstat(fp.fileno())
-            if not stat.S_ISREG(attr.st_mode) or attr.st_mode & 0o077 or attr.st_size > 8192:
-                return _view(pilot)
-            value = json.loads(fp.read(8193), object_pairs_hook=_unique)
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
         stamp = value["checked_at"]
         checked = datetime.fromisoformat(stamp)
         if checked.tzinfo != timezone.utc or checked.isoformat(timespec="seconds") != stamp:
@@ -117,5 +123,21 @@ def report():
         if age >= LIFETIME:
             return _view(pilot, state="stale", stamp=stamp)
         return clean
+    except (OSError, KeyError, TypeError, ValueError, RecursionError, OverflowError):
+        return _view(pilot)
+
+
+def report():
+    """Reconstruct the allowed output fields. Stale and malformed caches lose all claims."""
+    pilot = draft_pilot.build_pilot()
+    try:
+        path = _file()
+        if path.parent.is_symlink():
+            return _view(pilot)
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as fp:
+            attr = os.fstat(fp.fileno())
+            if not stat.S_ISREG(attr.st_mode) or attr.st_mode & 0o077 or attr.st_size > MAX_REPORT_BYTES:
+                return _view(pilot)
+            return decode_report(fp.read(MAX_REPORT_BYTES + 1), pilot)
     except (OSError, KeyError, TypeError, ValueError, RecursionError, OverflowError):
         return _view(pilot)

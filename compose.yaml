@@ -30,8 +30,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    tmpfs:
+      - /run/pictal-checks:rw,noexec,nosuid,nodev,size=64k,uid=10001,gid=10001,mode=0700
     environment:
       FILM_SOCKET: /var/run/postgresql
+      PICTAL_PROVIDER_PROJECTION: "1"
     volumes:
       - pg_socket:/var/run/postgresql:ro
     ports:

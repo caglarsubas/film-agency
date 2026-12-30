@@ -45,6 +45,17 @@ HTTPS okuması dört sabit GET ile sınırlıdır. Yönlendirme, otomatik tekrar
 
 Çıkış kodu 0, iki genel tarife ile kapsamı yukarıda belirtilen üç okumanın doğrulandığını gösterir. 2 eksik veya geçersiz denetimdir. Her ikisinde de `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
 
+### Compose içinde güncel raporu okuma
+
+Mac'te başarılı bir yerel yenileme sonrasında yalnız denetlenmiş raporu çalışan uygulamaya aktarın. Kısmi kapsam sonuçları da gösterilebilir.
+
+```bash
+set -o pipefail
+.venv/bin/python -B -m backend.provider_projection --export | docker compose exec -T app python -B -m backend.provider_projection
+```
+
+İki süreç de güncel pilot ve şemayı doğrular. Uygulamada yalnız 0700 izinli geçici bellekteki 0600 dosyası kullanılır. Yeniden başlatılırsa aktarım tekrarlanmalıdır. Daha eski sonuç güncel olanın yerini alamaz. Kontrolün özgün 15 dakikalık süresi aktarımda değişmez. Hesap bilgilerini veya Mac veri kökünü konteynere bağlamayın.
+
 ### Yanıt kesilirse
 
 Sağlayıcı kimliği kayıtlı bir sentetik deneme için `preview_status` yalnız durum sorgusunun biçimini üretir. Higgsfield için tek kimlikli `jobs_wait`, Brioi ve Loopling için kimlikle sınırlı GET hazırlanır. Metin, başvuru gövdesi ve tekrar anahtarı durum sorgusuna girmez. Bu sorgular da sağlayıcıya gönderilmez.
