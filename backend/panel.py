@@ -117,63 +117,72 @@ def evaluate(scope: Scope, source: StatusSource):
     return {"state": state, "message": MESSAGES[state], "allowed": False}
 
 
+def _result(state, *, missing=(), different=()):
+    return {"state": state, "missing": list(missing), "different": list(different),
+            "allowed": False}
+
+
 def verify_mapping(project: str, episode: str, local_work: str, remote_work: str, read_status, read_works):
     """Compare a scoped, independently read status. Never expose a raw decision.
 
     Both readers take only the mapped remote code. The works reader must use
     the work filter and view=works. This never calls a preflight or a provider.
     """
-    def result(state, *, missing=(), different=()):
-        return {"state": state, "missing": list(missing), "different": list(different),
-                "allowed": False}
-
     first = snapshot(project, local_work)
     if first is None or first.episode != episode or first.remote_work != remote_work:
-        return result("unmapped")
+        return _result("unmapped")
     if first.edition != db.EDITION:
-        return result("local_rule_mismatch")
+        return _result("local_rule_mismatch")
     try:
         before = read_status(remote_work)
         inbox = read_works(remote_work)
         row = read_status(remote_work)
     except (ConnectionError, TimeoutError):
-        return result("unavailable")
+        return _result("unavailable")
     if first != snapshot(project, local_work):
-        return result("changed_during_read")
+        return _result("changed_during_read")
+    return _compare(first, before, inbox, row)
+
+
+def _compare(first: Binding, before, inbox, row, *, observation=False):
+    """The application bridge and archive observer share all response checks."""
+    remote_work = first.remote_work
     if not all(isinstance(r, dict) and not r.get("isError") for r in (row, before, inbox)):
-        return result("invalid_response")
+        return _result("invalid_response")
     stable = ("project", "work", "attempt", "revision", "edition", "epoch", "status",
               "reason", "production", "release", "scene", "plans", "active", "excluded", "total")
     if any(type(before.get(k)) is not type(row.get(k)) or before.get(k) != row.get(k) for k in stable):
-        return result("changed_during_read")
+        return _result("changed_during_read")
     records = inbox.get("works")
     if not isinstance(records, list) or "next_works" not in inbox:
-        return result("invalid_response")
+        return _result("invalid_response")
     if inbox["next_works"] is not None or len(records) > 1:
-        return result("ambiguous")
+        return _result("ambiguous")
     if not records:
         # The status tool can echo an unknown work. A response for a different
         # scope, or a positive status without an inbox row, is inconsistent.
         if not row.get("work") or not row.get("project") or not row.get("status"):
-            return result("invalid_response")
+            return _result("invalid_response")
         if row["project"] != "film-agency" or row["work"] != remote_work:
-            return result("mismatch", different=["work" if row["work"] != remote_work else "project"])
+            return _result("mismatch", different=["work" if row["work"] != remote_work else "project"])
         if row["status"] == "AVAILABLE_FOR_CHECK":
-            return result("inconsistent")
-        return result("not_found")
+            return _result("inconsistent")
+        return _result("not_found")
     record = records[0]
     if not isinstance(record, dict):
-        return result("invalid_response")
+        return _result("invalid_response")
     if record.get("work") != remote_work:
-        return result("mismatch", different=["work"])
+        return _result("mismatch", different=["work"])
     if row.get("reason") == "NO_RELEASE":
-        return result("no_release")
+        return _result("no_release")
     if row.get("status") != "AVAILABLE_FOR_CHECK":
-        return result("blocked")
+        return _result("blocked")
     required = {"project": "film-agency", "production": first.production, "work": remote_work,
                 "attempt": first.attempt, "revision": first.revision, "edition": first.edition,
-                "epoch": first.epoch, "total": len(db.RULES), "active": first.active_count,
+                "total": len(db.RULES), "active": first.active_count,
                 "excluded": len(db.RULES) - first.active_count}
+    if not observation:
+        required["epoch"] = first.epoch
     missing = []
     different = []
 
@@ -210,5 +219,6 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         different.append("plans")
     else:
         check(record, "plans", len(plans))
-    state = "mismatch" if different else "incomplete" if missing else "matched"
-    return result(state, missing=sorted(set(missing)), different=sorted(set(different)))
+    success = "observed" if observation else "matched"
+    state = "mismatch" if different else "incomplete" if missing else success
+    return _result(state, missing=sorted(set(missing)), different=sorted(set(different)))

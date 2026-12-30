@@ -9,10 +9,10 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from psycopg.types.json import Jsonb
 
-from backend import db, draft_pilot, local, providers, queue_service as queue
+from backend import db, draft_pilot, local, panel_rehearsal, providers, queue_service as queue
 from m3 import contract as m
 
-PLAN = "PILOT480"
+PLAN = "P01"
 
 
 def _temporary_only(conn):
@@ -92,6 +92,7 @@ def rehearse_pilot(conn, pilot: dict) -> dict:
         scope = db.scope_for(conn, "D01", "D01-S04", 2, PLAN, "GROUP")
         m.require(scope.epoch == "demo-D01-S04-2" and scope.edition == db.EDITION
                   and scope.revision == "v2", "Sentetik başvuru değişti.")
+        m.require(panel_rehearsal.pilot_mapping(conn, scope), "Sentetik panel kapsamı eşleşmedi.")
         trials = [_record_variant(conn, replace(scope, take=f"T{v['take']:02d}"),
                                   comparison_id, pilot_id, v) for v in expected["variants"]]
         _comparison(conn, scope, comparison_id, expected, trials)

@@ -1,15 +1,15 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:25:56+08:00
+Son güncelleme • 2026-12-30T18:29:10+08:00
 
-**M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
-| M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
+| M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Bağlı panelde 0/3 sentetik örnek bulundu. Pilotun dış eşlemesi açık |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
@@ -362,6 +362,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - 008 geçişi tek kuyruğu koruyor. Yeni karşılaştırma bağı yalnız prova kayıtlarında kullanılıyor. Hazırlık yarıda kalırsa üç yazım birlikte geri alınıyor. Kalıcı kümeye kurulum veya kayıt yapılmadı.
 - Eşzamanlı tekrar, yeniden başlatma, değiştirilen istek, başka kapsam ve geri alma dahil 25 test geçti. Sağlayıcıya gönderilen iş ve harcama sıfır.
 
+## M1 · Arşivdeki çalışma bağları ve pilot planı
+
+- Yerel yapım, bölüm, sahne ve çekim kayıtları ayrı kaynaklardan doğrulandı. Bağlı paneldeki iki arşiv çalışması için durum, tek çalışmaya göre filtreli liste ve yeniden durum okundu. İlk turun özetleri Mac’te tutuldu. İkinci turda iki çalışma da eşleşti. Tarihli kaynakta eksik karar sürümü geçmişe dönük doğrulanmış sayılmadı.
+- Bağlı paneldeki üç sentetik sorgu `not_found` döndürdü. Yerel üç olumlu prova ile dokuz beklenen ret geçti. Pilot işlerini oluşturmadan önce ilgili sentetik başvuru, panel kodu, kural sürümü ve plan da karşılaştırılıyor. Bu eşleme uzak pilot kaydının bulunduğunu göstermez.
+- Panel ve kuyruk için 30 test geçti. Karar, plan listesi, bölüm veya okuma sırasında yerel bağ değişirse eşleşme geçersiz. Ham panel yanıtı kaydedilmedi. Panelde yazma, işleme özgü ön kontrol, canlı üretim ve harcama yok.
+
 ## Mimari kararlar
 
 - Yapım, bölüm, çalışma, başvuru ve sürüm birlikte doğrulanır. Aynı S04 kodu iki yapımda farklı çalışmalara karşılık gelir. S04 ve S06 birbirinden bağımsızdır. Eski taslağa yazma girişimi HTTP 409 döndürür.
@@ -373,7 +379,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Güncel sürümün yalıtılmış testleri geçti. Kalıcı kurulum için Docker bağlantısı yeniden doğrulanmalı.
 
-**Sıradaki M1 adımı** Yetkili test ortamında karşılığı olan bir sentetik kaydın çalışma kodunu ve tüm sürümlerini salt okunur karşılaştırmak. Mevcut üç örnekte olumlu eşleşme kanıtlanamadı. Üretim ve harcama kapalı kalır.
+**Sıradaki M1 adımı** Bağlı test panelinde sentetik pilot kaydı mevcut olduğunda aynı başvuru, karar ve planı yeniden doğrulayın. Yetkili istemci yalnız okuma yapıyor. Arşiv kaydı veya yerel prova, dış pilot kaydı yerine kullanılamaz.
 
 ## Geliştirme kaydı
 

@@ -80,7 +80,13 @@ class PilotQueueTests(unittest.TestCase):
         with patch.object(draft_pilot, "preview", side_effect=drop_replay_key), \
                 self.assertRaisesRegex(ValueError, "önizlemesi"):
             pilot_queue.rehearse_pilot(self.conn, self.pilot)
-        self.assertFalse(self.conn.execute("SELECT 1 FROM queue_jobs WHERE plan=%s", (pilot_queue.PLAN,)).fetchone())
+        self.assert_no_pilot_rows()
+
+    def assert_no_pilot_rows(self):
+        for table in ("comparison_plans", "queue_jobs"):
+            self.assertFalse(self.conn.execute(
+                f"""SELECT 1 FROM {table} WHERE plan=%s AND project_id='D01' AND work_id='D01-S04'
+                    AND take IN ('GROUP','T01','T02','T03')""", (pilot_queue.PLAN,)).fetchone())
 
     def test_pilot_cannot_be_claimed_or_consume_capacity(self):
         result = pilot_queue.rehearse_pilot(self.conn, self.pilot)
@@ -107,8 +113,7 @@ class PilotQueueTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pilot_queue.rehearse_pilot(self.conn, self.pilot)
         self.assertIn(existing, queue.list_trials(self.conn, foreign))
-        for table in ("comparison_plans", "queue_jobs"):
-            self.assertFalse(self.conn.execute(f"SELECT 1 FROM {table} WHERE plan=%s", (pilot_queue.PLAN,)).fetchone())
+        self.assert_no_pilot_rows()
 
     def test_refuse_changed_request_non_test_socket_or_stale_application(self):
         changed = deepcopy(self.pilot)
@@ -120,6 +125,15 @@ class PilotQueueTests(unittest.TestCase):
         self.conn.execute("UPDATE works SET current_attempt=1 WHERE project_id='D01' AND work_id='D01-S04'")
         with self.assertRaises(ValueError):
             pilot_queue.rehearse_pilot(self.conn, self.pilot)
+
+    def test_unmapped_plan_or_wrong_remote_code_never_creates_a_comparison(self):
+        with patch.object(pilot_queue, "PLAN", "P99"), self.assertRaisesRegex(ValueError, "panel"):
+            pilot_queue.rehearse_pilot(self.conn, self.pilot)
+        self.conn.execute("UPDATE panel_mapping SET remote_work='wrong' WHERE work_id='D01-S04'")
+        with self.assertRaisesRegex(ValueError, "panel"):
+            pilot_queue.rehearse_pilot(self.conn, self.pilot)
+        self.assertFalse(self.conn.execute(
+            "SELECT 1 FROM queue_trials WHERE pilot_comparison_id IS NOT NULL").fetchone())
 
     def test_concurrent_replay_and_restart_keep_the_same_three_trials(self):
         start = Barrier(2, timeout=5)

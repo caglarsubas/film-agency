@@ -86,7 +86,7 @@ class PilotRequestTests(TestCase):
             p = v["provider"]
             route = m.choose(v["model"], 480, v["mode"])
             scope = m.Scope("D01", "E01", "Kıyı Hattı", "D01-S04", 2, "v2", db.EDITION,
-                            "demo-D01-S04-2", "S04", "PILOT480", f"T{v['take']:02d}", "ai_video")
+                            "demo-D01-S04-2", "S04", "P01", f"T{v['take']:02d}", "ai_video")
             trial = m.simulate(m.draft(scope), route, f"mock.{p}.video", f"fixture-{p}",
                                d.request_bytes(v["request"]))
             self.assertEqual(d.preview(trial)["headers"],

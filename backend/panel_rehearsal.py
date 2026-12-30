@@ -4,7 +4,7 @@ import json
 import os
 import sys
 
-from backend import db, local
+from backend import db, local, panel
 
 # Pinned to the public reference rules. Never derive expected decisions or
 # counts from the application database, the bridge or its outgoing requests.
@@ -39,6 +39,21 @@ def _script(work, case):
     record = dict(**fields, counts=counts, active_release=release, scenes=[scene], plans=1)
     after = dict(before, epoch="changed") if case == "changed_decision_refused" else before
     return [(status, before), (inbox, dict(works=[record], next_works=None)), (status, after)]
+
+
+def pilot_mapping(conn, scope):
+    """Compare the locked local scope to the independent panel fixture and its plan list."""
+    if scope.project != "D01" or scope.work != "D01-S04" or scope.episode != "E01":
+        return False
+    conn.execute("SELECT 1 FROM panel_mapping WHERE project_id=%s AND work_id=%s FOR SHARE",
+                 (scope.project, scope.work))
+    binding = panel.binding(conn, scope.project, scope.work)
+    if binding is None or not binding.matches(scope) or binding.edition != db.EDITION:
+        return False
+    before, inbox, after = (response for _, response in _script(scope.work, "matched"))
+    result = panel._compare(binding, before, inbox, after)
+    return (result["state"] == "matched" and result["allowed"] is False
+            and any(x["plan"] == scope.plan for x in after["plans"]))
 
 
 async def _exchange(root, work, case):

@@ -86,6 +86,14 @@ Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her
 
 Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
 
+### Arşiv ve pilot eşlemesi
+
+Yerel arşiv istemcisi [synchronize](backend/panel_archive.py) işlevine üç okuyucu verir. Birincisi yapım, bölüm, çalışma, panel kodu, yapımın paneldeki adı, sahne, başvuru, sürümler, kural ve plan sayılarını ve kaydedilmiş plan kodlarını bağımsız kaynaklardan kurar. Diğer ikisi yalnız bu koda ait durum ve filtreli çalışma listesini okur. Özel kaynakları kod kökü dışında tutun.
+
+1. İlk turdaki iki durum ve aradaki liste tutarlıysa sonuç `observed` olur. Yerel kapsam ve çalışma başına karar sürümü, etkin karar kimliği ve sıralı plan listesi özetlenir. Dönen karşılaştırma özetini yalnız yerelde saklayın. Ham yanıt veya izin taşımayın.
+2. Yeni okuma turunda önceki özeti `baseline` olarak verin. Kapsam ya da karar değiştiğinde eski eşleme geçersizdir. `archive_matched` bugünkü arşiv bağını doğrular. Geçmişte kaydedilmeyen karar sürümüne ilişkin bir sonuç vermez. Her durumda `allowed=false`.
+3. [Pilot provası](docs/PILOT.md) kendi sentetik başvurusunu ve planını doğrular. Uzak pilot kaydı bulunmadığında geçmişte eşleşen bir çalışma onun yerine kullanılamaz.
+
 ## Veritabanı yedeği ve geri yükleme
 
 Çalışma dosyaları ve yedekler aynı Mac’te tutulur. PostgreSQL yedeği yerel medya dosyalarını içermez. [Taslak kurtarma kopyası](docs/TASLAK_ARSIVI.md#aynı-macte-kurtarma-kopyası) ayrı hazırlanır.
