@@ -9,6 +9,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import time
 from urllib.parse import urlsplit
@@ -345,6 +346,17 @@ def _apply_reviews(root, entries):
                     or proof.get("resolution") != d.model_dump(exclude={"evidence_sha256"}, exclude_unset=True)
                     or any(not isinstance(proof.get(k), dict) or not proof[k] for k in ("history", "visual"))):
                 raise ValueError
+            if d.kind == "archive_record":
+                history, visual = proof["history"], proof["visual"]
+                # Outside the catalog there is no independent shot pin. Require
+                # a bound record, a second file and a measured frame comparison.
+                if (not all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v)
+                            for v in (history.get("record_sha256"), visual.get("reference_sha256")))
+                        or history.get("record_sha256") == visual["reference_sha256"]
+                        or visual.get("source_frames") != entry.frames
+                        or type(visual.get("matched_frames")) is not int
+                        or not min(24, entry.frames) <= visual["matched_frames"] <= entry.frames):
+                    raise ValueError
             entry.resolution = d
         except (ValueError, OSError):
             # One missing or changed proof must not suppress the rest of the archive.

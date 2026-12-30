@@ -57,6 +57,8 @@ def review_projection(report):
     for reason in ("rehearsal", "voice_test"):
         report["items"].append(dict(north, id="test-" + reason, reason=reason, archive_plans=["A02"],
                                     clip=None, plan=None, take=None, work=None, playable=False))
+    report["items"].append(dict(north, id="test-archive", reason="archive_record", archive_scope="Demo-V2",
+                                archive_plans=["A02"], project=None, clip=None, plan=None, take=None, work=None))
     for reason in ("project_only", "other_project"):
         report["items"].append(dict(candidate, id="test-" + reason, reason=reason, candidates=[],
                                     project="p01" if reason == "project_only" else None, work=None, playable=False))
@@ -91,6 +93,9 @@ class CollectedBrowserTests(TestCase):
             select.select_option(option)
             expect(page).to_have_url(origin + "/#collected/" + slug)
             expect(detail).to_contain_text("Original plan A02")
+        select.select_option("archive_record")
+        expect(page).to_have_url(origin + "/#collected/archive-records")
+        expect(detail).to_contain_text("Demo-V2 · Original plan A02")
         select.select_option("edit_source")
         expect(detail).to_contain_text("North · S04 · P08, P09")
         expect(detail).to_contain_text("Documented edit source")

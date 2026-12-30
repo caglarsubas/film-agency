@@ -167,16 +167,18 @@ function validCollection(data) {
   const local = value => typeof value === 'string' && slug.test(value)
   const ids = new Set()
   const audited = ['shared','edit_source','alternate']
-  const reasons = {linked:['exact_job','catalog','reference','historical','rehearsal','voice_test',...audited],
+  const reasons = {linked:['exact_job','catalog','reference','historical','rehearsal','voice_test','archive_record',...audited],
     review:['prompt_only','conflict','no_match','missing_shot','visual_candidate','project_only','other_project']}
   return items.every(item => {
-    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans} = item ?? {}
+    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans, archive_scope} = item ?? {}
     const reviewed = audited.includes(reason)
     const historical = reason === 'historical'
-    const rehearsal = ['rehearsal','voice_test'].includes(reason)
+    const outside = reason === 'archive_record'
+    const rehearsal = outside || ['rehearsal','voice_test'].includes(reason)
+    if ((outside || archive_scope !== undefined) && (!rehearsal || !code(archive_scope))) return false
     if (rehearsal && (!Array.isArray(archive_plans) || !archive_plans.length || archive_plans.length > 32 ||
         !archive_plans.every(code) || new Set(archive_plans).size !== archive_plans.length)) return false
-    if ((historical || rehearsal) && (!project || work !== null || clip !== null || plan !== null ||
+    if ((historical || rehearsal) && ((outside ? project !== null : !project) || work !== null || clip !== null || plan !== null ||
         take !== null || !playable || candidates?.length !== 0)) return false
     if (historical) {
       const {edit,start,stop,fps} = window ?? {}
@@ -203,7 +205,7 @@ function validCollection(data) {
         !Array.isArray(candidates) ||
         !isDeepStrictEqual(item, {id, provider, model, created, status, reason, project, work, clip, plan, take,
           candidates, playable, ...(reviewed ? {plans} : {}), ...(historical ? {window} : {}),
-          ...(rehearsal ? {archive_plans} : {})})) return false
+          ...(rehearsal ? {archive_plans} : {}), ...(archive_scope ? {archive_scope} : {})})) return false
     ids.add(id)
     return candidates.every(row => {
       const {project, work, plan} = row ?? {}

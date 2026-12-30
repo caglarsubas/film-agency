@@ -94,7 +94,8 @@ class Resolution(library.Record):
     prompt_sha256: Digest | None
     evidence_sha256: Digest
     window: Window | None = None
-    kind: Literal["historical", "rehearsal", "voice_test", "shared", "edit_source", "alternate",
+    archive_scope: library.ShotCode | None = None
+    kind: Literal["archive_record", "historical", "rehearsal", "voice_test", "shared", "edit_source", "alternate",
                   "visual_candidate", "project_only", "other_project"]
     project: library.Slug | None
     work: library.Slug | None
@@ -108,10 +109,12 @@ class Resolution(library.Record):
     @model_validator(mode="after")
     def scope(self):
         scoped = self.kind in ("shared", "edit_source", "alternate", "visual_candidate")
-        earlier = self.kind in ("rehearsal", "voice_test")
+        earlier = self.kind in ("rehearsal", "voice_test", "archive_record")
         if ((self.kind == "historical") != bool(self.window)
                 or (self.window and (self.work or self.model == "unknown" or self.sha256 == self.window.sha256))
-                or bool(self.project) != (self.kind != "other_project")
+                or bool(self.project) != (self.kind not in ("other_project", "archive_record"))
+                or (self.archive_scope and not earlier)
+                or (self.kind == "archive_record" and not self.archive_scope)
                 or bool(self.work) != bool(self.revision) or (self.work and not self.project)
                 or (earlier and (self.work or self.model == "unknown" or not self.prompt_sha256))
                 or (scoped and not self.work) or bool(self.plans) != (scoped or earlier)
@@ -216,7 +219,7 @@ def _associate(entry, works, catalog, repeated, playable, guide_ok):
                 or (decision.kind == "shared" and (len(entry.shots) != len(targets)
                     or any(s not in entry.shots for s in targets) or (clip and (clip.plan or clip.take))))
                 or (decision.kind != "shared" and shots)
-                or (decision.kind in ("historical", "rehearsal", "voice_test") and original)):
+                or (decision.kind in ("historical", "rehearsal", "voice_test") and clip and clip.take)):
             conflict = True
         elif decision.links:
             shots = targets
@@ -224,6 +227,10 @@ def _associate(entry, works, catalog, repeated, playable, guide_ok):
             project = decision.project
             if decision.work:
                 work = works[scope]
+            elif decision.kind in ("historical", "rehearsal", "voice_test"):
+                # An unnumbered same-project file can have an earlier use.
+                # Keep the library clip and its pin intact, outside this link.
+                work = clip = None
             reason = decision.kind
     scopes = {(s.project, s.work, s.revision, s.plan) for s in shots}
     if ((len(scopes) > 1 and not (decision and decision.links))
@@ -260,8 +267,10 @@ def _associate(entry, works, catalog, repeated, playable, guide_ok):
                                           tr=f"{label} · {clip.title.tr}"[:2000])
     if reason == "historical":
         extra["window"] = decision.window.model_dump(include={"edit", "start", "stop", "fps"})
-    if reason in ("rehearsal", "voice_test"):
+    if reason in ("rehearsal", "voice_test", "archive_record"):
         extra["archive_plans"] = decision.plans
+        if decision.archive_scope:
+            extra["archive_scope"] = decision.archive_scope
     linked = bool((shots or extra) and not conflict)
     candidates = []
     if not linked:

@@ -143,15 +143,15 @@ class CollectionTests(TestCase):
         self.assertEqual(self.report()["items"][0]["status"], "review")
         self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
 
-    def audit(self, kind="shared", plans=("P1", "P2"), *, proof=None, **changes):
+    def audit(self, kind="shared", plans=("P1", "P2"), *, proof=None, evidence=None, **changes):
         item = self.assignments[0]
         decision = dict(provider=item["provider"], model=item["model"], sha256=item["sha256"],
                         job_key=collected.job_key(item["provider"], item["id"]),
                         prompt_sha256=digest(self.hg["params"]["prompt"].encode()),
                         kind=kind, project="one", work="scene", revision="v1", plans=list(plans))
         decision.update(changes)
-        raw = json.dumps(dict(resolution=decision, history={"record": 1}, visual={"frames": [2, 8]})
-                         if proof is None else proof).encode()
+        fields = evidence or dict(history={"record": 1}, visual={"frames": [2, 8]})
+        raw = json.dumps(dict(resolution=decision, **fields) if proof is None else proof).encode()
         file = self.data / "evidence" / (digest(raw) + ".json")
         file.parent.mkdir(exist_ok=True)
         file.write_bytes(raw)
@@ -222,6 +222,52 @@ class CollectionTests(TestCase):
             self.audit(kind, ["A02"])
             with self.assertRaises(ValueError):
                 collector.collect(self.root)
+
+    def test_archive_record_needs_separate_evidence_and_no_catalog_target(self):
+        collector.collect(self.root, pages(self.hg))
+        settings = dict(kind="archive_record", plans=["A02"], archive_scope="Run-2",
+                        project=None, work=None, revision=None)
+        history = dict(record_sha256="a"*64)
+        visual = dict(source_frames=60, matched_frames=56, reference_sha256="b"*64)
+        for change in (dict(matched_frames=1), dict(matched_frames=61), dict(source_frames=61),
+                       dict(reference_sha256="a"*64), dict(reference_sha256=None)):
+            self.audit(**settings, evidence=dict(history=history, visual=dict(visual, **change)))
+            collector.collect(self.root)
+            self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        self.audit(**settings, evidence=dict(history=history, visual=visual))
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual((row["status"], row["reason"], row["archive_scope"], row["archive_plans"]),
+                         ("linked", "archive_record", "Run-2", ["A02"]))
+        self.assertTrue(all(row[k] is None for k in ("project", "work", "clip", "plan", "take")))
+        self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+        self.inputs(self.assignments[:1])
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        for change in (dict(project="one"), dict(archive_scope=None), dict(archive_scope="../bad"),
+                       dict(plans=[]), dict(kind="other_project", plans=[])):
+            self.audit(**dict(settings, **change))
+            with self.assertRaises(ValueError):
+                collector.collect(self.root)
+
+    def test_earlier_use_preserves_unnumbered_clip_and_blocks_overrides(self):
+        collector.collect(self.root, pages(self.hg))
+        data = self.media["higgsfield"]
+        self.clip.update(group="take", provider="higgsfield", model="Seedance 2.5",
+                         source=dict(path=f"incoming/{self.hg['id']}.mp4", size=len(data), sha256=digest(data)))
+        self.audit("rehearsal", ["A"], archive_scope="Old-1", work=None, revision=None)
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual((row["reason"], row["archive_scope"], row["clip"], row["work"]),
+                         ("rehearsal", "Old-1", None, None))
+        clip, = library.snapshot()[1][0].works[0].clips
+        self.assertEqual((clip.id, clip.display_plan), ("existing", None))
+        self.clip.update(plan="A", take="T2")
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        self.clip.update(plan=None, take=None)
+        self.audit("rehearsal", ["A"], project="different", work=None, revision=None)
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
 
     def test_scoped_candidates_and_older_work_are_review_only(self):
         collector.collect(self.root, pages(self.hg))

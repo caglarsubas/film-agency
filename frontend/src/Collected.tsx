@@ -10,12 +10,12 @@ type Scan = {
   provider:Provider; seen:number; archived:number; failed:number
   status:'complete'|'partial'|'known_only'|'not_configured'|'unauthorized'|'unavailable'|'unsupported'
 }
-type Shot = {archive_plans?:string[];window?:{edit:string;start:number;stop:number;fps:number};project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
+type Shot = {archive_scope?:string;archive_plans?:string[];window?:{edit:string;start:number;stop:number;fps:number};project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
 type Result = Shot & {
   id:string; provider:Provider; model:string; created:number; playable:boolean
   status:'linked'|'review'; candidates:Shot[]; clip:string|null
   reason:'exact_job'|'catalog'|'reference'|'prompt_only'|'conflict'|'no_match'|'missing_shot'
-    |'historical'|'rehearsal'|'voice_test'|'shared'|'alternate'|'edit_source'|'visual_candidate'|'project_only'|'other_project'
+    |'archive_record'|'historical'|'rehearsal'|'voice_test'|'shared'|'alternate'|'edit_source'|'visual_candidate'|'project_only'|'other_project'
 }
 type Report = {allowed:false; checked_at:number; providers:Scan[]; items:Result[]}
 
@@ -79,9 +79,10 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
   const labels = new Map(catalog?.projects.flatMap(p=>p.works.map(w=>[p.id+'/'+w.id,
     p.title+(p.works.length>1 ? ' · '+w.title : '')] as const)))
   const projects = new Map(catalog?.projects.map(p=>[p.id,p.title]))
-  const shot = ({project, work, plan, plans, take, window:span, archive_plans}:Shot) => [
+  const shot = ({project, work, plan, plans, take, window:span, archive_scope, archive_plans}:Shot) => [
     labels.get(project+'/'+work) ?? [project && (projects.get(project) ?? project),work].filter(Boolean).join(' · '),
     plans?.length ? plans.join(', ') : plan,take,
+    archive_scope,
     archive_plans && t('Original plan','Özgün plan')+' '+archive_plans.join(', '),
     span && span.edit.toUpperCase()+' · '+t('Frames','Kareler')+' '+span.start+'–'+(span.stop-1)
   ].filter(Boolean).join(' · ')
@@ -95,6 +96,8 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
     missing_shot:t('The shot is missing from the record.','Kayıtta plan bilgisi eksik.'),
     shared:t('These shots share a documented source. It may have supplied only a layer or an earlier version.',
       'Bu planların ortak kaynağı belgelenmiş. Yalnızca bir katmanda veya önceki bir sürümde kullanılmış olabilir.'),
+    archive_record:t('The original production record and local footage identify this shot outside the Studio catalog.',
+      'Özgün yapım kaydı ve yerel görüntü, Studio kataloğu dışındaki bu planı doğruluyor.'),
     rehearsal:t('The original rehearsal records and images identify this target. Current shot numbers may differ.',
       'Özgün prova kaydı ve görüntüler hedefi doğruluyor. Güncel plan kodları farklı olabilir.'),
     voice_test:t('This is a dialogue or voice test for the original plan. The picture stays outside the current cut.',
@@ -115,6 +118,7 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
   const status = {review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
   const kind:Partial<Record<Result['reason'],string>> = {
     shared:t('Shared source','Ortak kaynak'), alternate:t('Alternate','Alternatif'),
+    archive_record:t('Archive match','Arşiv eşleşmesi'),
     rehearsal:t('Rehearsal target','Prova hedefi'), voice_test:t('Voice test','Ses denemesi'),
     historical:t('Earlier edit','Önceki kurgu'),
     edit_source:t('Documented edit source','Belgelenmiş kurgu kaynağı'),
@@ -222,6 +226,7 @@ export default function Collected({route}:{route:string}) {
     no_match:['review','unmatched',t('No match','Eşleşme yok')],
     shared:['linked','shared',t('Shared sources','Ortak kaynaklar')],
     alternate:['linked','alternates',t('Alternates','Alternatifler')],
+    archive_record:['linked','archive-records',t('Matched outside catalog','Katalog dışı eşleşenler')],
     rehearsal:['linked','rehearsals',t('Rehearsal targets','Prova hedefleri')],
     voice_test:['linked','voice-tests',t('Voice tests','Ses denemeleri')],
     historical:['linked','history',t('Earlier edits','Önceki kurgular')],

@@ -104,9 +104,12 @@ test('collected validates local provider results, review candidates and the empt
   const shared={reason:'shared',plans:['P01','P02'],plan:null,take:null}
   const historical={reason:'historical',plan:null,take:null,work:null,clip:null,window:{edit:'guide-v1',start:5,stop:35,fps:24}}
   const rehearsal={reason:'voice_test',plan:null,take:null,work:null,clip:null,archive_plans:['A02']}
-  const audited=[changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
+  const archive={...rehearsal,reason:'archive_record',project:null,archive_scope:'scene-v3'}
+  const audited=[changed(archive),changed({...rehearsal,archive_scope:'v3'}),changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
     changed({...shared,reason:'edit_source'}),changed({status:'review',reason:'visual_candidate',plan:null,take:null,candidates:[shot]})]
-  const invalid=[changed({...rehearsal,archive_plans:[]}),changed({...rehearsal,work:'s1'}),
+  const invalid=[changed({...archive,project:'demo'}),changed({...archive,archive_scope:null}),
+    changed({...archive,archive_scope:'../file'}),changed({archive_scope:'wrong'}),
+    changed({...rehearsal,archive_plans:[]}),changed({...rehearsal,work:'s1'}),
     changed({...rehearsal,archive_plans:['A02','A02']}),changed({...historical,window:{...historical.window,sha256:'extra'}}),
     changed({...historical,window:{...historical.window,stop:4}}),changed({...historical,plan:'P01'}),
     changed({...shared,plans:['P01']}),changed({...shared,plans:['P01','P01']}),
