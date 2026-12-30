@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T14:01:51+08:00
+Son güncelleme • 2026-12-30T14:03:50+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -185,12 +185,12 @@ Son güncelleme • 2026-12-30T14:01:51+08:00
 
 - [Çevrimdışı tarama ve veri sözleşmesi](docs/PROGRAMATIK_ERISIM.md#yönetmen-notlarıyla-süreklilik) yönetmen beklentisini kare bazında gözlemle karşılaştırır. Kasıtlı değişim, kadraj dışı durum, örtülme ve sürüm uyuşmazlığı ayrılır. Kimlik ve niyet için görsel inceleme gerekir.
 - Sınıf sayısı değişimleri iki taraftaki örnekler, ortak doku ve sabit konumla süzülür. İsteğe bağlı bölge ölçümleri belirgin renk konumu, parlak ayrıntı ve hareket değişimi içindir. Model çevrimdışı çalışır. Özel gözlemler ve görseller Git dışında tutulur.
-- API, CLI ve MCP için aynı kayıt üzerinden metinsiz sonuçlar sağlandı. 37 hedefli test geçti. Tam taramanın ilk turu tamamlandı. Kalibrasyon ve kurulum doğrulaması sürüyor. Otomatik bulgular karar veya izin oluşturmaz.
-
+- API, CLI ve MCP için aynı kayıt üzerinden metinsiz sonuçlar sağlandı. 37 hedefli test geçti. Kalibrasyon ve yerel kurulum doğrulaması tamamlandı. Otomatik bulgular karar veya izin oluşturmaz.
 - Proje listesi, sürüme özgü durum filtresi, zaman sırasıyla karşılaştırılan iki kare ve ölçüm sekmesi eklendi. İngilizce ve Türkçe arayüz derlendi. Çekim panosu ile proje kontrollerinin iki tarayıcı testi geçti. Denetim sırasında yeni çekim notu veya karar yazılmadı.
-
 - İlk taramada küçük nesneler sayım dışında kaldı. Algılanan bir nesnenin kadraja bütünüyle sığmadığı örnekler de vardı. Önceki geniş planı sonraki açıyla karşılaştıran görünürlük hedefi ve yatay kenar ölçümü eklendi. Algılama eksikliği ayrı gösteriliyor. Görüntüden çıkış, örtülme ve farklı sürüm, yokluk kanıtı sayılmıyor.
 - 23 sentetik süreklilik testi ve tam çevrimdışı paket geçti. Geçmiş örneklerin yeniden oynatımı yalnız aynı veri üzerindeki tutarlılığı gösterir. Yeni kurgularda doğruluk oranı henüz ölçülmedi.
+- İşaretli her kurgu kendi içerik özeti ve işaret aralıklarıyla tarandı. Seçili kaynaklarda komut satırı tekrarları aynı kare ölçümlerini verdi. Kurulu uygulama, CLI ve MCP özetleri ile ayrıntıları eşleşti. Tarayıcıda yönetmen notu, görüntü ipucu ve iki kare görünümü denendi. Özel raporun arama, süzme, yakınlaştırma ve küçük ekran kontrolleri geçti. Kaynaklar, inceleme kararları ve iş kuyruğu değişmedi.
+- Kısıtlar devam ediyor. Nesne algılayıcısı küçük veya örtülü ögeleri kaçırabiliyor. Yeterli kare bulunmayan kısa kesmeler sayı denetimi dışında kalıyor. Yeni bir kurgu için gözlemler yeniden eşlenmeli. Rol, beden yönü, temas ve kasıtlı zaman atlaması insan tarafından değerlendirilmeli.
 
 ## Son tam test turu
 
@@ -204,15 +204,15 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Uygulama | Geçici PostgreSQL üzerinde 182 test geçti. Atlanan test yok. |
 | CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `db045d8` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 154 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Temiz Git kopyası | `b2a8122` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 178 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 218 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 175 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 218 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 199 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
 
-- Son kurulumda yalnız uygulama `db045d8` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
+- Son kurulumda yalnız uygulama `b2a8122` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
 - Aktarım öncesi ve sonrasında yerel veritabanı yedekleri okundu. Özgün kaynaklar salt okunur bağlandı. Prova işlemi geri alındı ve ardından yerel ilk sürümler kaydedildi. Başvuru, iş, deneme, karşılaştırma ve süreklilik bulgusu sayıları değişmedi. Kullanıcıya ait sürümler korunur.
 - Arşiv aktarımından sonra tarayıcıda işaret süzme, aday görüntüleme, yalnız ses örneği, işaretler arasında ilerleme ve ölçülen konumun iki komşusuyla birlikte gösterimi sınandı. Panel kararı ve otomatik yaratıcı kabul üretilmedi.
 - Kurulu sürümde yedi okuma işlemi API, CLI ve MCP üzerinden aynı sonuçları verdi. Tüm işaretli kurguların özet ve plan ayrıntıları karşılaştırıldı. Tarayıcıda her çalışmanın proje kontrollerinden doğru panoya geçildi. İki dil ve iki temada masaüstü ve mobil görünümler denendi. Dış istek ve kayıt değişikliği gözlenmedi.
