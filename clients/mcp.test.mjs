@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
+import { canonicalDraft } from './studio.mjs'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -28,6 +29,7 @@ const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'm
 async function fixture(t, write = false) {
   const calls = []
   const accessReports = []
+  const videoReports = [], drafts = []
   const server = createServer(async (req, res) => {
     let payload = ''
     for await (const chunk of req) payload += chunk
@@ -35,6 +37,7 @@ async function fixture(t, write = false) {
     calls.push({method: req.method, url: req.url, body, session: req.headers['x-session-id']})
     res.setHeader('content-type', 'application/json')
     if (req.url === '/api/routes?view=access') return res.end(JSON.stringify(accessReports.shift()))
+    if (req.url === '/api/routes?view=draft' && drafts.length) return res.end(JSON.stringify(drafts.shift()))
     const pathname = req.url.split('?')[0]
     const data = new Map([
       ['/api/v1/productions', report],
@@ -42,7 +45,7 @@ async function fixture(t, write = false) {
       [base+'storyboard/preflight', {allowed: false, review_key, panel: 'unchecked', shots: []}],
       ['/api/v1/comparisons', {version: 1, allowed: false, items: []}],
       ['/api/v1/takes', {version: 1, allowed: false, items: [], next_offset: null}],
-      ['/api/pilot/videos', videos],
+      ['/api/pilot/videos', pathname === '/api/pilot/videos' && videoReports.length ? videoReports.shift() : videos],
       ['/api/routes', []],
       ['/api/rules', [{id: '1.9', title: 'Cut review'}]],
       [base+'storyboard', {...body, version: 1, allowed: false}],
@@ -77,7 +80,7 @@ async function fixture(t, write = false) {
     assert.ok(!JSON.stringify(response).includes(synthetic))
     return response.structuredContent
   }
-  return {tools: (await client.listTools()).tools, calls, call, accessReports}
+  return {tools: (await client.listTools()).tools, calls, call, accessReports, videoReports, drafts}
 }
 
 test('stdio lists only eight bounded reads by default and forwards them to the local service', async t => {
@@ -110,6 +113,27 @@ test('stdio lists only eight bounded reads by default and forwards them to the l
   assert.deepEqual(calls.at(-1).body, {})
   assert.equal(calls.length, names.length)
   assert.ok(calls.every(c => c.method === 'GET' && c.session))
+})
+
+test('stdio returns only matched link hashes and rejects a different provider request', async t => {
+  const {call, calls, videoReports, drafts} = await fixture(t)
+  const draft = canonicalDraft(synthetic)
+  const matched = structuredClone(videos)
+  matched.pilot_id = draft.pilot_id
+  matched.items[0].state = 'pending'
+  matched.items[1].media.link = {
+    source:'offline_result', prompt_sha256:createHash('sha256').update(synthetic).digest('hex'),
+    request_sha256:draft.variants[1].request_sha256,
+  }
+  const wrong = structuredClone(matched)
+  wrong.items[1].media.link.request_sha256 = draft.variants[0].request_sha256
+  drafts.push(draft, draft)
+  videoReports.push(matched, wrong)
+  assert.deepEqual(await call('pilot_videos'), matched)
+  assert.deepEqual(await call('pilot_videos', {}, true), {allowed:false,error:'INVALID_RESPONSE'})
+  assert.deepEqual(calls.map(c=>c.url), ['/api/pilot/videos','/api/routes?view=draft',
+                                        '/api/pilot/videos','/api/routes?view=draft'])
+  assert.ok(calls.every(c=>c.method==='GET' && c.session))
 })
 
 test('invalid scope, unknown fields, and disabled writes stay off the wire', async t => {

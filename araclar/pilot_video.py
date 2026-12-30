@@ -12,10 +12,10 @@ import warnings
 
 from araclar.draft_archive import Failure, fingerprint, probe, publish, require, temporary
 from araclar.take_archive import _source, _unique
-from backend import db, draft_pilot, pilot_snapshot, pilot_videos
+from backend import db, draft_pilot, pilot_snapshot, pilot_videos, result_links
 
 
-def register(provider, source):
+def register(provider, source, *, evidence=None):
     require(os.getenv("PICTAL_PILOT_SNAPSHOT") != "1", "host_only")
     pilot = draft_pilot.build_pilot()
     variant = next((v for v in pilot["variants"] if v["provider"] == provider), None)
@@ -27,8 +27,11 @@ def register(provider, source):
     require(submission["state"] == "available", "submission")
     (folder / "videos").mkdir(mode=0o700, exist_ok=True)
     root = pilot_videos.storage()
-    receipt, video = pilot_videos.paths(root, provider)
+    receipt, video = pilot_videos.paths(root, provider, linked=evidence is not None)
+    other_receipt, _ = pilot_videos.paths(root, provider, linked=evidence is None)
     identity = fingerprint(source)
+    if evidence is not None:
+        require(all(evidence[k] == v for k, v in identity.items()), "mismatch")
     with temporary(root) as staging:
         shutil.copyfile(source, staging)
         require(fingerprint(staging) == identity, "changed")
@@ -36,13 +39,18 @@ def register(provider, source):
             media = pilot_videos.Media(size=identity["bytes"], sha256=identity["sha256"], **probe(staging))
         except ValueError:
             raise Failure("format") from None
-        row = pilot_videos.record(pilot, submission, variant, media)
+        row = pilot_videos.record(pilot, submission, variant, media, evidence=evidence)
         # Serialize manual imports, including attempts to reuse identical bytes
         # across providers. A private copy is published first, its manifest last.
         fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
             require(os.path.samestat(root.lstat(), os.fstat(fd)) and pilot_snapshot.report() == submission, "changed")
+            require(not os.path.lexists(other_receipt), "conflict")
+            if evidence is not None:
+                require(result_links.evidence(root, submission, variant) == evidence, "changed")
+            else:
+                require(not os.path.lexists(result_links.path(root, provider, "request")), "conflict")
             for item in pilot["variants"]:
                 _, other = pilot_videos.paths(root, item["provider"])
                 if other != video and os.path.lexists(other):

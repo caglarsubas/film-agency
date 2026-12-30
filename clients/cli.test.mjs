@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {canonicalDraft} from './studio.mjs'
 import {createServer} from 'node:http'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
@@ -129,6 +131,64 @@ test('pilot videos returns local slot metadata only for the exact three-provider
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
   }
   assert.equal(replies.length,0)
+})
+
+test('pilot videos checks linked results against the local draft and never prints its contents', async t=>{
+  const prompt='Örnek çekim · test only'
+  const draft=canonicalDraft(prompt)
+  const prompt_sha256=createHash('sha256').update(prompt,'utf8').digest('hex')
+  const report={view:'videos',version:1,pilot_id:draft.pilot_id,allowed:false,work:'demo-D01-S04',
+    plan:'PILOT480',revision:'v2',seconds:5,height:480,aspect:'16:9',submission:'available',
+    items:draft.variants.map(({provider,model,take,request_sha256})=>({
+      provider,model,take:'T0'+take,state:'ready',
+      media:{key:String(take).repeat(64),width:854,height:480,fps:24,frames:120,
+             link:{source:'offline_result',prompt_sha256,request_sha256}}
+    }))}
+  let response, planned
+  const calls=[]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.ok(req.headers['x-session-id'])
+    calls.push(req.url)
+    res.setHeader('Content-Type','application/json')
+    if(req.url==='/api/pilot/videos') return res.end(JSON.stringify(response))
+    assert.equal(req.url,'/api/routes?view=draft')
+    res.end(JSON.stringify(planned))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  async function read({edit=()=>{}, valid=false, expectDraft=true}={}) {
+    response=structuredClone(report)
+    planned=structuredClone(draft)
+    edit(response.items[1].media, response, planned)
+    calls.length=0
+    const result=await run(['pilot-videos'],server.address().port)
+    assert.deepEqual(calls,expectDraft ? ['/api/pilot/videos','/api/routes?view=draft'] : ['/api/pilot/videos'])
+    if(valid) {
+      assert.equal(result.status,0)
+      assert.deepEqual(JSON.parse(result.out),response)
+      assert.equal(result.err,'')
+    } else {
+      assert.equal(result.status,1)
+      assert.equal(result.out,'')
+      assert.deepEqual(JSON.parse(result.err),{allowed:false,error:'INVALID_RESPONSE'})
+    }
+    assert.ok(!(result.err+result.out).includes(prompt))
+  }
+  await read({valid:true})
+  await read({valid:true,edit:m=>{delete m.link}})
+  for(const edit of [
+    m=>{m.link=null}, m=>{m.link.source='manual'}, m=>{m.link.account='private'},
+    m=>{delete m.link.request_sha256}, m=>{m.link.prompt_sha256='invalid'}
+  ]) await read({edit,expectDraft:false})
+  for(const edit of [
+    m=>{m.link.prompt_sha256='c'.repeat(64)},
+    m=>{m.link.request_sha256=draft.variants[2].request_sha256},
+    (_, videos)=>{videos.pilot_id='d'.repeat(64)},
+    (_, __, d)=>{d.variants[1].request.payload.prompt='other'},
+    (_, __, d)=>{d.variants.reverse()},
+    (_, __, d)=>{d.allowed=true}
+  ]) await read({edit})
 })
 
 test('pilot rejects outdated catalogs and permission-bearing responses', async t=>{

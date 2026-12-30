@@ -119,6 +119,8 @@ coverage/
 **/studio-pilot.json
 **/pilot/videos/
 **/manual-pilot-*.json
+**/pilot-link-*.json
+**/result-pilot-*.json
 **/compose.private.y*ml
 **/compose.override.y*ml
 **/receipts/

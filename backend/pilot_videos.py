@@ -1,4 +1,4 @@
-"""Read-only, manually labelled pilot clips. Never a provider receipt or approval."""
+"""Read-only local pilot clips and offline result matches. Never a provider receipt or approval."""
 from collections import Counter
 from hashlib import sha256
 import os
@@ -8,7 +8,7 @@ import stat
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field, model_validator
 
-from backend import db, draft_pilot, library, pilot_snapshot
+from backend import db, draft_pilot, library, pilot_snapshot, result_links
 from backend.pilot_mapping import PILOT, PLAN
 
 MOUNT = Path("/run/pictal-pilot-videos")
@@ -43,13 +43,17 @@ def digest(value):
     return sha256(draft_pilot.request_bytes(value)).hexdigest()
 
 
-def record(pilot, submission, variant, media):
+def record(pilot, submission, variant, media, *, evidence=None):
     """Pin the full reviewed document, provider settings and measured bytes together."""
     if submission["state"] != "available":
         raise ValueError("Missing submission")
     data = dict(version=1, source="manual", pilot_id=pilot["pilot_id"], submission=digest(submission),
                 provider=variant["provider"], model=variant["model"], take=variant["take"],
                 request_sha256=variant["request_sha256"], media=media.model_dump())
+    if evidence is not None:
+        if evidence["bytes"] != media.size or evidence["sha256"] != media.sha256:
+            raise ValueError("Unexpected pilot bytes")
+        data.update(source="offline_result", evidence=digest(evidence))
     return dict(data=data, key=digest(data))
 
 
@@ -62,25 +66,36 @@ def storage():
     return root
 
 
-def paths(root, provider):
-    return root / f"manual-pilot-{provider}.json", root / f"{provider}.mp4"
+def paths(root, provider, *, linked=False):
+    prefix = "result" if linked else "manual"
+    return root / f"{prefix}-pilot-{provider}.json", root / f"{provider}.mp4"
 
 
 def _read(root, pilot, submission, variant):
     receipt, video = paths(root, variant["provider"])
-    if not os.path.lexists(receipt) and not os.path.lexists(video):
+    linked, _ = paths(root, variant["provider"], linked=True)
+    evidence = None
+    if os.path.lexists(linked):
+        if os.path.lexists(receipt):
+            raise ValueError("Conflicting video records")
+        receipt = linked
+        evidence = result_links.evidence(root, submission, variant)
+    elif not os.path.lexists(receipt) and not os.path.lexists(video):
         return None
     info = video.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077:
         raise ValueError("Invalid file")
     saved = pilot_snapshot._read(receipt)
     media = Media.model_validate(saved["data"]["media"])
-    expected = record(pilot, submission, variant, media)
+    expected = record(pilot, submission, variant, media, evidence=evidence)
     if draft_pilot.request_bytes(saved) != draft_pilot.request_bytes(expected):
         raise ValueError("Stale binding")
     source = library.Source(path=f"{root.name}/{video.name}", size=media.size, sha256=media.sha256)
     library.verified_media(root.parent, source)
-    return source, dict(key=expected["key"], **media.model_dump(exclude={"size", "sha256"}))
+    public = dict(key=expected["key"], **media.model_dump(exclude={"size", "sha256"}))
+    if evidence is not None:
+        public["link"] = result_links.public_link(variant)
+    return source, public
 
 
 def _catalog():
@@ -103,14 +118,18 @@ def _catalog():
             continue
         try:
             clip = _read(root, pilot, submission, variant)
+            if clip is None:
+                if os.path.lexists(result_links.path(root, provider, "request")):
+                    result_links.request(root, submission, variant)
+                    item["state"] = "pending"
+                else:
+                    item["state"] = "empty"
+                continue
         except (*pilot_snapshot.INVALID, HTTPException):
             item["state"] = "invalid"
             continue
-        if clip is None:
-            item["state"] = "empty"
-        else:
-            sources[provider], item["media"] = clip
-            item["state"] = "ready"
+        sources[provider], item["media"] = clip
+        item["state"] = "ready"
 
     # A copied file under two labels must not count as two independent takes.
     counts = Counter(source.sha256 for source in sources.values())

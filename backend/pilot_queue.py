@@ -55,7 +55,7 @@ def _record_variant(conn, scope, comparison_id, pilot_id, variant):
     return dict(saved, request_sha256=trial.fingerprint, payload_sha256=preview["payload_sha256"])
 
 
-def _comparison(conn, scope, comparison_id, pilot, trials):
+def _comparison(conn, scope, comparison_id, pilot, trials, *, create=True):
     # Karşılaştırma sürümünün tek bir grup kodu var. Her rotanın kendi çekim
     # kodu ve kalıcı kuyruk kimlikleri aynı sürümün simülasyonunda saklanır.
     variants = [dict(provider=t["provider"], model=t["model"], height=t["height"], mode=t["mode"],
@@ -68,16 +68,48 @@ def _comparison(conn, scope, comparison_id, pilot, trials):
                    for t in trials]
     encoded = json.dumps([scope.project, scope.work, payload], sort_keys=True, separators=(",", ":"))
     fingerprint = sha256(encoded.encode()).hexdigest()
-    conn.execute("""INSERT INTO comparison_plans
-        (project_id, work_id, request_id, version, fingerprint, payload, simulations)
-        VALUES (%s, %s, %s, 1, %s, %s, %s) ON CONFLICT DO NOTHING""",
-        (scope.project, scope.work, comparison_id, fingerprint, Jsonb(payload), Jsonb(simulations)))
+    if create:
+        conn.execute("""INSERT INTO comparison_plans
+            (project_id, work_id, request_id, version, fingerprint, payload, simulations)
+            VALUES (%s, %s, %s, 1, %s, %s, %s) ON CONFLICT DO NOTHING""",
+            (scope.project, scope.work, comparison_id, fingerprint, Jsonb(payload), Jsonb(simulations)))
     row = conn.execute("""SELECT * FROM comparison_plans
         WHERE project_id=%s AND work_id=%s AND request_id=%s""",
         (scope.project, scope.work, comparison_id)).fetchone()
     m.require(row and row["version"] == 1 and row["fingerprint"] == fingerprint
               and row["payload"] == payload and row["simulations"] == simulations,
               "Karşılaştırma sürümü veya denemeleri değişti.")
+
+
+def recorded_trial(conn, trial_id):
+    """Resolve an existing frozen comparison without creating jobs or changing their state."""
+    pilot = draft_pilot.build_pilot()
+    comparison = uuid5(NAMESPACE_URL, f"urn:pictal:offline:{pilot['pilot_id']}")
+    scope = db.scope_for(conn, "D01", "D01-S04", 2, PLAN, "GROUP")
+    m.require(scope.edition == db.EDITION and scope.epoch == "demo-D01-S04-2" and scope.revision == "v2",
+              "Pilot sürümü değişti.")
+    rows = conn.execute(queue._JOIN + """
+        WHERE t.pilot_comparison_id=%s ORDER BY j.take FOR SHARE OF t,j""", (comparison,)).fetchall()
+    m.require(len(rows) == len(pilot["variants"]), "Pilot denemeleri eksik.")
+    trials, selected = [], None
+    for row, item in zip(rows, pilot["variants"], strict=True):
+        trial = queue._trial(row)
+        take = f"T{item['take']:02d}"
+        route = m.choose(item["model"], item["height"], item["mode"])
+        m.require(row["state"] == "dry_run" and trial.job.scope == replace(scope, take=take)
+                  and row["request_id"] == f"{pilot['pilot_id']}:{take}"
+                  and all(row[k] == route[k] for k in ("provider", "model_id", "model", "mode", "height"))
+                  and row["reference_kind"] == item["reference_kind"]
+                  and row["unit"] == item["unit"] and row["quote_version"] == item["quote_version"]
+                  and row["estimate"] == m.amount(item["estimate"]), "Pilot isteği değişti.")
+        preview = draft_pilot.preview(trial)
+        trials.append(dict(queue._public(row), request_sha256=trial.fingerprint,
+                           payload_sha256=preview["payload_sha256"]))
+        if trial.trial_id == trial_id:
+            selected = trial
+    _comparison(conn, scope, comparison, pilot, trials, create=False)
+    m.require(selected is not None, "Deneme bulunamadı.")
+    return selected
 
 
 def rehearse_pilot(conn, pilot: dict) -> dict:

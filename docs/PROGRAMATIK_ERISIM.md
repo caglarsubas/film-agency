@@ -50,9 +50,25 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 İstek parametre almaz. `pilot_id` değerini `routes --view draft` ile karşılaştırın. `submission` alanı yerel v2 başvuru kopyasının okunabilirliğini belirtir. `items` sırasıyla T01 Higgsfield, T02 Brioi ve T03 Loopling denemelerini döndürür.
 
 - `ready` olduğunda `media` içinde oynatma anahtarı, genişlik, yükseklik, kare sayısı ve kare hızı bulunur. Diğer durumlarda `media` değeri `null` olur.
-- `empty` ilgili deneme için kayıt olmadığını, `invalid` yerel kaydın doğrulamadan geçmediğini, `unavailable` ise başvuruya veya arşive erişilemediğini gösterir.
+- `empty` ilgili deneme için kayıt olmadığını, `pending` isteğin eşleşmeyi beklediğini, `invalid` yerel kaydın doğrulamadan geçmediğini, `unavailable` ise başvuruya veya arşive erişilemediğini gösterir.
 
 Yerel bir kopyanın varlığı videonun hangi sağlayıcıda üretildiğini kanıtlamaz ve onay sağlamaz. Bu okuma sağlayıcıya bağlanmaz, çekim başlatmaz ve her zaman `allowed=false` döndürür.
+
+### Pilot sonuç olayları
+
+Yerel bağdaştırıcı, her olay için bir kez `araclar.pilot_results.ingest(event)` çağırabilir. Aynı işlem, Mac üzerinde `.venv/bin/python -B -m araclar.pilot_results` komutunun standart girdisine en fazla 64 KiB uzunluğunda tek bir UTF-8 JSON nesnesi verilerek çalışır. [Eşleme akışı ve prova](PILOT.md#sonuçları-otomatik-eşleme). Komut satırı argümanlarına özel içerik koymayın.
+
+| `kind` | Zorunlu ek alanlar | Kaynak |
+| --- | --- | --- |
+| `request` | `trial_id`, `request_sha256`, `response` | Kayıtlı kuyruk denemesi, üretim isteğinin tamamının özeti ve ilk iş kabul yanıtı |
+| `completion` | `account_alias`, `response` | Aynı hesaptan gelen tek tamamlanmış video yanıtı |
+| `archive` | `account_alias`, `provider_job`, `model_id`, `output_ref`, `bytes`, `sha256` | Bağımsız arşiv kaydı |
+
+- `request` için önce üç denemenin ve karşılaştırmanın aynı geçici veritabanında kaydedilmiş olması gerekir. `request_sha256` tüm değişken ayarlarını içerir. `payload_sha256` veya yalnızca istem özeti bu alan yerine geçmez. Prova hesapları `fixture-higgsfield`, `fixture-brioi` ve `fixture-loopling` ile sınırlıdır.
+- `response` alanı [olay testlerindeki](../backend/tests/test_result_events.py) sınırlı nesnedir. `output_ref`, tam çıktı adresinin değiştirilmemiş UTF-8 baytlarının SHA-256 özetidir. Sorgu parametreleri veya kodlama değişirse eşleşme reddedilir. Adres çağrılmaz ve kayıt dosyasına yazılmaz. `sha256` ise arşivdeki MP4 baytlarının özetidir. Küçük harfli onaltılık biçim kullanılır.
+- Kaynak dosya `FILM_DATA_DIR/projects/<project>/media/<sha256>/source.mp4` altında bulunmalıdır. Sunucuya dosya yolu verilmez. Bağlar ve oynatma kopyası `FILM_DATA_DIR/pilot/videos/` içinde kalır. Aynı sonuç ikinci kez gelirse dosyanın üzerine yazılmaz. Eski bir elle ekleme ile otomatik sonuç aynı alanı paylaşamaz.
+- Yanıtın `result` değeri eksik kayıtlar için `pending`, yeni eşleme için `linked`, doğrulanmış tekrar için `verified` olur. Ret durumunda çıkış kodu sıfırdan farklıdır. Kesinti sonrasında `.venv/bin/python -B -m araclar.pilot_results --reconcile` yerel kayıtları T01, T02, T03 sırasıyla tekrar denetler. Bir denemedeki hata diğerlerinin kurtarılmasını engellemez.
+- Eşleşen videonun `media.link` nesnesi `source=offline_result`, `prompt_sha256` ve `request_sha256` içerir. Elle eklenen videoda bu alan yoktur. Studio, CLI ve MCP eşleşmiş bir kayıt bulduğunda aynı yerel uygulamanın `GET /api/routes?view=draft` yanıtıyla karşılaştırır. Ham istemin UTF-8 özeti, model, deneme ve istek özeti uyuşmazsa sonuç kullanılmaz. Dosyalar, iş kimlikleri, hesap bilgileri ve çıktı adresleri istemci raporuna eklenmez.
 
 ## Pilotun son bağlantı denetimi
 

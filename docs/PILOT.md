@@ -18,6 +18,25 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 [Archived takes](http://127.0.0.1:8777/#archived-takes) geçmiş projelerin sağlayıcısı bilinen denemelerini ayrı gösterir. Sağlayıcıyı ve yapımı seçin. İki sahnesi olan bir yapımda sahne seçimi de aynı listededir. Arama için model, plan veya deneme adını kullanabilirsiniz. Kimliği doğrulanmamış gelen kutusu kayıtları ve eski çekimler pilot sonuçlarına eklenmez.
 
+### Sonuçları otomatik eşleme
+
+**PILOT480 için çevrimdışı akış.** Ana bilgisayardaki bağdaştırıcı bir istek kabulü, bir tamamlanma olayı ve bir arşiv makbuzu iletir. Her teslimde eşleştirici kendiliğinden çalışır. Sağlayıcı seçimi, dosya adı, sıra, çekim zamanı veya metin benzerliği ile eşleme yapılmaz.
+
+1. **İstek kabulü.** Kimliği verilen deneme mevcut PostgreSQL kuyruğundaki üçlü karşılaştırmanın bir üyesi olmalıdır. Yapım, bölüm, sahne, çalışma, başvuru, karar sürümü, plan, deneme, sağlayıcı ve istek gövdesi kontrol edilir. Sağlayıcının ilk iş kimliği hesap ve denemeyle sabitlenir. Aynı denemeye ikinci iş bağlanamaz.
+2. **Sonuç.** Higgsfield tek video yanıtı veya tek işlik bekleme yanıtı, Brioi tamamlanan video yanıtı ve Loopling başarılı üretim yanıtı ayrı doğrulanır. Birden fazla çıktı, farklı iş, değişmiş model, çelişen istem veya belirsiz durum eşleşmez. Kısa yanıtın içermediği bilgiler kayıtlı istekten gelir.
+3. **Arşiv.** Ayrı arşiv makbuzu aynı hesap, iş, model ve çıktı işaretini taşımalıdır. MP4, proje içinde içerik özetine göre bulunur. Dosyanın boyutu, SHA-256 özeti, çözünürlüğü, kare sayısı ve süresi denetlenir. Arşiv ve tamamlanma kayıtları ilk kabulden sonra iki sırada da gelebilir.
+4. **Oynatma.** [Pilot videos](http://127.0.0.1:8777/#pilot-videos) üzerinde **Check local files** ile yenileyin. **Awaiting match** bekleyen denemeyi, **Matched offline** üç kaydı eşleşen yerel videoyu, **Manual import** elle eklenen dosyayı gösterir. Yalnızca eşleşmiş denemeler için özgün istem gösterilir. Eksik veya bozulmuş bağlar oynatma anahtarını geçersiz kılar.
+
+Bağdaştırıcının [yerel olay arayüzü](PROGRAMATIK_ERISIM.md#pilot-sonuç-olayları) yalnızca çevrimdışı prova hesaplarını ve mevcut pilotu kabul eder. Sunucu klasörü salt okunur bağlar. Gerçek hesap sorgulaması, dinleme, indirme, yeni iş, canlı maliyet kaydı, QC kabulü veya çekim izni yoktur. Geçmiş arşiv, prova sonucuna dönüştürülmez. Eski bir MP4'ün varlığı tek başına hangi isteğe ait olduğunu göstermez.
+
+Çevrimdışı uçtan uca prova için aşağıdaki komutlar hazırlanmış yerel bağımlılıklarla çalışır. Testler geçici PostgreSQL kümeleri ve üç farklı renkte beş saniyelik video kullanır. Geçici içerik ana galeride görünmez.
+
+```bash
+(cd frontend && npm --offline run build)
+(cd clients && npm --offline test)
+.venv/bin/python -B -m backend.local test backend.tests.test_result_events backend.tests.test_pilot_results backend.tests.test_linked_results_browser
+```
+
 ### Bu Mac'te mevcut pilot dosyasını ekleme
 
 [Doğrulanmış v2 kopyasını](../README.md#studioda-pilot-başvurusunu-açma) hazırladıktan sonra Docker için aşağıdaki klasörü oluşturun. Klasör zaten varsa değiştirmeden önce sahibi ve izinlerini denetleyin.

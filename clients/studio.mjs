@@ -31,6 +31,10 @@ export function validDraft(data) {
   const prompt = data?.prompt
   if (typeof prompt !== 'string' || prompt.length > 40000 || !prompt.trim() || [...prompt].length > 20000 ||
       /[\u0000\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(prompt)) return false
+  return isDeepStrictEqual(data, canonicalDraft(prompt))
+}
+
+export function canonicalDraft(prompt) {
   const variants = draftTargets.map(([provider, model, mode, model_id, operation], index) => {
     const unlimited = provider === 'higgsfield'
     const route = {provider, model, mode, height:480}
@@ -50,7 +54,7 @@ export function validDraft(data) {
     prompt, seconds:5, aspect:'16:9', height:480, variants, live_estimate_usd:null, submissions:0,
     blockers:['pilot_panel_binding_required', 'live_status_and_preflight_required',
       'live_transport_disabled', 'generation_not_authorized']}
-  return isDeepStrictEqual(data, {...expected, pilot_id:digest(expected)})
+  return {...expected, pilot_id:digest(expected)}
 }
 
 const accessReasons = new Set(['unavailable', 'not_configured', 'unauthorized', 'invalid_response',
@@ -121,11 +125,18 @@ function validPilotVideos(data) {
     const {state, media} = row ?? {}
     if (!isDeepStrictEqual(row, {provider, model, take:'T0'+(i+1), state, media})) return false
     if (unavailable) return state === 'unavailable' && media === null
-    if (state !== 'ready') return ['empty','invalid'].includes(state) && media === null
+    if (state !== 'ready') return ['empty','pending','invalid'].includes(state) && media === null
     const {key:pin, width, height, frames, fps} = media ?? {}
     if (typeof pin !== 'string' || !key.test(pin) || seen.has(pin)) return false
     seen.add(pin)
-    return isDeepStrictEqual(media, {key:pin, width, height, frames, fps}) &&
+    const expected = {key:pin, width, height, frames, fps}
+    if (Object.hasOwn(media, 'link')) {
+      const {prompt_sha256, request_sha256} = media.link ?? {}
+      if (typeof prompt_sha256 !== 'string' || !key.test(prompt_sha256) ||
+          typeof request_sha256 !== 'string' || !key.test(request_sha256)) return false
+      expected.link = {source:'offline_result', prompt_sha256, request_sha256}
+    }
+    return isDeepStrictEqual(media, expected) &&
       Number.isInteger(width) && width >= 848 && width <= 860 && height === 480 &&
       Number.isFinite(fps) && fps >= 1 && fps <= 240 &&
       Number.isInteger(frames) && frames >= 1 && frames <= 1201 &&
@@ -214,6 +225,17 @@ export async function callStudio(operation, args = {}) {
       check([])
       data = await exchange('/api/pilot/videos')
       if (!validPilotVideos(data)) throw problem('INVALID_RESPONSE')
+      if (data.items.some(row => row.media?.link)) {
+        const draft = await exchange('/api/routes?view=draft')
+        if (!validDraft(draft) || draft.pilot_id !== data.pilot_id) throw problem('INVALID_RESPONSE')
+        const promptHash = createHash('sha256').update(draft.prompt, 'utf8').digest('hex')
+        for (const [index, row] of data.items.entries()) {
+          // Both lists have already been checked against the same ordered provider/model/take set.
+          const link = row.media?.link
+          if (link && (link.prompt_sha256 !== promptHash || link.request_sha256 !== draft.variants[index].request_sha256))
+            throw problem('INVALID_RESPONSE')
+        }
+      }
       return data
     case 'routes': {
       check(['view'], [])
