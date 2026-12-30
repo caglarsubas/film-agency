@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:13:02+08:00
+Son güncelleme • 2026-12-30T12:17:07+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -162,7 +162,7 @@ Son güncelleme • 2026-12-30T12:13:02+08:00
 
 - [Programatik erişim](docs/PROGRAMATIK_ERISIM.md) ile yerel yapımlar, işaretli kurgu raporları, plan ayrıntıları, sürüme bağlı denemeler, karşılaştırma ayarları, kurallar ve çevrimdışı rotalar okunur. CLI için ek paket gerekmez. MCP resmî SDK ile stdio kullanır.
 - Varsayılan durumda yedi okuma işlemi vardır. İki yerel yazma işlemi açık seçim ister. Aynı ortak istemci yalnız yerel hizmete erişir. Hassas notlar CLI argümanlarına yazılmaz. Makbuzlar kullanıcı metnini geri döndürmez. İnsan kabulü, panel, sağlayıcı ve kuyruk yetkileri korunur.
-- Geçici veritabanında CLI ve MCP aynı kurguya yazıp birbirinin sonucunu doğruladı. İlk denemede sentetik kimlik biçimi düzeltildi. Sürüm çakışması, tekrar gönderim, iletişim hatası ve yönlendirme denendi. Başvuru, kuyruk ve deneme sayıları değişmedi. Temiz kopya ve yerel çalışma masasında salt okunur tutarlılık denetimi sırada.
+- Geçici veritabanında CLI ve MCP aynı kurguya yazıp birbirinin sonucunu doğruladı. İlk denemede sentetik kimlik biçimi düzeltildi. Sürüm çakışması, tekrar gönderim, iletişim hatası ve yönlendirme denendi. Başvuru, kuyruk ve deneme sayıları değişmedi. Temiz kopya testleri ve yerel çalışma masasında salt okunur karşılaştırma tamamlandı.
 
 ## Son tam test turu
 
@@ -176,13 +176,19 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Uygulama | Geçici PostgreSQL üzerinde 144 test geçti. Atlanan test yok. |
 | CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `3e001ac` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 133 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Temiz Git kopyası | `cdbe99b` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 140 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 180 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 149 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 180 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 161 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
+
+- Son kurulumda yalnız uygulama `cdbe99b` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
+- Kurulu sürümde yedi okuma işlemi API, CLI ve MCP üzerinden aynı sonuçları verdi. Tüm işaretli kurguların özet ve plan ayrıntıları karşılaştırıldı. Tarayıcıda her çalışmanın proje kontrollerinden doğru panoya geçildi. İki dil ve iki temada masaüstü ve mobil görünümler denendi. Dış istek ve kayıt değişikliği gözlenmedi.
+- Kaynak bütünlüğü, görüntü ve ses akışları ile seçili geçiş kareleri yerelde incelendi. Görsel gözlemler ve kare örnekleri depo dışındaki özel raporda tutuldu. Onaylar ve yapım kayıtları değiştirilmedi.
+
+### Önceki şema geçişi ve kurulum geçmişi
 
 - Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik plan sürümleri yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
 - Docker Desktop kapalıydı. Mevcut iki hizmet kendi birimleriyle yeniden başlatıldı. Yalnız uygulama `3e001ac` ile yenilendi. Yedinci geçiş uygulandı. Uygulama geçişi sırasında PostgreSQL yeniden başlatılmadı. Tüm uygulama bağlamaları salt okunur kaldı. İki hizmet sağlıklı.
