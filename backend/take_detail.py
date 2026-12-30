@@ -1,6 +1,7 @@
 """Extra temporal evidence for a requested shot, independent of the base scan."""
 
 from collections import deque
+from itertools import pairwise
 from statistics import median
 
 from pydantic import model_validator
@@ -173,7 +174,26 @@ def border_contrast(image, x, right, side):
     return float(np.max(np.abs(np.convolve(local, [0.25] * 4, mode="valid"))))
 
 
-def ground_contrast(line, x, right):
+GROUND_CONTRAST = 20
+
+
+def changing_ground(rows, bottom):
+    """Reject static stripes and isolated pixel spikes within the selected view."""
+    import numpy as np
+
+    # Bound the colour range by levels reached on consecutive frames.
+    # Working memory scales with row width, independent of the view length.
+    low = np.full_like(bottom[0], 255)
+    high = np.zeros_like(bottom[0])
+    for a, b in pairwise(rows):
+        if b.frame == a.frame + 1:
+            left, right = bottom[a.frame], bottom[b.frame]
+            np.minimum(low, np.maximum(left, right), out=low)
+            np.maximum(high, np.minimum(left, right), out=high)
+    return (high.astype(float) - low).mean(axis=1) >= GROUND_CONTRAST
+
+
+def ground_contrast(line, x, right, moving=None):
     """Strongest contiguous colour patch under the person on the native edge."""
     import numpy as np
 
@@ -184,14 +204,26 @@ def ground_contrast(line, x, right):
         return 0.0
     margin = 4 * patch
     background = np.median(line[max(0, lo - margin) : hi + margin], axis=0)
-    cumulative = np.cumsum(line[lo:hi], axis=0, dtype=float)
-    sums = cumulative[patch - 1 :].copy()
-    sums[1:] -= cumulative[:-patch]
-    return float(np.abs(sums / patch - background).mean(axis=1).max())
+    local = line[lo:hi] - background
+
+    def peak():
+        cumulative = np.cumsum(local, axis=0)
+        sums = cumulative[patch - 1 :].copy()
+        sums[1:] -= cumulative[:-patch]
+        return float(np.abs(sums / patch).mean(axis=1).max())
+
+    contrast = peak()
+    # Keep the clearest location for weak evidence sent to review.
+    # Strong evidence must persist after removing static floor markings.
+    if moving is not None and contrast >= GROUND_CONTRAST:
+        local[~moving[lo:hi]] = 0
+        return peak()
+    return contrast
 
 
 def edge_run(rows, count, gray, bottom):
     """A brief crop needs a consistent foreground track and contact with the same edge."""
+    moving = changing_ground(rows, bottom) if bottom is not None else None
     best = None
     best_rank = None
     tracks = []
@@ -224,24 +256,35 @@ def edge_run(rows, count, gray, bottom):
                     for t in tracks
                     if t[0] == side and t[1] == row.frame - 1 and abs(t[2] - cx) <= 0.05
                 ]
-                # Only the current three frames vote. Earlier ground must not
-                # hide the first three frames of a genuine crop.
-                history = previous[0][3][-2:] if len(previous) == 1 else []
+                # Keep one preceding sample to distinguish the onset from
+                # stronger contrast much later in a sustained crop.
+                history = previous[0][3][-3:] if len(previous) == 1 else []
                 native = side == 1 and bottom is not None
                 contrast = (
-                    ground_contrast(bottom[row.frame], x, r)
+                    ground_contrast(bottom[row.frame], x, r, moving)
                     if native
                     else border_contrast(gray[row.frame], x, r, side)
                 )
                 history = history + [(gap, contrast)]
-                gaps, contrast = zip(*history)
+                gaps, contrast = zip(*history[-3:])
                 if len(gaps) >= 3 and min(gaps) <= 0.005 and median(gaps) <= 0.0095:
                     # Rank sustained edge evidence across the track. A single
                     # high-contrast frame cannot override a visible gap.
                     # On the bottom edge a box alone is insufficient. Weak
                     # evidence stays open for review, even with no visible gap.
-                    supported = not native or min(contrast) >= 20
-                    rank = (supported, median(gaps) <= 0.005, min(contrast), median(contrast))
+                    supported = not native or min(contrast) >= GROUND_CONTRAST
+                    # Only a sharp transition from background to sustained
+                    # detail should outrank the clearest three-frame window.
+                    onset = (
+                        native
+                        and len(history) == 4
+                        and history[0][1] < GROUND_CONTRAST
+                        and min(contrast) >= 2 * GROUND_CONTRAST
+                    )
+                    rank = (
+                        supported, median(gaps) <= 0.005, onset,
+                        -row.frame if onset else 0, min(contrast), median(contrast),
+                    )
                     if best_rank is None or rank > best_rank:
                         best_rank = rank
                         best = (row.frame - len(gaps) + 1, row.frame), supported

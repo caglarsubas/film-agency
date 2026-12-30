@@ -535,3 +535,60 @@ class DetailedChecks(TestCase):
         for invalid in (line[:-1], line[:, :, 0], line.astype(float)):
             with self.assertRaises(ValueError):
                 evaluate_take(self.data, self.frames.tobytes(), shot, bottom=invalid)
+
+    def test_native_onset_precedes_stronger_contrast_later_in_the_same_crop(self):
+        # The box nears the bottom before the toe actually arrives. The
+        # downscaled row blends ground and shoe even on the last clear frame.
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=0.992 if i < 16 else 1.0)])
+            for i in range(61)
+        ]
+        self.frames[:, -1, 26:40] = 30
+        line = np.full((61, 640, 3), 200, dtype=np.uint8)
+        line[:, 190:220] = 8  # A dark fixed stripe inside the person box.
+        line[16, 130:136] = 120
+        line[17:26, 126:143] = 95
+        line[26:, 126:150] = 15
+        for key, subject in (("lead_crop", dict(lead=True)), ("body_crop", dict(count=1))):
+            with self.subTest(key=key):
+                shot = Brief(shot=dict(dense=True, full_body=True, **subject))
+                result = evaluate_take(self.data, self.frames.tobytes(), shot, bottom=line)
+                crop = next(s for s in result.signals if s.kind == key)
+                self.assertEqual((crop.before, crop.after), (16, 18))
+
+    def test_static_stripe_and_single_spike_do_not_confirm_a_crop(self):
+        shot = Brief(shot=dict(lead=True, full_body=True, dense=True))
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=1.0)]) for i in range(61)
+        ]
+        line = np.full((61, 640, 3), 220, dtype=np.uint8)
+        line[:, 120:160] = 12
+        line[24, 120:160] = 220
+        line[10:12, 180:210] = 45  # Two contacts do not establish a run.
+        result = evaluate_take(self.data, self.frames.tobytes(), shot, bottom=line)
+        self.assertIn("body_unverified", {s.kind for s in result.signals})
+        self.assertNotIn("lead_crop", {s.kind for s in result.signals})
+
+    def test_native_motion_cannot_be_borrowed_across_a_cut(self):
+        shot = Brief(shot=dict(count=1, full_body=True, dense=True))
+        self.data = raw([0, 20], 61)
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=1.0)]) for i in range(61)
+        ]
+        line = np.full((61, 640, 3), 220, dtype=np.uint8)
+        line[20:, 100:130] = 20
+        result = evaluate_take(self.data, self.frames.tobytes(), shot, bottom=line)
+        self.assertIn("body_unverified", {s.kind for s in result.signals})
+        self.assertNotIn("body_crop", {s.kind for s in result.signals})
+
+    def test_weak_ground_transition_keeps_the_clearest_supported_interval(self):
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=1.0)]) for i in range(61)
+        ]
+        line = np.full((61, 640, 3), 100, dtype=np.uint8)
+        line[8:12, 100:130] = 77
+        line[40:43, 100:130] = 136
+        shot = Brief(shot=dict(lead=True, full_body=True, dense=True))
+        result = evaluate_take(self.data, self.frames.tobytes(), shot, bottom=line)
+        crop = next(s for s in result.signals if s.kind == "lead_crop")
+        self.assertEqual((crop.before, crop.after), (40, 42))
