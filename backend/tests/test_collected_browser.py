@@ -62,6 +62,9 @@ def review_projection(report):
     for reason in ("project_only", "other_project"):
         report["items"].append(dict(candidate, id="test-" + reason, reason=reason, candidates=[],
                                     project="p01" if reason == "project_only" else None, work=None, playable=False))
+    for item in report["items"]:
+        if item["reason"] == "project_only":
+            item["match_note"] = "action_mismatch"
     return report
 
 
@@ -100,6 +103,9 @@ class CollectedBrowserTests(TestCase):
         expect(detail).to_contain_text("North · S04 · P08, P09")
         expect(detail).to_contain_text("Documented edit source")
         page.locator('[data-collection-filter="all"]').click()
+        select.select_option("notes")
+        expect(page).to_have_url(origin + "/#collected/notes")
+        expect(detail).to_contain_text("separate test")
         select.select_option("visual_candidate")
         expect(page).to_have_url(origin + "/#collected/candidates")
         page.reload()
@@ -130,6 +136,7 @@ class CollectedBrowserTests(TestCase):
         select.select_option("project_only")
         expect(detail).to_contain_text("North")
         expect(detail).to_contain_text("Yapım biliniyor")
+        expect(detail).to_contain_text("aksesuar sayısı")
         select.select_option("other_project")
         expect(detail).to_contain_text("Katalog dışı")
         select.select_option("conflict")

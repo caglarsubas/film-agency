@@ -166,11 +166,17 @@ function validCollection(data) {
   const code = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value)
   const local = value => typeof value === 'string' && slug.test(value)
   const ids = new Set()
+  const notes = new Map([
+    ['layer',['alternate','historical']], ['photo_insert',['alternate','historical']],
+    ['derived',['historical']], ['discarded',['rehearsal','historical']],
+    ['changes_requested',['rehearsal']], ['count_mismatch',['rehearsal']], ['action_mismatch',['project_only']]
+  ])
   const audited = ['shared','edit_source','alternate']
   const reasons = {linked:['exact_job','catalog','reference','historical','rehearsal','voice_test','archive_record',...audited],
     review:['prompt_only','conflict','no_match','missing_shot','visual_candidate','project_only','other_project']}
   return items.every(item => {
-    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans, archive_scope} = item ?? {}
+    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans, archive_scope, match_note} = item ?? {}
+    if (match_note !== undefined && !notes.get(match_note)?.includes(reason)) return false
     const reviewed = audited.includes(reason)
     const historical = reason === 'historical'
     const outside = reason === 'archive_record'
@@ -205,7 +211,8 @@ function validCollection(data) {
         !Array.isArray(candidates) ||
         !isDeepStrictEqual(item, {id, provider, model, created, status, reason, project, work, clip, plan, take,
           candidates, playable, ...(reviewed ? {plans} : {}), ...(historical ? {window} : {}),
-          ...(rehearsal ? {archive_plans} : {}), ...(archive_scope ? {archive_scope} : {})})) return false
+          ...(rehearsal ? {archive_plans} : {}), ...(archive_scope ? {archive_scope} : {}),
+          ...(match_note ? {match_note} : {})})) return false
     ids.add(id)
     return candidates.every(row => {
       const {project, work, plan} = row ?? {}

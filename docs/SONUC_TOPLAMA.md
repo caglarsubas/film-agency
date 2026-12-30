@@ -70,3 +70,17 @@ Yerel araç, yalnız sahibinin okuyabildiği `collection-input/resolutions.json`
 - [Katalog dışı eşleşenler](http://127.0.0.1:8777/#collected/archive-records) yalnız özgün yapım ve plan saptandığında kullanılır. `archive_record` için `project`, `work` ve `revision` boş, `archive_scope` ve `plans` doludur. Kapsam kısa bir yapım veya sürüm kodudur. Dosya yolu, hesap veya sağlayıcı iş kimliği kullanmayın. Yalnızca katalog dışında olduğu bilinen kayıt `other_project` olarak incelemede kalır.
 - Özel kanıtta `history.record_sha256` yapım kaydını, `visual.reference_sha256` karşılaştırma dosyasını tanımlar. `visual.source_frames` kaynak uzunluğuna eşit olmalıdır. `visual.matched_frames` en az 24 ayrı kaynak karesini, daha kısa bir videoda bütün kareleri kapsar. Birkaç benzer kareyle kendi başına karar verilmez. Özgün dosyanın özeti, iş kaydı veya alternatifler karşısında ölçülmüş hareket eşleşmesi incelenir. Toplayıcı yerel inceleme kararının bütünlüğünü sınar, görüntü analizini yeniden çalıştırmaz.
 - Aynı yapımın henüz plan ve deneme numarası bulunmayan bir videosu eski bir kurguda veya provada doğrulanabilir. Mevcut katalog kaydı korunur. Geçmiş kullanım güncel çalışmaya taşınmaz. Eski prova ve ses testlerinde aynı kodu taşıyan farklı çekimler `archive_scope` ile ayrılabilir.
+
+### İnceleme notları
+
+[Notu olan kayıtlar](http://127.0.0.1:8777/#collected/notes) aynı filtrede görülebilir. Özel kararda isteğe bağlı `match_note` kodu da kanıt özetiyle korunur. Not atama yapmaz ve çekim onayı vermez. Karar ile kanıt uyuşmazsa not gizlenir ve kayıt incelemeye döner.
+
+| Kod | Geçerli ilişki | Kapsam |
+| --- | --- | --- |
+| `layer` | `alternate`, `historical` | Görüntünün bir bölgesi veya katmanı doğrulandı |
+| `photo_insert` | `alternate`, `historical` | Başka bir planda sabit kare kullanıldı |
+| `derived` | `historical` | Kareler aynı kaynaktan geliyor, arada başka bir sürüm olabilir |
+| `discarded` | `rehearsal`, `historical` | Önceki incelemede elendi |
+| `changes_requested` | `rehearsal` | Önceki incelemede değişiklik istendi |
+| `count_mismatch` | `rehearsal` | Hedef biliniyor, aksesuar sayısı farklı |
+| `action_mismatch` | `project_only` | Kayıttaki hareket ve aksesuar sayısı uyuşmuyor, plan ataması bekliyor |

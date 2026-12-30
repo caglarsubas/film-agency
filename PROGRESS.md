@@ -1,17 +1,18 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T23:41:36+08:00
+Son güncelleme • 2026-12-30T23:52:35+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
 - [Katalog dışı çekimlerin](http://127.0.0.1:8777/#collected/archive-records) özgün yapım ve plan bilgisi ayrı gösteriliyor. API, CLI ve MCP aynı alanları denetliyor. Eski kullanım yalnız aynı yapımdaki numarasız kaynakla ilişkilendirilebiliyor. Farklı yapım, numaralı plan veya yetersiz kanıt inceleme gerektiriyor.
-- Yeni arşiv ayrımı çevrimdışı testlerden geçti. Özel kayıtların ikinci incelemesi ve bu sürümün yerel hizmette doğrulanması sürüyor.
+- İkinci eşleme turunda kapsamı doğrulanan kaynaklar eski kurgu, özgün prova, ses denemesi, hedef alternatif veya ayrı arşiv olarak kaydedildi. [İnceleme notları](http://127.0.0.1:8777/#collected/notes) bölgesel eşleşmeleri, geçmiş retleri ve devamlılık uyarılarını iki dilde gösteriyor. Belirsiz hareket [incelemede](http://127.0.0.1:8777/#collected/review) kaldı.
+- Aynı girdilerle iki çevrimdışı eşleme özdeş dizin üretti. Yeni dizin yayımlandıktan hemen sonra ilk okuma HTTP 503 döndürdü. Yeniden deneme ve art arda üç okuma beklenen raporla aynı sonucu verdi. Kalıcı bir hata görülmedi. Geçici hatanın nedeni doğrulanamadı.
 - [Sonuç arşivi](docs/SONUC_TOPLAMA.md#kurgu-kanıtıyla-yeniden-eşleme) ortak kurgu kaynağını hedeflenen alternatiften ayırıyor. Birden çok plan tek videoya bağlanabiliyor. Eski inceleme kimlikleri korunuyor.
 - Özel defter, video, sürüm ve kanıt özetleri birlikte doğrulanıyor. Kararsız planlar iki dilde filtreleniyor. Aynı planın kayıtlı örneği varsa iki video karşılaştırılabiliyor.
-- [Önceki kurgu](http://127.0.0.1:8777/#collected/history), özgün prova hedefi ve ses denemesi ayrı tutuluyor. Eski plan numaraları güncel çalışmaya aktarılmadı. Yerel arşivle eşleme tamamlandı. Belirsiz planların ve katalog dışı yapımların incelemesi sürüyor.
-- 798 kural doğrulaması ve 474 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 364 uygulama ve 61 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
+- [Önceki kurgu](http://127.0.0.1:8777/#collected/history), özgün prova hedefi ve ses denemesi ayrı tutuluyor. Eski plan numaraları güncel çalışmaya aktarılmadı. Özgün kayıtlarda karşılığı bulunmayan hareket için yönetmen kararı bekleniyor.
+- 798 kural doğrulaması ve 475 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 365 uygulama ve 61 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
 - Kalıcı yerel hizmette API, CLI ve MCP aynı raporu döndürdü. Arşiv, katalog ve kurgu dosyalarında aralık okumaları doğrulandı. Önceden kaydedilmiş bağlantı ve inceleme kimlikleri korundu. Yeni indirme, kuyruk işi, üretim veya harcama yok.
 
 ## Aşamalar

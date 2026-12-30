@@ -13,6 +13,7 @@ type Scan = {
 type Shot = {archive_scope?:string;archive_plans?:string[];window?:{edit:string;start:number;stop:number;fps:number};project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
 type Result = Shot & {
   id:string; provider:Provider; model:string; created:number; playable:boolean
+  match_note?:'layer'|'photo_insert'|'derived'|'discarded'|'changes_requested'|'count_mismatch'|'action_mismatch'
   status:'linked'|'review'; candidates:Shot[]; clip:string|null
   reason:'exact_job'|'catalog'|'reference'|'prompt_only'|'conflict'|'no_match'|'missing_shot'
     |'archive_record'|'historical'|'rehearsal'|'voice_test'|'shared'|'alternate'|'edit_source'|'visual_candidate'|'project_only'|'other_project'
@@ -115,6 +116,20 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
     other_project:t('This video belongs to a project outside the current catalog.',
       'Bu video mevcut katalogda bulunmayan bir yapıma ait.')
   }
+  const notes = {
+    layer:t('Only part of the image or one compositing layer was verified.',
+      'Görüntünün yalnızca bir bölümü veya tek bir katmanı doğrulandı.'),
+    photo_insert:t('A frame from this take supplied a still image within another shot.',
+      'Bu çekimden bir kare başka bir planın içinde sabit görüntü olarak kullanıldı.'),
+    derived:t('The sequence matches. An intermediate version may have been used in the edit.',
+      'Kare dizisi eşleşiyor. Kurguda bir ara sürüm kullanılmış olabilir.'),
+    discarded:t('The earlier review marked this take as discarded.', 'Önceki incelemede bu deneme elenmiş.'),
+    changes_requested:t('The earlier review requested changes.', 'Önceki incelemede değişiklik istenmiş.'),
+    count_mismatch:t('The intended action is clear. The number of props differs from the plan.',
+      'Hedef hareket doğrulandı. Aksesuar sayısı plandan farklı.'),
+    action_mismatch:t('The recorded action and prop count differ from the plan. Confirm whether this was a separate test.',
+      'Hareket ve aksesuar sayısı plandan farklı. Ayrı bir deneme olup olmadığını kontrol edin.')
+  }
   const status = {review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
   const kind:Partial<Record<Result['reason'],string>> = {
     shared:t('Shared source','Ortak kaynak'), alternate:t('Alternate','Alternatif'),
@@ -175,6 +190,9 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
         </p>
         {shot(current) && <p>{shot(current)}</p>}
         <p className="note" data-collection-reason={current.reason}>{reasons[current.reason]}</p>
+        {current.match_note && <p data-match-note={current.match_note} className="text-sm font-medium">
+          {notes[current.match_note]}
+        </p>}
         {span && <button className="secondary text-sm" aria-pressed={!!showGuide}
           onClick={()=>compare(showGuide ? '' : current.id)}>
           <ColumnsIcon/>{showGuide ? t('Close comparison','Karşılaştırmayı kapat') : t('Compare earlier edit','Önceki kurguyla karşılaştır')}
@@ -239,10 +257,10 @@ export default function Collected({route}:{route:string}) {
   const match = Object.entries(reasons).find(([,value])=>value[1]===slug)
   const filter = match?.[1][0] ?? (slug==='linked' ? 'linked' : slug==='review' ? 'review' : 'all')
   const data = report.data
-  const selectedReason = match?.[0] ?? ''
+  const selectedReason = slug==='notes' ? 'notes' : match?.[0] ?? ''
   const items = data?.items.filter(i=>(provider==='all' || i.provider===provider) && (!project ||
     (project==='-' ? !i.project : i.project===project || i.candidates.some(c=>c.project===project)))) ?? []
-  const visible = items.filter(i=>(filter==='all' || i.status===filter) && (!selectedReason || i.reason===selectedReason))
+  const visible = items.filter(i=>(filter==='all' || i.status===filter) && (selectedReason==='notes' ? !!i.match_note : !selectedReason || i.reason===selectedReason))
   const filters = {all:t('All','Tümü'),review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
   return <article data-collected>
     <div className="row mt-6 flex-wrap justify-between gap-4">
@@ -284,11 +302,12 @@ export default function Collected({route}:{route:string}) {
             <select className="max-w-full sm:max-w-72" value={selectedReason} data-collection-match
               aria-label={filter==='review' ? t('Review reason','İnceleme nedeni') : t('Match type','Eşleşme türü')}
               onChange={e=>{
-                const value=e.target.value as Result['reason']|''
-                const next=value ? reasons[value][1] : filter
+                const value=e.target.value as Result['reason']|'notes'|''
+                const next=value==='notes' ? 'notes' : value ? reasons[value][1] : filter
                 window.location.hash=next==='all' ? 'collected' : 'collected/'+next
               }}>
               <option value="">{filter==='review' ? t('All reasons','Tüm nedenler') : t('All match types','Tüm eşleşme türleri')}</option>
+              {filter==='all' && <option value="notes">{t('With review notes','İnceleme notu olanlar')} · {items.filter(i=>i.match_note).length}</option>}
               {(['review','linked'] as const).map(group=>(filter==='all' || filter===group) &&
                 <optgroup key={group} label={filters[group]}>
                   {Object.entries(reasons).map(([key,[status,,label]])=>status===group && <option key={key} value={key}>

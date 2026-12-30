@@ -250,6 +250,23 @@ class CollectionTests(TestCase):
             with self.assertRaises(ValueError):
                 collector.collect(self.root)
 
+    def test_review_note_does_not_link_or_expose_unverified_details(self):
+        collector.collect(self.root, pages(self.hg))
+        args = dict(kind="project_only", plans=[], work=None, revision=None)
+        proof = self.audit(**args, match_note="action_mismatch")
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual((row["status"], row["match_note"], row["plan"]), ("review", "action_mismatch", None))
+        proof.unlink()
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual(row["reason"], "conflict")
+        self.assertNotIn("match_note", row)
+        for note in ("layer", "discarded", "free_text"):
+            self.audit(**args, match_note=note)
+            with self.assertRaises(ValueError):
+                collector.collect(self.root)
+
     def test_earlier_use_preserves_unnumbered_clip_and_blocks_overrides(self):
         collector.collect(self.root, pages(self.hg))
         data = self.media["higgsfield"]

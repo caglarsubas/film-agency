@@ -47,6 +47,7 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 - `shared`, `edit_source` ve `alternate` için güncel çalışma kapsamındaki tüm kodlar `plans` dizisindedir. Çoklu kaynağa tekil plan veya deneme numarası verilmez.
 - `historical` için `window` eski kurgunun kodunu, kare hızını ve `[start, stop)` aralığını verir. `rehearsal` ve `voice_test` için özgün kodlar yalnız `archive_plans` içindedir. Bu üç türde güncel çalışma, plan ve deneme boş kalır.
 - `archive_record` doğrulanmış katalog dışı planı `archive_scope` ve `archive_plans` ile verir. `project`, `work`, `clip`, `plan` ve `take` boştur. `archive_scope` ayrıca eski prova ve ses testlerinde aynı numarayı taşıyan sürümleri ayırabilir. Güncel çekimleri sayarken yalnızca `linked` durumuna bakmayın, çalışma bilgisini de denetleyin.
+- İsteğe bağlı `match_note` yalnızca [tanımlı inceleme kodlarından](SONUC_TOPLAMA.md#inceleme-notları) birini alır. Serbest metin ve özel kanıt dosyaları rapora aktarılmaz. Durumu belirlemek için `status` alanını kullanın. Not hem eşlenen hem de incelemede kalan bir kayıtta görülebilir.
 - `GET /api/collected/clips/{id}/guide` doğrulanmış geçmiş kurgu dosyasını yerel olarak oynatır. İstemci başlangıç ve bitiş saniyelerini kare numaralarını `fps` değerine bölerek bulur.
 - `GET /api/collected/clips/{id}` yerel oynatma için rapordaki görüntüleme kimliğini alır. Tek aralık ve HEAD desteklenir. İçerik özeti sunucuda doğrulanır.
 

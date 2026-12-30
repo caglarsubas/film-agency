@@ -85,6 +85,18 @@ class Window(library.Record):
         return library.Source(path=f"collected/guide-{self.sha256}.mp4", size=self.size, sha256=self.sha256)
 
 
+# Only short, translatable findings cross the private evidence boundary.
+NOTE_KINDS = {
+    "layer": ("alternate", "historical"),
+    "photo_insert": ("alternate", "historical"),
+    "derived": ("historical",),
+    "discarded": ("rehearsal", "historical"),
+    "changes_requested": ("rehearsal",),
+    "count_mismatch": ("rehearsal",),
+    "action_mismatch": ("project_only",),
+}
+
+
 class Resolution(library.Record):
     """A private, versioned review of one immutable result. Never an approval."""
     job_key: Digest
@@ -95,6 +107,7 @@ class Resolution(library.Record):
     evidence_sha256: Digest
     window: Window | None = None
     archive_scope: library.ShotCode | None = None
+    match_note: library.ShotCode | None = None
     kind: Literal["archive_record", "historical", "rehearsal", "voice_test", "shared", "edit_source", "alternate",
                   "visual_candidate", "project_only", "other_project"]
     project: library.Slug | None
@@ -113,6 +126,7 @@ class Resolution(library.Record):
         if ((self.kind == "historical") != bool(self.window)
                 or (self.window and (self.work or self.model == "unknown" or self.sha256 == self.window.sha256))
                 or bool(self.project) != (self.kind not in ("other_project", "archive_record"))
+                or (self.match_note and self.kind not in NOTE_KINDS.get(self.match_note, ()))
                 or (self.archive_scope and not earlier)
                 or (self.kind == "archive_record" and not self.archive_scope)
                 or bool(self.work) != bool(self.revision) or (self.work and not self.project)
@@ -272,6 +286,9 @@ def _associate(entry, works, catalog, repeated, playable, guide_ok):
         if decision.archive_scope:
             extra["archive_scope"] = decision.archive_scope
     linked = bool((shots or extra) and not conflict)
+    # A note never creates a link and must disappear with disputed evidence.
+    if not conflict and decision and decision.match_note:
+        extra["match_note"] = decision.match_note
     candidates = []
     if not linked:
         hints = decision.targets() if decision and not conflict else shots + entry.suggestions
