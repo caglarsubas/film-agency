@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, ColumnsIcon, FloppyDiskIcon, ListChecksIcon, ScissorsIcon, SquaresFourIcon } from '@phosphor-icons/react'
 import { api, RequestError, session, useResource } from './api'
 import { Still } from './BoundaryReview'
+import { CutAnalysis, type Analysis } from './CutAnalysis'
 import { AfterCut, type SourceNotes } from './AfterCut'
 import { ShotChecks } from './ShotChecks'
 import type { Clip } from './Library'
@@ -43,24 +44,25 @@ export function Storyboard(props:Props) {
   const {clip,path}=props
   const [frame,remember]=useState(props.initialFrame)
   const endpoint = path+clip.id+'/storyboard'
-  const {data,error,reload} = useResource<{items:Saved[]}>(endpoint+'?review_key='+clip.review_key)
+  const {data,error,reload} = useResource<{items:Saved[]; analysis?:Analysis}>(endpoint+'?review_key='+clip.review_key)
   if (error) return <div className="row flex-wrap" role="alert">
     {t('Check the local edit and reload the storyboard.', 'Yerel kurguyu kontrol edip çekim panosunu yenileyin.')}
     <button className="secondary" onClick={reload}>{t('Retry','Yeniden dene')}</button>
   </div>
   if (!data) return <p role="status">{t('Loading shots…','Planlar yükleniyor…')}</p>
   return <ShotBoard {...props} initialFrame={frame} onFrame={n=>{remember(n);props.onFrame(n)}}
-    endpoint={endpoint} history={data.items} reload={reload}/>
+    endpoint={endpoint} analysis={data.analysis} history={data.items} reload={reload}/>
 }
 
 function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,onReview,onCompare,
-  endpoint,history,reload}:Props & {endpoint:string; history:Saved[]; reload:()=>void}) {
+  endpoint,history,reload,analysis}:Props & {endpoint:string; analysis?:Analysis; history:Saved[]; reload:()=>void}) {
   const {t,language}=useLanguage()
   const {markers,fps}=clip
   const [index,select]=useState(()=>Math.max(0,markers.findIndex(m=>m.frame===initialFrame)))
   const [versions,setVersions]=useState(history)
   const [past,inspect]=useState<number>()
   const [sheet,setSheet]=useState<number>()
+  const [analyzing,analyze]=useState(false)
   const [checking,showChecks]=useState(false)
   const [pending,saving]=useState(false)
   const [error,fail]=useState<number>()
@@ -107,6 +109,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
   function move(i:number) {
     if (i<0 || i>=markers.length || pending) return
     setSheet(undefined)
+    analyze(false)
     showChecks(false)
     inspect(undefined)
     fail(undefined)
@@ -157,13 +160,17 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
       </div>
       <div className="row flex-wrap">
         <button type="button" className="secondary text-sm" data-board-sheet disabled={pending}
-          onClick={()=>{showChecks(false);setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}}>
+          onClick={()=>{analyze(false);showChecks(false);setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}}>
           <SquaresFourIcon size={18}/>{sheet===undefined ? t('Contact sheet','Plan görselleri') : t('Back to shot','Plana dön')}
         </button>
         <button type="button" className="secondary text-sm" data-board-checks disabled={pending}
-          onClick={()=>{setSheet(undefined);showChecks(!checking)}}>
+          onClick={()=>{analyze(false);setSheet(undefined);showChecks(!checking)}}>
           <ListChecksIcon size={18}/>{checking ? t('Back to shot','Plana dön') : t('Shot checks','Plan kontrolleri')}
         </button>
+        {analysis && <button type="button" className="secondary text-sm" data-analysis-open disabled={pending}
+          onClick={()=>{setSheet(undefined);showChecks(false);analyze(!analyzing)}}>
+          {analyzing ? t('Back to shot','Plana dön') : t('After-cut review','Çekim sonrası inceleme')}
+        </button>}
       </div>
       <label className="min-w-0 text-sm">{t('Source edit','Kaynak kurgu')}
         <select data-board-edit className="mt-1" value={clip.id} onChange={e=>onEdit(e.target.value)} disabled={pending}>
@@ -177,7 +184,10 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
     </div>
     {markers[0].frame>0 && <p className="mb-3 text-sm text-ink/70">
       {t('Unmarked opening','İşaretsiz giriş')} · {markers[0].frame} {t('frames','kare')}</p>}
-    {checking ? <ShotChecks endpoint={endpoint} clip={clip} labels={labels} versions={latestVersions}
+    {analyzing && analysis ? <CutAnalysis data={analysis} clip={clip} playback={playback} seek={n=>{
+      const pos=markers.findIndex(m=>m.frame>n)
+      onReview(pos===-1 ? markers.length-1 : Math.max(0,pos-1), n)
+    }}/> : checking ? <ShotChecks endpoint={endpoint} clip={clip} labels={labels} versions={latestVersions}
       drafts={new Set(markers.filter(m=>drafts[m.frame]).map(m=>m.frame))} refresh={storageError ? undefined : reload}
       open={move} review={i=>{move(i);onReview(i,markers[i].frame)}}/> :
     sheet!==undefined ? <div data-contact-sheet>

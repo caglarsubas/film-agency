@@ -64,7 +64,7 @@ export function AfterCut({archive,path,takes,playback,clip,seek,next}:Props) {
       <ul>{prompts.map((p,i)=><li key={i}>{p}</li>)}</ul>
     </details>}
     {marks!==null && <details data-measurements>
-      <summary>{t('Frame changes to inspect','İncelenecek kare değişimleri')} · {marks.length}</summary>
+      <summary>{t('Original frame scan','İlk kare taraması')} · {marks.length}</summary>
       <p className="text-ink/70">{t('Measured on reduced frames. Camera moves, effects and intentional holds can trigger these cues.',
         'Küçültülmüş kareler ölçüldü. Kamera hareketleri, efektler ve bilinçli duraklamalar da işaretlenebilir.')}</p>
       <div className="row flex-wrap">

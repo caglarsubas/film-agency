@@ -133,3 +133,29 @@
 .after-cut button[aria-pressed=true] { border-color: rgb(var(--accent)); color: rgb(var(--accent)); }
 .after-cut .row:has(.secondary) { margin-block: .65rem; }
 .after-cut .board-stills { padding-bottom: 1rem; }
+
+.analysis-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.3rem;
+  margin-top: 1.25rem;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.analysis-columns > div { min-width: 0; }
+.analysis-case { border-top: 1px solid rgb(var(--silver) / .65); }
+.analysis-case summary { padding-block: .8rem; cursor: pointer; }
+.analysis-list { margin-top: .5rem; max-height: 27rem; overflow-y: auto; }
+.analysis-list button {
+  width: 100%;
+  border-top: 1px solid rgb(var(--silver) / .65);
+  min-height: 44px;
+  padding: .65rem .75rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.analysis-list button:is(:hover,[aria-pressed=true]) { background: rgb(var(--silver) / .16); }
+.analysis-list button[aria-pressed=true] { box-shadow: inset 3px 0 rgb(var(--accent)); }
+@container storyboard (min-width: 745px) {
+  .analysis-columns { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+}

@@ -239,7 +239,24 @@ class StoryboardBrowserTests(TestCase):
             row = dict(project=project, work=scope.id, clip=edit.id, request_id=str(uuid4()), base_version=0,
                        review_key=library.review_key(project,scope,edit), frame=5, end_exclusive=9, archive=archive, **notes)
             ingest(Manifest(rows=[row]), apply=True)
+            folder = root / "reviews" / "analysis"
+            folder.mkdir(parents=True)
+            sample_review = dict(version=2, review_key=row["review_key"], frames=edit.frames, captions=None,
+                                 speech_windows=None, audio_windows=None, source_frames=2, voice_windows=None,
+                                 cues=[dict(kind="source_scale", frame=2, through=3, value=48)],
+                                 comparisons=[dict(frame=4, source="Source log", feedback="Check gesture.",
+                                                   observed="One hand", status="review", next="Check the next angle.")])
+            (folder / (row["review_key"]+".json")).write_text(json.dumps(sample_review))
+            before = snapshot(root)
             page.reload()
+            board.locator("[data-analysis-open]").click()
+            board.locator("[data-analysis-case] summary").click()
+            expect(board.locator("[data-analysis-case]")).to_contain_text("One hand")
+            board.locator("[data-analysis-filter]").select_option("source")
+            board.locator("[data-analysis-cue]").click()
+            expect(board.locator("[data-analysis-frames] [data-frame='2']")).to_have_count(1)
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            board.locator("[data-analysis-open]").click()
             board.locator("[data-board-checks]").click()
             board.locator("[data-check-filter]").select_option("flagged")
             expect(board.locator("[data-check-open]")).to_have_count(1)
