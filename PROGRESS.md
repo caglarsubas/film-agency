@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T17:01:12+08:00
+Son güncelleme • 2026-12-30T17:06:33+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -11,7 +11,7 @@ Son güncelleme • 2026-12-30T17:01:12+08:00
 | M0 | FastAPI, React, TypeScript, PostgreSQL, yedi şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -342,6 +342,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Önceki iki yolcu olayı için aynı kişi üzerindeki yüz, boyun ve iki bilek görünür yol çizgisiyle eşleştirildi. Dışarıda durma ve yanlış cam farklı sinyallerdir. Önceki yanlış cam puanları değiştirilmedi. Kadrajda ilk kutu teması yerine ardışık karelerdeki kenar karşıtlığı karşılaştırılıyor. Önceki yanlış aralık doğrulanan kesilmeye taşındı.
 - İki ayrı incelemeyle karşılaştırılan beş yeni kaynakta bir kesilme doğru bulundu, iki temiz kadrajda uyarı olmadı, bir kadrajda yanlış uyarı çıktı ve bir pencere ölçümü sonuçsuz kaldı. Yol çizgisi görülemeyen kayıt yeni yolcu koşulunun olumlu kanıtı sayılmadı. Bağımsız 12 sayısal yolcu sınamasında tüm kararlar eşleşti.
 - 219 uygulama testi, 60 sayısal görüntü testi, 798 kural, 16 sözleşme, 15 QC ve altı istemci testi geçti. 12 komut satırı tekrarı ölçümlerle eşleşti. Yanlış kadraj uyarısında kaynak çözünürlüğü inceleniyor. Canlı üretim ve harcama kapalı.
+
+## M4 · Kaynak çözünürlüğünde alt kenar denetimi
+
+- Son RGB satırı görüntü küçültülmeden önce doğrulanıyor. Üç karelik aralık önceki karedeki zeminden bağımsız. İlgili çekimde işaret gerçek kesilme aralığının içinde kaldı. Ayrı çekimdeki yanlış uyarı yerini belirsizliğe bıraktı. Yeni görüntülere ait ilk kör puanlar değişmedi.
+- İlk sayısal kenar setinde 8/12, üç karelik düzeltme sonrasında aynı örneklerde 9/12 eşleşme görüldü. İkinci bağımsız sette 6/8 sonuç eşleşti. Üç kusur doğru aralıkta saptandı, iki temiz görüntü incelemeye kaldı. Zemin ayrımı ve yalnızca temas eden tabanlar hâlâ insan kontrolü gerektiriyor.
+- 219 uygulama testi, 61 görüntü testi, 798 kural, 16 sözleşme, 15 QC ve altı istemci testi geçti. Derleme, envanter ve Compose doğrulandı. 12 yerel komut satırı ölçümü eşleşti. Yalıtılmış API, MCP, CLI ve tarayıcı kontrolleri geçti. Kuyruk değişmedi. Çevrimdışı rapor iki ekran genişliğinde doğrulandı.
+- Sıradaki üretim adımı M1 olumlu dış eşleme ve M3 karşılaştırma sürümünden sağlayıcı başına ayrı iş hazırlığı. Canlı bağdaştırıcılar, ortak referans, erişim, maliyet ve işlem yetkisi doğrulanmadan pilot açılmaz. Docker motoru ve kalıcı uygulama süre aşımında. Özel dosyalar yerel kaldı. Canlı üretim veya harcama yok.
 
 ## Mimari kararlar
 

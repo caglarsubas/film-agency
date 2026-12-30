@@ -358,11 +358,16 @@ def luggage_cues(rows, starts, length):
     ]
 
 
-def evaluate_take(raw, gray, brief):
+def evaluate_take(raw, gray, brief, *, bottom=None):
     import numpy as np
 
     length = raw["frames"]
     starts = raw["starts"]
+    if bottom is not None and (
+        bottom.dtype != np.uint8 or bottom.ndim != 3 or bottom.shape[0] != length
+        or bottom.shape[1] < 16 or bottom.shape[2] != 3
+    ):
+        raise ValueError("Expected one native RGB border per frame")
     sampled = [Sample.model_validate(s) for s in raw["samples"]]
     if [s.frame for s in sampled] != indexes(starts, length, brief.shot) or len(gray) != length * 160 * 90:
         raise ValueError("Incomplete scan")
@@ -395,7 +400,7 @@ def evaluate_take(raw, gray, brief):
     found.extend(localized_jump(a, starts, rows))
     observations = []
     if brief.shot:
-        concerns, observations = shot_checks(raw, rows, a, brief.shot, brief.floor, sampled)
+        concerns, observations = shot_checks(raw, rows, a, brief.shot, brief.floor, sampled, bottom)
         found.extend(concerns)
         if brief.shot.dense_pose and (brief.cast or brief.motion):
             pose = raw["landmarks"]
@@ -491,6 +496,37 @@ def evaluate_take(raw, gray, brief):
     )
 
 
+def bottom_rows(path, clip):
+    """Read the final row before downscaling can blend shoes with ground."""
+    import numpy as np
+
+    # Decode a chroma-aligned row pair and retain only the last RGB line.
+    command = [
+        "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "1",
+        "-filter_threads", "1", "-protocol_whitelist", "file", "-f", "mov",
+        "-i", str(path), "-map", "0:v:0", "-an", "-sn", "-dn", "-vf",
+        "crop=iw:2:0:ih-2:exact=1,format=rgb24", "-fps_mode", "passthrough",
+        "-f", "rawvideo", "-",
+    ]
+    rows = np.empty((clip.frames, clip.width, 3), dtype=np.uint8)
+    size = 3 * clip.width
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        try:
+            for row in rows:
+                pair = proc.stdout.read(size * 2)
+                if len(pair) != size * 2:
+                    raise ValueError("Incomplete border decode")
+                row[:] = np.frombuffer(pair, dtype=np.uint8, offset=size).reshape(-1, 3)
+            if proc.stdout.read(1):
+                raise ValueError("Unexpected border frames")
+        finally:
+            if proc.poll() is None:
+                proc.stdout.close()
+    if proc.returncode or digest(path) != clip.source.sha256:
+        raise ValueError("Unverified source borders")
+    return rows
+
+
 def scan_take(spec):
     catalog = library.Catalog.model_validate_json(Path(spec["catalog"]).read_bytes())
     project = library.select(catalog.projects, spec["project"])
@@ -526,7 +562,9 @@ def scan_take(spec):
     )
     if brief.needs_pose:
         raw["landmarks"] = spec["landmarks"]
-    return evaluate_take(raw, gray, brief)
+    shot = brief.shot
+    bottom = bottom_rows(path, clip) if shot and shot.dense and shot.full_body else None
+    return evaluate_take(raw, gray, brief, bottom=bottom)
 
 
 if __name__ == "__main__":

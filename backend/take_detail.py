@@ -173,7 +173,24 @@ def border_contrast(image, x, right, side):
     return float(np.max(np.abs(np.convolve(local, [0.25] * 4, mode="valid"))))
 
 
-def edge_run(rows, count, gray):
+def ground_contrast(line, x, right):
+    """Strongest contiguous colour patch under the person on the native edge."""
+    import numpy as np
+
+    width = len(line)
+    lo, hi = round(x * width), round(right * width)
+    patch = max(4, width // 100)
+    if hi - lo < patch:
+        return 0.0
+    margin = 4 * patch
+    background = np.median(line[max(0, lo - margin) : hi + margin], axis=0)
+    cumulative = np.cumsum(line[lo:hi], axis=0, dtype=float)
+    sums = cumulative[patch - 1 :].copy()
+    sums[1:] -= cumulative[:-patch]
+    return float(np.abs(sums / patch - background).mean(axis=1).max())
+
+
+def edge_run(rows, count, gray, bottom):
     """A brief crop needs a consistent foreground track and contact with the same edge."""
     best = None
     best_rank = None
@@ -207,16 +224,27 @@ def edge_run(rows, count, gray):
                     for t in tracks
                     if t[0] == side and t[1] == row.frame - 1 and abs(t[2] - cx) <= 0.05
                 ]
-                history = previous[0][3][-3:] if len(previous) == 1 else []
-                history = history + [(gap, border_contrast(gray[row.frame], x, r, side))]
+                # Only the current three frames vote. Earlier ground must not
+                # hide the first three frames of a genuine crop.
+                history = previous[0][3][-2:] if len(previous) == 1 else []
+                native = side == 1 and bottom is not None
+                contrast = (
+                    ground_contrast(bottom[row.frame], x, r)
+                    if native
+                    else border_contrast(gray[row.frame], x, r, side)
+                )
+                history = history + [(gap, contrast)]
                 gaps, contrast = zip(*history)
                 if len(gaps) >= 3 and min(gaps) <= 0.005 and median(gaps) <= 0.0095:
                     # Rank sustained edge evidence across the track. A single
                     # high-contrast frame cannot override a visible gap.
-                    rank = (median(gaps) <= 0.005, min(contrast), median(contrast))
+                    # On the bottom edge a box alone is insufficient. Weak
+                    # evidence stays open for review, even with no visible gap.
+                    supported = not native or min(contrast) >= 20
+                    rank = (supported, median(gaps) <= 0.005, min(contrast), median(contrast))
                     if best_rank is None or rank > best_rank:
                         best_rank = rank
-                        best = row.frame - len(gaps) + 1, row.frame
+                        best = (row.frame - len(gaps) + 1, row.frame), supported
                 updated.append((side, row.frame, cx, history))
         tracks = updated
     return best

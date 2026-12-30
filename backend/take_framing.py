@@ -284,7 +284,7 @@ def pose_track(data, first, stop):
     return values
 
 
-def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
+def shot_checks(raw, rows, gray, spec, floor=None, sampled=None, bottom=None):
     first, stop = spec.first, spec.stop or raw["frames"]
     if (
         not first + 2 <= stop <= raw["frames"]
@@ -337,15 +337,22 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
     def evidence(predicate):
         return next((span for w in windows if (span := sustained(w, predicate))), None)
 
-    def brief_crop():
+    def brief_crop(fallback):
+        uncertain = None
         if spec.dense:
             for lo, hi in zip([first, *cuts], [*cuts, stop], strict=True):
                 detail = [
                     r for r in sampled if lo <= r.frame < hi and r.frame not in returns
                 ]
-                if pair := edge_run(detail, spec.count or 1, gray):
-                    return pair
-        return None
+                if match := edge_run(detail, spec.count or 1, gray, bottom):
+                    if match[1]:
+                        return match
+                    uncertain = uncertain or match
+        if uncertain:
+            return uncertain
+        # Sparse detections alone must not override missing dense support.
+        pair = evidence(fallback)
+        return pair, not spec.dense or bottom is None
 
     if spec.windows:
         result = None if cuts else spec.windows.measure(windows[0])
@@ -379,8 +386,9 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
                 return "crop"
             return "full" if y > 0.02 and b < (0.98 if spec.dense else 0.97) else None
 
-        if cropped := brief_crop() or evidence(lambda row: crop_state(row) == "crop"):
-            cue("lead_crop", cropped)
+        cropped, supported = brief_crop(lambda row: crop_state(row) == "crop")
+        if cropped:
+            cue("lead_crop" if supported else "body_unverified", cropped)
         elif spec.dense and lead_uncertain(
             principal(foreground(r))
             for r in sampled
@@ -443,7 +451,7 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
         else:
             cue("framing_unverified")
         if spec.full_body:
-            crop = brief_crop() or evidence(
+            crop, supported = brief_crop(
                 lambda r: (
                     count_matches(r)
                     and any(y <= 0.005 or b >= 0.995 for _, y, _, b in foreground(r))
@@ -456,7 +464,7 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
                 )
             )
             if crop:
-                cue("body_crop", crop)
+                cue("body_crop" if supported else "body_unverified", crop)
             elif full:
                 seen("body_visible", full, spec.count)
             else:

@@ -512,3 +512,26 @@ class DetailedChecks(TestCase):
             pulse = scan(self.frames, self.data, **shot)[0]["lead_crop"]
             self.assertGreaterEqual(pulse.before, 39)
             self.assertLess(pulse.after, 47)
+
+    def test_native_row_separates_a_ground_gap_from_a_crop(self):
+        shot = Brief(shot=dict(dense=True, full_body=True, count=1))
+        self.data["samples"] = [
+            dict(frame=i, detections=[person(bottom=1.0)]) for i in range(61)
+        ]
+        self.frames[:, -1, 26:40] = 200
+        line = np.full((61, 640, 3), 80, dtype=np.uint8)
+
+        def check():
+            return {s.kind: s for s in evaluate_take(
+                self.data, self.frames.tobytes(), shot, bottom=line
+            ).signals}
+
+        line[3, 110:150] = 250
+        line[:, 380:] = 210
+        self.assertTrue(check()["body_unverified"].uncertain)
+        line[27:30, 110:150] = [180, 30, 30]
+        crop = check()["body_crop"]
+        self.assertEqual((crop.before, crop.after), (27, 29))
+        for invalid in (line[:-1], line[:, :, 0], line.astype(float)):
+            with self.assertRaises(ValueError):
+                evaluate_take(self.data, self.frames.tobytes(), shot, bottom=invalid)
