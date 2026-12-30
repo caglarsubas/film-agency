@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T01:25:30+08:00
+Son güncelleme • 2026-12-31T01:28:39+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Sabit çekimlerde aksesuar dizilimi, ilk adet, boşalan konum ve alım sayısı ayrı denetleniyor. Fazladan sıranın son elemanı, hedef sıranın sağ ucuyla karıştırılmıyor. Kesme, eksik kadraj ve yer değiştirmede karar erteleniyor. 68 sayısal test ve arayüz tip denetimi geçti.
 - Yönetmen kararına bağlı başarısız prova sınıfı eklendi. Özgün hedefin doğrulanması çekim onayı vermiyor. Yerel karar hazırlandı. Toplayıcının 20 testi, 18 istemci testi ve arayüz tip denetimi geçti. Devamlılık incelemesi ve yerel dizin güncellemesi sürüyor.
 - [Katalog dışı çekimlerin](http://127.0.0.1:8777/#collected/archive-records) özgün yapım ve plan bilgisi ayrı gösteriliyor. API, CLI ve MCP aynı alanları denetliyor. Eski kullanım yalnız aynı yapımdaki numarasız kaynakla ilişkilendirilebiliyor. Farklı yapım, numaralı plan veya yetersiz kanıt inceleme gerektiriyor.
 - İkinci eşleme turunda kapsamı doğrulanan kaynaklar eski kurgu, özgün prova, ses denemesi, hedef alternatif veya ayrı arşiv olarak kaydedildi. [İnceleme notları](http://127.0.0.1:8777/#collected/notes) bölgesel eşleşmeleri, geçmiş retleri ve devamlılık uyarılarını iki dilde gösteriyor.

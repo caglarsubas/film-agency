@@ -87,6 +87,11 @@ class Signal(Measurement):
         "floor_crossing",
         "floor_start",
         "screen_side",
+        "grid_inventory",
+        "grid_layout",
+        "grid_position",
+        "grid_quantity",
+        "grid_unverified",
         "paired_highlights",
         "unverified_pair",
         "head_lift",
@@ -103,6 +108,7 @@ class Signal(Measurement):
     @property
     def uncertain(self):
         return self.kind in {
+            "grid_unverified",
             "stop_boundary",
             "window_unverified",
             "hold_unverified",

@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import median
 import subprocess
 import sys
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import Field, model_validator
@@ -71,6 +71,7 @@ class Brief(Record):
     unbroken: bool = False
     staging: Staging | None = None
     single_pull: PullArea | None = None
+    pickup_rows: list[Annotated[int, Field(ge=1, le=32)]] | None = Field(default=None, min_length=1, max_length=16)
     establish_pair_at_end: bool = False
     continuous_pullback: bool = False
     passing_greeting: bool = False
@@ -471,6 +472,18 @@ def evaluate_take(raw, gray, brief, *, bottom=None):
                 found.extend(texture_cues(a[lo:hi], lo))
         elif hi - lo > 1:
             found.append(Signal(kind="short_sample", before=lo, after=hi - 1, value=hi - lo))
+    if brief.pickup_rows and length >= 2:
+        from backend.prop_continuity import inspect_grid
+
+        # A cut invalidates grid coordinates. Report missing coverage instead
+        # of subtracting unrelated camera setups.
+        inventory = inspect_grid(a.astype(np.uint8), expected_rows=brief.pickup_rows) if len(starts) == 1 else None
+        if inventory is None:
+            found.append(Signal(kind="grid_unverified", before=0, after=length-1, value=0))
+        else:
+            for issue in inventory.issues:
+                count = sum(inventory.opening) if issue in ("layout", "inventory") else len(inventory.vacancies)
+                found.append(Signal(kind="grid_" + issue, before=0, after=length-1, value=count))
     if brief.luggage and length >= 2:
         found.extend(luggage_cues(rows, starts, length))
     if (d := brief.detail) and length >= 2:
