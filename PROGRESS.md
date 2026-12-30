@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T10:03:14+08:00
+Son güncelleme • 2026-12-30T10:03:58+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -15,6 +15,9 @@ Son güncelleme • 2026-12-30T10:03:14+08:00
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
+
+- Bağımsız [M1 provası](README.md#m1-salt-okunur-panel-denetimi) geçici PostgreSQL kümesinde ayrı süreçler kullanır. Üç sabit sentetik çalışma için 36 salt okunur istekte üç olumlu eşleşme ve dokuz beklenen ret doğrulandı. Üç eski sürüm, üç yabancı kapsam ve üç karar değişikliği reddedildi. Tüm sonuçlarda çekim izni kapalı kaldı.
+- 19 hedefli test geçti. Bağlı panel okunmadı veya değiştirilmedi. Olumlu dış eşleme hâlâ bekliyor.
 
 - [Komut satırı denetimi](README.md#m1-salt-okunur-panel-denetimi) üç sabit örneği kabul eder. Yerel süreç ağ erişimi olmadan çalışır. Yetkili istemci yalnızca durum, filtreli liste ve yeniden durum okumasını iletir. Kural sayıları üç kaynakta karşılaştırılır. Eşleşme sonucu yalnız denetim içindir.
 - Üç sentetik olumlu örnek geçti. Bağlı panelde aynı denetim üç kez `not_found` ve `allowed=false` döndürdü. Erişim hatası, yanlış kapsam ve tutarsız kayıt ayrı ele alınır.

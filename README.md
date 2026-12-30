@@ -52,6 +52,14 @@ docker compose up -d --wait --no-build --pull never
 
 ## M1 salt okunur panel denetimi
 
+Önce Mac’te bağımsız ve çevrimdışı bir prova çalıştırabilirsiniz. PostgreSQL komut satırı araçları ve hazırlanmış Python ortamı gerekir.
+
+```bash
+.venv/bin/python -B -m backend.panel_rehearsal
+```
+
+Komut geçici PostgreSQL kümesi kurar ve her senaryoda gerçek eşleme aracını ayrı bir süreçte salt okunur çalıştırır. Panelin yerine sabit sentetik yanıtlar kullanır. Üç eşleşme ile eski sürüm, yanlış çalışma ve okuma sırasında değişen kararın üçer kez reddedilmesi beklenir. Çıkış kodu 0, `synthetic=true`, `failed=0` ve `allowed=false` başarılı provayı gösterir. Bağlı panelde olumlu eşleşme ayrıca doğrulanmalıdır.
+
 Yerel arayüz panel yanıtlarını taklit eder. Ayrı komut satırı aracı yalnızca üç sentetik çalışma kodunu kabul eder. Çalışan Compose ortamında bir yetkili istemci aşağıdaki süreci başlatabilir.
 
 ```bash
@@ -112,7 +120,7 @@ Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu dene
 ```bash
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_panel_rehearsal backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
 ```
 
 Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.
