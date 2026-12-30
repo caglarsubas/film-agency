@@ -281,3 +281,89 @@ class BlockingChecks(TestCase):
 
         self.assertEqual(cues(self.data)["floor_crossing"].before, 60)
         self.assertNotIn("floor_crossing", cues(raw([0, 51], 91)))
+
+
+class DetailedChecks(TestCase):
+    def setUp(self):
+        self.frames = scene(61)
+        self.data = raw([0], 61)
+        self.pose = dict(
+            take_key=self.data["key"],
+            frames=61,
+            rows=[
+                dict(
+                    frame=n,
+                    people=[
+                        dict(
+                            neck=[0.5, 0.38, 0.9],
+                            root=[0.5, 0.57, 0.9],
+                            left=[0.46, 0.81, 0.9],
+                            right=[0.54, 0.81, 0.9],
+                        )
+                    ],
+                )
+                for n in range(61)
+            ],
+        )
+        self.data["landmarks"] = self.pose
+        self.band = dict(left=0.21, right=0.79, top=0.24, sill=0.42)
+
+    def test_dense_crop_never_reads_beyond_its_interval(self):
+        from backend.take_scan import indexes
+
+        shot = dict(first=10, stop=22, lead=True, full_body=True, dense=True)
+        selected = indexes([0], 61, Brief(shot=shot).shot)
+        self.assertEqual(sorted(set(range(10, 22)) | set(indexes([0], 61))), selected)
+        with self.assertRaises(ValueError):
+            scan(self.frames, self.data, **shot)
+        self.data["samples"] = [
+            dict(frame=n, detections=[person(bottom=1.0 if n in (0, 4, 9, 16, 17, 18) else 0.85)])
+            for n in selected
+        ]
+        self.assertEqual(scan(self.frames, self.data, **shot)[0]["lead_crop"].before, 16)
+        for r in self.data["samples"]:
+            if r["frame"] == 17:
+                r["detections"] = []
+        self.assertNotIn("lead_crop", scan(self.frames, self.data, **shot)[0])
+
+    def test_short_step_requires_multiple_samples_and_the_correct_timeline(self):
+        def check():
+            return scan(self.frames, self.data, dense=True, lead=True, hold_from=24)
+
+        self.pose["rows"][29]["people"][0]["left"][1] = 0.892
+        self.assertNotIn("late_stop", check()[0])
+        for row in self.pose["rows"][29:]:
+            row["people"][0]["left"][1] = 0.882
+        self.assertEqual(check()[0]["late_stop"].before, 27)
+        self.pose["rows"] = self.pose["rows"][::3]
+        with self.assertRaises(ValueError):
+            check()
+
+    def test_small_residual_descent_gets_review_and_not_a_pass(self):
+        for n, y in enumerate([0.76, 0.777, 0.789, 0.801, 0.805, 0.807, 0.81], 24):
+            self.pose["rows"][n]["people"][0]["left"][1] = y
+        signals, seen = scan(self.frames, self.data, lead=True, hold_from=24, dense=True)
+        self.assertTrue(signals["stop_boundary"].uncertain)
+        self.assertNotIn("steady_feet", seen)
+
+    def test_legs_must_belong_to_the_figure_in_the_marked_band(self):
+        self.pose["rows"] = self.pose["rows"][::3]
+        for row in self.data["samples"]:
+            row["detections"] = [
+                dict(label="car", box=[0.1, 0.14, 0.93, 0.93], score=0.9),
+                dict(label="person", box=[0.42, 0.3, 0.58, 0.87], score=0.8),
+            ]
+
+        def check():
+            return scan(self.frames, self.data, passenger=self.band)[0]
+
+        self.assertIn("feet_below_window", check())
+        for pose in self.pose["rows"]:
+            pose["people"][0]["right"][0] = 0.8
+        self.assertTrue(check()["window_unverified"].uncertain)
+        for row in self.data["samples"]:
+            row["detections"][-1]["box"] = [0.34, 0.28, 0.39, 0.41]
+        self.band.update(exclude_left=0.25, exclude_right=0.45)
+        self.assertIn("window_mismatch", check())
+        self.band["exclude_right"] = 0.37
+        self.assertTrue(check()["window_unverified"].uncertain)

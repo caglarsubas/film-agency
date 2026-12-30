@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from backend import library
 from backend.semantic_scan import digest
-from backend.take_motion import Landmarks
+from backend.take_motion import FrameLandmarks, Landmarks
 from backend.take_scan import Brief
 
 
@@ -35,6 +35,7 @@ def attach(spec):
     scale = 640 / max(clip.width, clip.height)
     width, height = round(clip.width * scale), round(clip.height * scale)
     helper = Path(__file__).resolve().parents[1] / "araclar" / "pose.swift"
+    schema = FrameLandmarks if brief.shot and brief.shot.dense_pose else Landmarks
     command = [
         "ffmpeg",
         "-nostdin",
@@ -68,13 +69,13 @@ def attach(spec):
     ]
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as decoder:
         lines = subprocess.check_output(
-            ["/usr/bin/swift", str(helper), str(width), str(height), "3"],
+            ["/usr/bin/swift", str(helper), str(width), str(height), str(schema.stride)],
             stdin=decoder.stdout,
             stderr=subprocess.DEVNULL,
         ).splitlines()
     if decoder.returncode or not lines or int(lines[-1]) != clip.frames or digest(path) != clip.source.sha256:
         raise ValueError("Incomplete pose scan")
-    data = Landmarks(take_key=key, frames=clip.frames, rows=[json.loads(line) for line in lines[:-1]])
+    data = schema(take_key=key, frames=clip.frames, rows=[json.loads(line) for line in lines[:-1]])
     return dict(spec, landmarks=data.model_dump())
 
 

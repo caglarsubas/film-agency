@@ -245,3 +245,14 @@ Aşağıdaki örnek yalnızca `brief` alanını gösterir. Koordinatlar kaynak k
 - Ölçüm yapılamadığında belirsizlik işaretleri döner. Saptanamayan bir uyarı, koşulun sağlandığına dair kanıt değildir.
 - `floor` ve `shot.hold_from` bir aradaysa son görünümdeki baskın kişinin işaretli çizginin ötesinde kalması aranır. Karşılaştırma için kadrajda açık bir zemin sınırı gerekir. Bu ipucu ayakkabının yüzeye değdiği ilk kareyi vermez. Poz örnekleri eksikken dahi kutu alt sınırı ölçülebilir.
 - Hareketli kamerada kısa bir aydınlanma öncesi ve sonrasındaki benzer uzunlukta aralıkların değişimi karşılaştırılır. Konu ve ortam ayrıntıları korunmadığında kesme uyarısı bastırılmaz. Bu ayrım genel taramanın ham kesme adaylarını değiştirmez.
+
+### Kısa hareket ve kısmi yan görünüm
+
+- `shot.dense: true` ile `full_body` seçilen aralıktaki her karede kişi kutularını gözden geçirir. Aynı üst veya alt kenarda art arda temas kısa bir kesilmeyi gösterebilir. `hold_from` ile yerel poz çıkarımı her kareyi örnekler. Küçük bir hareket durma sınırında sürüyorsa `stop_boundary` ile inceleme açılır. Temas anını bu sinyalden çıkarmayın. Varsayılan seyrek örnekleme ve eski kayıtlar korunur.
+- `shot.passenger` sabit bir yan görünümde tek küçük yolcu beklentisi içindir. Sol üst köşeden itibaren 0–1 aralığında `left`, `right`, `top` ve alt cam çizgisi `sill` gerekir. Yalnızca yanlış camın kesin görülen bölümünü biliyorsanız `exclude_left` ve `exclude_right` ekleyin. Kapalı direğin yerini tahmin etmeyin. İki tam pencere biliniyorsa ayrı `windows` seçeneği geçerlidir.
+- `feet_below_window` boyun ve iki ayak bileğinin aynı kişi kutusuyla eşleştiğini ve ayakların cam çizgisinin belirgin altında göründüğünü bildirir. Oturma yeri veya kişi kimliği doğrulanmaz. İkinci bir yolcu, örtülme veya yetersiz kanıt varsa kareleri inceleyin.
+- `passenger` ve `hold_from` için önce `backend.take_pose` sonra `backend.take_scan` çalıştırın. Poz verisini aynı çekim ve örnekleme aralığıyla tekrar çıkarın. `dense` yalnızca gövde veya duruş koşulunda geçerlidir.
+
+```json
+{"brief":{"shot":{"passenger":{"left":0.2,"right":0.8,"top":0.25,"sill":0.5,"exclude_left":0.22,"exclude_right":0.36}}}}
+```

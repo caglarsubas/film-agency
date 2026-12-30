@@ -48,8 +48,10 @@ class Signal(Measurement):
         "tight_opening",
         "late_flash",
         "late_stop",
+        "stop_boundary",
         "lead_crop",
         "window_mismatch",
+        "feet_below_window",
         "side_loss",
         "cut_count",
         "cut_timing",
@@ -100,6 +102,7 @@ class Signal(Measurement):
     @property
     def uncertain(self):
         return self.kind in {
+            "stop_boundary",
             "window_unverified",
             "hold_unverified",
             "flash_unverified",

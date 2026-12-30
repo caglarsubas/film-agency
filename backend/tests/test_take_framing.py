@@ -73,3 +73,19 @@ class BlockingContracts(TestCase):
         ]:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 Brief(shot=invalid)
+
+    def test_passenger_and_dense_sampling_require_explicit_geometry_or_task(self):
+        band = dict(left=0.2, right=0.8, top=0.28, sill=0.43)
+        self.assertTrue(Brief(shot=dict(passenger=band)).needs_pose)
+        self.assertFalse(Brief(shot=dict(dense=True, lead=True, full_body=True)).needs_pose)
+        self.assertTrue(Brief(shot=dict(dense=True, lead=True, hold_from=8)).shot.dense_pose)
+        for shot in [
+            dict(passenger=dict(band, left=0.83)),
+            dict(passenger=dict(band, exclude_left=0.37)),
+            dict(passenger=dict(band, exclude_left=0.17, exclude_right=0.31)),
+            dict(passenger=band, count=1, planted=True),
+            dict(passenger=band, count=2, full_body=True),
+            dict(dense=True, continuous=True),
+        ]:
+            with self.subTest(shot=shot), self.assertRaises(ValueError):
+                Brief(shot=shot)

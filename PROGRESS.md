@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:45:11+08:00
+Son güncelleme • 2026-12-30T16:16:33+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -309,6 +309,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Aynı görüntülerin son tekrarında 18 sapmanın 12’si işaretlendi. Üç yanlış kesme uyarısı kalktı. Bu sonuç yeni bağımsız puan değildir. Yolcu görünürlüğü, çok kısa adımlar ve aralıklı kadraj kaybı için kare incelemesi gerekiyor. Kaynağı dolaylı eşleşen çekimler katalog dışında tutuldu.
 - 215 uygulama ve 51 görüntü testi, 798 kural denetimi, 16 sözleşme, 15 QC ve beş istemci testi geçti. Derleme, envanter ve Compose kontrolleri başarılı. 25 katalog ölçümü komut satırında aynı sonucu verdi. Yalıtılmış API, MCP, CLI ve tarayıcıda okuma doğrulandı. Kuyruk değişmedi.
 - Docker Desktop açık ancak motor ve kalıcı hizmet yanıt vermedi. Yerel bağımsız değerlendirme ve uygulama durumu ayrı tutuldu. Canlı üretim, sağlayıcı isteği ve harcama yok.
+
+## M4 · Kısa hareket ve yolcu görünürlüğü
+
+- İsteğe bağlı kare sıklığında inceleme, kısa kadraj kaybı ve durma sınırındaki ayak hareketi için eklendi. Sabit araçta yalnızca görülen cam bölümü ve eşleşen ayaklar kullanılabiliyor. Belirsiz durma anı otomatik karar vermiyor.
+- Önceden kaçan altı örneğin tekrarında altısı da incelemeye girdi. Üçü dolaylı yolcu belirtisi. Önceki puanlar korunuyor. Bağımsız ölçüm için ayrılan görüntüler ve sayısal sınama sonuçları karşılaştırma öncesi sabitlendi.
+- 55 sayısal görüntü ve beş sözleşme testi geçti. 23 yerel komut satırı tekrarı aynı çıktıyı verdi. Ayrık değerlendirme ve regresyon sürüyor. Canlı üretim ve harcama kapalı.
 
 ## Mimari kararlar
 

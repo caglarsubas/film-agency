@@ -1,7 +1,7 @@
 """Offline motion cues. A pose is useful only in its declared screen region and view."""
 
 from statistics import median
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
@@ -20,15 +20,22 @@ class PoseRow(Record):
 
 
 class Landmarks(Record):
+    stride: ClassVar[int] = 3
     take_key: ReviewKey
     frames: int = Field(gt=0)
     rows: list[PoseRow]
 
     @model_validator(mode="after")
     def complete(self):
-        if [s.frame for s in self.rows] != list(range(0, self.frames, 3)):
+        if [s.frame for s in self.rows] != list(range(0, self.frames, self.stride)):
             raise ValueError("Incomplete landmarks")
         return self
+
+
+class FrameLandmarks(Landmarks):
+    """A separate schema prevents treating a sparse pose scan as a full track."""
+
+    stride: ClassVar[int] = 1
 
 
 class Motion(Record):

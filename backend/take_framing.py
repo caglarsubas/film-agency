@@ -7,7 +7,8 @@ from pydantic import Field, model_validator
 
 from backend.semantic import Record, Unit
 from backend.take_blocking import Windows, principal, settling, side_hold, terminal_crossing
-from backend.take_motion import Landmarks
+from backend.take_detail import Passenger, boundary_motion, edge_run, late_step
+from backend.take_motion import FrameLandmarks, Landmarks
 from backend.take_review import Observation, Signal
 
 
@@ -25,6 +26,8 @@ class Shot(Record):
     bend_return: bool = False
     flash_by: int | None = Field(default=None, ge=0)
     throughout: bool = False
+    dense: bool = False
+    passenger: Passenger | None = None
     windows: Windows | None = None
     hold_side: Literal["left", "right"] | None = None
     cut_at: int | None = Field(default=None, gt=0)
@@ -47,6 +50,10 @@ class Shot(Record):
             self.continuous or self.cut_at <= self.first or self.stop is not None and self.cut_at >= self.stop
         ):
             raise ValueError("The expected cut must be inside a changeable view")
+        if self.dense and not (self.full_body or self.hold_from is not None):
+            raise ValueError("Dense sampling requires a body or stop requirement")
+        if self.passenger and (self.windows or self.needs_ankles or self.lead or self.full_body):
+            raise ValueError("Scope the seated figure separately from other pose checks")
         if self.hold_from is not None:
             if (
                 not self.lead
@@ -70,6 +77,7 @@ class Shot(Record):
             or self.continuous
             or self.portrait
             or self.flash_by is not None
+            or self.passenger
             or self.windows
             or self.hold_side
             or self.lead
@@ -80,6 +88,14 @@ class Shot(Record):
 
     @property
     def needs_pose(self):
+        return self.needs_ankles or self.passenger is not None
+
+    @property
+    def dense_pose(self):
+        return self.dense and self.hold_from is not None
+
+    @property
+    def needs_ankles(self):
         return self.planted or self.bend_return or self.hold_from is not None
 
 
@@ -222,7 +238,7 @@ def pose_track(data, first, stop):
     return values
 
 
-def shot_checks(raw, rows, gray, spec, floor=None):
+def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
     first, stop = spec.first, spec.stop or raw["frames"]
     if not first + 2 <= stop <= raw["frames"] or spec.flash_by is not None and spec.flash_by >= stop:
         raise ValueError("Shot exceeds take")
@@ -270,6 +286,14 @@ def shot_checks(raw, rows, gray, spec, floor=None):
     def evidence(predicate):
         return next((span for w in windows if (span := sustained(w, predicate))), None)
 
+    def brief_crop():
+        if spec.dense:
+            for lo, hi in zip([first, *cuts], [*cuts, stop], strict=True):
+                detail = [r for r in sampled if lo <= r.frame < hi and r.frame not in returns]
+                if pair := edge_run(detail, spec.count or 1):
+                    return pair
+        return None
+
     if spec.windows:
         result = None if cuts else spec.windows.measure(windows[0])
         if result:
@@ -302,7 +326,7 @@ def shot_checks(raw, rows, gray, spec, floor=None):
                 return "crop"
             return "full" if y > 0.02 and b < 0.97 else None
 
-        if cropped := evidence(lambda row: crop_state(row) == "crop"):
+        if cropped := brief_crop() or evidence(lambda row: crop_state(row) == "crop"):
             cue("lead_crop", cropped)
         elif full := evidence(lambda row: crop_state(row) == "full"):
             seen("body_visible", full, 1)
@@ -351,7 +375,7 @@ def shot_checks(raw, rows, gray, spec, floor=None):
         else:
             cue("framing_unverified")
         if spec.full_body:
-            crop = evidence(
+            crop = brief_crop() or evidence(
                 lambda r: count_matches(r) and any(y <= 0.005 or b >= 0.995 for _, y, _, b in foreground(r))
             )
             full = evidence(
@@ -378,9 +402,17 @@ def shot_checks(raw, rows, gray, spec, floor=None):
         else:
             cue("side_unverified")
     if spec.needs_pose:
-        data = Landmarks.model_validate(raw["landmarks"])
+        schema = FrameLandmarks if spec.dense_pose else Landmarks
+        data = schema.model_validate(raw["landmarks"])
         if data.take_key != raw["key"] or data.frames != raw["frames"]:
             raise ValueError("Unmatched pose timeline")
+        if spec.passenger:
+            result = None if cuts else spec.passenger.measure(windows[0], data)
+            if result:
+                cue(*result)
+            else:
+                cue("window_unverified")
+            return concerns, observations
         if spec.hold_from is not None:
             if spec.hold_from >= stop:
                 raise ValueError("Hold deadline outside the take")
@@ -389,13 +421,19 @@ def shot_checks(raw, rows, gray, spec, floor=None):
                 if crossing and stop - crossing[1] <= 6:
                     lo, hi, offset = crossing
                     cue("floor_crossing", (lo, hi), offset)
-            result = (
-                None
-                if any(n >= spec.hold_from for n in cuts) or raw["fps"] != 24
-                else settling(data, spec.hold_from, stop, spec.lane_left, spec.lane_right)
-            )
+            result = boundary = None
+            if not any(n >= spec.hold_from for n in cuts) and raw["fps"] == 24:
+                args = (spec.hold_from, stop, spec.lane_left, spec.lane_right)
+                if spec.dense_pose:
+                    result = late_step(data, *args)
+                    boundary = boundary_motion(data, *args)
+                    data = Landmarks(take_key=data.take_key, frames=data.frames, rows=data.rows[::3])
+                if result is None:
+                    result = settling(data, *args)
             if result and result[1] >= 0.045:
                 cue("late_stop", *result)
+            elif boundary:
+                cue("stop_boundary", *boundary)
             elif result and result[1] <= 0.025:
                 seen("steady_feet", *result)
             else:

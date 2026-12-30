@@ -88,8 +88,14 @@ class Brief(Record):
         return bool(self.cast or self.motion or (self.shot and self.shot.needs_pose))
 
 
-def indexes(starts, frames):
-    return sorted(set(sample_indexes(starts, frames)) | set(range(0, frames, 15)))
+def indexes(starts, frames, shot=None):
+    selected = set(sample_indexes(starts, frames)) | set(range(0, frames, 15))
+    if shot and shot.dense and shot.full_body:
+        end = shot.stop or frames
+        if end > frames or shot.first >= end:
+            raise ValueError("Shot exceeds take")
+        selected.update(range(shot.first, end))
+    return sorted(selected)
 
 
 def retreating_edge(window, tiles):
@@ -357,9 +363,13 @@ def evaluate_take(raw, gray, brief):
 
     length = raw["frames"]
     starts = raw["starts"]
-    rows = [Sample.model_validate(s) for s in raw["samples"]]
-    if [s.frame for s in rows] != indexes(starts, length) or len(gray) != length * 160 * 90:
+    sampled = [Sample.model_validate(s) for s in raw["samples"]]
+    if [s.frame for s in sampled] != indexes(starts, length, brief.shot) or len(gray) != length * 160 * 90:
         raise ValueError("Incomplete scan")
+    # The higher cadence applies only to the requested check. Preserve existing
+    # count, movement, floor, and global comparisons on their original clock.
+    base = set(indexes(starts, length))
+    rows = [row for row in sampled if row.frame in base]
     old = set(sample_indexes(starts, length))
     evidence = Evidence(
         version=1,
@@ -385,8 +395,11 @@ def evaluate_take(raw, gray, brief):
     found.extend(localized_jump(a, starts, rows))
     observations = []
     if brief.shot:
-        concerns, observations = shot_checks(raw, rows, a, brief.shot, brief.floor)
+        concerns, observations = shot_checks(raw, rows, a, brief.shot, brief.floor, sampled)
         found.extend(concerns)
+        if brief.shot.dense_pose and (brief.cast or brief.motion):
+            pose = raw["landmarks"]
+            raw = dict(raw, landmarks=dict(pose, rows=pose["rows"][::3]))
     if brief.cast:
         found.extend(cast_cues(raw, rows, a, brief.cast))
     if brief.unbroken and len(starts) > 1:
@@ -470,7 +483,7 @@ def evaluate_take(raw, gray, brief):
         take_key=raw["key"],
         frames=length,
         detector=raw["model"],
-        samples=len(rows),
+        samples=len(sampled),
         cuts=starts[1:],
         baseline=len(prior),
         observations=observations,
@@ -500,7 +513,7 @@ def scan_take(spec):
 
     gray, changes = scan_gray(path, clip, observer=analyze)
     starts = sorted({0} | {c.frame for c in changes if c.kind == "change"})
-    samples = sample(path, clip, indexes(starts, clip.frames), detector(model))
+    samples = sample(path, clip, indexes(starts, clip.frames, brief.shot), detector(model))
     views = view_matches(path, clip, starts) if len(starts) > 1 else []
     raw = dict(
         key=key,
