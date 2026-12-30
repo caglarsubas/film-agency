@@ -42,7 +42,20 @@ class Point(Record):
         return "consistent"
 
 
+class Target(Record):
+    mode: Literal["establish", "full_width"]
+    label: Value
+    minimum: int = Field(default=1, ge=1, le=40)
+
+    @model_validator(mode="after")
+    def supported(self):
+        if self.label not in CLASSES.values() or self.mode == "full_width" and self.minimum != 1:
+            raise ValueError("Unsupported detector target")
+        return self
+
+
 class Rule(Record):
+    target: Target | None = None
     subject: Value
     kind: Literal[
         "presence",
@@ -84,7 +97,7 @@ class Rule(Record):
         ]
         result = dict(status=status, kind=self.kind, points=points)
         if private:
-            result.update(self.model_dump(exclude={"kind", "points"}))
+            result.update(self.model_dump(exclude={"kind", "points", "target"}))
         return result
 
 
@@ -167,6 +180,67 @@ def aligned(left, right):
     )
 
 
+def target_cue(rule, windows):
+    """Geometry can corroborate a constraint, never override annotated visibility."""
+    target = rule.target
+    if not target or any(p.visibility == "version_gap" for p in rule.points):
+        return None
+    first, last = rule.points[0].frame, rule.points[-1].frame
+    if first not in windows:
+        raise ValueError("Start the target on a sampled shot boundary")
+    head = windows[first][:3]
+    if target.mode == "establish":
+        last = max(n for n in windows if n <= last)
+        if last <= first:
+            raise ValueError("Establishing checks need distinct ranges")
+        tail = windows[last][:3]
+        if len(head) < 3 or len(tail) < 3:
+            return dict(kind="insufficient", label=target.label, previous=first, frame=last)
+        a, b = stable(head)[target.label], stable(tail)[target.label]
+        if min(a, b) < target.minimum:
+            return dict(
+                kind="unverified_count",
+                label=target.label,
+                previous=first,
+                frame=last,
+                before=a,
+                after=b,
+                minimum=target.minimum,
+            )
+        return None
+
+    # Only compare single, prominent boxes within one uninterrupted view.
+    if last > windows[first][-1].frame:
+        raise ValueError("Use one range for horizontal framing")
+    span = [s for s in windows[first] if s.frame <= last]
+
+    def edge(sample):
+        boxes = [
+            d.box
+            for d in sample.detections
+            if d.label == target.label and d.score >= 0.6 and d.box[2] - d.box[0] >= 0.15
+        ]
+        if len(boxes) != 1:
+            return None
+        x, _, r, _ = boxes[0]
+        return min(x, 1 - r)
+
+    if len(span) < 4:
+        return dict(kind="insufficient", label=target.label, previous=first, frame=last)
+    margins = [(s.frame, edge(s)) for s in span]
+    clipped = [(n, m) for n, m in margins[:3] if m is not None and m <= 0.01]
+    recovered = [(n, m) for n, m in margins[3:] if m is not None and m >= 0.03]
+    if len(clipped) >= 2:
+        return dict(
+            kind="edge_crop",
+            label=target.label,
+            previous=clipped[0][0],
+            frame=recovered[0][0] if recovered else clipped[-1][0],
+        )
+    if sum(m is not None for _, m in margins[:3]) < 2:
+        return dict(kind="insufficient", label=target.label, previous=first, frame=last)
+
+
 def candidates(evidence):
     # Windows end at the next cut, even on a very short insert. Never treat
     # weak or intermittent evidence on the low side as proof of disappearance.
@@ -203,6 +277,15 @@ def candidates(evidence):
                     after=new,
                 )
             )
+    windows = {}
+    shared_starts = set(evidence.starts)
+    for sample in evidence.samples:
+        if sample.frame in shared_starts:
+            current = windows[sample.frame] = []
+        current.append(sample)
+    for i, rule in enumerate(evidence.cases):
+        if cue := target_cue(rule, windows):
+            cues.append(dict(cue, rule=i))
     for i, trace in enumerate(evidence.traces):
         if cue := trace.cue():
             cues.append(dict(cue, probe=i + 1))
@@ -219,6 +302,7 @@ def evaluate(evidence, *, private=False):
         tested=tested,
         changes=raw,
         probes=len(evidence.traces),
+        targets=sum(r.target is not None for r in evidence.cases),
         candidates=len(cues),
         rules=len(cases),
         **{s: count[s] for s in ("conflict", "review", "version_gap", "consistent")},

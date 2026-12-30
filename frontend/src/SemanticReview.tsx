@@ -13,7 +13,8 @@ type Case = {
 }
 type Cue = {
   frame:number; previous?:number; label?:string; probe?:number
-  kind:'anchor_shift'|'span_motion'|'bright_detail'|'look_back'|'look_ahead'
+  rule?:number; minimum?:number
+  kind:'unverified_count'|'edge_crop'|'insufficient'|'anchor_shift'|'span_motion'|'bright_detail'|'look_back'|'look_ahead'
   before?:number; after?:number; dx?:number; dy?:number
 }
 type Summary = Record<Status,number> & {
@@ -45,6 +46,9 @@ export function SemanticReview({data,clip,playback,seek}:{
   const order=Object.keys(status) as Status[]
   const {summary:s,cues}=data
   const labels={
+    edge_crop:t('Check cropped edge','Kadraj kenarını incele'),
+    insufficient:t('Insufficient evidence','Kanıt yetersiz'),
+    unverified_count:t('Count unverified','Sayı doğrulanamadı'),
     anchor_shift:t('Colour position','Renk konumu'),span_motion:t('Width variation','Genişlik değişimi'),
     bright_detail:t('Highlight area','Parlak alan'),look_back:t('Check preceding view','Önceki planı incele'),
     look_ahead:t('Check following view','Sonraki planı incele')
@@ -61,6 +65,8 @@ export function SemanticReview({data,clip,playback,seek}:{
   function open(i:number){select(i);focus(undefined)}
   function percent(n:number){return (n*100).toFixed(1)+'%'}
   function describe(c:Cue) {
+    if(c.kind==='insufficient'||c.kind==='edge_crop') return c.label
+    if(c.kind==='unverified_count') return c.label+' · '+c.before+' → '+c.after+' · '+t('expected at least ','beklenen en az ')+c.minimum
     if(c.kind==='anchor_shift') return 'Δx '+percent(c.dx!)+' · Δy '+percent(c.dy!)
     if(c.kind==='bright_detail'||c.kind==='span_motion') return percent(c.before!)+' → '+percent(c.after!)
     return c.label+' · '+c.before+' → '+c.after
@@ -101,10 +107,11 @@ export function SemanticReview({data,clip,playback,seek}:{
           <p className="mb-3">{item.feedback}</p>
         </>}
         {measuring && <p className="mb-3">{t(
-          'Detection counts depend on the angle and framing. Colours and highlights can change with lighting. Inspect the footage before drawing conclusions.',
-          'Algılanan sayı açıya ve kadraja bağlıdır. Işıkla renk ve parlaklık değişebilir. Karar öncesi görüntüyü inceleyin.')}</p>}
+          'Zero detections can mean a subject is too small or hidden. Colours and highlights can change with lighting. Inspect the footage before drawing conclusions.',
+          'Algılanmayan bir kişi ya da nesne küçük veya örtülü olabilir. Işıkla renk ve parlaklık değişebilir. Karar öncesi görüntüyü inceleyin.')}</p>}
         {measuring && !cue && <p>{t('No cue met the comparison criteria. Visibility remains unverified.',
           'Karşılaştırma ölçütlerini karşılayan ipucu yok. Görünürlük doğrulanmadı.')}</p>}
+        {cue?.rule!==undefined && <p className="mb-3">{data.cases[cue.rule].subject} · {data.cases[cue.rule].observed}</p>}
         <div data-semantic-pair className="semantic-pair" key={pair.join('-')}>
           {pair.map((n,i)=><Still key={n} slot={i?'after':'before'} frame={n} fps={clip.fps} url={playback}
             label={item ? status[points[start+i].result] : i?t('Later','Sonraki'):t('Earlier','Önceki')} onSeek={seek}/>)}

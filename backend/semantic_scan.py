@@ -247,9 +247,11 @@ def scan(spec):
 
 if __name__ == "__main__":
     try:
-        from backend.semantic import Evidence
+        from backend.semantic import Evidence, evaluate
 
-        print(Evidence.model_validate(scan(json.load(sys.stdin))).model_dump_json())
+        evidence = Evidence.model_validate(scan(json.load(sys.stdin)))
+        evaluate(evidence)
+        print(evidence.model_dump_json())
     except (
         ImportError,
         ValueError,

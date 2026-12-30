@@ -233,3 +233,66 @@ class RegionTests(TestCase):
         p = Probe(kind="bright_detail", left=span(0, 3), right=span(4, 7))
         self.assertIsNone(Reading(probe=p, left=[0.1] * 3, right=[0.09] * 3).cue())
         self.assertEqual(Reading(probe=p, left=[0.12] * 3, right=[0.0, 0.9, 0.0]).cue()["previous"], 2)
+
+
+class TargetTests(TestCase):
+    def test_unresolved_establishing_view_is_not_a_missing_actor(self):
+        d = example()
+        d["cases"] = [
+            dict(
+                rule(point(0, "visible", "visible"), point(20, "visible", "visible")),
+                target=dict(mode="establish", label="backpack"),
+            )
+        ]
+        report = result(d)
+        self.assertEqual(report["cases"][0]["status"], "consistent")
+        self.assertEqual(report["cues"][-1]["kind"], "unverified_count")
+        self.assertEqual(report["cues"][-1]["before"], 0)
+        d["cases"][0]["target"]["label"] = "person"
+        self.assertNotIn("unverified_count", [c["kind"] for c in result(d)["cues"]])
+
+    def test_repeated_edge_clipping_then_recovery(self):
+        d = example(starts=[0])
+        d["cases"] = [
+            dict(
+                rule(point(0, "full", "partial"), point(39, "full", "full")),
+                target=dict(mode="full_width", label="person"),
+            )
+        ]
+        for s in d["samples"][:3]:
+            s["detections"][0]["box"][0] = 0.004
+        cue = result(d)["cues"][0]
+        self.assertEqual((cue["previous"], cue["frame"], cue["kind"]), (0, 19, "edge_crop"))
+        for s in d["samples"][:2]:
+            s["detections"][0]["box"][0] = 0.11
+        self.assertEqual(result(d)["cues"], [])
+
+    def test_version_gap_and_lack_of_evidence(self):
+        d = example(starts=[0])
+        d["cases"] = [
+            dict(
+                rule(point(0, "full", "partial"), point(4, "full", None, "version_gap")),
+                target=dict(mode="full_width", label="person"),
+            )
+        ]
+        self.assertEqual(result(d)["cues"], [])
+        d["cases"][0]["points"][-1]["visibility"] = "occluded"
+        self.assertEqual(result(d)["cues"][0]["kind"], "insufficient")
+        d["cases"][0]["target"]["label"] = "actor name"
+        with self.assertRaises(ValueError):
+            result(d)
+
+    def test_target_never_bleeds_into_another_shot(self):
+        d = example()
+        d["cases"] = [
+            dict(
+                rule(point(0, "full", "full"), point(25, "full", "full")),
+                target=dict(mode="full_width", label="person"),
+            )
+        ]
+        with self.assertRaises(ValueError):
+            result(d)
+        d["cases"][0]["target"]["mode"] = "establish"
+        d["cases"][0]["points"][-1]["frame"] = 18
+        with self.assertRaises(ValueError):
+            result(d)
