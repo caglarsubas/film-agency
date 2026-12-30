@@ -9,6 +9,7 @@ import sys
 import unittest
 
 from backend.db import ROOT
+from backend.draft_pilot import PROMPT
 from backend.panel import MESSAGES
 
 
@@ -181,6 +182,42 @@ class BrowserTests(unittest.TestCase):
             button("Questions").click()
             expect(page.get_by_text("Kamera sabit mi?", exact=True)).to_be_visible()
             button("Route test").click()
+            pilot = page.locator("[data-pilot-preview]")
+            pilot_url = origin + "/api/routes?view=draft"
+            reads = []
+
+            def record_read(req):
+                if req.url.startswith(origin + "/api/"):
+                    reads.append((req.method, req.url))
+
+            page.on("request", record_read)
+            pilot.locator(":scope > summary").press("Enter")
+            expect(pilot.locator("blockquote")).to_have_text(PROMPT)
+            expect(pilot).to_contain_text("independent of the selected project")
+            expect(pilot).to_contain_text("5 s · 16:9 · 480p")
+            takes = pilot.locator("ol li")
+            expect(takes).to_have_count(3)
+            for i, (model, alias) in enumerate((("Higgsfield · Seedance 2.5", "seedance_2_5"),
+                                                ("Brioi · HappyWan", "happywan"),
+                                                ("Loopling · Kling 4.5", "kling-4.5"))):
+                expect(takes.nth(i)).to_contain_text(f"T0{i + 1}")
+                expect(takes.nth(i)).to_contain_text(model)
+                expect(takes.nth(i)).to_contain_text(alias)
+            pilot.get_by_text("Why live generation is blocked").click()
+            expect(pilot).to_contain_text("Higgsfield · Unlimited coverage is unverified.")
+            expect(pilot).to_contain_text("Brioi, Loopling · Pricing is unverified.")
+            expect(pilot).not_to_contain_text("USD")
+            expect(pilot.locator("form, button, input, textarea, a")).to_have_count(0)
+            language("tr")
+            expect(pilot).to_contain_text("Seçili yapımdan bağımsız")
+            expect(pilot.locator("blockquote")).to_have_text(PROMPT)
+            expect(pilot).to_contain_text("5 sn · 16:9 · 480p")
+            expect(pilot).to_contain_text("Harcama izni yok.")
+            expect(pilot).to_contain_text("Güncel karar ve işleme özel ön kontrol gerekiyor.")
+            language("en")
+            page.remove_listener("request", record_read)
+            self.assertEqual(reads, [("GET", pilot_url)])
+
             for model in ("Brioi · HappyWan", "Loopling · Kling 4.5"):
                 choice = page.locator("#route option").filter(has_text=model)
                 page.locator("#route").select_option(value=choice.get_attribute("value"))
@@ -207,6 +244,21 @@ class BrowserTests(unittest.TestCase):
             expect(mobile.locator("h1")).to_have_text("The radio booth")
             mobile.reload()
             expect(mobile.locator("h1")).to_have_text("The radio booth")
+            # The same synthetic pier prompt is independent of the selected scene.
+            # A draft outage leaves the single-route form usable.
+            mobile.set_viewport_size({"width": 320, "height": 820})
+            mobile_switch.click()
+            mobile.get_by_role("button", name="TR", exact=True).click()
+            mobile.get_by_role("button", name="Rota provası").click()
+            mobile.route(pilot_url, lambda route: route.fulfill(status=503, json={}), times=1)
+            compact = mobile.locator("[data-pilot-preview]")
+            compact.locator(":scope > summary").click()
+            expect(compact.get_by_role("alert")).to_be_visible()
+            expect(mobile.locator("#route")).to_be_enabled()
+            compact.get_by_role("button", name="Yeniden dene").click()
+            expect(compact.locator("blockquote")).to_have_text(PROMPT)
+            compact.get_by_text("Canlı üretim neden kapalı?").click()
+            expect(compact).to_contain_text("Brioi, Loopling · Tarife doğrulanmadı.")
             self.assertFalse(mobile.evaluate("document.body.scrollWidth > innerWidth"))
             self.assertEqual(external, [])
             self.assertEqual(errors, [])

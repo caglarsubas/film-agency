@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaretDownIcon, MagnifyingGlassIcon, PathIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, LockKeyIcon, MagnifyingGlassIcon, PathIcon } from '@phosphor-icons/react'
 import { type Application, type Rule, type Route, type Trial, useResource, useMutation } from './api'
 import { Action, Alert, Loading } from './shared'
 import { useLanguage } from './language'
@@ -9,6 +9,86 @@ const ruleById = new Map(englishRules.map(rule => [rule.id, rule]))
 
 function provider(id: string) {
   return id[0].toUpperCase() + id.slice(1)
+}
+
+interface Pilot {
+  view: 'draft'
+  version: number
+  synthetic: boolean
+  allowed: boolean
+  network: boolean
+  reference_kind: string
+  prompt: string
+  seconds: number
+  height: number
+  aspect: string
+  blockers: string[]
+  variants: Array<Pick<Route, 'provider' | 'model' | 'mode'> & {
+    take: number
+    model_id: string
+    allowed: boolean
+    blockers: string[]
+  }>
+}
+
+function PilotPreview({modes}: {modes: Record<string, string>}) {
+  const {t} = useLanguage()
+  const preview = useResource<Pilot>('/api/routes?view=draft')
+  const pilot = preview.data
+  if (!pilot) return <Loading {...preview}/>
+  if (pilot.view !== 'draft' || pilot.version !== 1 || pilot.synthetic !== true ||
+      pilot.allowed !== false || pilot.network !== false || pilot.reference_kind !== 'text' ||
+      !Array.isArray(pilot.variants) || pilot.variants.length !== 3 ||
+      pilot.variants.some(v => v.allowed !== false)) {
+    return <p role="alert">{t('The offline pilot could not be verified.', 'Çevrimdışı pilot doğrulanamadı.')}</p>
+  }
+
+  const reasons: Record<string, string> = {
+    pilot_panel_binding_required: t('The pilot needs a panel record.', 'Pilotun panel kaydıyla eşleşmesi gerekiyor.'),
+    live_status_and_preflight_required: t('A current decision and a preflight check are required.', 'Güncel karar ve işleme özel ön kontrol gerekiyor.'),
+    live_transport_disabled: t('Provider connections are disabled.', 'Sağlayıcı bağlantıları kapalı.'),
+    generation_not_authorized: t('Generation is not authorized.', 'Üretim izni yok.'),
+    catalog_unverified: t('The model catalog is unverified.', 'Model kataloğu doğrulanmadı.'),
+    account_entitlement_unverified: t('Account access is unverified.', 'Hesabın erişim hakkı doğrulanmadı.'),
+    unlimited_unverified: t('Unlimited coverage is unverified.', 'Unlimited kapsamı doğrulanmadı.'),
+    pricing_unverified: t('Pricing is unverified.', 'Tarife doğrulanmadı.'),
+    spend_not_authorized: t('Spending is not authorized.', 'Harcama izni yok.'),
+  }
+  const blockers = new Map(pilot.blockers.map(code => [code, [] as string[]]))
+  for (const variant of pilot.variants) {
+    for (const code of variant.blockers) {
+      blockers.set(code, [...(blockers.get(code) ?? []), provider(variant.provider)])
+    }
+  }
+  return <div className="space-y-3 border-t border-silver pt-4">
+    <div className="row flex-wrap justify-between">
+      <span className="font-medium">{t('Shared prompt · Text only', 'Ortak istem · Yalnızca metin')}</span>
+      <span className="note numbers">{pilot.seconds} {t('s', 'sn')} · {pilot.aspect} · {pilot.height}p</span>
+    </div>
+    <blockquote lang="en" className="border-l-2 border-accent pl-3">{pilot.prompt}</blockquote>
+    <ol className="divide-y divide-silver" aria-label={t('Planned takes', 'Planlanan çekimler')}>
+      {pilot.variants.map(v => <li key={v.take} className="grid grid-cols-[auto_1fr] gap-3 py-2">
+        <span className="numbers text-accent">T{String(v.take).padStart(2, '0')}</span>
+        <div className="min-w-0">
+          <p className="font-medium">{provider(v.provider)} · {v.model}</p>
+          <p className="note break-words">{v.model_id} · {modes[v.mode] ?? v.mode}</p>
+        </div>
+      </li>)}
+    </ol>
+    <details>
+      <summary className="row min-h-11 font-medium hover:text-accent">
+        <LockKeyIcon size={18} className="shrink-0"/>
+        {t('Why live generation is blocked', 'Canlı üretim neden kapalı?')}
+        <CaretDownIcon size={16} className="caret ml-auto shrink-0"/>
+      </summary>
+      <ul className="note list-disc space-y-1 pl-5 pb-3">
+        {Array.from(blockers, ([code, names]) => <li key={code}>
+          {names.length > 0 && names.length < pilot.variants.length && <span className="text-ink">{names.join(', ')} · </span>}
+          {reasons[code] ?? t('An additional check is pending.', 'Ek kontrol bekleniyor.')}
+        </li>)}
+      </ul>
+    </details>
+  </div>
 }
 
 export function Routes({base, attempt, initial}: {base: string; attempt: number; initial: Trial[]}) {
@@ -30,6 +110,7 @@ export function Routes({base, attempt, initial}: {base: string; attempt: number;
     completed: t('Complete','Tamamlandı'),
   }
   const routes = useResource<Route[]>('/api/routes')
+  const [previewOpened, setPreviewOpened] = useState(false)
   const [selected, setSelected] = useState<number>()
   const [trials, setTrials] = useState(initial)
   const mutation = useMutation<Trial>(base + '/simulate', attempt)
@@ -37,6 +118,18 @@ export function Routes({base, attempt, initial}: {base: string; attempt: number;
   const index = selected ?? routes.data.findIndex(r => r.provider === 'brioi' && r.origin === 'M3')
   const route = routes.data[index]
   return <section className="surface">
+    <details data-pilot-preview className="mb-6 rounded-md bg-silver/20 px-4"
+      onToggle={e => { if (e.currentTarget.open) setPreviewOpened(true) }}>
+      <summary className="row justify-between py-3 hover:text-accent">
+        <span>
+          <span className="block font-medium">{t('Three-provider pilot preview', 'Üç sağlayıcılı pilot önizlemesi')}</span>
+          <span className="note block">{t('Synthetic example independent of the selected project. Nothing is sent.',
+            'Seçili yapımdan bağımsız sentetik örnek. Gönderim yapılmaz.')}</span>
+        </span>
+        <CaretDownIcon size={18} className="caret shrink-0"/>
+      </summary>
+      {previewOpened && <PilotPreview modes={modes}/>}
+    </details>
     <h2>{t('Route test', 'Rota provası')} · {submission(attempt)}</h2>
     <p className="note mt-2">{t(
       'Test a route locally with sample rates. No request goes to a provider. Spending limit is 0 USD.',

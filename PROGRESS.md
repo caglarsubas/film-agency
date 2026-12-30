@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:32:38+08:00
+Son güncelleme • 2026-12-30T18:33:13+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -379,6 +379,11 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - [İlk pilot](docs/PILOT.md) üç gövdeyi, ortak metni, istek özetlerini ve canlı engelleri içeriyor. [Üç istemci](docs/PROGRAMATIK_ERISIM.md) aynı `view=draft` sonucunu okuyor. Çalışan hizmette `node clients/pictal.mjs routes --view draft` kullanılabilir. `view=pilot` beş rota seçeneğini ayrı tutuyor.
 - Yeni görünüm parametre, ücretli geçiş, medya veya özel üretim girdisi kabul etmiyor. CLI ve MCP içeriği ve özetleri tekrar doğruluyor. İzole sunucudan alınan çıktı yerel oluşturucuyla aynı. İstemcilerin altı testi ve API, uçtan uca erişim ve kuyruk dahil 31 hedefli test geçti.
 - İlk taramadaki iki çakışma giderildi. Tam çevrimdışı tekrarında 252 uygulama, 61 sayısal görüntü, 16 sözleşme, 15 QC ve altı istemci testi ile 798 kural doğrulaması geçti. TypeScript, derleme ve Compose yapılandırması doğrulandı. Docker motoru ve kalıcı hizmet yanıt vermedi. Güncel kod geçici oturumda çalıştı. Sağlayıcıya gönderim ve harcama yok.
+
+## M3 · Pictal Studio içinde üçlü pilot
+
+- Rota provasında ayrı bir sentetik pilot önizlemesi var. Ortak istem, süre, en boy oranı, çözünürlük, çekim ve model kodları ile eksik onayları Türkçe veya İngilizce gösteriyor. Kullanıcının seçili çalışmasından veri almıyor.
+- Sekmedeki önizleme ilk açılışta tek bir yerel okuma yapıyor. Dil değişikliği yeni istek oluşturmuyor. 320 pikselde açık tema, masaüstünde koyu tema ve 503 hatasından sonra yeniden okuma doğrulandı. Sekiz tarayıcı, uç ve dil testi geçti. Önizleme sağlayıcıya veya kuyruğa yazmıyor.
 
 ## Mimari kararlar
 
