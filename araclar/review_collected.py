@@ -4,6 +4,7 @@ from dataclasses import asdict
 from functools import partial
 import json
 import os
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,7 +27,7 @@ def inspect(root, entry):
                 holds=[asdict(h) for h in holds])
 
 
-def review(root, item_id=None):
+def review(root, item_id=None, *, continuity=False, plan=None):
     root = root.resolve(strict=True)
     path = root / "collected/view/collection.json"
     if not path.is_file() or path.resolve() != path or path.stat().st_size > 32 * 1024 * 1024:
@@ -37,6 +38,12 @@ def review(root, item_id=None):
         selected = [item]
     else:
         selected = [e for e in index.items if e.resolution and e.resolution.match_note]
+    if plan is not None and (not item_id or not continuity):
+        raise ValueError("A plan applies to one result")
+    if continuity:
+        from araclar import continuity_pass
+
+        return [continuity_pass.inspect(root, entry, plan) for entry in selected]
     return [inspect(root, entry) for entry in selected]
 
 
@@ -46,10 +53,20 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--notes", action="store_true", help="Scan all sources with review notes")
     group.add_argument("--id", help="One local Studio result ID")
+    parser.add_argument("--continuity", action="store_true", help="Local motion checks with optional subject marks")
+    parser.add_argument("--plan", type=Path, help="Private JSON marks for one result")
     args = parser.parse_args()
     try:
-        items = review(args.root, args.id)
-    except (OSError, ValueError, RuntimeError):
+        plan = None
+        if args.plan is not None:
+            from araclar.continuity_pass import Plan
+
+            if (not args.id or not args.continuity or args.plan.is_symlink() or not args.plan.is_file()
+                    or args.plan.stat().st_size > 65536):
+                raise ValueError
+            plan = Plan.model_validate_json(args.plan.read_bytes())
+        items = review(args.root, args.id, continuity=args.continuity, plan=plan)
+    except (OSError, ValueError, RuntimeError, ImportError, subprocess.SubprocessError):
         print('{"error":"review_unavailable"}')
         return 2
     print(json.dumps(dict(allowed=False, items=items), sort_keys=True))

@@ -166,3 +166,37 @@ Yönetmenin kabul ettiği her öneri için karşılaştırma bağlantısındaki 
 Araç, özel dizindeki kaynak, kurgu, karşılaştırma ve görüntü özetlerini denetleyip kabul edilen iki dilli öneriyi ve kayıt zamanını `collected/view/director-decisions.json` dosyasına birlikte yazar. Aynı karar tekrarlandığında tarih değişmez. Dizin, öneri veya görsel kanıt artık ilgili kartla eşleşmezse eski karar yeni bir değerlendirmeyi kapatmaz. Dosyaları ve anahtarları paylaşmayın.
 
 [Kararlar](http://127.0.0.1:8777/#collected/decisions) ve [bekleyenler](http://127.0.0.1:8777/#collected/uncertain) ayrı listelenir. API, CLI ve MCP sonuçlarında özgün inceleme kapsamı korunur. Doğrulanmış kararlarda `continuity.decision` yalnızca durum, kart numarası ve kayıt zamanını içerir. Karar metni özel [karşılaştırma ekranında](http://127.0.0.1:8777/#collected/director) kalır. Kurgu kararı videoyu değiştirmez, üretime veya harcamaya izin vermez.
+
+### Hareket ve etkileşim taraması
+
+Arşiv kaydını yazmadan denetlemek için FFmpeg, NumPy ve Studio'nun Python bağımlılıkları aynı yerel Python ortamında bulunmalıdır. Baş yönü ve baş kaldırma için ayrıca macOS Vision ve Swift gerekir. Linux hizmeti bu modülleri çalıştırmaz. Sonuç dosyalarını kod kökü dışında tutun.
+
+```sh
+umask 077
+export PYTHONPATH="$(.venv/bin/python -c 'import sysconfig;print(sysconfig.get_path("purelib"))')"
+python3 -B -m araclar.review_collected --notes --continuity
+python3 -B -m araclar.review_collected --id "$RESULT_ID" --continuity --plan "$PRIVATE_PLAN"
+python3 -B -m unittest araclar.test_continuity_pass
+python3 -B -m unittest discover -s araclar -p 'test_take*.py'
+```
+
+Python sürümlerini eşleştirin. İlk komut her notlu kaynağın tamamında kısa hareket duraklamalarını arar. İkinci komut tek kayıt üzerinde çalışır. Özel JSON şeması `araclar.continuity_pass.Plan` sınıfındadır. `sha256` doğrulanmış videoya aittir. Örnek sentetik planın özeti yer tutucudur.
+
+```json
+{
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "kind": "source", "first": 0, "stop": 96, "cuts": [48],
+  "direction": {
+    "same_axis": true,
+    "left": {"first": 24, "stop": 48, "roi": [0, 0, 0.5, 1]},
+    "right": {"first": 48, "stop": 72, "roi": [0.5, 0, 1, 1]}
+  }
+}
+```
+
+- `source` ham çekimi, `guide` doğrulanmış kullanım aralığıyla kesişen kurguyu tarar. İlk kare sıfırdır. Son sınır dahil değildir. Çıktı videonun kendi karesini kullanır. Kutu sırası sol, üst, sağ, alt olarak 0 ile 1 arasındadır. Kesim yeni açının ilk karesidir. Otomatik değişimlere ek olarak bilinen kesimleri işaretleyin.
+- `stutter` 160 × 90 ölçekte duraklamadan sonra sıçrama gösteren dokulu bölgeleri arar. Aynı anda farklı bölgelerdeki olayları `hold` ile gruplayın. `clear` yalnızca kapsanan pencerelerde böyle bir sinyal bulunmadığını bildirir.
+- `direction` için iki açıdaki ekran eksenini önce doğrulayın. Aynı karede iki ayrı kişi de seçilebilir. `lift` girişleri `view`, `deadline` ve `stable_view` alanlarıdır. Yüz çok küçükse, kamera değişirse ya da dönüşle yükselme ayrılamazsa kararı erteleyin. Göz çevresindeki kontrast yalnızca zayıf bir ipucudur. Göz teması ve kadrajdaki kişi sayısı ayrı incelenir.
+- `reach` için `first`, `stop`, `hand`, `prop` ve sabit kamera işareti `locked_camera` veya sabit bir `background` ayrıntısı seçin. Birlikte hareket ile elden bağımsız hareketi karşılaştırın. Niyet ve fiziksel temas kanıtlanmaz.
+- `release` işaretli yerleştirme karesi `placed` ve ardışık `views` gerektirir. Her açı için `first`, `stop`, `hand`, `prop` alanlarını girin. Kesmede veya el döndüğünde yeniden işaretleyin. Çekilme zamanının en az altı komşu ölçümle desteklenmesi gerekir. İsteğe bağlı `pace_seconds` bir kurgu tercihidir. Hedefin aşılması fiziksel kusur sayılmaz.
+- `unverified` ve `uncertain` durumlarını başarılı sonuçlardan ayrı raporlayın. Bir önerinin kabulü sonraki çekimlere onay vermez. Bağımsız deneme öncesinde kaynak ve açı seçimini, işaretleri ve kod sürümünü sabitleyin. Kalibrasyon, daha önce taranmış kontroller ve kısmi aralıkları bağımsız çekimlerle birleştirmeyin.

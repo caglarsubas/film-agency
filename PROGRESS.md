@@ -1,11 +1,13 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T02:44:27+08:00
+Son güncelleme • 2026-12-31T02:50:07+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Yerel devamlılık denetimi](docs/SONUC_TOPLAMA.md#hareket-ve-etkileşim-taraması) hareket duraklaması, yön, baş kaldırma, el ve nesne hareketi ile çekilme zamanını ayrı inceliyor. Kamera kesmesi veya takip kaybı zamanlamayı belirsiz bırakabiliyor. Kurgu hedefi kusur veya çekim yetkisi sayılmıyor.
+- 798 kural doğrulaması, 16 sözleşme, 15 bağımsız kalite, 18 istemci, 385 uygulama, 96 sayısal ve 5 birleşik tarama testi geçti. Arayüz çevrimdışı derlendi. Kör değerlendirmede bağımsız çekimler, önceki otomatik taramalar ve kısmi aralıklar ayrı tutuldu. Bir yapımda yeni tam çekim bulunmadı. Hareket kesintilerinin bir bölümü kaçtı. Yeni örneklerde karşı açı ve el takibi kapsamı sınırlı.
 - [Yönetmen kararları](http://127.0.0.1:8777/#collected/decisions) yerel deftere kaydedildi. Bekleyen kartlar ayrı filtreleniyor. Değişen öneri veya kanıt eski kararı devralmıyor. 31 toplama testi, 18 istemci testi ve arayüz derlemesi geçti. Kalıcı hizmette tüm kararların, iki dildeki karşılaştırmaların ve API, CLI, MCP eşitliğinin doğrulaması tamamlandı. Kaynaklar, plan bağlantıları ve veritabanı hizmeti korundu.
 - [Yan yana kare incelemesi](http://127.0.0.1:8777/#collected/director) sürümleri kendi kare saatleriyle gösteriyor. Yönetmen geri bildirimi, özgün çekim tarifi ve ekip yorumu ayrı etiketlendi. Karşılaştırma seçimleri, tam kareler, hareket ayrıntıları ve doğrudan kayıt bağlantıları eklendi.
 - Güncel özel kartların tamamı dosya özetleri ve kaynak kayıtlarıyla doğrulandı. Gerçek yerel arayüzde tüm görüntü çiftleri, Türkçe mobil görünüm ve İngilizce masaüstü görünümü sınandı. Proje ve plan bağlantıları değişmedi. Kartların hazırlandığı sırada kararlar beklemedeydi.
