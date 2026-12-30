@@ -49,3 +49,27 @@ class ShotContract(TestCase):
         self.assertIsNone(measured.public()["assessment"])
         with self.assertRaises(ValueError):
             TakeReport(**item, observations=[reading.model_copy(update={"after": 18})])
+
+
+class BlockingContracts(TestCase):
+    def test_fixed_marks_and_deadlines_require_a_consistent_brief(self):
+        self.assertTrue(Brief(shot=dict(lead=True, hold_from=35)).needs_pose)
+        for invalid in [
+            dict(cut_at=0),
+            dict(cut_at=2, continuous=True),
+            dict(cut_at=20, stop=20),
+            dict(first=3, cut_at=2),
+            dict(lead=True, full_body=True, count=1),
+            dict(lead=True, hold_from=10, stop=8),
+            dict(hold_from=15),
+            dict(lead=True, hold_from=1, lane_left=0.8, lane_right=0.7),
+            dict(count=1, lane_right=0.4),
+            dict(hold_side="center"),
+            dict(
+                windows=dict(
+                    left=0.1, pillar=0.9, right=0.8, top=0.1, bottom=0.4, nose="left", expected="rear"
+                )
+            ),
+        ]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                Brief(shot=invalid)

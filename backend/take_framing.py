@@ -5,7 +5,8 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from backend.semantic import Record
+from backend.semantic import Record, Unit
+from backend.take_blocking import Windows, principal, settling, side_hold
 from backend.take_motion import Landmarks
 from backend.take_review import Observation, Signal
 
@@ -24,6 +25,13 @@ class Shot(Record):
     bend_return: bool = False
     flash_by: int | None = Field(default=None, ge=0)
     throughout: bool = False
+    windows: Windows | None = None
+    hold_side: Literal["left", "right"] | None = None
+    cut_at: int | None = Field(default=None, gt=0)
+    lead: bool = False
+    hold_from: int | None = Field(default=None, ge=0)
+    lane_left: Unit = 0
+    lane_right: Unit = 1
 
     @model_validator(mode="after")
     def consistent(self):
@@ -33,19 +41,46 @@ class Shot(Record):
             self.flash_by < self.first or self.stop is not None and self.flash_by >= self.stop
         ):
             raise ValueError("Flash deadline outside selected view")
-        if (self.side or self.needs_pose) and self.count != 1:
+        if (self.side or self.planted or self.bend_return) and self.count != 1:
             raise ValueError("Select one foreground person for side or foot tracking")
-        if (self.full_body or self.throughout) and not self.count:
+        if self.cut_at is not None and (
+            self.continuous or self.cut_at <= self.first or self.stop is not None and self.cut_at >= self.stop
+        ):
+            raise ValueError("The expected cut must be inside a changeable view")
+        if self.hold_from is not None:
+            if (
+                not self.lead
+                or self.hold_from < self.first
+                or self.stop is not None
+                and self.hold_from >= self.stop
+            ):
+                raise ValueError("Provide a lead and a hold deadline inside the view")
+            if self.lane_left >= self.lane_right:
+                raise ValueError("Specify a nonempty lane")
+        elif (self.lane_left, self.lane_right) != (0, 1):
+            raise ValueError("A lane requires a hold deadline")
+        if self.lead and (self.count or not (self.full_body or self.hold_from is not None)):
+            raise ValueError("Use lead framing or group count separately")
+        if (self.full_body and not self.lead or self.throughout) and not self.count:
             raise ValueError("Specify the required number of visible people")
         if self.portrait and (self.full_body or self.needs_pose):
             raise ValueError("A portrait cannot establish foot placement")
-        if not (self.count or self.continuous or self.portrait or self.flash_by is not None):
+        if not (
+            self.count
+            or self.continuous
+            or self.portrait
+            or self.flash_by is not None
+            or self.windows
+            or self.hold_side
+            or self.lead
+            or self.cut_at is not None
+        ):
             raise ValueError("Missing shot requirement")
         return self
 
     @property
     def needs_pose(self):
-        return self.planted or self.bend_return
+        return self.planted or self.bend_return or self.hold_from is not None
 
 
 def light_pulses(gray):
@@ -164,6 +199,15 @@ def shot_checks(raw, rows, gray, spec):
     pulses = [(n, end) for n, end in light_pulses(gray) if first < n < end < stop]
     returns = {f for pair in pulses for f in pair}
     cuts = [n for n in raw["starts"] if first < n < stop and n not in returns]
+    if spec.cut_at is not None:
+        if spec.cut_at >= stop:
+            raise ValueError("Cut deadline outside the take")
+        if len(cuts) != 1:
+            cue("cut_count", value=len(cuts))
+        elif abs(cuts[0] - spec.cut_at) > 3:
+            cue("cut_timing", (cuts[0] - 1, cuts[0]), cuts[0] - spec.cut_at)
+        else:
+            seen("cut_on_time", (cuts[0] - 1, cuts[0]), cuts[0])
     if spec.continuous:
         if cuts:
             cue("view_break", (cuts[0] - 1, cuts[0]), len(cuts))
@@ -186,6 +230,44 @@ def shot_checks(raw, rows, gray, spec):
     def evidence(predicate):
         return next((span for w in windows if (span := sustained(w, predicate))), None)
 
+    if spec.windows:
+        result = None if cuts else spec.windows.measure(windows[0])
+        if result:
+            pair, aligned, delta = result
+            if aligned:
+                seen("window_aligned", pair, delta)
+            else:
+                cue("window_mismatch", pair, delta)
+        else:
+            cue("window_unverified")
+    if spec.hold_side:
+        result = None if cuts else side_hold(windows[0], spec.hold_side, stop)
+        if result:
+            pair, present = result
+            sign = 1 if spec.hold_side == "right" else -1
+            if present:
+                seen("side_held", pair, sign)
+            else:
+                cue("side_loss", pair, sign)
+        else:
+            cue("hold_unverified")
+    if spec.lead and spec.full_body:
+
+        def crop_state(row):
+            box = principal(foreground(row))
+            if not box:
+                return None
+            _, y, _, b = box
+            if y <= 0.005 or b >= 0.995:
+                return "crop"
+            return "full" if y > 0.02 and b < 0.97 else None
+
+        if cropped := evidence(lambda row: crop_state(row) == "crop"):
+            cue("lead_crop", cropped)
+        elif full := evidence(lambda row: crop_state(row) == "full"):
+            seen("body_visible", full, 1)
+        else:
+            cue("body_unverified")
     if spec.portrait:
         span = evidence(
             lambda r: any(right - x >= 0.35 and b - y >= 0.65 for x, y, right, b in foreground(r))
@@ -262,6 +344,24 @@ def shot_checks(raw, rows, gray, spec):
         data = Landmarks.model_validate(raw["landmarks"])
         if data.take_key != raw["key"] or data.frames != raw["frames"]:
             raise ValueError("Unmatched pose timeline")
+        if spec.hold_from is not None:
+            if spec.hold_from >= stop:
+                raise ValueError("Hold deadline outside the take")
+            result = (
+                None
+                if cuts or raw["fps"] != 24
+                else settling(data, spec.hold_from, stop, spec.lane_left, spec.lane_right)
+            )
+            if result and result[1] >= 0.065:
+                cue("late_stop", *result)
+            elif result and result[1] <= 0.035:
+                seen("steady_feet", *result)
+            else:
+                cue(
+                    "pose_unverified",
+                    (spec.hold_from, stop - 1) if spec.hold_from < stop - 1 else None,
+                )
+            return concerns, observations
         track = pose_track(data, first, stop)
         if (
             cuts

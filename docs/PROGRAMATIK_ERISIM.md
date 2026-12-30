@@ -219,3 +219,27 @@ Her iki uç kare sıfır tabanlı ve dahildir. Her denemede nesne örnekleri kes
 - Yerel ayrıntı yanıtındaki isteğe bağlı `observations` dizisi kare aralıklarıyla birlikte gözlemleri gösterir. `signals` olası hata ve belirsizlikler için kullanılır. İki dizi de bağımsız değerlendirmeden ayrıdır. Liste, API, MCP ve CLI uyarı toplamlarına gözlemler eklenmez. Sessiz sonuç ve görünür kişi sayısı onay anlamına gelmez.
 - Bir kişi kutusu aracın üst bölümünde en az üç ardışık örnekte tutarlı bağıl konumda kalırsa grup kontrolü `cabin_figure` gözlemi verebilir. Kutu başka bir kişinin üzerine binmemelidir. Bu gözlem koltuk konumunu ve kimliği doğrulamaz. Tam boy koşulunda kullanılmaz.
 - Kadraj kenarından çekilen bir kişinin yol açtığı değişim yalnızca aynı görünümdeki diğer kişi sabitse, kenardaki kutu kademeli küçülüyorsa ve değişim o bölgedeyse bastırılır. Diğer bölgelerdeki değişimler incelenmeye devam eder.
+
+### Sabit kamera ve zamanlama
+
+Aşağıdaki örnek yalnızca `brief` alanını gösterir. Koordinatlar kaynak kadrajın eni ve boyuna bölünmüş değerlerdir. İşaretleri değerlendirmeden önce aynı sabit görünümde ölçün.
+
+```json
+{
+  "shot": {
+    "first": 12,
+    "stop": 120,
+    "windows": {
+      "left": 0.40, "pillar": 0.55, "right": 0.70,
+      "top": 0.30, "bottom": 0.52, "nose": "left", "expected": "rear"
+    },
+    "hold_side": "left"
+  }
+}
+```
+
+- `windows` iki yan camın dış sınırlarını ve aralarındaki direği kullanır. `nose` aracın baktığı ekran yönüdür. `expected` ön veya arka açıklığı seçer. `window_mismatch` küçük kişinin diğer camda gözlendiğini belirtir. Kişinin kimliği, koltuğa teması ya da plan değişiminde yer değiştirdiği bu yolla kanıtlanamaz. Direk konumu bilinmiyorsa kontrolü atlayıp incelemeyi açık bırakın.
+- `hold_side` sabit bir eşlikçi karşı tarafta kalırken seçilen taraftaki kişinin son örneklerde görünürlüğünü karşılaştırır. `side_loss` örtülme veya kadrajdan çıkma nedenini belirlemez. Kesmede sabit geometri geçersizdir.
+- `cut_at` tek kesmenin beklendiği ilk yeni kareyi bildirir. Üç kare sapma kabul edilir. `continuous` ile birlikte kullanılamaz.
+- `lead: true` ile `full_body: true` birlikte kullanıldığında belirgin biçimde en büyük kişi kutusu izlenir. `count` bu durumda kullanılmaz. Sabit kamera ve 24 kare/sn kaynakta `hold_from` duruşun başlaması gereken karedir. İsteğe bağlı `lane_left` ve `lane_right` izlenecek yatay bölgeyi belirler. Bu kontrol eşleşen yerel poz verisi gerektirir. Üç kare toleranstan sonra süren ayak hareketi ile zemin sınırını geçme ayrı olaylardır. Zemin için bağımsız `floor` koşulu kullanılır.
+- Ölçüm yapılamadığında belirsizlik işaretleri döner. Saptanamayan bir uyarı, koşulun sağlandığına dair kanıt değildir.

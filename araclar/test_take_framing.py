@@ -154,3 +154,90 @@ class FramingChecks(TestCase):
             tiles[3, 8] = False
             rows[-1] = row(15, box(0, 0.2), box(0.75, 0.92))
             self.assertFalse(walking_out(rows, [0], 9, tiles))
+
+
+class BlockingChecks(TestCase):
+    def setUp(self):
+        self.a = scene(91)
+        self.data = raw([0], len(self.a))
+        self.windows = dict(
+            left=0.36, pillar=0.55, right=0.72, top=0.25, bottom=0.44, nose="right", expected="rear"
+        )
+        for r in self.data["samples"]:
+            r["detections"] = [
+                dict(label="car", score=0.83, box=[0.1, 0.18, 0.89, 0.87]),
+                dict(label="person", score=0.72, box=[0.62, 0.29, 0.68, 0.4]),
+                person(0.76, 0.94),
+            ]
+            if r["frame"] < 50:
+                r["detections"].append(person(0.08, 0.2))
+
+    def test_occupant_location_and_exterior_hold_are_independent(self):
+        alerts, seen = scan(self.a, self.data, count=3, windows=self.windows, hold_side="left")
+        self.assertIn("cabin_figure", seen)
+        self.assertIn("window_mismatch", alerts)
+        self.assertEqual(alerts["side_loss"].after, 90)
+        self.windows["nose"] = "left"
+        alerts, seen = scan(self.a, self.data, stop=50, windows=self.windows)
+        self.assertIn("window_aligned", seen)
+        self.assertNotIn("window_mismatch", alerts)
+
+    def test_conflicting_tracks_divider_and_ambiguous_companions_abstain(self):
+        for r in self.data["samples"]:
+            if r["frame"] >= 60:
+                r["detections"][1]["box"] = [0.42, 0.3, 0.48, 0.42]
+                r["detections"][2] = person(0.61, 0.72)
+        a, _ = scan(self.a, self.data, windows=self.windows, hold_side="left")
+        self.assertTrue(a["window_unverified"].uncertain)
+        self.assertTrue(a["hold_unverified"].uncertain)
+        for r in self.data["samples"]:
+            r["detections"][1]["box"] = [0.51, 0.3, 0.57, 0.42]
+        self.assertIn("window_unverified", scan(self.a, self.data, windows=self.windows)[0])
+
+    def test_cut_deadline_respects_range_and_invalidates_fixed_geometry(self):
+        data = raw([0, 40], 91)
+        for r in data["samples"]:
+            r["detections"] = self.data["samples"][0]["detections"]
+        alerts, seen = scan(self.a, data, cut_at=43, windows=self.windows, hold_side="left")
+        self.assertIn("cut_on_time", seen)
+        self.assertTrue({"window_unverified", "hold_unverified"} <= set(alerts))
+        self.assertEqual(scan(self.a, data, cut_at=44)[0]["cut_timing"].value, -4)
+        self.assertEqual(scan(self.a, data, first=40, cut_at=60)[0]["cut_count"].value, 0)
+        with self.assertRaises(ValueError):
+            scan(self.a, data, cut_at=91)
+
+    def test_cropped_principal_must_be_distinguishable(self):
+        for r in self.data["samples"]:
+            r["detections"] = [person(bottom=1.0), person(0.6, 0.88, 0.63)]
+        self.assertIn("lead_crop", scan(self.a, self.data, lead=True, full_body=True)[0])
+        for r in self.data["samples"]:
+            r["detections"][1] = person(0.6, 0.88, 0.99)
+        self.assertIn("body_unverified", scan(self.a, self.data, lead=True, full_body=True)[0])
+
+    def test_late_motion_requires_sustained_ankles_and_a_supported_rate(self):
+        poses = [
+            dict(
+                frame=n,
+                people=[
+                    dict(
+                        root=[0.4, 0.55, 0.9],
+                        neck=[0.4, 0.25, 0.9],
+                        left=[0.36, 0.75, 0.8],
+                        right=[0.44, 0.75, 0.8],
+                    )
+                ],
+            )
+            for n in range(0, 91, 3)
+        ]
+        self.data["landmarks"] = dict(take_key=self.data["key"], frames=91, rows=poses)
+
+        def check():
+            return scan(self.a, self.data, lead=True, hold_from=42, lane_left=0.2, lane_right=0.6)
+
+        poses[18]["people"][0]["left"][1] = 0.88
+        self.assertIn("steady_feet", check()[1])
+        for p in poses[20:]:
+            p["people"][0]["left"][1] = 0.85
+        self.assertIn("late_stop", check()[0])
+        self.data["fps"] = 30
+        self.assertIn("pose_unverified", check()[0])

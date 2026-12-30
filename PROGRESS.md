@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:27:43+08:00
+Son güncelleme • 2026-12-30T15:38:44+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -294,6 +294,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - İlk ölçümde bir ön plan çıkışı yanlış alarm verdi. Araç içindeki kısmi kişi için yeterli kanıt üretilemedi. İkinci ölçümde hareket sınırı ve araç içindeki tutarlı konum kullanıldı. İlk sonuçlar ayrı tutuldu. Önceki taramalarda yalnız ilgili çıkış uyarısı değişti.
 - 214 uygulama ve 43 görüntü testi geçti. Kural, QC, envanter, sözleşme ve istemci sınamaları, derleme ile Compose doğrulaması geçti. Dokuz doğrudan komut satırı ölçümü aynı çıktıyı üretti. Yalıtılmış tarayıcı, API, MCP ve CLI denetiminde iş kuyruğu değişmedi.
 - Normal yerel hizmet yanıt vermedi. Kimliği çıkarıma dayanan adaylar kataloğa alınmadı. Ek hata örnekleri ve kalıcı hizmetin yeniden doğrulanması bekleniyor. Canlı işlem yok.
+
+## M4 · Görünürlük, konum ve durma zamanı
+
+- Önceki belirsiz grup görüntüsü kaynak kareleri, plan yönü ve aynı dosyaya bağlı inceleme ile çözüldü. Grup görünse de kişi yanlış camdaydı ve dışarıda kalması gereken kişi kapanışta görünmedi. Sonraki kurguda kullanılan bölüm bu açıdan önce bitiyor.
+- Sabit araçtaki cam konumu ve karşı taraftaki sabit kişiyle son görünürlük ayrı sınanıyor. Ana kişinin kadraj sınırı, ayakların durma süresi ve tek kesme anı için isteğe bağlı koşullar eklendi. Konum işaretleri aynı planda ölçülür. Kimlik, koltuk teması ve onay çıkarımı yapılmaz.
+- 48 sayısal görüntü testi ve dört plan sözleşmesi testi geçti. Üç yapımın ayrık örneklerindeki ilk kestirimler bağımsız değerlendirmeler açılmadan önce kaydedildi. Hataların karşılaştırması ve kapsamlı regresyon denetimi sürüyor.
+- Yerel konteyner yöneticisi açık görünüyor ancak motor ve uygulama zaman aşımına uğradı. Paylaşılan hizmetler yeniden başlatılmadı. Üretim ve harcama kapalı.
 
 ## Mimari kararlar
 
