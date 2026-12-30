@@ -45,10 +45,24 @@ class Pair(library.Record):
     right: Moment
 
 
+class Focus(library.Record):
+    """Fractional inset for repeated comparisons in the same display geometry."""
+    left: float = Field(ge=0, lt=1)
+    top: float = Field(ge=0, lt=1)
+    fraction: float = Field(ge=.1, le=1)
+
+    @model_validator(mode="after")
+    def bounds(self):
+        if max(self.left, self.top) + self.fraction > 1:
+            raise ValueError("Inset outside frame")
+        return self
+
+
 class Card(Pin):
     number: int = Field(gt=0, le=999999)
     project: library.Slug
     title: library.Text
+    focus: Focus | None = None
     basis: Literal["director", "production", "brief"]
     history: library.Text
     observation: library.Text

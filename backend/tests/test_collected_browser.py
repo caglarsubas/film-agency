@@ -207,6 +207,83 @@ class CollectedBrowserTests(TestCase):
         expect(detail).to_contain_text("Sınırlı kanıt")
         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
 
+    def check_director(self, page, origin):
+        from base64 import b64decode
+        from playwright.sync_api import expect
+
+        endpoint = "/api/collected/director"
+        stills = endpoint + "/" + "ab" * 12 + "/"
+        result = "result-" + "cd" * 12
+
+        def moment(index, frame, en, tr):
+            guide = index % 2 == 1
+            return dict(id=result, label=dict(en=en, tr=tr), frame=frame, fps=24,
+                        kind="guide" if guide else "source", edit="demo-v2" if guide else None,
+                        url=stills + str(index))
+
+        case = dict(
+            number=7, id=result, project="p01", basis="production",
+            title=dict(en="Window reflection", tr="Camdaki yansıma"),
+            history=dict(en="Keep the lamp in view.", tr="Lamba kadrajda kalsın."),
+            observation=dict(en="The lamp moves.", tr="Lamba yer değiştiriyor."),
+            recommendation=dict(en="Check the reverse angle.", tr="Karşı açıyı kontrol et."),
+            pairs=[
+                dict(title=dict(en="Arrival", tr="Varış"),
+                     left=moment(0, 17, "First look", "İlk bakış"),
+                     right=moment(1, 185, "Opening cut", "İlk kesme")),
+                dict(title=dict(en="Departure", tr="Ayrılış"),
+                     left=moment(2, 42, "Last look", "Son bakış"),
+                     right=moment(3, 209, "Closing cut", "Son kesme")),
+            ],
+        )
+        board = dict(allowed=False, cases=[case], unavailable=0)
+        # The browser encodes a tiny JPEG in memory. No library stills are needed.
+        jpg = b64decode(page.evaluate("""() => {
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = 2
+            return canvas.toDataURL('image/jpeg').split(',')[1]
+        }"""))
+        page.route(origin + endpoint, lambda r: r.fulfill(json=board) if r.request.method == "GET" else r.fallback())
+        page.route(origin + stills + "*", lambda r: r.fulfill(body=jpg, content_type="image/jpeg")
+                   if r.request.method == "GET" else r.fallback())
+        card = page.locator('[data-director-card="7"]')
+
+        def check_pair(index, language):
+            images = card.locator("img")
+            expect(images).to_have_count(2)
+            for i, side in enumerate(("left", "right")):
+                photo = case["pairs"][index][side]
+                image = images.nth(i)
+                expect(image).to_have_attribute("src", photo["url"])
+                image.scroll_into_view_if_needed()
+                expect(image).to_be_visible()
+                expect(image).to_have_js_property("naturalWidth", 2)
+                expect(card).to_contain_text(photo["label"][language])
+                expect(card).to_contain_text(str(photo["frame"]))
+
+        page.goto(origin + "/#collected/director")
+        for field in ("title", "history", "observation", "recommendation"):
+            expect(card).to_contain_text(case[field]["tr"])
+        check_pair(0, "tr")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        page.get_by_role("button", name="EN", exact=True).click()
+        expect(card).to_contain_text(case["title"]["en"])
+        page.goto(origin + "/#collected/director/7")
+        page.reload()
+        for field in ("title", "history", "observation", "recommendation"):
+            expect(card).to_contain_text(case[field]["en"])
+        check_pair(0, "en")
+        for index in (1, 0):
+            card.locator(f'[data-director-pair="{index}"]').click()
+            check_pair(index, "en")
+        page.get_by_role("button", name="TR", exact=True).click()
+        expect(card).to_contain_text(case["title"]["tr"])
+        board["cases"] = []
+        page.goto(origin + "/#collected/director")
+        page.reload()
+        expect(page.locator("[data-director-empty]")).to_be_visible()
+        expect(page.locator("[data-director-card]")).to_have_count(0)
+
     def test_local_review_and_actual_video_per_provider(self):
         try:
             from playwright.sync_api import Error, expect, sync_playwright
@@ -319,6 +396,7 @@ class CollectedBrowserTests(TestCase):
             report = reply.value.json()
             self.check_comparisons(page, origin, deepcopy(report))
             self.check_continuity(page, origin, report)
+            self.check_director(page, origin)
             context.close()
         self.assertEqual(blocked, [])
         self.assertEqual(errors, [])

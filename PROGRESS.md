@@ -1,12 +1,14 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T02:16:25+08:00
+Son güncelleme • 2026-12-31T02:21:41+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
-- M3 ve M4 için [özel yönetmen karşılaştırması](docs/SONUC_TOPLAMA.md#yönetmen-karşılaştırmaları) eklendi. Kaynak kareleri, eski kurgu ve aynı yapıma ait alternatif kanıtları ayrı doğrulanıyor. Oturum geçmişi ve kişisel kararlar genel sonuç listesine eklenmedi. Toplayıcı ve karşılaştırmaya ilişkin 28 test geçti. İki dilli görünüm ve yerel çalışma doğrulaması sürüyor.
+- [Yan yana kare incelemesi](http://127.0.0.1:8777/#collected/director) sürümleri kendi kare saatleriyle gösteriyor. Yönetmen geri bildirimi, özgün çekim tarifi ve ekip yorumu ayrı etiketlendi. Karşılaştırma seçimleri, tam kareler, hareket ayrıntıları ve doğrudan kayıt bağlantıları eklendi.
+- Güncel özel kartların tamamı dosya özetleri ve kaynak kayıtlarıyla doğrulandı. Gerçek yerel arayüzde tüm görüntü çiftleri, Türkçe mobil görünüm ve İngilizce masaüstü görünümü sınandı. Proje ve plan bağlantıları değişmedi. Yönetmen kararları açık, üretim kuyruğu boş.
+- M3 ve M4 için [özel yönetmen karşılaştırması](docs/SONUC_TOPLAMA.md#yönetmen-karşılaştırmaları) eklendi. Kaynak kareleri, eski kurgu ve aynı yapıma ait alternatif kanıtları ayrı doğrulanıyor. Oturum geçmişi ve kişisel kararlar genel sonuç listesine eklenmedi. Toplayıcı ve karşılaştırmaya ilişkin 28 test geçti. İki dilli görünüm kalıcı yerel hizmette doğrulandı.
 - [Devamlılık sorunları](http://127.0.0.1:8777/#collected/issues) kaynağı, önerilen kesmeyi ve eski kurguyu ayırıyor. [Yönetmen incelemesi](http://127.0.0.1:8777/#collected/uncertain) yaratıcı karar veya ek açı gerektiren görüntüleri topluyor. Katman veya önceki ret tek başına kusur sayılmıyor.
 - Notlu kaynaklar [yerel tarayıcıyla](docs/SONUC_TOPLAMA.md#kareli-devamlılık-incelemesi) yeniden çözüldü. İki eşleme aynı dizini üretti. Hizmette tüm kaynak ve kurgu aralıkları, mevcut katalog bağlantıları, API, CLI ve MCP doğrulandı. Özel inceleme raporu ve kareler yalnızca yerel diskte.
 - Tarayıcı testinde gezinme sonrası yanıt gövdesine erişim hatası giderildi. Yeniden çalıştırılan tam paket geçti. Kalıcı hizmette her notlu videoda kareye giderek duraklatma, iki dil ve dar ekran doğrulandı. Veritabanı hizmeti aynı kaldı. Yönetmen değerlendirmeleri bekliyor.
@@ -19,7 +21,7 @@ Son güncelleme • 2026-12-31T02:16:25+08:00
 - [Sonuç arşivi](docs/SONUC_TOPLAMA.md#kurgu-kanıtıyla-yeniden-eşleme) ortak kurgu kaynağını hedeflenen alternatiften ayırıyor. Birden çok plan tek videoya bağlanabiliyor. Eski inceleme kimlikleri korunuyor.
 - Özel defter, video, sürüm ve kanıt özetleri birlikte doğrulanıyor. Kararsız planlar iki dilde filtreleniyor. Aynı planın kayıtlı örneği varsa iki video karşılaştırılabiliyor.
 - [Önceki kurgu](http://127.0.0.1:8777/#collected/history), özgün prova hedefi ve ses denemesi ayrı tutuluyor. Eski plan numaraları güncel çalışmaya aktarılmadı.
-- 798 kural doğrulaması ve 498 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 377 uygulama ve 72 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
+- 798 kural doğrulaması ve 504 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 383 uygulama ve 72 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
 - Kalıcı yerel hizmette API, CLI ve MCP aynı raporu döndürdü. Arşiv, katalog ve kurgu dosyalarında aralık okumaları doğrulandı. Önceden kaydedilmiş bağlantı ve inceleme kimlikleri korundu. Yeni indirme, kuyruk işi, üretim veya harcama yok.
 
 ## Aşamalar

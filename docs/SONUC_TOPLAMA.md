@@ -143,3 +143,14 @@ Yerel operatör, yönetmen incelemesine ayrılan kaynaklar için ayrı bir
 - Ek bir geçmiş kurgunun `reference` alanı yapım, sürüm, dosya özeti, bayt, kare sayısı ve kare hızını sabitler. Yerel operatör yapım ve sürüm bilgisini arşivden doğrular. Araç, salt okunur kaynak olarak `collected/view/guide-<sha256>.mp4` dosyasını doğrular. Bu bağlam bir plan eşlemesi oluşturmaz.
 - `.venv/bin/python -B -m araclar.director_frames` kaynağı doğrulayarak seçili kareleri yerelde çözer. Başarılı olursa karşılaştırma dizinini tek işlemde değiştirir. Test örnekleri `backend/tests/test_collect_results.py` içindedir.
 - Oturum başlıklı `GET /api/collected/director` yalnızca doğrulanmış kartları döndürür. Eksik veya güncelliğini kaybetmiş kartlar `unavailable` sayısına eklenir. Normal sonuç listesi özel kart metinlerini taşımaz. Görüntüleme onay, atama, çekim veya harcamaya yol açmaz.
+
+[Yan yana karşılaştırma](http://127.0.0.1:8777/#collected/director) görünümünden tek kayda geçilebilir.
+`#collected/director/<numara>` bağlantısı aynı kaydı açar. Sol ve sağ etiketlerde
+her sürümün kendi kare numarası ve zamanı gösterilir. Aynı anlatım anı farklı
+sürümlerde farklı saniyelere denk gelebilir. Tam boyut için kareye tıklayın.
+
+Aynı kadrajdaki ardışık çiftler için isteğe bağlı `focus` alanı kullanılabilir.
+`left` ve `top` sol üst başlangıç konumunu, `fraction` ise genişlik ve yükseklik
+oranını belirtir. Örneğin `{"left":0.1,"top":0.2,"fraction":0.3}` tüm çiftlerde
+aynı bölgeyi gösterir. Bu ayrıntı şeridini aynı oranlı görüntülere uygulayın.
+Kare seçimi ve büyütme yalnızca görüntülemeyi değiştirir.

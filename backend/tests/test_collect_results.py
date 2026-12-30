@@ -413,6 +413,11 @@ class CollectionTests(TestCase):
         self.assertEqual(self.client.get(url).json(), hidden)
         self.assertEqual(self.client.get(updated).status_code, 404)
 
+    def test_repeated_focus_cannot_cross_the_frame_boundary(self):
+        for update in (dict(left=-.1), dict(top=.9), dict(fraction=0)):
+            with self.assertRaises(ValueError):
+                director.Focus(**dict(dict(left=.2,top=.2,fraction=.3), **update))
+
     def test_director_rejects_out_of_range_frames_and_duplicate_cards(self):
         card = self.director_card()
         for side in ("left", "right"):

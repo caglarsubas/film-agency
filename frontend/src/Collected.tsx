@@ -301,6 +301,8 @@ export default function Collected({route}:{route:string}) {
       !data.checked_at ? <p role="status" className="border-t border-silver py-5">
         {t('No collection report yet. Refresh after the first local scan.','Henüz toplama raporu yok. İlk yerel taramadan sonra yenileyin.')}
       </p> : <>
+        {data.items.some(i=>i.continuity?.scope==='review') && <a className="secondary mb-4 text-sm" href="#collected/director">
+          <ColumnsIcon/>{t('Compare frames and feedback','Kareleri ve görüşleri karşılaştır')}</a>}
         <ProviderSummary data={data} selected={provider} choose={selectProvider}/>
         {!data.items.length ? <p role="status">{t('No videos in this report. Check the provider statuses above.',
           'Bu raporda video yok. Yukarıdaki sağlayıcı durumlarını kontrol edin.')}</p> : <>

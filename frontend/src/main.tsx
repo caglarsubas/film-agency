@@ -127,6 +127,7 @@ function Studio() {
 const PilotSubmission = lazy(() => import('./PilotSubmission'))
 const PilotVideos = lazy(() => import('./PilotVideos'))
 const ArchivedTakes = lazy(() => import('./ArchivedTakes'))
+const DirectorReview = lazy(() => import('./DirectorReview'))
 const Collected = lazy(() => import('./Collected'))
 const currentHash = () => window.location.hash
 function onHashChange(notify: () => void) {
@@ -139,7 +140,8 @@ function Screen() {
   const {t} = useLanguage()
   const videos = hash === '#pilot-videos'
   const archive = hash === '#archived-takes'
-  const collected = /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
+  const director = /^#collected\/director(\/[1-9]\d{0,5})?$/.test(hash)
+  const collected = director || /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
   const submission = hash === '#work=demo-D01-S04'
   if (!videos && !archive && !collected && !hash.startsWith('#work=')) return <Library><Studio/></Library>
   return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>
@@ -153,7 +155,7 @@ function Screen() {
       </div>
     </nav>
     <Suspense fallback={<p role="status">{t('Loading…','Açılıyor…')}</p>}>
-      {videos ? <PilotVideos/> : archive ? <ArchivedTakes/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
+      {videos ? <PilotVideos/> : archive ? <ArchivedTakes/> : director ? <DirectorReview route={hash}/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
         <p role="alert">{t('Unknown local submission.', 'Yerel başvuru bulunamadı.')}</p>}
     </Suspense>
   </main>
