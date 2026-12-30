@@ -1,0 +1,10 @@
+# The app sees verified local files only. Job assignments and connectors stay on the host.
+services:
+  app:
+    volumes:
+      - type: bind
+        source: ${HOME}/FilmAgencyData/collected/view
+        target: /run/pictal/collected
+        read_only: true
+        bind:
+          create_host_path: false

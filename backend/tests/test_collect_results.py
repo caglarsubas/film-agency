@@ -1,0 +1,263 @@
+"""Exercise completed-job collection, archive replay and the local read-only projection."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+
+from araclar import collect_results as collector, draft_archive, rest_history
+from backend import collected, library
+from backend.main import app
+from backend.tests.test_pilot_videos import make_clip
+from backend.tests.test_rest_history import item, loop
+
+
+def generation():
+    return dict(id=str(uuid4()), type="video", status="completed", model="seedance_2_5", createdAt=123.25,
+                params={"draft": True, "prompt": "private test text"},
+                results=dict(rawUrl=f"https://{draft_archive.HOST}/example.mp4"))
+
+
+def pages(*rows):
+    return [dict(cursor=None, items=list(rows), next_cursor=None)]
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+class CollectionTests(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with TemporaryDirectory() as folder:
+            cls.media = {p: make_clip(Path(folder)/(p+".mp4"), color).read_bytes()
+                         for p, color in zip(collected.PROVIDERS, ("blue", "red", "green"), strict=True)}
+
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.data = self.root / "collection-input"
+        self.data.mkdir(mode=0o700)
+        self.view = self.root / "collected/view"
+        self.local = self.root / "library"
+        self.local.mkdir()
+        self.enterContext(patch.dict(os.environ, PICTAL_LIBRARY=str(self.local)))
+        self.client = self.enterContext(TestClient(app, base_url="http://127.0.0.1",
+                                                   headers={"X-Session-Id": str(uuid4())}))
+        self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("external network")))
+        self.hg = generation()
+        self.results = dict(higgsfield=self.hg, brioi=item(), loopling=dict(loop(), created=100))
+        self.get = self.enterContext(patch.object(rest_history, "_read", side_effect=lambda p, j: self.results[p]))
+        self.hg_get = self.enterContext(patch.object(draft_archive, "transfer",
+            side_effect=lambda url, dst: dst.write_bytes(self.media["higgsfield"])))
+        self.brioi = self.enterContext(patch.object(rest_history, "download_content",
+            side_effect=lambda job, dst: dst.write(self.media["brioi"])))
+        self.transport = self.enterContext(patch("http.client.HTTPSConnection"))
+        self.response = self.transport.return_value.getresponse.return_value.__enter__.return_value
+        self.response.status = 200
+        self.response.getheader.side_effect = lambda name, default=None: default
+        self.response.read.side_effect = [self.media["loopling"], b""]
+        self.assignments = [dict(provider=p, id=r["id"], model=r["model"], sha256=digest(self.media[p]),
+                                 prompt_sha256=None, project="one", work="scene", revision="v1", plan="P1", take="T1")
+                            for p, r in self.results.items()]
+        label = dict(en="Example", tr="Deneme")
+        self.clip = dict(id="existing", group="cut", title=label, description=label,
+                         source=dict(path="edits/one.mp4", size=22, sha256="1"*64),
+                         frames=60, width=854, height=480, fps=12.0)
+        self.work = dict(id="scene", title="Scene", revision="v1", stage="review",
+                         summary=label, next=label, notes=[], clips=[self.clip])
+        self.catalog = dict(version=1, projects=[dict(id="one", title="Example", subtitle="Example",
+                                                     kind="film", works=[self.work])])
+
+    def inputs(self, rows):
+        path = self.data / "assignments.json"
+        path.write_text(json.dumps(rows))
+        path.chmod(0o600)
+
+    def mount(self):
+        (self.local / "catalog.json").write_text(json.dumps(self.catalog))
+        for folder, source in (("collected", self.view), ("incoming", self.root/"drafts/media")):
+            shutil.copytree(source, self.local / folder, dirs_exist_ok=True)
+
+    def report(self):
+        self.mount()
+        response = self.client.get("/api/collected")
+        self.assertEqual(response.status_code, 200)
+        for value in [self.hg["id"], "task_sample", "vgen_sample", "private test", "example.mp4", "sig=test",
+                      "sha256", "job_key", "source", "revision"]:
+            self.assertNotIn(value, response.text)
+        return response.json()
+
+    def test_full_scan_each_provider_resolves_its_own_job_and_bytes(self):
+        self.inputs(self.assignments)
+        result = collector.collect(self.root, pages(self.hg))
+        self.assertEqual((result["downloaded"], result["total"], result["damaged"]), (3, 3, 0))
+        self.assertEqual([row["status"] for row in result["providers"]], ["complete","known_only","known_only"])
+        self.transport.assert_called_once_with("media.loopling.ai", timeout=45)
+        self.transport.return_value.request.assert_called_once_with(
+            "GET", "/a.mp4?sig=test", headers={"Accept-Encoding": "identity"})
+        self.brioi.assert_called_once()
+        self.assertEqual(self.brioi.call_args[0][0], "task_sample")
+        report = self.report()
+        self.assertIs(report["allowed"], False)
+        self.assertEqual(len(report["items"]), 3)
+        for entry in report["items"]:
+            self.assertEqual((entry["status"], entry["plan"], entry["take"]), ("linked", "P1", "T1"))
+            path = "/api/collected/clips/" + entry["id"]
+            expected = self.media[entry["provider"]]
+            self.assertEqual(self.client.get(path).content, expected)
+            partial = self.client.get(path, headers={"Range":"bytes=12-32"})
+            self.assertEqual((partial.status_code, partial.content), (206, expected[12:33]))
+            self.assertEqual(self.client.get("/api/library/one/scene/clips/" + entry["clip"]).content, expected)
+            self.assertEqual(self.client.post(path).status_code, 405)
+        for file in self.root.glob("collected/**/*.json"):
+            self.assertNotIn("sig=test", file.read_text())
+            self.assertNotIn("https://", file.read_text())
+            self.assertNotIn("private test text", file.read_text())
+        self.assertEqual(collector.collect(self.root, pages(self.hg, self.hg))["downloaded"], 0)
+        self.assertEqual((self.hg_get.call_count,self.brioi.call_count,self.transport.call_count), (1,1,1))
+        self.assertEqual(collector.collect(self.root)["total"], 3)
+        self.assertEqual(self.get.call_count, 4)
+
+    def test_conflicting_shots_stale_versions_and_repaired_evidence(self):
+        row = self.assignments[0]
+        self.inputs([row, dict(row, plan="P2")])
+        collector.collect(self.root, pages(self.hg))
+        result = self.report()["items"][0]
+        self.assertEqual(result["reason"], "conflict")
+        self.assertEqual([x["plan"] for x in result["candidates"]], ["P1", "P2"])
+        for change in (dict(model="other"), dict(revision="v2"), dict(sha256="a"*64),
+                       dict(prompt_sha256="b"*64), dict(sha256=None)):
+            self.inputs([dict(row, **change)])
+            collector.collect(self.root)
+            self.assertEqual(self.report()["items"][0]["status"], "review")
+        self.inputs([row])
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["status"], "linked")
+        self.work["revision"] = "v2"
+        self.assertEqual(self.report()["items"][0]["status"], "review")
+        self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+
+    def test_same_length_corruption_blocks_link_and_playback(self):
+        self.inputs(self.assignments[:1])
+        collector.collect(self.root, pages(self.hg))
+        video = next((self.root/"drafts/media").glob("*.mp4"))
+        good = self.report()["items"][0]
+        video.write_bytes(b"x" * video.stat().st_size)
+        self.assertEqual(collector.collect(self.root)["damaged"], 1)
+        bad = self.report()
+        self.assertFalse(bad["items"][0]["playable"])
+        self.assertEqual(bad["providers"][0]["archived"], 0)
+        self.assertEqual(bad["items"][0]["reason"], "conflict")
+        self.assertEqual(self.client.get("/api/collected/clips/"+good["id"]).status_code, 409)
+        video.write_bytes(self.media["higgsfield"])
+        self.assertEqual(collector.collect(self.root)["damaged"], 0)
+        self.assertEqual(self.report()["items"], [good])
+
+    def test_prompt_only_is_never_promoted_and_slot_collisions_need_review(self):
+        other = dict(generation(), params=dict(self.hg["params"], draft=False))
+        self.inputs(self.assignments[:1])
+        self.hg_get.side_effect = lambda url, dst: dst.write_bytes(
+            self.media["brioi"] if dst.parent == self.view else self.media["higgsfield"])
+        collector.collect(self.root, pages(self.hg,other))
+        self.assertCountEqual([x["reason"] for x in self.report()["items"]], ["exact_job","prompt_only"])
+        self.inputs(self.assignments[:1]+[dict(self.assignments[0], id=other["id"], sha256=digest(self.media["brioi"]))])
+        collector.collect(self.root)
+        self.assertEqual([x["reason"] for x in self.report()["items"]], ["conflict","conflict"])
+
+    def test_pagination_rejection_and_expiry_preserve_verified_results(self):
+        p = dict(cursor=None, next_cursor=123.25, items=[self.hg])
+        q = dict(cursor=123.25, next_cursor=None, items=[])
+        self.assertEqual(collector.higgsfield([p, q])[1], "complete")
+        for invalid in ([p], [p, p], [p, dict(q, next_cursor=123.25)], [p,dict(q,error="failure")]):
+            rows,status,_ = collector.higgsfield(invalid)
+            self.assertEqual((len(rows),status), (1,"partial"))
+        self.inputs(self.assignments[:1])
+        collector.collect(self.root, pages(self.hg))
+        invalid = dict(self.hg, model="conflicting")
+        report = collector.collect(self.root, pages(self.hg, invalid))
+        self.assertEqual(report["providers"][0]["failed"], 1)
+        for _ in range(2):
+            self.assertEqual(collector.collect(self.root, pages())["total"], 1)
+            self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        collector.collect(self.root, pages(self.hg))
+        self.assertEqual(self.report()["items"][0]["status"], "linked")
+
+    def test_wrong_host_or_redirect_never_archived_others_continue(self):
+        self.inputs(self.assignments)
+        self.response.status = 302
+        report = collector.collect(self.root, pages(dict(self.hg, results={"rawUrl":"https://other.invalid/x.mp4"})))
+        self.assertEqual((report["total"],report["downloaded"]), (1,1))
+        self.assertEqual([p["failed"] for p in report["providers"]], [1,0,1])
+        self.hg_get.assert_not_called()
+        self.response.read.assert_not_called()
+        self.assertEqual(self.report()["items"][0]["provider"], "brioi")
+
+    def test_bad_clip_states_and_failed_lookups(self):
+        self.inputs(self.assignments)
+        self.get.side_effect = ValueError("not_configured")
+        result = collector.collect(self.root, pages(dict(self.hg,status="failed"),
+            dict(self.hg, type="image"),dict(self.hg,results={"previewSource":"input"})))
+        self.assertEqual(result["total"], 0)
+        self.assertEqual([s["failed"] for s in result["providers"]],[3,1,1])
+        self.assertEqual(result["providers"][1]["status"],"not_configured")
+        self.hg_get.assert_not_called()
+        self.transport.assert_not_called()
+
+    def test_existing_catalog_pin_unchanged_while_visible_shot_updates(self):
+        self.inputs(self.assignments[:1])
+        collector.collect(self.root, pages(self.hg))
+        body = self.media["higgsfield"]
+        self.clip.update(group="take",provider="higgsfield",model="Seedance 2.5",
+                         source=dict(path=f"incoming/{self.hg['id']}.mp4",size=len(body),sha256=digest(body)))
+        self.mount()
+        old = library.base_catalog(self.local)[0].works[0]
+        pin = library.reference_key("one", old,old.clips[0])
+        clips = self.client.get("/api/library").json()["projects"][0]["works"][0]["clips"]
+        self.assertEqual(len(clips), 1)
+        self.assertEqual((clips[0]["plan"],clips[0]["take_key"]), ("P1",pin))
+        self.clip.update(provider="brioi")
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+
+    def test_invalid_index_does_not_break_base_catalog_or_leak_private_data(self):
+        collector.collect(self.root, pages(self.hg))
+        self.mount()
+        path = self.local / "collected/collection.json"
+        path.write_text(path.read_text().replace("incoming/","../"))
+        reply = self.client.get("/api/collected")
+        self.assertEqual(reply.status_code, 503)
+        self.assertNotIn(self.hg["id"], reply.text)
+        self.assertEqual(self.client.get("/api/library").status_code, 200)
+        self.assertEqual(self.client.post("/api/collected").status_code, 405)
+
+    def test_connected_tool_adapter_only_reads_completed_videos_stops_on_lost_cursor(self):
+        first = dict(items=[self.hg], next_cursor=123.25)
+        fetch = Mock(side_effect=[dict(structuredContent=first), RuntimeError("offline")])
+        result = collector.collect(self.root, collector.history_pages(fetch))
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(fetch.call_args_list[0].kwargs, dict(type="video", only_completed=True, size=100))
+        self.assertEqual(fetch.call_args_list[1].kwargs, dict(type="video", only_completed=True, size=100, cursor=123.25))
+        self.assertEqual(result["providers"][0]["status"], "partial")
+        self.assertEqual(result["total"], 1)
+
+    def test_daily_draft_reconciliation_and_later_remote_evidence(self):
+        self.inputs(self.assignments[:1])
+        draft = dict(id=self.hg["id"], type="video", status="completed", draft=True, model=self.hg["model"],
+                     created=self.hg["createdAt"], url=self.hg["results"]["rawUrl"])
+        result = draft_archive.daily(self.root/"drafts", [draft])
+        self.assertEqual(result["verified"], 1)
+        self.hg_get.reset_mock()
+        for _ in range(2):
+            self.assertEqual(collector.collect(self.root)["total"], 1)
+            self.assertEqual(self.report()["items"][0]["status"], "linked")
+        self.get.assert_not_called()
+        self.assertEqual(collector.collect(self.root, pages(self.hg))["downloaded"], 0)
+        self.hg_get.assert_not_called()
+        self.assertFalse(collected.read(self.local).items[0].prompt_sha256)
+        self.mount()
+        self.assertTrue(collected.read(self.local).items[0].prompt_sha256)

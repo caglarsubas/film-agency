@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
+from backend import archive_health, collected, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
 from backend import draft_pilot, pilot_snapshot, pilot_videos, provider_access, providers, studio
 from m3 import contract as m
 
@@ -214,6 +214,7 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
             raise HTTPException(409, "Rota kullanılamıyor veya istek kimliği farklı bir işleme ait.") from None
 
 
+app.include_router(collected.router)
 app.include_router(pilot_videos.router)
 app.include_router(library.router)
 app.include_router(inbox.router)

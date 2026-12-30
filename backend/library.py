@@ -78,6 +78,16 @@ class Clip(Record):
     # Only the receipt reader can mark an import. A catalog ID or an
     # operator-supplied field cannot assert that a receipt was found.
     _from_receipt: bool = PrivateAttr(default=False)
+    _linked_plan: str | None = PrivateAttr(default=None)
+    _linked_take: str | None = PrivateAttr(default=None)
+
+    @property
+    def display_plan(self):
+        return self.plan or self._linked_plan
+
+    @property
+    def display_take(self):
+        return self.take or self._linked_take
 
     @computed_field
     @property
@@ -233,13 +243,23 @@ def base_catalog(root):
     return Catalog.model_validate_json(path.read_bytes()).projects
 
 
-def snapshot():
+def snapshot(*, with_collection=True):
     try:
         root = library_root()
         if root is None:
             return None, []
         projects = base_catalog(root)
         _local_takes(root, projects)
+        if with_collection:
+            from backend import collected
+            try:
+                index = collected.read(root)
+                if index:
+                    collected.project(root, projects, index, attach_only=True)
+            except (OSError, ValueError, RuntimeError):
+                # An invalid optional report must not disable the original catalog.
+                projects = base_catalog(root)
+                _local_takes(root, projects)
         return root, projects
     except (OSError, RuntimeError, ValueError):
         # Validation errors may contain private text and source paths.
@@ -311,7 +331,7 @@ def _public(project):
             if len(clip.markers) >= 2:
                 item["review_key"] = review_key(project.id, work, clip)
             if clip.group == "take":
-                item["take_key"] = reference_key(project.id, work, clip)
+                item.update(plan=clip.display_plan, take=clip.display_take, take_key=reference_key(project.id, work, clip))
     return result
 
 

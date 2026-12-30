@@ -12,6 +12,7 @@ const scope = {project: 'demo', work: 's1', clip: 'v1', review_key}
 const base = '/api/library/demo/s1/clips/v1/'
 const synthetic = 'Synthetic private note'
 const report = {version: 1, allowed: false, projects: []}
+const emptyCollection = {allowed:false, checked_at:0, providers:[], items:[]}
 const videos = {view:'videos', version:1, pilot_id:'a'.repeat(64), allowed:false,
   work:'demo-D01-S04', plan:'PILOT480', revision:'v2', seconds:5, height:480, aspect:'16:9',
   submission:'available', items:[
@@ -29,7 +30,7 @@ const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'm
 async function fixture(t, write = false) {
   const calls = []
   const accessReports = []
-  const videoReports = [], drafts = []
+  const videoReports = [], drafts = [], collections = []
   const server = createServer(async (req, res) => {
     let payload = ''
     for await (const chunk of req) payload += chunk
@@ -45,6 +46,7 @@ async function fixture(t, write = false) {
       [base+'storyboard/preflight', {allowed: false, review_key, panel: 'unchecked', shots: []}],
       ['/api/v1/comparisons', {version: 1, allowed: false, items: []}],
       ['/api/v1/takes', {version: 1, allowed: false, items: [], next_offset: null}],
+      ['/api/collected', pathname === '/api/collected' && collections.length ? collections.shift() : emptyCollection],
       ['/api/pilot/videos', pathname === '/api/pilot/videos' && videoReports.length ? videoReports.shift() : videos],
       ['/api/routes', []],
       ['/api/rules', [{id: '1.9', title: 'Cut review'}]],
@@ -80,12 +82,12 @@ async function fixture(t, write = false) {
     assert.ok(!JSON.stringify(response).includes(synthetic))
     return response.structuredContent
   }
-  return {tools: (await client.listTools()).tools, calls, call, accessReports, videoReports, drafts}
+  return {tools: (await client.listTools()).tools, calls, call, accessReports, videoReports, drafts, collections}
 }
 
-test('stdio lists only eight bounded reads by default and forwards them to the local service', async t => {
+test('stdio lists only nine bounded reads by default and forwards them to the local service', async t => {
   const {tools, calls, call} = await fixture(t)
-  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos']
+  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos', 'collected']
   assert.deepEqual(tools.map(tool => tool.name).sort(), names.map(name => 'pictal_'+name).sort())
   for (const tool of tools) {
     assert.equal(tool.inputSchema.additionalProperties, false)
@@ -111,8 +113,30 @@ test('stdio lists only eight bounded reads by default and forwards them to the l
   assert.deepEqual(await call('pilot_videos'), videos)
   assert.equal(calls.at(-1).url, '/api/pilot/videos')
   assert.deepEqual(calls.at(-1).body, {})
+  assert.deepEqual(await call('collected'), emptyCollection)
+  assert.equal(calls.at(-1).url, '/api/collected')
+  assert.deepEqual(calls.at(-1).body, {})
   assert.equal(calls.length, names.length)
   assert.ok(calls.every(c => c.method === 'GET' && c.session))
+})
+
+test('collected reads saved matches and rejects private fields at every depth', async t => {
+  const {call, calls, collections} = await fixture(t)
+  const providers = ['higgsfield','brioi','loopling'].map((provider,i) => ({
+    provider, status:['complete','known_only','partial'][i], seen:1, archived:1, failed:0
+  }))
+  const candidate = {project:'demo',work:'s1',plan:'P01'}
+  const item = {id:'result-'+'d'.repeat(24), provider:'loopling', model:'Kling 4.5', created:0,
+    status:'review', reason:'prompt_only', project:null, work:null, clip:null, plan:null, take:null,
+    playable:true, candidates:[candidate]}
+  const data = {allowed:false, checked_at:1780000000, providers, items:[item]}
+  const invalid = [{...data, prompt:synthetic}, {...data,providers:[{...providers[0],account:synthetic},...providers.slice(1)]},
+    {...data,items:[{...item, job_id:synthetic}]}, {...data,items:[{...item,candidates:[{...candidate,url:synthetic}]}]}]
+  collections.push(data,...invalid)
+  assert.deepEqual(await call('collected'),data)
+  for (const _ of invalid) assert.deepEqual(await call('collected',{},true),{allowed:false,error:'INVALID_RESPONSE'})
+  assert.equal(calls.length, 1+invalid.length)
+  assert.ok(calls.every(c=>c.method==='GET' && c.session && c.url==='/api/collected' && !Object.keys(c.body).length))
 })
 
 test('stdio returns only matched link hashes and rejects a different provider request', async t => {
@@ -145,6 +169,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['routes', {view: 'draft', prompt: synthetic}], ['routes', {view: 'draft', use_credits: true}],
     ['routes', {view: 'access', refresh: true}], ['routes', {view: 'access', provider: 'brioi'}],
     ['routes', {view: 'access', allowed: true}], ['routes', {view: 'access', prompt: synthetic}],
+    ['collected', {refresh:true}], ['collected', {provider:'brioi'}],
     ['pilot_videos', {provider: 'brioi'}], ['pilot_videos', {file: synthetic}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)

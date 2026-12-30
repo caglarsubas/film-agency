@@ -1,8 +1,8 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T22:42:39+08:00
+Son güncelleme • 2026-12-30T22:50:18+08:00
 
-**M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
@@ -11,7 +11,7 @@ Son güncelleme • 2026-12-30T22:42:39+08:00
 | M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Pilot belgesi eşleşti ve değerlendirmeyi geçti. İnsan incelemesi bekleniyor. Çekim izni kapalı |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. [Otomatik sonuç eşlemesi](docs/PILOT.md#sonuçları-otomatik-eşleme) çevrimdışı doğrulandı. Üç sağlayıcının ayarları ve [pilot videoları](http://127.0.0.1:8777/#pilot-videos) yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi model listesi, Loopling hesap erişimi ve iki hesap tarifesi doğrulandı. Loopling iş gönderim yetkisi, işlem teklifi ve kapasite doğrulanmadı. Üretim izni kapalı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. [Sonuç arşivi ve plan bağlantıları](docs/SONUC_TOPLAMA.md) etkin. [Otomatik sonuç eşlemesi](docs/PILOT.md#sonuçları-otomatik-eşleme) çevrimdışı doğrulandı. Üç sağlayıcının ayarları ve [pilot videoları](http://127.0.0.1:8777/#pilot-videos) yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi model listesi, Loopling hesap erişimi ve iki hesap tarifesi doğrulandı. Loopling iş gönderim yetkisi, işlem teklifi ve kapasite doğrulanmadı. Üretim izni kapalı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -463,7 +463,16 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - [Brioi ve Loopling geçmişi](docs/REST_HISTORY.md) için ayrı bir Mac yardımcısı kuruldu. Yalnız kimliği bilinen işlerin durum ve dosya sorguları kullanılabilir. Uygulama anahtarı okuyamaz. Yeni iş, yönlendirme ve üretim çağrısı yok.
 - İki Swift derlemesi denetlendi. Dokuz çevrimdışı test geçti. Gerçek bir iş kimliği bulunmadığı için iki hizmette sonuç indirme testi sentetik verilerle sınırlı. Hesap geçmişinin tamamı için bir listeleme ucu doğrulanamadı.
-- Higgsfield sayfaları ve yerel arşiv kayıtları eşleniyor. Uygulamada belirsiz kayıtların ayrı gösterimi sürüyor.
+- Higgsfield tam geçmiş okuması ve arşiv eşlemesi tamamlandı. Brioi ve Loopling yalnızca kimliği bilinen işler üzerinden okunur.
+
+## M3 · Mevcut sonuçları arşivleme ve planla eşleme
+
+- [Toplanan videolar](http://127.0.0.1:8777/#collected) sağlayıcı, yapım, durum ve inceleme nedenine göre süzülebilir. [Çelişkili sonuçlar](http://127.0.0.1:8777/#collected/conflicts) için olası planlar gösterilir. Geçmiş sonuçlar pilot denemelerinden ayrıdır. Çekim izni kapalı kaldı.
+- Sağlayıcı, iş, model, kaynak özeti, çalışma sürümü ve plan doğrulanır. İstem benzerliğiyle atama yapılmaz. Birden fazla plan, aynı yuvada farklı dosyalar, eksik veya çelişkili kayıtlar otomatik eşlenmez. Mevcut inceleme anahtarları korunur.
+- Tamamlanan videolar için bağlı geçmiş son sayfaya kadar okundu. Taslak kopyaları tekrar indirilmedi. Yeni MP4 dosyaları çözümlendi ve yerel arşiv doğrulandı. Proje adları, sayılar, özel eşleme defterleri, hizmet kayıtları ve dosyalar Mac üzerinde kaldı. İki hizmette bilinen iş bulunmadı. Bu hizmetler için tüm geçmişi okuma ve gerçek video indirme doğrulanamadı.
+- [Yerel API, CLI ve MCP](docs/PROGRAMATIK_ERISIM.md#toplanan-videolar) aynı raporu verdi. Kalıcı çalışma masasında plan bağlantıları, örnek aralık okumaları ve çelişki ekranı denetlendi. Veritabanı konteyneri ve eski katalog kimlikleri korundu.
+- 357 uygulama, 16 sözleşme, 15 QC, 18 istemci ve 61 sayısal test olmak üzere 467 test ve 798 kural doğrulaması geçti. Ağsız Docker imajı, TypeScript ve Chromium denetimleri başarılı. Üç sağlayıcının sentetik videoları farklı renkli karelerle sınandı. Yerel yeniden denetim yeni dosya indirmedi.
+- Sağlayıcıda üretim, yükseltme, ödeme, yazma ve gönderim yapılmadı. Daha önce kurulan günlük Higgsfield taslak denetimi ayrı kalır. Yerel yeniden eşleme, yeni taslak makbuzlarını sağlayıcıya bağlanmadan okuyabilir.
 
 ## Mimari kararlar
 
@@ -476,7 +485,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 
-**M1 ve M3** · Pilotun belge eşlemesi tamamlandı. İnsan incelemesi ve çekim izni bekleniyor. Pilot sonuçlarının çevrimdışı eşlemesi tamamlandı. Sonraki adım, ayrı üretim planları ve sağlayıcıya özgü istem değişiklikleri için aynı denetimi genişletmek. Canlı kullanım için güncel karar, hesap kapsamı, kapasite, işlem tarifesi ve harcama yetkisi ayrı ayrı doğrulanmalı.
+**M1 ve M3** · Pilotun belge eşlemesi tamamlandı. İnsan incelemesi ve çekim izni bekleniyor. Pilot sonuçlarının çevrimdışı eşlemesi tamamlandı. Geçmiş arşiv için salt okunur toplama ve plan eşleme tamamlandı. Bekleyen işler insan incelemesi, Brioi ve Loopling için gerçek iş kimliğiyle okuma doğrulaması ve çoklu plan seçimlerinin sürümlü kaydıdır. Canlı kullanım için güncel karar, hesap kapsamı, kapasite, işlem tarifesi ve harcama yetkisi ayrı ayrı doğrulanmalı.
 
 ## Geliştirme kaydı
 

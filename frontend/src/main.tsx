@@ -127,6 +127,7 @@ function Studio() {
 const PilotSubmission = lazy(() => import('./PilotSubmission'))
 const PilotVideos = lazy(() => import('./PilotVideos'))
 const ArchivedTakes = lazy(() => import('./ArchivedTakes'))
+const Collected = lazy(() => import('./Collected'))
 const currentHash = () => window.location.hash
 function onHashChange(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -138,19 +139,21 @@ function Screen() {
   const {t} = useLanguage()
   const videos = hash === '#pilot-videos'
   const archive = hash === '#archived-takes'
+  const collected = /^#collected(\/(review|linked|conflicts))?$/.test(hash)
   const submission = hash === '#work=demo-D01-S04'
-  if (!videos && !archive && !hash.startsWith('#work=')) return <Library><Studio/></Library>
-  return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>
+  if (!videos && !archive && !collected && !hash.startsWith('#work=')) return <Library><Studio/></Library>
+  return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>
     <nav className="row my-4 flex-wrap justify-between gap-x-6 text-sm font-medium text-accent sm:text-base">
       <a href="/" className="row py-1 hover:underline"><CaretLeftIcon/>{t('Back to Studio','Stüdyoya dön')}</a>
       <div className="row flex-wrap gap-x-6">
         {videos && <a href="#work=demo-D01-S04" className="py-1 hover:underline">{t('Pilot submission','Pilot başvurusu')}</a>}
         {!videos && <a href="#pilot-videos" className="py-1 hover:underline">{t('Pilot videos','Pilot videoları')}</a>}
+        {!collected && <a href="#collected" className="py-1 hover:underline">{t('Collected videos','Toplanan videolar')}</a>}
         {!archive && <a href="#archived-takes" className="py-1 hover:underline">{t('Archived takes','Arşiv denemeleri')}</a>}
       </div>
     </nav>
     <Suspense fallback={<p role="status">{t('Loading…','Açılıyor…')}</p>}>
-      {videos ? <PilotVideos/> : archive ? <ArchivedTakes/> : submission ? <PilotSubmission/> :
+      {videos ? <PilotVideos/> : archive ? <ArchivedTakes/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
         <p role="alert">{t('Unknown local submission.', 'Yerel başvuru bulunamadı.')}</p>}
     </Suspense>
   </main>

@@ -1,0 +1,48 @@
+# Mevcut videoları toplama ve plana bağlama
+
+[Toplanan videolar](http://127.0.0.1:8777/#collected) sağlayıcı, yapım ve durum filtrelerini birlikte kullanır. [Eşleşenler](http://127.0.0.1:8777/#collected/linked) içinde doğrulanmış planlar, [inceleme listesinde](http://127.0.0.1:8777/#collected/review) ise eksik ve çelişkili eşleşmeler bulunur. [Önce çelişkileri açın](http://127.0.0.1:8777/#collected/conflicts). Bir kurgu birden fazla planda aynı kaynağı kullanmış olabilir. Oynatmak, filtrelemek veya listeyi yenilemek herhangi bir planı onaylamaz.
+
+## Nerede çalışır
+
+Makinedeki toplama komutu tamamlanan videoları ve yerel makbuzları okur. Studio yalnızca yerel raporu ve videoları okur. HTTP, CLI ve MCP üzerinden tarama başlatılamaz. İş kuyruğunda bir durum değişikliği, çekim, yeniden deneme, ücretli yükseltme veya uzak servise veri yükleme yoktur. Geçmiş bir video sentetik pilotun denemelerine atanmaz.
+
+- Varsayılan kök `$HOME/FilmAgencyData` dizinidir. `--root` ya da `FILM_DATA_DIR` ile değiştirilebilir. Kod kökü dışında özel bir klasör kullanın. Python 3.11+, projenin Python bağımlılıkları, FFmpeg ve FFprobe gerekir.
+- [Higgsfield taslaklarının](TASLAK_ARSIVI.md) asılları `drafts/media` içinde kalır. Tamamlanan diğer videolar `collected/view` altında içerik özetine göre tutulur. Taslak bayrağı olmayan bir sonuç taslak sayılmaz. Yeni videolar bütünüyle çözülür. Dosya boyutu, kare sayısı, hız, boyutlar ve SHA-256 kaydedilir. Aynı iş tekrar geldiğinde doğrulanmış MP4 tekrar indirilmez. Eski veya bozuk dosyanın üstüne yazılmaz.
+- `collected/receipts` sağlayıcı ve iş kimliğinin özetine göre ayrı kayıtlar tutar. Geçici adresler ve istem metinleri yazılmaz. `collected/view/collection.json` geçici dosya üzerinden tek adımda yayımlanır. Saklama süresi dolsa veya sonraki tarama yarıda kalsa da eski kayıtlar korunur. Tek diskte yerel arşiv fiziksel disk kaybına karşı yedek sağlamaz.
+- Özel katalog ve `incoming` bağlantısı olan kurulumda, ilk rapordan sonra mevcut Compose dosyaları arasına `compose.collected.yaml` ekleyin. Uygulama `collected/view` dizinini salt okunur bağlar. İş defteri, yerel yardımcı ve Anahtar Zinciri konteynere verilmez. Katalog, arşiv ve bildirim dizinleri Git kapsamı dışında kalır.
+
+## Toplama
+
+Higgsfield için bağlı MCP istemcisinin `show_generations` okumasını kullanın. Yalnız tamamlanmış videoları isteyin. Sayfa boyutu 100, ilk çağrıda imleç yok. Her sayfanın `next_cursor` değerini sonraki çağrıya aynen gönderin. Yalnız açıkça boş son imleç tam taramayı gösterir. Sonuç verileri komut veya izin olarak yorumlanmaz.
+
+Bir Python istemcisi, MCP yanıtını sözlük olarak veren eşzamanlı okuma işlevini aşağıdaki şekilde kullanabilir. İstemci yalnızca `show_generations` bağlantısını sağlar. Özet dışındaki araç verilerini yazdırmayın.
+
+```python
+from pathlib import Path
+from araclar.collect_results import collect, history_pages
+
+summary = collect(Path.home() / "FilmAgencyData", history_pages(show_generations))
+```
+
+Alternatif olarak sayfa dizisini `.venv/bin/python -B -m araclar.collect_results` komutuna gizli standart girdiden verin. Sayfadaki `cursor` o sayfa için kullanılan değer, `next_cursor` yanıttaki sonraki değer ve `items` yanıttaki videolardır. İlk ve son sınırda JSON `null` kullanılır. Öğe başına yalnız `type`, `status`, `id`, `model`, `createdAt`, `params.prompt`, varsa `params.draft`, `params.draft_mode`, `params.is_draft` ile `results.rawUrl`, `results.previewSource`, `results.exrUrl` alanları gerekir. Girdiyi, özel adresleri veya istemleri shell argümanına, dosyaya veya günlüğe koymayın. Eksik tarama önceki sayfaları saklar ve hata durumuyla çıkar.
+
+[Brioi ve Loopling](REST_HISTORY.md) için yalnızca bilinen işler tekil olarak sorgulanır. Ayrı Mac yardımcısını kurun. `collection-input/provider-jobs.json` içinde her öğesi `provider` ve `id` içeren JSON dizisi bulunabilir. Eşleştirme defterindeki işler ayrıca eklenir. Erişim yoksa ya da iş bulunmuyorsa kimlik tahmini veya tarayıcı oturumundan erişim yapılmaz. **Known jobs only** ifadesi hesabın tüm geçmişinin denetlendiği anlamına gelmez. Görülen sayı son taramayı, arşiv sayısı oynatılabilir yerel geçmişi kapsar.
+
+## Kanıt ve inceleme
+
+Özel `collection-input/assignments.json` ve isteğe bağlı `collection-input/additional.json` yerel çekim defterinden gelen JSON dizileridir. Girdi dosyaları yalnız sahibine açık olmalıdır. Her satırda aşağıdaki alanlar bulunur.
+
+| Alanlar | Kaynak ve kontrol |
+| --- | --- |
+| `provider`, `id`, `model` | Gerçek çekim kaydındaki sağlayıcı, iş kimliği ve model kodu. Her biri sonuçla aynı olmalı. |
+| `project`, `work`, `revision`, `plan`, `take` | Katalogdaki geçerli yapım, çalışma ve sürüm ile belgelenmiş plan ve varsa deneme kodu. Bilinmeyen deneme `null` kalır. |
+| `sha256`, `prompt_sha256` | Bağımsız kaynak kaydından video baytlarının veya o işe gönderilen tam UTF-8 istemin özeti. Eksik alan `null` olmalıdır. En az biri gerekir. İkisi de varsa ikisi de doğrulanır. |
+
+Yalnız benzersiz, çelişkisiz iş kanıtı veya birebir aynı videoyu etiketleyen tek bir katalog planı eşleşir. Aynı deneme koduna farklı dosyalar bağlanıyorsa, sürüm değişmişse veya birden çok plan varsa sonuç incelemede kalır. Aynı istem başka bir iş için tek başına öneri verir. Zaman, dosya adı, sıra, görüntü benzerliği ve sağlayıcı adıyla plan atanmaz. Yeni eşleşmeler özgün plan kayıtlarını, işaretleri, insan kararlarını ve referans kimliklerini değiştirmeden gösterilir.
+
+Belgelenmiş kaynak kaydı düzeltildiğinde aşağıdaki komut yalnız yerel arşivi kontrol eder. Yeni günlük taslakları da tanır. Uzak tarama zamanını ileri almaz. Sonra Studio'da **Refresh local report** seçin. Eksik veya bozuk makbuzlar incelenmelidir. Dosya içeriği değişirse oynatma engellenir. Geçmişi ve kontrol sonuçlarını [API, CLI ve MCP ile de okuyabilirsiniz](PROGRAMATIK_ERISIM.md#toplanan-videolar).
+
+```bash
+umask 077
+.venv/bin/python -B -m araclar.collect_results --reconcile
+```

@@ -11,6 +11,7 @@ const usage = `Pictal Studio · local commands
   rules [--id NUMBER]
   routes [--view pilot|draft|access]
   pilot-videos
+  collected
   save-brief --allow-local-writes < change.json
   add-finding --allow-local-writes < change.json
 

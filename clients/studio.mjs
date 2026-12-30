@@ -144,6 +144,50 @@ function validPilotVideos(data) {
   })
 }
 
+// Local report only. Provider jobs, paths, prompt text and original download
+// references stay outside both clients, including inside a suggested match.
+function validCollection(data) {
+  const {checked_at, providers, items} = data ?? {}
+  const count = n => Number.isSafeInteger(n) && n >= 0
+  if (!count(checked_at) || !Array.isArray(providers) || !Array.isArray(items) ||
+      !isDeepStrictEqual(data, {allowed:false, checked_at, providers, items})) return false
+  if (!checked_at) return !providers.length && !items.length
+  const sources = new Set(draftTargets.map(([provider]) => provider))
+  const states = ['complete','partial','known_only','not_configured','unauthorized','unavailable','unsupported']
+  const seenProviders = new Set()
+  for (const row of providers) {
+    const {provider, status, seen, archived, failed} = row ?? {}
+    if (!sources.has(provider) || seenProviders.has(provider) || !states.includes(status) ||
+        ![seen,archived,failed].every(count) ||
+        !isDeepStrictEqual(row, {provider, status, seen, archived, failed})) return false
+    seenProviders.add(provider)
+  }
+  if (sources.size !== seenProviders.size) return false
+  const code = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value)
+  const local = value => typeof value === 'string' && slug.test(value)
+  const ids = new Set()
+  const reasons = {linked:['exact_job','catalog','reference'], review:['prompt_only','conflict','no_match','missing_shot']}
+  return items.every(item => {
+    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable} = item ?? {}
+    if (typeof id !== 'string' || !/^result-[a-f0-9]{24}$/.test(id) || ids.has(id) ||
+        !sources.has(provider) || !count(created) || typeof playable !== 'boolean' ||
+        typeof model !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,79}$/.test(model) ||
+        /[0-9a-f]{12}|www\.|\.[a-z]{2,}\b/i.test(model) ||
+        !['linked','review'].includes(status) || !reasons[status].includes(reason) ||
+        ![project,work,clip].every(v => v === null || local(v)) ||
+        ![plan,take].every(v => v === null || code(v)) ||
+        (status === 'linked' && !(project && work && plan)) ||
+        !Array.isArray(candidates) ||
+        !isDeepStrictEqual(item, {id, provider, model, created, status, reason, project, work, clip, plan, take,
+          candidates, playable})) return false
+    ids.add(id)
+    return candidates.every(row => {
+      const {project, work, plan} = row ?? {}
+      return local(project) && local(work) && code(plan) && isDeepStrictEqual(row, {project, work, plan})
+    })
+  })
+}
+
 function exchange(path, body) {
   const port = process.env.PICTAL_PORT ?? '8777'
   requireInput(/^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535)
@@ -221,6 +265,11 @@ export async function callStudio(operation, args = {}) {
       if ('limit' in args) requireInput(Number.isInteger(args.limit) && args.limit >= 1 && args.limit <= 100)
       data = await exchange('/api/v1/takes' + query())
       break
+    case 'collected':
+      check([])
+      data = await exchange('/api/collected')
+      if (!validCollection(data)) throw problem('INVALID_RESPONSE')
+      return data
     case 'pilot_videos':
       check([])
       data = await exchange('/api/pilot/videos')

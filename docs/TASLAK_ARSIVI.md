@@ -38,6 +38,8 @@ Ağ kullanmadan sadece bilinen yerel kopyaları denetlemek için boş dizi ile �
 printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME/FilmAgencyData/drafts"
 ```
 
+Günlük denetimden sonra özel sonuç arşivi kurulmuşsa `.venv/bin/python -B -m araclar.collect_results --reconcile` yeni makbuzları ağ kullanmadan yerel rapora dahil eder. Bu adım dosyaları taşımaz veya proje kataloğuna yazmaz. [Üç sağlayıcının sonuçlarını toplama ve belirsiz planları inceleme](SONUC_TOPLAMA.md).
+
 ## Kayıt ve oynatma
 
 - `media/` altında MP4, `receipts/` altında aynı iş kimliğiyle makbuz bulunur. Makbuz dosya özeti, bayt, kare, hız, boyut, model ve tarihi taşır. İndirme adresi ve istem kaydedilmez. PostgreSQL yedeği bu klasörleri kapsamaz.

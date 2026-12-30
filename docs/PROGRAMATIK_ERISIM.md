@@ -15,6 +15,7 @@ node clients/pictal.mjs routes
 node clients/pictal.mjs routes --view draft
 node clients/pictal.mjs routes --view access
 node clients/pictal.mjs pilot-videos
+node clients/pictal.mjs collected
 node clients/pictal.mjs takes --project demo --work scene --provider brioi --limit 10
 node clients/pictal.mjs comparisons --project demo --work scene
 ```
@@ -36,6 +37,14 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 | MCP | `pictal_routes` ve `{"view":"draft"}` |
 
 [İlk pilotun](PILOT.md) üç istek gövdesi, özetleri ve canlı üretim engelleri birlikte döner. Kimlik alanı `pilot_id` aynı sentetik ayarlar için kararlıdır. Sağlayıcı işi açılmaz. `view=pilot` beş adayın yapılandırma durumunu, parametresiz çağrı yerel kataloğu verir. Taslak görünümüne proje, metin, yetki veya canlı seçenek eklenemez.
+
+## Toplanan videolar
+
+[Geçmiş sonuçlar ve eşleme](SONUC_TOPLAMA.md) için `GET /api/collected`, `node clients/pictal.mjs collected` veya `pictal_collected` ve `{}` kullanılır. Tümü salt okunur. Sağlayıcıya gitmez ve özel dosya konumlarını, kimlikleri, URL’leri veya istemleri döndürmez. Her istek `allowed=false` ile yanıtlanır. İlk taramadan önce `checked_at=0` gelir.
+
+- `providers` son taramanın kapsamını ve görülen, arşivlenen, alınamayan video sayılarını gösterir. `known_only` yalnızca defterdeki işlere aittir.
+- `items` içinde `linked` doğrulanmış planı, `review` inceleme gereksinimini belirtir. `candidates` olası planları taşır. Bilinen yapım ve çalışma varsa doğrulanmamış plan boş kalır.
+- `GET /api/collected/clips/{id}` yerel oynatma için rapordaki görüntüleme kimliğini alır. Tek aralık ve HEAD desteklenir. İçerik özeti sunucuda doğrulanır.
 
 ## Pilot videolarını bulma
 
@@ -121,6 +130,7 @@ curl --noproxy '*' -fsS -H "X-Session-Id: $session_id" "$base/api/v1/openapi.jso
 | `comparisons` | `pictal_comparisons` | GET `/api/v1/comparisons?project=…&work=…` |
 | `rules` | `pictal_rules` | GET `/api/rules`. Kimlik filtresi istemcide uygulanır |
 | `routes` | `pictal_routes` | GET `/api/routes`. Yalnız çevrimdışı seçenekler |
+| `collected` | `pictal_collected` | GET `/api/collected` |
 | `pilot-videos` | `pictal_pilot_videos` | GET `/api/pilot/videos` |
 | `save-brief` | `pictal_save_brief` | POST `/api/library/{project}/{work}/clips/{clip}/storyboard` |
 | `add-finding` | `pictal_add_finding` | POST `/api/library/{project}/{work}/clips/{clip}/continuity` |
@@ -156,7 +166,7 @@ node clients/mcp.mjs
 }
 ```
 
-Varsayılan sekiz araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
+Varsayılan dokuz araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
 
 ## İsteğe bağlı yerel kayıt
 

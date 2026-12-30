@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ColumnsIcon, ListChecksIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+import { FilmReelIcon, ColumnsIcon, ListChecksIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
   ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
@@ -104,6 +104,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
       <div className="library-tools">
         <a className="row py-2 hover:text-accent" href="#archived-takes">
           <FilmStripIcon size={20}/>{t('Archived takes','Arşiv denemeleri')}
+        </a>
+        <a className="row py-2 hover:text-accent" href="#collected">
+          <FilmReelIcon size={20}/>{t('Collected videos','Toplanan videolar')}
         </a>
         <button className="row py-2 aria-pressed:text-accent" aria-pressed={selected} onClick={()=>select('#inbox')}>
           <TrayIcon size={20}/>{t('Draft inbox','Taslak kutusu')}

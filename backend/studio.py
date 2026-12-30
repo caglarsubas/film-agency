@@ -96,7 +96,7 @@ def _work(root, project, work, clip_id, conn):
     takes = [c for c in work.clips if c.group == "take"]
     return dict(id=work.id, title=work.title, revision=work.revision, edits=edits,
                 unmarked_edits=sum(len(c.markers) < 2 and c.group != "take" for c in work.clips),
-                takes=len(takes), labelled_takes=sum(bool(c.plan and c.take) for c in takes))
+                takes=len(takes), labelled_takes=sum(bool(c.display_plan and c.display_take) for c in takes))
 
 
 def _projects(filters, conn=None):
@@ -113,7 +113,7 @@ def _projects(filters, conn=None):
 
 @router.get("/productions")
 def productions(session: library.Session):
-    """Discover local projects, works and marked edits without reading video files."""
+    """Discover local projects, works and marked edits without transferring media."""
     return _result(projects=_projects(Filter()))
 
 
@@ -138,7 +138,7 @@ def takes(session: library.Session, filters: Annotated[TakeQuery, Query()]):
     for clip in selected[filters.offset:end]:
         key = library.reference_key(filters.project, work, clip)
         item = dict(id=clip.id, take_key=key, provider=clip.provider, model=clip.model,
-                    plan=clip.plan, take=clip.take, frames=clip.frames, fps=clip.fps)
+                    plan=clip.display_plan, take=clip.display_take, frames=clip.frames, fps=clip.fps)
         if report := take_review.read_report(root, key, clip):
             summary = dict(state=report["state"])
             if report["state"] == "measured":

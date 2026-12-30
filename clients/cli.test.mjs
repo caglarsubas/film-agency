@@ -26,6 +26,7 @@ test('invalid options and unrequested writes fail before any connection', async 
     ['routes','--view','draft','--view','pilot'],['routes','--view','draft','--provider','brioi'],
     ['routes','--view','access','--provider','brioi'],['routes','--view','access','--allow-local-writes'],
     ['routes','--view','access','--view','pilot'],['routes','--view','access','--refresh'],
+    ['collected','--allow-local-writes'],['collected','--refresh'],['collected','--provider','loopling'],
     ['pilot-videos','--provider','brioi'],['pilot-videos','--view','draft'],
     ['pilot-videos','--allow-local-writes'],['pilot-videos','--table'],
     ['productions','--allow-local-writes'],['save-brief','--allow-local-writes']]) {
@@ -84,6 +85,52 @@ test('access reads only the local report and refuses unexpected fields or permis
     assert.equal(response.status,1,'invalid access report '+i)
     assert.equal(response.out,'')
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.equal(replies.length,0)
+})
+
+test('collected validates local provider results, review candidates and the empty report', async t=>{
+  const empty={allowed:false,checked_at:0,providers:[],items:[]}
+  const providers=['higgsfield','brioi','loopling'].map((provider,i)=>({
+    provider,status:['complete','known_only','unavailable'][i],seen:0,archived:1,failed:0
+  }))
+  const shot={project:'demo',work:'s1',plan:'P01'}
+  const linked={id:'result-'+'a'.repeat(24),provider:'higgsfield',model:'Seedance 2.5',created:1780000000,
+    status:'linked',reason:'reference',...shot,clip:'test',take:'T01',candidates:[],playable:true}
+  const pending={...linked,id:'result-'+'b'.repeat(24),provider:'brioi',model:'HappyWan',created:0,
+    status:'review',reason:'missing_shot',plan:null,take:null,candidates:[shot],playable:false}
+  const report={allowed:false,checked_at:1780001000,providers,items:[linked,pending]}
+  const changed=fields=>({...report,items:[{...linked,...fields},pending]})
+  const invalid=[null,{...empty,items:[linked]},{...report,allowed:true},{...report,checked_at:-1},
+    {...report,providers:providers.slice(1)},{...report,providers:[providers[0],providers[0],providers[2]]},
+    {...report,providers:[{...providers[0],status:'other'},...providers.slice(1)]},
+    {...report,providers:[{...providers[0],seen:'1'},...providers.slice(1)]},
+    changed({id:pending.id}),changed({provider:'unknown'}),changed({playable:1}),changed({created:-1}),
+    changed({id:'opaque-job'}),changed({plan:'../test'}),changed({plan:null}),changed({status:'review'}),
+    changed({model:'private.invalid'}),changed({project:'https://example.invalid'}),changed({reason:'unknown'}),
+    changed({candidates:[null]}),changed({candidates:[{...shot,plan:'not a code'}]}),changed({prompt:'private'})]
+  const replies=[empty,report,...invalid]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.equal(req.url,'/api/collected')
+    assert.ok(req.headers['x-session-id'])
+    res.setHeader('Content-Type','application/json')
+    res.end(JSON.stringify(replies.shift()))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const read=()=>run(['collected'],server.address().port)
+  for(const data of [empty,report]) {
+    const result=await read()
+    assert.equal(result.status,0)
+    assert.deepEqual(JSON.parse(result.out),data)
+    assert.equal(result.err,'')
+  }
+  for(const _ of invalid) {
+    const result=await read()
+    assert.equal(result.status,1)
+    assert.equal(result.out,'')
+    assert.deepEqual(JSON.parse(result.err),{allowed:false,error:'INVALID_RESPONSE'})
   }
   assert.equal(replies.length,0)
 })
