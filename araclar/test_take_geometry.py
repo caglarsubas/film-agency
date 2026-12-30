@@ -95,6 +95,9 @@ class GeometryTests(TestCase):
             return evaluate_take(data, a.tobytes(), brief).signals[0]
 
         self.assertEqual(cue().kind, "bay_shortfall")
+        data["samples"][-1]["detections"].append(dict(label="car", score=0.89, box=[0, 0.2, 0.45, 0.75]))
+        self.assertTrue(cue().uncertain)
+        data["samples"][-1]["detections"].pop()
         data["landmarks"]["rows"][-1]["people"].append({"nose": [0.2, 0.3, 0.8]})
         self.assertTrue(cue().uncertain)
         data["landmarks"]["rows"][-1]["people"].pop()
@@ -121,3 +124,15 @@ class GeometryTests(TestCase):
             tiles[5, 7] = False
             rows[-1] = row(35, boxes[-2])
             self.assertFalse(walking_out(rows, [0], 28, tiles))
+
+    def test_interruption_between_distant_supports(self):
+        a = scene(16)
+        a[:] = 185
+        a[:, 10:55, (20, 140)] = 34
+        a[:, 10:12, 20:72] = 40
+        a[:, 10:12, 82:141] = 40
+        self.assertEqual(rail_gap(a, [0]).value, 10)
+        a[:, 12:, 140] = 185
+        self.assertFalse(rail_gap(a, [0]))
+        a[:, 10:12, 72:82] = 40
+        self.assertFalse(rail_gap(a, [0]))

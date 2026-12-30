@@ -28,7 +28,7 @@ class CastChecks(TestCase):
         self.assertEqual((s.kind, s.before, s.after, s.value), ("arrival_shortfall", 0, 15, 2))
         self.assertFalse(s.uncertain)
         self.rows[2].detections.extend(row(9, C, label="suitcase").detections)
-        self.assertTrue(self.check()[0].uncertain)
+        self.assertEqual(self.check()[0].kind, "cast_shortfall")
 
     def test_counterevidence_and_bad_alignment(self):
         self.poses[1]["people"].append({"neck": [0.8, 0.25, 0.9]})
@@ -85,3 +85,21 @@ class CastChecks(TestCase):
         self.spec.phase = "opening"
         self.poses[1]["people"].append(dict(nose=[0.7, 0.25, 0.88]))
         self.assertTrue(self.check()[0].uncertain)
+
+    def test_small_occupant_inside_vehicle_vetoes_missing_person(self):
+        self.spec.phase = "wide"
+        self.spec.with_luggage = False
+        self.rows[1].detections.extend(row(4, (0.45, 0.35, 0.98, 0.9), label="car").detections)
+        self.assertTrue(self.check()[0].uncertain)
+        self.rows[1].detections.pop()
+        self.assertFalse(self.check()[0].uncertain)
+
+    def test_declared_view_excludes_close_up_after_cut(self):
+        self.raw["starts"] = [0, 12]
+        self.spec.phase = "end"
+        self.assertTrue(self.check()[0].uncertain)
+        self.spec.view_frame = 5
+        self.assertEqual(self.check()[0].after, 9)
+        self.spec.view_frame = 18
+        with self.assertRaises(ValueError):
+            self.check()

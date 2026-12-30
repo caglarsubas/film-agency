@@ -16,6 +16,7 @@ class Cast(Record):
     # When specified, the required additional person should occupy this exposed bay.
     bay: list[Unit] | None = Field(default=None, min_length=2, max_length=2)
     with_luggage: bool = False
+    view_frame: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def region(self):
@@ -55,6 +56,21 @@ def same_count(row, poses, spec):
     return len(boxes)
 
 
+def possible_passenger(row, min_height):
+    """A small head seen through glass may be an occupant. Never infer identity."""
+    cars = [d.box for d in row.detections if d.label in {"car", "truck", "bus"} and d.score >= 0.6]
+    for d in row.detections:
+        x, y, r, b = d.box
+        if d.label != "person" or d.score < 0.5 or b - y >= min_height:
+            continue
+        if any(
+            left <= x < r <= right and top <= y < b <= top + 0.7 * (bottom - top)
+            for left, top, right, bottom in cars
+        ):
+            return True
+    return False
+
+
 def tight_portrait(row, pose):
     """A single large, corroborated portrait cannot establish the requested group."""
     boxes = [d for d in row.detections if d.label == "person"]
@@ -73,6 +89,11 @@ def empty_bay(row, pose, plane, bay):
         return False
     if any(left <= x <= right and score >= 0.35 for p in pose.people for x, _, score in p.values()):
         return False
+    for d in row.detections:
+        x, y, r, b = d.box
+        if d.score >= 0.5 and min(r, right) - max(x, left) >= 0.4 * (right - left):
+            if min(b, 0.8) - max(y, 0.2) > 0.35:
+                return False
     region = plane[18:72, round(160 * left) : round(160 * right)]
     if region.std() < 15:
         return False
@@ -96,6 +117,10 @@ def cast_cues(raw, rows, planes, spec):
     if marks.take_key != raw["key"] or marks.frames != length:
         raise ValueError("Unmatched cast timeline")
     groups = list(zip(starts, starts[1:] + [length], strict=True))
+    if spec.view_frame is not None:
+        if spec.view_frame >= length:
+            raise ValueError("View outside this take")
+        groups = [(lo, hi) for lo, hi in groups if lo <= spec.view_frame < hi]
     bounds = None
     if spec.phase != "wide":
         groups = [groups[0 if spec.phase == "opening" else -1]]
@@ -139,9 +164,9 @@ def cast_cues(raw, rows, planes, spec):
             and set(counts) == {spec.minimum - 1}
             and window[-1].frame - window[0].frame >= 8
         ):
-            if spec.with_luggage and any(has_bag(r) for r in rows if lo <= r.frame < hi):
-                continue
             if spec.phase == "wide":
+                if any(possible_passenger(r, spec.min_height) for r in window):
+                    continue
                 # Demand full figures and room around them in a candidate wide.
                 if any(
                     d.box[3] > 0.97 or d.box[3] - d.box[1] > 0.8
@@ -150,12 +175,16 @@ def cast_cues(raw, rows, planes, spec):
                     if d.label == "person"
                 ):
                     continue
-            evidence.append((window[0].frame, window[-1].frame))
+            evidence.append(
+                (window[0].frame, window[-1].frame, any(has_bag(r) for r in rows if lo <= r.frame < hi))
+            )
     if len(evidence) == len(groups):
-        before, after = max(evidence, key=lambda span: span[1] - span[0])
-        kind = "arrival_shortfall" if spec.with_luggage else "cast_shortfall"
+        before, after, bag = max(evidence, key=lambda span: span[1] - span[0])
+        kind = "arrival_shortfall" if spec.with_luggage and not bag else "cast_shortfall"
         return [Signal(kind=kind, before=before, after=after, value=spec.minimum - 1)]
-    before, after = bounds or (0, length - 1)
+    before, after = bounds or (groups[0][0], groups[-1][1] - 1)
+    if before == after:
+        before, after = max(0, before - 1), min(length - 1, after + 1)
     return [Signal(kind="cast_unverified", before=before, after=after, value=spec.minimum)]
 
 
@@ -184,6 +213,29 @@ def rail_candidates(plane):
             gap = upper[y - 1 : y + 1, x + 2 : right - 1]
             if (gap[-1] > ends + 30).all() and np.count_nonzero(gap[0] > ends + 25) >= 4:
                 candidates.add((int(x), int(y), int(right)))
+    # A break can also fall in the middle of one long crosspiece.
+    # Require two broad aligned runs, each joining an upright at its far end.
+    mask = upper[:42] < 95
+    edges = np.diff(np.pad(mask.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    for y in np.flatnonzero(mask.sum(axis=1) >= 40):
+        if y < 4:
+            continue
+        runs = list(
+            zip(*[np.flatnonzero(edges[y] == direction).tolist() for direction in (1, -1)], strict=True)
+        )
+        for (lo, end), (start, hi) in zip(runs, runs[1:]):
+            if min(end - lo, hi - start) < 20 or not 5 <= start - end <= 32:
+                continue
+            if supports[y, lo : lo + 4].min() > 88 or supports[y, hi - 4 : hi].min() > 88:
+                continue
+            if upper[y, end:start].min() < 140:
+                continue
+            # Thin trim on a lighter background, not an interrupted wall or sill.
+            if all(
+                min(upper[y - 3, a:b].mean(), upper[y + 3, a:b].mean()) > upper[y, a:b].mean() + 50
+                for a, b in ((lo + 4, end), (start, hi - 4))
+            ):
+                candidates.add((end, int(y), start))
     return candidates
 
 

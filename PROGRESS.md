@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:08:11+08:00
+Son güncelleme • 2026-12-30T15:13:31+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -272,6 +272,14 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Arka planda işaretlenen alanı başka yerdeki kişilerden ayıran denetim ve grup açılışının tek kişilik yakın plana dönüşmesi için ayrı ipucu eklendi. Doğal çıkış sırasında kişinin kapladığı kenarla sınırlı değişim elendi.
 - İlk kör sınamada iki sorun kaçtı ve bir yanlış uyarı çıktı. Üçü yeniden oynatmada düzeldi. İlk ölçüm korundu. Ayrı bir çekim grubunun sonraki kör sınamasında pencere arkasında kısmen görünen kişiden kaynaklanan bir yanlış uyarı bulundu.
 - 209 uygulama testi ve 34 görüntü testi geçti. Kural, sözleşme, QC, istemci, derleme ve Compose kontrolleri de geçti. Yerel motor yanıt vermedi. Paylaşılan hizmetler yeniden başlatılmadı.
+
+## M4 · Görüntü kanıtı ve ikinci karşılaştırma
+
+- Araç içinde kısmen görünen kişinin boy eşiği nedeniyle yok sayılması önlendi. Uyarı belirsizliğe döner. Plan seçimi, bölgeyi kapatan nesneler ve uzun tavan profili kesintileri için sınamalar eklendi.
+- İki kör turda toplam iki sorun kaçtı, iki yanlış uyarı oluştu. Belirsiz kadrajlar ayrı bırakıldı. Tekrarda kaçırmalar işaretlendi ve iki yanlış uyarı kalktı. Ek düzeltmelerin aynı görüntülerde doğrulanması bağımsız başarı sayılmadı. Sonraki karşılaştırma için farklı kaynaklardan doğrulanmış olumlu örnekler gerekiyor.
+- Sayısal karşı örneklerde çerçevenin ortasındaki uzun boşluklar ve görüşü kesen araçlar incelendi. Yalnız grup sayısını doğrulayan ipucu bagaj eksikliğine kanıt sayılmaz. Değişen bir sentetik kontrolde genel sıçrama uyarısı kaldı.
+- 211 uygulama, 35 yerel görüntü, 16 sözleşme, 15 QC ve 5 istemci testi ile 798 kural doğrulaması geçti. TypeScript derlemesi, Compose yapılandırması ve çevrimdışı envanter toplamları doğrulandı. Doğrudan tarayıcı komutları saklanan sonuçları yeniden üretti.
+- Yalıtılmış PostgreSQL oturumunda API, MCP ve CLI aynı sonuçları verdi. Masaüstü ve mobil kare incelemeleri geçti. Önceki yerel raporların kopyaları korundu. Kalıcı uygulama ve Docker motoru yanıt vermedi. Canlı üretim, harcama ve otomatik onay yok.
 
 ## Mimari kararlar
 
