@@ -26,6 +26,14 @@ Ana dizin yapımın sahibini ve çekimin yerini gösterir. İçerik türü, tür
 - Ortak oyuncu, mekan, marka ve ses varlıkları yapım düzeyindedir. Her sahneye ayrı kopya yaratmayın. Kurgu zaman çizelgesi plan denemelerini referansla kullanır. Miksler, altyazılar, inceleme kopyaları ve teslimler ilgili kurguya bağlanır.
 - Fiziksel arşiv yerel kalır. Kayıp bir taslak önce gelen kutusuna alınabilir. Projeye bağlama ayrı adımdır. Model adı ve dosya yolu kalıcı kimlik değildir. Dosya kimliği için özet ve boyut, içerik bağlamı için yapım ve çalışma anahtarları kullanılır.
 
+### Çekim panosu
+
+En az iki plan işareti olan bir çalışma açın. **Storyboard** içinde **Source edit** ile kaynak kurguyu belirleyin. **Contact sheet** her sayfada en fazla altı planın orta karesini gösterir. Görüntü açılamazsa plan adına tıklayabilirsiniz. Bir planı açtığınızda ilk, orta ve son kareler görünür. Görüntüyü seçmek oynatıcıyı o konuma ve kesme incelemesine götürür. İşaretsiz giriş ayrı görünür.
+
+**Shot brief** altında anlatı amacını, başlangıç ve bitiş hareketini, kamerayı, ışığı ve süreklilik ayrıntılarını yazın. Aynı çalışmadan bir referans deneme seçebilirsiniz. Sekmedeki taslak yalnız o kurgu ve planda kalır. **Save version** ile ayrı bir PostgreSQL kaydı oluşur. Önceki sürümler salt okunurdur. Başka bir sekme kaydettiyse önce yeni sürümü inceleyin. Sonraki sürüm için taslağı seçerseniz alanların tümü taslaktan gelir.
+
+Kaynak kimliği, çalışma sürümü, dosya, zaman tabanı veya plan işaretleri değişirse eski notlar yeni kurguya taşınmaz. Referansın kaynağı veya ayarları değişince eski bağlantı kullanılamaz. Aynı adlı başka bir klip otomatik bağlanmaz. Sağlayıcısı bilinen bir deneme seçtiğinizde **Compare models** ile o klibe geçebilirsiniz. Diğer sağlayıcılarda yalnız plan ve deneme kodları eksiksiz ve eşleşme tekil olduğunda bir klip önerilir. Eksik kodları kendiniz girin. Karşılaştırma taslağı çekim panosundan ayrı tutulur. Notlar isteme dönüştürülmez. Referans seçimi çekim veya teslim onayı vermez.
+
 ### Kesme noktalarını inceleme
 
 Plan işaretleri bulunan bir klipte **Review cut boundaries** oynatmayı durdurur. Önceki planın son karesi, seçili planın ilk ve son kareleri ile sonraki planın ilk karesi birlikte görünür. Bir önizlemeyi seçerek ana oynatıcıda büyütün. İncelenen planı değiştirmek için okları veya **Jump to a shot** listesini kullanın.

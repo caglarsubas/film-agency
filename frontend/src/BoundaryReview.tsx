@@ -6,10 +6,10 @@ import { Continuity } from './Continuity'
 import './boundaryReview.css'
 
 type FrameState = 'loading' | 'ready' | 'unchecked' | 'unavailable'
-type Slot = 'before' | 'first' | 'last' | 'after'
+type Slot = 'before' | 'first' | 'middle' | 'last' | 'after'
 
-function Still({slot, url, fps, frame, label, title, onSeek, onVerify}: {
-  onVerify:(slot:Slot, n?:number)=>void
+export function Still({slot, url, fps, frame, label, title, onSeek, onVerify}: {
+  onVerify?:(slot:Slot, n?:number)=>void
   slot:Slot; url:string; fps:number; frame?:number; label:string; title?:string; onSeek:(n:number)=>void
 }) {
   const {t} = useLanguage()
@@ -70,7 +70,7 @@ function Still({slot, url, fps, frame, label, title, onSeek, onVerify}: {
   }, [frame, fps, url])
 
   useEffect(() => {
-    if (state !== 'ready') return
+    if (state !== 'ready' || !onVerify) return
     onVerify(slot,frame)
     return () => onVerify(slot)
   }, [state,slot,frame,onVerify])

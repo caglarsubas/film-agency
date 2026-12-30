@@ -14,7 +14,7 @@ const aspects = ['16:9', '9:16', '1:1', '4:3', '2.39:1']
 const code = '[A-Za-z0-9_\\-]{1,32}'
 
 type Props = {
-  projectId: string; workId: string; revision: string; clips: Clip[]; initialClip?: string
+  projectId: string; workId: string; revision: string; clips: Clip[]; initialClip?: string; shotScope?: string
   onCatalog: (data: Catalog) => void
 }
 type Choice = Pick<Route, 'model' | 'height' | 'mode'>
@@ -64,19 +64,25 @@ function settings(v: Variant): Variant {
   return {provider, model, mode, height, override, seed, clip_id, note}
 }
 
-function match(takes: Clip[], provider: Provider, plan: string, take: string) {
+function match(takes: Clip[], provider: Provider, plan: string, take: string, fromStoryboard: boolean) {
   const candidates = takes.filter(c => c.provider === provider && c.plan === plan)
+  if (fromStoryboard) {
+    // A storyboard handoff identifies one take. Leave incomplete or ambiguous
+    // alternatives for the reviewer to choose explicitly.
+    const exact = candidates.filter(c => c.take === take)
+    return plan && take && exact.length === 1 ? exact[0] : undefined
+  }
   return candidates.find(c => c.take === take) ?? candidates[0]
 }
 
-function setup(takes: Clip[], routes: Route[], initialClip?: string, saved?: Version): Draft {
+function setup(takes: Clip[], routes: Route[], fromStoryboard: boolean, initialClip?: string, saved?: Version): Draft {
   const first = takes.find(c => c.id === initialClip)
-  const plan = saved?.plan ?? first?.plan ?? 'P01'
-  const take = saved?.take ?? first?.take ?? 'T01'
+  const plan = saved?.plan ?? first?.plan ?? (fromStoryboard ? '' : 'P01')
+  const take = saved?.take ?? first?.take ?? (fromStoryboard ? '' : 'T01')
   const variants = providers.map(provider => {
     const existing = saved?.variants.find(v => v.provider === provider)
     if (existing) return {...settings(existing), enabled: true}
-    const clip = !saved && first?.provider === provider ? first : match(takes, provider, plan, take)
+    const clip = !saved && first?.provider === provider ? first : match(takes, provider, plan, take, fromStoryboard)
     const route = routes.find(r => r.provider === provider)
     return {
       provider, enabled: !saved && !!route, model: route?.model ?? '', height: route?.height ?? 0, mode: route?.mode ?? '',
@@ -95,20 +101,21 @@ export function Comparison(props: Props) {
   if (!history.data) return <Loading {...history}/>
   if (!routes.data) return <Loading {...routes}/>
   const takes = props.clips.filter(c => c.group === 'take' && providers.some(p => p === c.provider))
-  return <Board key={JSON.stringify([path, props.revision, props.initialClip])}
+  return <Board key={JSON.stringify([path, props.revision, props.initialClip, props.shotScope])}
     {...props} clips={takes} history={history.data.items} routes={routes.data.filter(r => r.origin === 'M3')}
     endpoint={endpoint} media={'/api/library' + path + '/clips/'}/>
 }
 
 type BoardProps = Props & {routes: Route[]; history: Version[]; endpoint: string; media: string}
 
-function Board({projectId, workId, revision, clips, initialClip, history, routes, endpoint, media, onCatalog}: BoardProps) {
+function Board({projectId, workId, revision, clips, initialClip, shotScope, history, routes, endpoint, media, onCatalog}: BoardProps) {
   const {t} = useLanguage()
-  const key = [session, 'comparisons', projectId, workId, encodeURIComponent(revision), 'draft'].join('/')
+  const fromStoryboard = !!shotScope
+  const key = [session, 'comparisons', projectId, workId, encodeURIComponent(revision), ...(shotScope ? ['storyboard',shotScope] : []), 'draft'].join('/')
   const [versions, setVersions] = useState(history)
   const [view, setView] = useState<Version>()
   const [fresh] = useState<TabDraft>(() => ({
-    draft: setup(clips, routes, initialClip),
+    draft: setup(clips, routes, fromStoryboard, initialClip),
     manual: providers.filter(p => clips.some(c => c.id === initialClip && c.provider === p)),
     request_id: null,
   }))
@@ -121,8 +128,9 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
   const [error, setError] = useState<number>()
   const [saved, setSaved] = useState(false)
   const columns = useRef<HTMLDivElement>(null)
-  const active = view ? setup(clips, routes, initialClip, view) : draft
+  const active = view ? setup(clips, routes, fromStoryboard, initialClip, view) : draft
   const selected = active.variants.filter(v => v.enabled)
+  const trackKeys = selected.map(v => [v.provider, v.clip_id, clips.find(c => c.id === v.clip_id)?.take_key])
   const matches = (v: Variant) => routes.some(r => r.provider === v.provider && routeId(r) === routeId(v))
   const linked = (v: Variant) => v.clip_id === null || clips.some(c => c.provider === v.provider && c.id === v.clip_id)
   const valid = selected.length > 0 && selected.every(v => matches(v) && linked(v))
@@ -151,7 +159,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
     // Keep explicit selections for cross-shot review. Automatic matches never
     // carry across shot IDs, even when a provider has just one take.
     change({plan, take, variants: draft.variants.map(v => manual.includes(v.provider) || !linked(v)
-      ? v : {...v, clip_id: match(clips, v.provider, plan, take)?.id ?? null})})
+      ? v : {...v, clip_id: match(clips, v.provider, plan, take, fromStoryboard)?.id ?? null})})
   }
   const update = (provider: Provider, patch: Partial<Variant & {enabled: boolean}>) => {
     const pinned = 'clip_id' in patch && !manual.includes(provider) ? [...manual, provider] : manual
@@ -264,7 +272,7 @@ function Board({projectId, workId, revision, clips, initialClip, history, routes
           <span aria-hidden="true"/>{names[v.provider]}
         </button>)}
       </div>
-      <Transport key={JSON.stringify(selected.map(v => [v.provider, v.clip_id]))} columns={columns}/>
+      <Transport key={JSON.stringify(trackKeys)} columns={columns}/>
     </div>
     <p className="cmp-explainer">
       {t('These takes are from the archive. The settings below only simulate cost. No video is generated.',
@@ -312,7 +320,8 @@ function Column({variant: v, media, shot, take, simulated, clips, routes, locked
           : t('Not estimated','Hesaplanmadı')}
       </span>
     </div>
-    {clip ? <Screen key={clip.id} clip={clip} provider={id} src={media + encodeURIComponent(clip.id)}/> :
+    {clip ? <Screen key={clip.take_key ?? clip.id} clip={clip} provider={id}
+      src={media + encodeURIComponent(clip.id) + (clip.take_key ? '?take_key=' + encodeURIComponent(clip.take_key) : '')}/> :
       <div className="cmp-empty">
         <FilmStripIcon size={28}/>
         {v.clip_id ? t('Linked take unavailable','Bağlı deneme kullanılamıyor') :

@@ -293,12 +293,25 @@ def review_key(project, work, clip):
     return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def take_pin(take):
+    return dict(sha256=take.source.sha256, size=take.source.size, provider=take.provider, model=take.model,
+                plan=take.plan, take=take.take, local_import=take.local_import,
+                frames=take.frames, fps=take.fps, width=take.width, height=take.height)
+
+
+def reference_key(project, work, take):
+    fields = [project, work.id, work.revision, take.id, take_pin(take)]
+    return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def _public(project):
     result = dict(project.model_dump(), has_poster=project.poster is not None)
     for work, data in zip(project.works, result["works"], strict=True):
         for clip, item in zip(work.clips, data["clips"], strict=True):
             if len(clip.markers) >= 2:
                 item["review_key"] = review_key(project.id, work, clip)
+            if clip.group == "take":
+                item["take_key"] = reference_key(project.id, work, clip)
     return result
 
 
@@ -315,10 +328,13 @@ def poster(request: Request, project: str):
 
 
 @router.api_route("/{project}/{work}/clips/{clip}", methods=["GET", "HEAD"])
-def play(request: Request, project: str, work: str, clip: str, version: str | None = None):
+def play(request: Request, project: str, work: str, clip: str,
+         version: str | None = None, take_key: str | None = None):
     root, projects = snapshot()
     selected = select(select(projects, project).works, work)
     media = select(selected.clips, clip)
     if version is not None and version != review_key(project, selected, media):
         raise HTTPException(409, "The local cut has changed.")
+    if take_key is not None and (media.group != "take" or take_key != reference_key(project, selected, media)):
+        raise HTTPException(409, "The reference take has changed.")
     return serve(root, media.source, request)

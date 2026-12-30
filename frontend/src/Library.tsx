@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ColumnsIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+import { ColumnsIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
   ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
@@ -8,13 +8,14 @@ import { ArchiveHealth } from './ArchiveHealth'
 import { BoundaryReview } from './BoundaryReview'
 import './library.css'
 
+const Storyboard = lazy(async () => ({default: (await import('./Storyboard')).Storyboard}))
 const Comparison = lazy(async () => ({default: (await import('./Comparison')).Comparison}))
 
 type Copy = {en:string; tr:string}
 type Group = 'cut' | 'mix' | 'take' | 'extra'
 export type Clip = {
   id:string; title:Copy; description:Copy; group:Group; width:number; height:number; fps:number; frames:number
-  markers:{frame:number; title:Copy}[]; review_key?:string
+  markers:{frame:number; title:Copy}[]; review_key?:string; take_key?:string
   local_import?:boolean; provider?:string|null; model?:string|null; plan?:string|null; take?:string|null
 }
 type Work = {
@@ -246,15 +247,38 @@ function DraftGroups({data}:{data:Inbox}) {
   </>
 }
 
+type Cue = {key:string; index:number; frame:number}
+const shotKey = (clip:Clip) => 'shot/'+clip.review_key
+
 function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:string}) {
   const {t, language} = useLanguage()
   const [id,setId] = useState(recall(p.id))
-  const [compare, setCompare] = useState(recall(p.id+'/view')==='compare')
-  const toggle = (value:boolean) => {
-    remember(p.id+'/view',value?'compare':'view')
-    setCompare(value)
-  }
   const work = p.works.find(w=>w.id===id) ?? p.works[0]
+  const path = base(p,work)
+  const [view, change] = useState(recall(p.id+'/view'))
+  const [cue, setCue] = useState<Cue>()
+  const [fromShot, compareShot] = useState<{take:string; scope:string}>()
+  const [sourceId, source] = useState(recall(path))
+  const edits = work.clips.filter(c=>c.review_key)
+  const edit = edits.find(c=>c.id===sourceId) ?? edits[0]
+  const compare = view==='compare' || !!fromShot
+  const board = view==='board' && !!edit
+  const show = (next:'compare'|'view'|'board') => {
+    setCue(undefined)
+    compareShot(undefined)
+    remember(p.id+'/view',next)
+    change(next)
+  }
+  const selectEdit = (clipId:string) => {remember(path,clipId); source(clipId)}
+  const openBoard = () => {
+    selectEdit(edits.find(c=>c.id===recall(path))?.id ?? edit.id)
+    show('board')
+  }
+  const review = (index:number,frame:number) => {
+    selectEdit(edit.id)
+    show('view')
+    setCue({key:edit.review_key!,index,frame})
+  }
   const stages = {approved:t('Approved version on file','Onaylı sürüm mevcut'),
     review:t('Under review','İncelemede'), rehearsal:t('Rehearsal','Prova')}
   return <>
@@ -269,27 +293,44 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
         <span><span className="numbers mr-2 text-ink/70">{work.revision}</span>
           <span className="font-medium text-accent">{stages[work.stage]}</span></span>
         {compare
-          ? <button data-compare-close className="secondary" onClick={()=>toggle(false)}>
-              <CaretLeftIcon size={17}/>{t('Back to media','Medyaya dön')}
+          ? <button data-compare-close className="secondary" onClick={()=>show(fromShot ? 'board':'view')}>
+              <CaretLeftIcon size={17}/>{fromShot ? t('Back to storyboard','Çekim panosuna dön') : t('Back to media','Medyaya dön')}
             </button>
-          : <button data-compare-open className="primary" onClick={()=>toggle(true)}>
-              <ColumnsIcon size={18}/>{t('Compare models','Modelleri karşılaştır')}
-            </button>}
+          : board ? <button data-storyboard-close className="secondary" onClick={()=>show('view')}>
+              <CaretLeftIcon size={17}/>{t('Back to media','Medyaya dön')}
+            </button> : <>
+              {edit && <button data-storyboard-open className="secondary" onClick={openBoard}>
+                <FilmStripIcon size={18}/>{t('Storyboard','Çekim panosu')}
+              </button>}
+              <button data-compare-open className="primary" onClick={()=>show('compare')}>
+                <ColumnsIcon size={18}/>{t('Compare models','Modelleri karşılaştır')}
+              </button>
+            </>}
       </div>
     </div>
     {p.works.length > 1 && <div className="row mb-5 flex-wrap">
       {p.works.map(w=><button data-library-work={w.id} key={w.id} aria-pressed={work.id===w.id}
-        onClick={()=>{setId(w.id);remember(p.id,w.id)}} className="secondary text-sm aria-pressed:border-accent aria-pressed:text-accent">
+        onClick={()=>{
+          setId(w.id); remember(p.id,w.id); source(recall(base(p,w)))
+          setCue(undefined); compareShot(undefined)
+        }} className="secondary text-sm aria-pressed:border-accent aria-pressed:text-accent">
         {w.id.toUpperCase()} · {w.title}
       </button>)}
     </div>}
     {compare ?
       <Suspense fallback={<p role="status">{t('Loading comparison…','Karşılaştırma açılıyor…')}</p>}>
         <Comparison key={work.id} onCatalog={onCatalog} projectId={p.id} workId={work.id} revision={work.revision}
-          clips={work.clips} initialClip={recall(base(p,work)) ?? undefined}/>
+          clips={work.clips} initialClip={fromShot?.take ?? recall(path) ?? undefined} shotScope={fromShot?.scope}/>
+      </Suspense>
+    : board ?
+      <Suspense fallback={<p role="status">{t('Loading storyboard…','Çekim panosu açılıyor…')}</p>}>
+        <Storyboard key={edit.review_key} clip={edit} edits={edits} clips={work.clips} path={path}
+          playback={playbackUrl(path+edit.id,edit)} onEdit={selectEdit} onReview={review}
+          initialFrame={Number(recall(shotKey(edit)))} onFrame={frame=>remember(shotKey(edit),String(frame))}
+          onCompare={(frame,take)=>compareShot({take:take.id,scope:edit.review_key+'/'+frame+'/'+take.take_key})}/>
       </Suspense>
     : <>
-    <Viewer key={work.id} clips={work.clips} path={base(p,work)} poster={p.has_poster?'/api/library/'+p.id+'/poster':undefined}/>
+    <Viewer key={work.id} clips={work.clips} path={path} cue={cue} poster={p.has_poster?'/api/library/'+p.id+'/poster':undefined}/>
     <section className="project-notes">
       <div><h2>{t('Project history','Proje geçmişi')}</h2>
         <p>{work.summary[language]}</p>
@@ -306,7 +347,7 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
   </>
 }
 
-function Viewer({clips,path,poster,previews}:{clips:Clip[]; path:string; poster?:string; previews?:boolean}) {
+function Viewer({clips,path,poster,previews,cue}:{cue?:Cue; clips:Clip[]; path:string; poster?:string; previews?:boolean}) {
   const {t, language} = useLanguage()
   const [id,setId] = useState(recall(path))
   const clip = clips.find(c=>c.id===id) ?? clips[0]
@@ -322,7 +363,7 @@ function Viewer({clips,path,poster,previews}:{clips:Clip[]; path:string; poster?
     if (list.current) list.current.scrollTop = focus?.offsetTop ?? 0
   },[group,query])
   return <div className="viewer">
-    <Player key={clip.review_key ?? clip.id} clip={clip} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
+    <Player key={clip.review_key ?? clip.id} clip={clip} cue={cue && cue.key===clip.review_key ? cue : undefined} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
     <section className="reels">
       <div className="row justify-between">
         <h2>{t('Media','Medya')}</h2>
@@ -353,11 +394,11 @@ function Viewer({clips,path,poster,previews}:{clips:Clip[]; path:string; poster?
   </div>
 }
 
-function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
+function Player({clip, url, poster, cue}:{cue?:Cue; clip:Clip; url:string; poster?:string}) {
   const {t,language} = useLanguage()
   const video = useRef<HTMLVideoElement>(null)
   const [frame,setFrame] = useState(0)
-  const [review,setReview] = useState<number>()
+  const [review,setReview] = useState<number|undefined>(cue?.index)
   const [failure,fail] = useState(false)
   const [ready,loaded] = useState(false)
   const seek = (n:number) => {
@@ -376,6 +417,7 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
   const chooseShot = (index:number) => {
     if (!clip.markers[index]) return
     seek(clip.markers[index].frame)
+    if (clip.review_key) remember(shotKey(clip),String(clip.markers[index].frame))
     if (review !== undefined) setReview(index)
   }
   const toggleReview = () => {
@@ -386,12 +428,19 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
     const at = Math.floor(v.currentTime * clip.fps)
     const index = clip.markers.filter(m=>m.frame<=at).length - 1
     if (index < 0) seek(clip.markers[0].frame)
+    if (clip.review_key) remember(shotKey(clip),String(clip.markers[Math.max(0,index)].frame))
     setReview(Math.max(0,index))
   }
   return <section className="min-w-0">
     <div className="projection">
       <video ref={video} data-screening controls playsInline preload="metadata" src={playbackUrl(url,clip)} poster={poster}
-        aria-label={clip.title[language]} onTimeUpdate={update} onSeeked={update} onLoadedMetadata={()=>loaded(true)}
+        aria-label={clip.title[language]} onTimeUpdate={update} onSeeked={update} onLoadedMetadata={e=>{
+          if (cue && !ready) {
+            e.currentTarget.currentTime = (cue.frame + .1) / clip.fps
+            setFrame(cue.frame)
+          }
+          loaded(true)
+        }}
         onError={()=>fail(true)} disableRemotePlayback/>
       {failure && <div role="alert" className="absolute inset-0 grid place-content-center gap-3 bg-black/90 px-8 text-center text-ivory">
         <WarningCircleIcon className="mx-auto" size={28}/>

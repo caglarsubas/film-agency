@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T11:34:52+08:00
+Son güncelleme • 2026-12-30T11:41:05+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -8,7 +8,7 @@ Son güncelleme • 2026-12-30T11:34:52+08:00
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
-| M0 | FastAPI, React, TypeScript, PostgreSQL, altı şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
+| M0 | FastAPI, React, TypeScript, PostgreSQL, yedi şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
@@ -139,6 +139,12 @@ Son güncelleme • 2026-12-30T11:34:52+08:00
 
 - Depolama ve kurtarma yalnız bu Mac’le sınırlı. Ayrı bir disk geliştirme koşulu değildir. [Kurtarma kopyası](docs/TASLAK_ARSIVI.md#aynı-macte-kurtarma-kopyası) mevcut taslakları ve makbuzları yeni, özel bir dizine alır. Kopya kaynak arşivden bağımsız olarak boyut, SHA-256 ve makbuz kümesiyle doğrulanır.
 - 16 hedefli test geçti. Sentetik örneklerde kaynak sonradan değiştirildi, bir çift tamamen kaldırıldı, kopyalama kesildi ve hatalı bağlantılar denendi. Mevcut hedefe yazılmadı. Günlük arşiv görevi değişmedi. Disk arızası riski sürüyor.
+
+## Çekim panosu
+
+- [Çekim panosunda](docs/YAPIM_MODELI.md#çekim-panosu) kaynak seçimi, altışar planlık görsel sayfalar, ilk, orta ve son kareler, sürümlü plan notları ve yerel referans deneme bulunur. Kesme incelemesine ve üç sağlayıcı karşılaştırmasına geçilebilir. Belirsiz eşleşmeler boş kalır.
+- Yedinci geçiş plan kayıtlarını kurgu, işaret ve sürüme bağlar. Değişen referans, eşzamanlı kayıt, yeniden deneme, tek karelik plan, iki dil ve mobil gezinme dahil 29 hedefli test geçti. TypeScript ve Vite geçti. Uygulama geçişi tam test turundan sonra yapılacak.
+- Sıradaki iş mevcut Çekim Öncesi ölçütleri ile kayıtlı plan kanıtlarını yan yana göstermek. Panel, iş kuyruğu ve izin durumu değişmedi.
 
 ## Son tam test turu
 

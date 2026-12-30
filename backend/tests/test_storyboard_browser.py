@@ -1,0 +1,201 @@
+"""Follow one synthetic shot through planning, review and model comparison."""
+import json
+import os
+from pathlib import Path
+import socket
+from tempfile import TemporaryDirectory
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+from uuid import uuid4
+
+from backend import db
+from backend.tests.test_browser import chromium_executable, server
+from backend.tests.test_library_browser import make_library, snapshot
+
+
+@skipUnless(os.getenv("FILM_TEST_SOCKET"), "Run with backend.local test on a disposable database.")
+class StoryboardBrowserTests(TestCase):
+    def test_shot_drafts_versions_and_handoffs(self):
+        try:
+            from playwright.sync_api import Error, expect, sync_playwright
+        except ImportError:
+            self.skipTest("Playwright requires backend/requirements-test.txt.")
+        self.assertTrue((db.ROOT / "frontend/dist/index.html").is_file(), "Run npm run build in frontend first.")
+        root = Path(self.enterContext(TemporaryDirectory(prefix="pictal-storyboard-"))).resolve()
+        self.enterContext(patch.dict(os.environ, PICTAL_LIBRARY=str(root)))
+        listener = self.enterContext(socket.create_server(("127.0.0.1", 0)))
+        origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
+        project = f"test-{uuid4().hex}"
+        endpoint = f"{origin}/api/library/{project}/s04/clips/v1/storyboard"
+        pw = self.enterContext(sync_playwright())
+        try:
+            browser = pw.chromium.launch(executable_path=chromium_executable())
+        except Error as exc:
+            if "doesn't exist" in str(exc) or "not found" in str(exc):
+                self.skipTest("Set FILM_CHROMIUM to an installed Chromium executable.")
+            raise
+        self.addCleanup(browser.close)
+        context = browser.new_context(service_workers="block")
+        context.set_default_timeout(7000)
+        blocked, errors, writes = [], [], []
+
+        def local_only(route):
+            req = route.request
+            if req.url.startswith(origin + "/") and req.method in ("GET", "HEAD"):
+                return route.continue_()
+            if req.url == endpoint and req.method == "POST":
+                writes.append(req.url)
+                return route.continue_()
+            blocked.append((req.method, req.resource_type))
+            route.abort()
+
+        context.route("**/*", local_only)
+        context.route_web_socket("**/*", lambda ws: blocked.append("websocket"))
+        page = context.new_page()
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        h264 = page.evaluate("""document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"')""")
+        make_library(root, "libx264" if h264 else "libvpx-vp9")
+        catalog = root / "catalog.json"
+        data = json.loads(catalog.read_text())
+        production = data["projects"][0]
+        production["id"] = project
+        work, other = production["works"]
+        for scene in (work, other):
+            scene["clips"][0]["markers"] = [
+                dict(frame=i, title=dict(en=f"Shot {i}", tr=f"Plan {i}"))
+                for i in ((0, 4, 5, 9) if scene is work else (0, 1, 2, 3, 4, 5, 6, 9))]
+        work["clips"][1].update(group="take", markers=[], provider="higgsfield",
+                                model="Seedance 2.5", plan="P02", take="T01")
+        work["clips"].append(dict(work["clips"][1], id="v3", provider="brioi", take="T02"))
+        catalog.write_text(json.dumps(data))
+        before = snapshot(root)
+
+        board = page.locator("[data-storyboard]")
+        launch = page.locator("[data-storyboard-open]")
+        shot = board.locator('[data-board-shot="4"]')
+        span = board.locator("[data-board-range]")
+        version = board.locator("[data-board-version]")
+        take = board.locator("[data-board-take]")
+        save = board.locator("[data-board-save]")
+        notes = dict(intent="Hold the glance.", entry="Looking left.", exit="Eyes close.",
+                     camera="Locked.", lighting="Side light.", continuity="Check eye direction.")
+
+        def field(name):
+            return board.locator(f'[data-board-field="{name}"]')
+
+        def check_shot():
+            expect(span).to_contain_text("4–4")
+            for name, text in notes.items():
+                expect(field(name)).to_have_value(text)
+            expect(take).to_have_value("v2")
+
+        def save_version(number):
+            with page.expect_response(lambda r: r.url == endpoint and r.request.method == "POST") as reply:
+                save.click()
+            self.assertTrue(reply.value.ok)
+            self.assertIs(reply.value.json()["allowed"], False)
+            expect(version).to_have_value(str(number))
+
+        with server(listener):
+            page.goto(origin)
+            expect(page.locator("html")).to_have_attribute("lang", "en")
+            page.locator('[data-library-clip="v2"]').click()
+            # Opening from an unmarked take uses the explicit source edit selector.
+            launch.click()
+            expect(board.locator("[data-board-edit]")).to_have_value("v1")
+            page.locator("[data-storyboard-close]").click()
+            page.locator('[data-library-clip="v1"]').click()
+            launch.click()
+            expect(board.locator("[data-board-shot]")).to_have_count(4)
+            sheet = board.locator("[data-board-sheet]")
+            sheet.click()
+            expect(board.locator("[data-boundary-slot]")).to_have_count(4)
+            expect(board.locator('[data-frame="4"][data-state="ready"]')).to_be_enabled(timeout=14000)
+            board.locator('[data-frame="4"]').click()
+            expect(span).to_contain_text("4–4")
+            for name, text in notes.items():
+                field(name).fill(text)
+            take.select_option(value="v2")
+            check_shot()
+            board.locator('[data-board-shot="5"]').click()
+            expect(span).to_contain_text("5–8")
+            expect(field("intent")).to_have_value("")
+            shot.click()
+            check_shot()
+            page.locator('[data-library-work="s06"]').click()
+            expect(page.locator("h1")).to_have_text("S06")
+            expect(board).to_be_visible()
+            sheet.click()
+            expect(board.locator("[data-sheet-shot]")).to_have_count(6)
+            board.get_by_role("button", name="Next page").click()
+            expect(board.locator("[data-sheet-shot]")).to_have_count(2)
+            board.locator('[data-sheet-shot="6"]').click()
+            expect(span).to_contain_text("6–8")
+            expect(field("intent")).to_have_value("")
+            page.locator('[data-library-work="s04"]').click()
+            expect(page.locator("h1")).to_have_text("S04")
+            expect(board).to_be_visible()
+            shot.click()
+            check_shot()
+            english = save.inner_text()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.get_by_role("button", name="TR", exact=True).click()
+            expect(save).not_to_have_text(english)
+            page.reload()
+            expect(page.locator("html")).to_have_attribute("lang", "tr")
+            check_shot()
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            self.assertEqual(writes, [])
+            save_version(1)
+            field("intent").fill("A single blink.")
+            expect(version).to_have_value("draft")
+            version.select_option(value="1")
+            check_shot()
+            expect(field("intent")).not_to_be_editable()
+            version.select_option(value="draft")
+            expect(field("intent")).to_have_value("A single blink.")
+            save_version(2)
+            version.select_option(value="1")
+            check_shot()
+            expect(field("intent")).not_to_be_editable()
+            version.select_option(value="2")
+            expect(field("intent")).to_be_editable()
+            expect(field("intent")).to_have_value("A single blink.")
+            board.locator("[data-board-review]").click()
+            expect(page.locator("[data-boundary-review]")).to_be_visible()
+            expect(page.locator("#markers")).to_have_value("4")
+            launch.click()
+            expect(span).to_contain_text("4–4")
+            expect(version).to_have_value("2")
+            board.locator("[data-board-compare]").click()
+            expect(page.locator("[data-compare-plan]")).to_have_value("P02")
+            expect(page.locator("[data-compare-take]")).to_have_value("T01")
+            expect(page.locator('[data-compare-clip="higgsfield"]')).to_have_value("v2")
+            alternative = page.locator('[data-compare-clip="brioi"]')
+            expect(alternative).to_have_value("")
+            page.locator("[data-compare-take]").fill("T02")
+            expect(alternative).to_have_value("v3")
+            page.locator("[data-compare-close]").click()
+            expect(span).to_contain_text("4–4")
+            expect(field("intent")).to_have_value("A single blink.")
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            field("intent").fill("A private tab edit.")
+            page.locator("[data-storyboard-close]").click()
+            expect(page.locator("video[data-screening]")).to_be_visible()
+            self.assertEqual(snapshot(root), before)
+
+            # Reuse all IDs and frames under a new revision. Neither saved
+            # versions nor the tab's unsaved edit should follow it.
+            work["revision"] = "v3"
+            catalog.write_text(json.dumps(data))
+            before = snapshot(root)
+            page.reload()
+            launch.click()
+            shot.click()
+            expect(field("intent")).to_have_value("")
+            expect(version.locator('option[value="2"]')).to_have_count(0)
+            context.close()
+
+        self.assertEqual(writes, [endpoint, endpoint])
+        self.assertEqual((blocked, errors), ([], []))
+        self.assertEqual(snapshot(root), before)
