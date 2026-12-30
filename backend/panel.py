@@ -122,7 +122,8 @@ def _result(state, *, missing=(), different=()):
             "allowed": False}
 
 
-def verify_mapping(project: str, episode: str, local_work: str, remote_work: str, read_status, read_works):
+def verify_mapping(project: str, episode: str, local_work: str, remote_work: str, read_status, read_works,
+                   *, expected: Binding | None = None, required_plan: str | None = None):
     """Compare a scoped, independently read status. Never expose a raw decision.
 
     Both readers take only the mapped remote code. The works reader must use
@@ -133,6 +134,8 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         return _result("unmapped")
     if first.edition != db.EDITION:
         return _result("local_rule_mismatch")
+    if expected is not None and first != expected:
+        return _result("invalid_local_scope")
     try:
         before = read_status(remote_work)
         inbox = read_works(remote_work)
@@ -141,7 +144,11 @@ def verify_mapping(project: str, episode: str, local_work: str, remote_work: str
         return _result("unavailable")
     if first != snapshot(project, local_work):
         return _result("changed_during_read")
-    return _compare(first, before, inbox, row)
+    result = _compare(first, before, inbox, row)
+    if (required_plan is not None and result["state"] == "matched"
+            and not any(p["plan"] == required_plan for p in row["plans"])):
+        return _result("mismatch", different=["plans"])
+    return result
 
 
 def _compare(first: Binding, before, inbox, row, *, observation=False):

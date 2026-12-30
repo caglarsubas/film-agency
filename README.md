@@ -88,6 +88,12 @@ Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her
 
 Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
 
+### Pilotun bağlı panelde denetlenmesi
+
+`.venv/bin/python -B -m backend.pilot_mapping` bağımsız geçici PostgreSQL üzerinde yalnız `D01 / E01 / D01-S04` örneğini denetler. Panel kodu `demo-D01-S04`, başvuru 2, senaryo `v2`, sahne `S04`, aranan plan `PILOT480`. Durum, tek çalışmanın listesi ve tekrar durum olmak üzere yukarıdaki üç okuma ile çalışır. Aracı yetkili bir istemciyle kullanın. Her yanıttan yalnızca [okuyucunun tanımladığı alanları](backend/pilot_mapping.py) seçin. Komut bir panel kaydı veya kuyruk işi açmaz.
+
+Boş liste ve `NO_RELEASE` için sonuç `not_found`. Aynı sayıda farklı plan, eski başvuru, farklı karar sürümü veya sayfalanmış liste de olumlu sonuç vermez. Yerel örneğin karar sürümü bir prova değeridir. Gerçek panel farklı bir karar sürümü atadığında bağımsız olarak doğrulanmış yerel bağ gerekir. İlk yanıttan sürüm kopyalayıp eşleşme üretmeyin. Her sonuçta üretim izni kapalıdır.
+
 ### Arşiv ve pilot eşlemesi
 
 Yerel arşiv istemcisi [synchronize](backend/panel_archive.py) işlevine üç okuyucu verir. Birincisi yapım, bölüm, çalışma, panel kodu, yapımın paneldeki adı, sahne, başvuru, sürümler, kural ve plan sayılarını ve kaydedilmiş plan kodlarını bağımsız kaynaklardan kurar. Diğer ikisi yalnız bu koda ait durum ve filtreli çalışma listesini okur. Özel kaynakları kod kökü dışında tutun.

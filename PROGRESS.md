@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:35:14+08:00
+Son güncelleme • 2026-12-30T18:44:03+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -390,6 +390,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Higgsfield tekil iş sorgusu, Brioi ve Loopling durum okumaları sentetik örneklerle doğrulandı. Bilinen iş kimliği kayıp yanıtta korunuyor. Kimlik yoksa durum isteği hazırlanmaz. Başka iş kimliği reddediliyor. Yinelenen olay aynı kaydı döndürüyor.
 - Son tam tarama temiz. 254 uygulama, 61 görüntü, 16 sözleşme, 15 QC ve 6 istemci testi ile 798 kural doğrulaması geçti. İki bağımsız prova ayrıca çalıştı. Üç sentetik panel eşleşmesi, dokuz beklenen ret, üç ayrı kuyruk işi ve üç engellenmiş alma işlemi doğrulandı. Arayüz derlendi. Compose yapılandırması geçti.
 - Yerel rapor ve JSON taslakları bu Mac’te saklandı. Kalıcı uygulamaya kurulum yapılmadı. Sonraki adım pilotun bağlı test panelinde doğrulanması. Hesap kapsamı, gerçek fiyat ve işleme özel onaylar açık. Canlı üretim ve harcama sıfır.
+
+## M1 · Pilot kaydını tek başına doğrulama
+
+- Yeni [salt okunur denetim](README.md#pilotun-bağlı-panelde-denetlenmesi) sadece sabit pilot için durum, filtreli liste ve tekrar durum istiyor. Plan sayısı eşit olsa da istenen kod yoksa doğrulama geçmiyor. Yanıtlar saklanmıyor. Çalışan Studio veya kalıcı veritabanı gerekmiyor.
+- Bağlı Çekim Öncesi panelinde pilot için iki durum okuması da `NO_RELEASE`, liste boş. Köprü `not_found` ve `allowed=false` döndürdü. Arşiv kayıtları bu boşluğu doldurmak için kullanılmadı. Dış eşleme, panelde gerçek bir test kaydı ve karşılaştırılabilir yerel karar sürümü gerektiriyor.
+- 29 panel ve eşleme testi geçti. Uzak yazma, iş ön kontrolü, çekim ve harcama yapılmadı.
 
 ## Mimari kararlar
 
