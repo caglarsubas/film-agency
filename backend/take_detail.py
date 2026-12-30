@@ -30,7 +30,9 @@ class Passenger(Record):
                 or self.exclude_right is None
                 or not self.left <= self.exclude_left < self.exclude_right <= self.right
             ):
-                raise ValueError("Mark both edges of the excluded opening within the side view")
+                raise ValueError(
+                    "Mark both edges of the excluded opening within the side view"
+                )
         return self
 
     def locate(self, row, poses):
@@ -53,17 +55,27 @@ class Passenger(Record):
                 continue
             x, y, r, b = d.box
             cx = (x + r) / 2
-            if not self.left < cx < self.right or not self.top <= y < self.sill:
+            if (
+                not self.left < cx < self.right
+                or not self.top - 0.15 * band <= y < self.sill
+            ):
                 continue
-            if d.score >= 0.65 and 0.035 <= b - y <= 1.3 * band and b <= self.sill + 0.04:
+            if (
+                y >= self.top
+                and d.score >= 0.65
+                and 0.035 <= b - y <= 1.3 * band
+                and b <= self.sill + 0.04
+            ):
                 heads.append((x, y, r, b))
             if b - self.sill < 0.2 or b >= 0.99 or not poses:
                 continue
             for p in poses.people:
-                if not all(k in p and p[k][2] >= 0.35 for k in ("neck", "left", "right")):
+                if not all(
+                    k in p and p[k][2] >= 0.35 for k in ("neck", "left", "right")
+                ):
                     continue
                 nx, ny, _ = p["neck"]
-                if not (x <= nx <= r and y < ny <= self.sill + 0.04):
+                if not (x <= nx <= r and max(y, self.top) < ny <= self.sill + 0.04):
                     continue
                 if all(
                     x - 0.02 <= p[k][0] <= r + 0.02
@@ -78,7 +90,11 @@ class Passenger(Record):
         if heads:
             x, y, r, b = heads[0]
             if not any(x <= vx <= r for vx in standing):
-                if self.exclude_left is None or x < self.exclude_left or r > self.exclude_right:
+                if (
+                    self.exclude_left is None
+                    or x < self.exclude_left
+                    or r > self.exclude_right
+                ):
                     return None
                 return "window_mismatch", (x + r) / 2, cars[0]
         if len(standing) == 1:
@@ -95,7 +111,9 @@ class Passenger(Record):
                 candidates.clear()
                 continue
             kind, x, car = point
-            if candidates and (row.frame - candidates[-1][0] > 15 or candidates[-1][1] != kind):
+            if candidates and (
+                row.frame - candidates[-1][0] > 15 or candidates[-1][1] != kind
+            ):
                 candidates.clear()
             candidates.append((row.frame, kind, x, *car))
             if len(candidates) < 3 or row.frame - candidates[0][0] < 8:
@@ -110,6 +128,7 @@ class Passenger(Record):
 
 def edge_run(rows, count):
     """A brief crop needs a consistent foreground track and contact with the same edge."""
+    possible = None
     tracks = []
     for row in rows:
         boxes = [
@@ -122,7 +141,11 @@ def edge_run(rows, count):
             return (b[2] - b[0]) * (b[3] - b[1])
 
         boxes.sort(key=area, reverse=True)
-        if len(boxes) < count or len(boxes) > count and area(boxes[count - 1]) < 1.2 * area(boxes[count]):
+        if (
+            len(boxes) < count
+            or len(boxes) > count
+            and area(boxes[count - 1]) < 1.2 * area(boxes[count])
+        ):
             tracks = []
             continue
         updated = []
@@ -132,22 +155,28 @@ def edge_run(rows, count):
                     continue
                 cx = (x + r) / 2
                 previous = [
-                    t for t in tracks if t[0] == side and t[1] == row.frame - 1 and abs(t[2] - cx) <= 0.05
+                    t
+                    for t in tracks
+                    if t[0] == side and t[1] == row.frame - 1 and abs(t[2] - cx) <= 0.05
                 ]
                 gaps = previous[0][3][-3:] if len(previous) == 1 else []
                 gaps = gaps + [gap]
                 if len(gaps) >= 3 and min(gaps) <= 0.005 and median(gaps) <= 0.0095:
-                    return row.frame - len(gaps) + 1, row.frame
+                    # Prefer a sustained contact to an earlier, marginal near miss.
+                    pair = row.frame - len(gaps) + 1, row.frame
+                    if median(gaps) <= 0.005:
+                        return pair
+                    possible = possible or pair
                 updated.append((side, row.frame, cx, gaps))
         tracks = updated
-    return None
+    return possible
 
 
 def late_step(data, deadline, stop, left, right):
     """Follow both ankles near a deadline. Never bridge occluded or ambiguous frames."""
     actor = Motion(action="walk", left=left, right=right)
     start = deadline + 3
-    trace = deque(maxlen=7)
+    trace = deque(maxlen=16)
     for row in data.rows:
         if not start <= row.frame < stop:
             continue
@@ -159,18 +188,40 @@ def late_step(data, deadline, stop, left, right):
         trace.append((row.frame, *feet[0], *feet[1], *person["root"][:2]))
         if len(trace) < 5:
             continue
-        if any(abs(b[5] - a[5]) > 0.045 or abs(b[6] - a[6]) > 0.045 for a, b in zip(trace, list(trace)[1:])):
+        if any(
+            abs(b[5] - a[5]) > 0.045 or abs(b[6] - a[6]) > 0.045
+            for a, b in zip(trace, list(trace)[1:])
+        ):
             continue
-        for axis in list(zip(*trace))[1:5]:
+        axes = list(zip(*trace))
+        # A slow horizontal step should move the hips in the same direction.
+        if len(trace) >= 9:
+            root = median(axes[5][-3:]) - median(axes[5][:3])
+            for axis in (axes[1], axes[3]):
+                travel = median(axis[-3:]) - median(axis[:3])
+                if abs(travel) >= 0.04 and abs(root) >= 0.015 and travel * root > 0:
+                    if all(abs(b - a) < 0.025 for a, b in zip(axis, axis[1:])):
+                        return (trace[0][0], row.frame), round(abs(travel), 4)
+        for axis in axes[1:5]:
+            axis = axis[-7:]
             # Require two supported positions and an ordered transition, not one bad joint.
             change = median(axis[-2:]) - median(axis[:2])
             if abs(change) < 0.045:
                 continue
             if max(abs(axis[0] - axis[1]), abs(axis[-1] - axis[-2])) > 0.03:
                 continue
-            if any((b - a) * (1 if change > 0 else -1) < -0.012 for a, b in zip(axis, axis[1:])):
+            if any(
+                (b - a) * (1 if change > 0 else -1) < -0.012
+                for a, b in zip(axis, axis[1:])
+            ):
                 continue
-            return (trace[0][0], row.frame), round(abs(change), 4)
+            # Two anomalous detections with no intermediate position can mimic a step.
+            if max(abs(b - a) for a, b in zip(axis, axis[1:])) > 0.8 * abs(change):
+                if row.frame - len(axis) + 1 > start and abs(axis[2] - axis[0]) > 0.015:
+                    continue
+                if len(axis) < 6 or abs(axis[-3] - axis[-1]) > 0.015:
+                    continue
+            return (row.frame - len(axis) + 1, row.frame), round(abs(change), 4)
     return None
 
 
@@ -193,3 +244,71 @@ def boundary_motion(data, deadline, stop, left, right):
         if y[3] - y[0] >= 0.025 and y[6] - y[3] >= 0.005:
             return (deadline, end), round(y[6] - y[3], 4)
     return None
+
+
+def cut_candidates(gray, cuts):
+    """For timing only, separate a single hard edit from lighting changes."""
+    import numpy as np
+
+    if len(cuts) < 2:
+        return cuts
+    dominant = []
+    for n in cuts:
+        a, b = (gray[i].astype(float) for i in (n - 1, n))
+        if min(a.std(), b.std()) < 12:
+            return cuts
+        similarity = np.corrcoef(a.ravel(), b.ravel())[0, 1]
+        delta = b - a
+        distance = np.abs(delta).mean()
+        if similarity < 0.5 and distance > 30:
+            dominant.append(n)
+            continue
+        # Preserve ambiguous transitions, including pans, inserts and texture loss.
+        if similarity < 0.8 or distance < 4 or abs(delta.mean()) < 0.6 * distance:
+            return cuts
+        if min((delta > 10).mean(), (delta < -10).mean()) > 0.1:
+            return cuts
+    return dominant if len(dominant) == 1 else cuts
+
+
+def lead_uncertain(boxes):
+    """Do not certify a different foreground figure or a brief edge touch."""
+    previous = None
+    for box in boxes:
+        if box is None:
+            return True
+        x, y, r, b = box
+        if y <= 0.01 or b >= 0.99:
+            return True
+        if previous:
+            left, top, right, bottom = previous
+            if (
+                r < left
+                or x > right
+                or min(b - y, bottom - top) < 0.65 * max(b - y, bottom - top)
+            ):
+                return True
+        previous = box
+    return previous is None
+
+
+def unstable_pair(data, deadline, stop, left, right):
+    """Two shifted frames may be invisible after three-frame subsampling."""
+    actor = Motion(action="walk", left=left, right=right)
+    trace = deque(maxlen=4)
+    for row in data.rows[deadline + 3 : stop]:
+        p = actor.actor(row)
+        if not p:
+            trace.clear()
+            continue
+        a, b = sorted((p["left"][:2], p["right"][:2]))
+        trace.append((*a, *b))
+        if len(trace) == 4:
+            for start, x, y, end in zip(*trace):
+                if (
+                    abs(start - end) < 0.015
+                    and abs(x - y) < 0.015
+                    and abs(x - start) > 0.035
+                ):
+                    return True
+    return False

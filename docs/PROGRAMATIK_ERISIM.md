@@ -256,3 +256,7 @@ Aşağıdaki örnek yalnızca `brief` alanını gösterir. Koordinatlar kaynak k
 ```json
 {"brief":{"shot":{"passenger":{"left":0.2,"right":0.8,"top":0.25,"sill":0.5,"exclude_left":0.22,"exclude_right":0.36}}}}
 ```
+
+Kesme zamanında birden fazla aday varsa ölçüm, tek belirgin görüntü değişimini benzer dokudaki aydınlatma değişimlerinden ayırır. İki belirgin geçiş veya yetersiz doku varsa sayı uyarısı korunur. Ham kesme adayları, kesintisiz plan koşulu ve diğer kontroller bu süzgeci kullanmaz.
+
+Kare sıklığında incelemede aynı kenara sürekli yaklaşan kutular, daha önceki zayıf temastan önceliklidir. Ana kişinin izi kaybolursa ya da iki karelik temas doğrulanamıyorsa gövde görünürlüğü incelemeye kalır. Ayaklar için yavaş yatay hareket kalçanın aynı yönde ilerlemesiyle desteklenmelidir. İki kare süren ani sıçrama ve dönüş tek başına yeni adım sayılmaz.

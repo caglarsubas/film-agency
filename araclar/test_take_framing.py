@@ -30,7 +30,9 @@ class FramingChecks(TestCase):
         data = raw([0, 22, 23], len(self.a))
         alerts, seen = scan(self.a, data, continuous=True, flash_by=12)
         self.assertEqual(list(alerts), ["late_flash"])
-        self.assertEqual((alerts["late_flash"].after, alerts["late_flash"].value), (22, 10))
+        self.assertEqual(
+            (alerts["late_flash"].after, alerts["late_flash"].value), (22, 10)
+        )
         self.assertIn("continuous_view", seen)
         alerts, seen = scan(self.a, data, flash_by=22)
         self.assertFalse(alerts)
@@ -51,7 +53,9 @@ class FramingChecks(TestCase):
         data = raw([0, 30], len(self.a))
         for r in data["samples"]:
             r["detections"] = [person()] if r["frame"] < 30 else [person(0.6, 0.8)]
-        alerts, seen = scan(self.a, data, count=1, side="right", continuous=True, first=30)
+        alerts, seen = scan(
+            self.a, data, count=1, side="right", continuous=True, first=30
+        )
         self.assertFalse(alerts)
         self.assertIn("subject_side", seen)
         alerts, _ = scan(self.a, data, count=1, side="right", stop=30)
@@ -68,11 +72,15 @@ class FramingChecks(TestCase):
         alerts, seen = scan(self.a, self.data, count=2)
         self.assertFalse(alerts)
         self.assertIn("subjects_visible", seen)
-        self.assertIn("subject_missing", scan(self.a, self.data, count=2, throughout=True)[0])
+        self.assertIn(
+            "subject_missing", scan(self.a, self.data, count=2, throughout=True)[0]
+        )
         self.assertIn("extra_subject", scan(self.a, self.data, count=1)[0])
 
     def test_full_body_requires_visible_feet(self):
-        self.assertIn("body_visible", scan(self.a, self.data, count=1, full_body=True)[1])
+        self.assertIn(
+            "body_visible", scan(self.a, self.data, count=1, full_body=True)[1]
+        )
         for r in self.data["samples"]:
             r["detections"] = [person(bottom=1.0)]
         self.assertIn("body_crop", scan(self.a, self.data, count=1, full_body=True)[0])
@@ -143,7 +151,8 @@ class FramingChecks(TestCase):
                 return (1 - r, 0, 1 - x, 0.95) if mirror else (x, 0, r, 0.95)
 
             rows = [
-                row(n, box(0, w), box(0.62, 0.94)) for n, w in zip([0, 4, 9, 15], [0.5, 0.43, 0.29, 0.21])
+                row(n, box(0, w), box(0.62, 0.94))
+                for n, w in zip([0, 4, 9, 15], [0.5, 0.43, 0.29, 0.21])
             ]
             tiles = np.zeros((9, 16), bool)
             tiles[4, 14 if mirror else 1] = True
@@ -161,7 +170,13 @@ class BlockingChecks(TestCase):
         self.a = scene(91)
         self.data = raw([0], len(self.a))
         self.windows = dict(
-            left=0.36, pillar=0.55, right=0.72, top=0.25, bottom=0.44, nose="right", expected="rear"
+            left=0.36,
+            pillar=0.55,
+            right=0.72,
+            top=0.25,
+            bottom=0.44,
+            nose="right",
+            expected="rear",
         )
         for r in self.data["samples"]:
             r["detections"] = [
@@ -173,7 +188,9 @@ class BlockingChecks(TestCase):
                 r["detections"].append(person(0.08, 0.2))
 
     def test_occupant_location_and_exterior_hold_are_independent(self):
-        alerts, seen = scan(self.a, self.data, count=3, windows=self.windows, hold_side="left")
+        alerts, seen = scan(
+            self.a, self.data, count=3, windows=self.windows, hold_side="left"
+        )
         self.assertIn("cabin_figure", seen)
         self.assertIn("window_mismatch", alerts)
         self.assertEqual(alerts["side_loss"].after, 90)
@@ -192,27 +209,37 @@ class BlockingChecks(TestCase):
         self.assertTrue(a["hold_unverified"].uncertain)
         for r in self.data["samples"]:
             r["detections"][1]["box"] = [0.51, 0.3, 0.57, 0.42]
-        self.assertIn("window_unverified", scan(self.a, self.data, windows=self.windows)[0])
+        self.assertIn(
+            "window_unverified", scan(self.a, self.data, windows=self.windows)[0]
+        )
 
     def test_cut_deadline_respects_range_and_invalidates_fixed_geometry(self):
         data = raw([0, 40], 91)
         for r in data["samples"]:
             r["detections"] = self.data["samples"][0]["detections"]
-        alerts, seen = scan(self.a, data, cut_at=43, windows=self.windows, hold_side="left")
+        alerts, seen = scan(
+            self.a, data, cut_at=43, windows=self.windows, hold_side="left"
+        )
         self.assertIn("cut_on_time", seen)
         self.assertTrue({"window_unverified", "hold_unverified"} <= set(alerts))
         self.assertEqual(scan(self.a, data, cut_at=44)[0]["cut_timing"].value, -4)
-        self.assertEqual(scan(self.a, data, first=40, cut_at=60)[0]["cut_count"].value, 0)
+        self.assertEqual(
+            scan(self.a, data, first=40, cut_at=60)[0]["cut_count"].value, 0
+        )
         with self.assertRaises(ValueError):
             scan(self.a, data, cut_at=91)
 
     def test_cropped_principal_must_be_distinguishable(self):
         for r in self.data["samples"]:
             r["detections"] = [person(bottom=1.0), person(0.6, 0.88, 0.63)]
-        self.assertIn("lead_crop", scan(self.a, self.data, lead=True, full_body=True)[0])
+        self.assertIn(
+            "lead_crop", scan(self.a, self.data, lead=True, full_body=True)[0]
+        )
         for r in self.data["samples"]:
             r["detections"][1] = person(0.6, 0.88, 0.99)
-        self.assertIn("body_unverified", scan(self.a, self.data, lead=True, full_body=True)[0])
+        self.assertIn(
+            "body_unverified", scan(self.a, self.data, lead=True, full_body=True)[0]
+        )
 
     def test_late_motion_requires_sustained_ankles_and_a_supported_rate(self):
         poses = [
@@ -232,7 +259,14 @@ class BlockingChecks(TestCase):
         self.data["landmarks"] = dict(take_key=self.data["key"], frames=91, rows=poses)
 
         def check():
-            return scan(self.a, self.data, lead=True, hold_from=42, lane_left=0.2, lane_right=0.6)
+            return scan(
+                self.a,
+                self.data,
+                lead=True,
+                hold_from=42,
+                lane_left=0.2,
+                lane_right=0.6,
+            )
 
         poses[18]["people"][0]["left"][1] = 0.88
         self.assertIn("steady_feet", check()[1])
@@ -259,14 +293,21 @@ class BlockingChecks(TestCase):
     def test_partial_profile_allowed_only_for_explicit_lead(self):
         for r in self.data["samples"]:
             r["detections"] = [person(0.02, 0.68), person(0.8, 1.0)]
-        self.assertIn("subject_side", scan(self.a, self.data, lead=True, side="left")[1])
+        self.assertIn(
+            "subject_side", scan(self.a, self.data, lead=True, side="left")[1]
+        )
         self.assertIn("extra_subject", scan(self.a, self.data, count=1, side="left")[0])
         for r in self.data["samples"]:
             r["detections"] = [person(0.02, 0.49), person(0.52, 1.0)]
-        self.assertIn("side_unverified", scan(self.a, self.data, lead=True, side="left")[0])
+        self.assertIn(
+            "side_unverified", scan(self.a, self.data, lead=True, side="left")[0]
+        )
 
     def test_dominant_floor_crossing_is_bound_to_the_hold_and_view(self):
-        brief = Brief(shot=dict(lead=True, hold_from=42), floor=dict(left=0.2, right=0.75, limit=0.85))
+        brief = Brief(
+            shot=dict(lead=True, hold_from=42),
+            floor=dict(left=0.2, right=0.75, limit=0.85),
+        )
 
         def cues(data):
             for r in data["samples"]:
@@ -275,9 +316,13 @@ class BlockingChecks(TestCase):
                     person(0.49, 0.61, 0.64),
                 ]
             data["landmarks"] = dict(
-                take_key=data["key"], frames=91, rows=[dict(frame=n, people=[]) for n in range(0, 91, 3)]
+                take_key=data["key"],
+                frames=91,
+                rows=[dict(frame=n, people=[]) for n in range(0, 91, 3)],
             )
-            return {x.kind: x for x in evaluate_take(data, self.a.tobytes(), brief).signals}
+            return {
+                x.kind: x for x in evaluate_take(data, self.a.tobytes(), brief).signals
+            }
 
         self.assertEqual(cues(self.data)["floor_crossing"].before, 60)
         self.assertNotIn("floor_crossing", cues(raw([0, 51], 91)))
@@ -317,10 +362,15 @@ class DetailedChecks(TestCase):
         with self.assertRaises(ValueError):
             scan(self.frames, self.data, **shot)
         self.data["samples"] = [
-            dict(frame=n, detections=[person(bottom=1.0 if n in (0, 4, 9, 16, 17, 18) else 0.85)])
+            dict(
+                frame=n,
+                detections=[person(bottom=1.0 if n in (0, 4, 9, 16, 17, 18) else 0.85)],
+            )
             for n in selected
         ]
-        self.assertEqual(scan(self.frames, self.data, **shot)[0]["lead_crop"].before, 16)
+        self.assertEqual(
+            scan(self.frames, self.data, **shot)[0]["lead_crop"].before, 16
+        )
         for r in self.data["samples"]:
             if r["frame"] == 17:
                 r["detections"] = []
@@ -342,7 +392,9 @@ class DetailedChecks(TestCase):
     def test_small_residual_descent_gets_review_and_not_a_pass(self):
         for n, y in enumerate([0.76, 0.777, 0.789, 0.801, 0.805, 0.807, 0.81], 24):
             self.pose["rows"][n]["people"][0]["left"][1] = y
-        signals, seen = scan(self.frames, self.data, lead=True, hold_from=24, dense=True)
+        signals, seen = scan(
+            self.frames, self.data, lead=True, hold_from=24, dense=True
+        )
         self.assertTrue(signals["stop_boundary"].uncertain)
         self.assertNotIn("steady_feet", seen)
 
@@ -367,3 +419,50 @@ class DetailedChecks(TestCase):
         self.assertIn("window_mismatch", check())
         self.band["exclude_right"] = 0.37
         self.assertTrue(check()["window_unverified"].uncertain)
+
+    def test_light_changes_do_not_bury_an_edit_or_hide_a_second_edit(self):
+        rng = np.random.default_rng(123)
+        images = rng.integers(10, 185, (3, 90, 160), dtype=np.uint8)
+        self.frames[:14] = images[0]
+        self.frames[14:35] = images[0] + 17
+        self.frames[35:43] = images[1] + 26
+        self.frames[43:] = images[1]
+        data = raw([0, 14, 35, 43], 61)
+        signals, _ = scan(self.frames, data, cut_at=45)
+        self.assertEqual(signals["cut_timing"].after, 35)
+        self.assertIn("view_break", scan(self.frames, data, continuous=True)[0])
+        for insert in (images[2], 255):
+            self.frames[43:] = insert
+            self.assertIn("cut_count", scan(self.frames, data, cut_at=35)[0])
+
+    def test_dense_prefers_supported_edge_and_tracks_the_same_person(self):
+        shot = dict(dense=True, full_body=True, lead=True)
+        rows = [dict(frame=n, detections=[person()]) for n in range(61)]
+        self.data["samples"] = rows
+        for row in rows[5:16]:
+            row["detections"] = [person(0.65, 0.86, 0.64)]
+        self.assertIn("body_unverified", scan(self.frames, self.data, **shot)[0])
+        for row in rows[5:16]:
+            row["detections"] = [person()]
+        for row in rows[27:29]:
+            row["detections"] = [person(bottom=1.0)]
+        self.assertIn("body_unverified", scan(self.frames, self.data, **shot)[0])
+        rows[29]["detections"] = [person(bottom=1.0)]
+        for n, b in enumerate([0.991, 0.996, 0.991], 5):
+            rows[n]["detections"] = [person(bottom=b)]
+        self.assertEqual(
+            scan(self.frames, self.data, **shot)[0]["lead_crop"].before, 27
+        )
+
+    def test_two_frame_pose_spike_and_slow_step(self):
+        shot = dict(dense=True, lead=True, hold_from=24)
+        rows = self.pose["rows"]
+        for row in rows[37:39]:
+            row["people"][0]["right"][0] = 0.60
+        self.assertIn("pose_unverified", scan(self.frames, self.data, **shot)[0])
+        for n, row in enumerate(rows):
+            person_pose = row["people"][0]
+            step = max(0, min(n - 38, 12)) * 0.0036
+            person_pose["right"][0] = 0.54 + step
+            person_pose["root"][0] = 0.5 + step / 2
+        self.assertIn("late_stop", scan(self.frames, self.data, **shot)[0])

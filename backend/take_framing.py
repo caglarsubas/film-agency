@@ -6,8 +6,22 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from backend.semantic import Record, Unit
-from backend.take_blocking import Windows, principal, settling, side_hold, terminal_crossing
-from backend.take_detail import Passenger, boundary_motion, edge_run, late_step
+from backend.take_blocking import (
+    Windows,
+    principal,
+    settling,
+    side_hold,
+    terminal_crossing,
+)
+from backend.take_detail import (
+    Passenger,
+    boundary_motion,
+    cut_candidates,
+    edge_run,
+    late_step,
+    lead_uncertain,
+    unstable_pair,
+)
 from backend.take_motion import FrameLandmarks, Landmarks
 from backend.take_review import Observation, Signal
 
@@ -41,19 +55,30 @@ class Shot(Record):
         if self.stop is not None and self.stop <= self.first + 1:
             raise ValueError("Expected at least two frames")
         if self.flash_by is not None and (
-            self.flash_by < self.first or self.stop is not None and self.flash_by >= self.stop
+            self.flash_by < self.first
+            or self.stop is not None
+            and self.flash_by >= self.stop
         ):
             raise ValueError("Flash deadline outside selected view")
-        if (self.side and not self.lead or self.planted or self.bend_return) and self.count != 1:
+        if (
+            self.side and not self.lead or self.planted or self.bend_return
+        ) and self.count != 1:
             raise ValueError("Select one foreground person for side or foot tracking")
         if self.cut_at is not None and (
-            self.continuous or self.cut_at <= self.first or self.stop is not None and self.cut_at >= self.stop
+            self.continuous
+            or self.cut_at <= self.first
+            or self.stop is not None
+            and self.cut_at >= self.stop
         ):
             raise ValueError("The expected cut must be inside a changeable view")
         if self.dense and not (self.full_body or self.hold_from is not None):
             raise ValueError("Dense sampling requires a body or stop requirement")
-        if self.passenger and (self.windows or self.needs_ankles or self.lead or self.full_body):
-            raise ValueError("Scope the seated figure separately from other pose checks")
+        if self.passenger and (
+            self.windows or self.needs_ankles or self.lead or self.full_body
+        ):
+            raise ValueError(
+                "Scope the seated figure separately from other pose checks"
+            )
         if self.hold_from is not None:
             if (
                 not self.lead
@@ -66,7 +91,10 @@ class Shot(Record):
                 raise ValueError("Specify a nonempty lane")
         elif (self.lane_left, self.lane_right) != (0, 1):
             raise ValueError("A lane requires a hold deadline")
-        if self.lead and (self.count or not (self.side or self.full_body or self.hold_from is not None)):
+        if self.lead and (
+            self.count
+            or not (self.side or self.full_body or self.hold_from is not None)
+        ):
             raise ValueError("Use lead framing or group count separately")
         if (self.full_body and not self.lead or self.throughout) and not self.count:
             raise ValueError("Specify the required number of visible people")
@@ -108,7 +136,9 @@ def moving_flash(gray, onset, end, delta):
     if left < length or right + length >= len(gray) or length > 3:
         return False
     # Compare equal spans on each side. A cut must not borrow motion from only one side.
-    a, b, c, d = (gray[n].astype(float) for n in (left - length, left, right, right + length))
+    a, b, c, d = (
+        gray[n].astype(float) for n in (left - length, left, right, right + length)
+    )
     if min(x.std() for x in (a, b, c, d)) < 8 or abs(b.mean() - c.mean()) > 4:
         return False
     change = np.abs(b - c).mean()
@@ -117,7 +147,10 @@ def moving_flash(gray, onset, end, delta):
         return False
     if (delta > 10).mean() < 0.3 or (delta < -15).mean() > 0.08:
         return False
-    return all(np.corrcoef(x.ravel(), y.ravel())[0, 1] > 0.8 for x, y in ((a, b), (b, c), (c, d)))
+    return all(
+        np.corrcoef(x.ravel(), y.ravel())[0, 1] > 0.8
+        for x, y in ((a, b), (b, c), (c, d))
+    )
 
 
 def light_pulses(gray):
@@ -141,7 +174,11 @@ def light_pulses(gray):
             correlation = np.corrcoef(left.ravel(), flash.ravel())[0, 1]
             if correlation < 0.55:
                 continue
-            strong = excursion >= 18 and (delta > 20).mean() >= 0.22 and (delta < -15).mean() < 0.08
+            strong = (
+                excursion >= 18
+                and (delta > 20).mean() >= 0.22
+                and (delta < -15).mean() < 0.08
+            )
             # Weaker flashes need much stronger spatial agreement and a swift recovery.
             soft = (
                 end == onset + 1
@@ -154,7 +191,8 @@ def light_pulses(gray):
             moving = not recovered and moving_flash(gray, onset, end, delta)
             # Every frame of a multi-frame pulse must preserve the scene.
             if any(
-                gray[j].std() < 8 or np.corrcoef(left.ravel(), gray[j].ravel())[0, 1] < 0.55
+                gray[j].std() < 8
+                or np.corrcoef(left.ravel(), gray[j].ravel())[0, 1] < 0.55
                 for j in range(onset + 1, end)
             ):
                 continue
@@ -177,11 +215,17 @@ def cabin_position(row, count):
     people = foreground(row)
     if count < 2 or len(people) != count - 1:
         return None
-    cars = [d.box for d in row.detections if d.label in {"car", "bus", "truck"} and d.score >= 0.65]
+    cars = [
+        d.box
+        for d in row.detections
+        if d.label in {"car", "bus", "truck"} and d.score >= 0.65
+    ]
     small = [
         d.box
         for d in row.detections
-        if d.label == "person" and d.score >= 0.65 and 0.06 <= d.box[3] - d.box[1] < 0.15
+        if d.label == "person"
+        and d.score >= 0.65
+        and 0.06 <= d.box[3] - d.box[1] < 0.15
     ]
     if len(small) != 1 or len(cars) != 1:
         return None
@@ -203,7 +247,9 @@ def cabin_group(window, count):
         if any(b.frame - a.frame > 15 for a, b in zip(span, span[1:])):
             continue
         coords = positions[i : i + 3]
-        if None not in coords and all(max(axis) - min(axis) < 0.08 for axis in zip(*coords)):
+        if None not in coords and all(
+            max(axis) - min(axis) < 0.08 for axis in zip(*coords)
+        ):
             return span[0].frame, span[-1].frame
     return None
 
@@ -240,7 +286,11 @@ def pose_track(data, first, stop):
 
 def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
     first, stop = spec.first, spec.stop or raw["frames"]
-    if not first + 2 <= stop <= raw["frames"] or spec.flash_by is not None and spec.flash_by >= stop:
+    if (
+        not first + 2 <= stop <= raw["frames"]
+        or spec.flash_by is not None
+        and spec.flash_by >= stop
+    ):
         raise ValueError("Shot exceeds take")
     concerns, observations = [], []
 
@@ -258,12 +308,13 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
     if spec.cut_at is not None:
         if spec.cut_at >= stop:
             raise ValueError("Cut deadline outside the take")
-        if len(cuts) != 1:
+        timed = cut_candidates(gray, cuts)
+        if len(timed) != 1:
             cue("cut_count", value=len(cuts))
-        elif abs(cuts[0] - spec.cut_at) > 3:
-            cue("cut_timing", (cuts[0] - 1, cuts[0]), cuts[0] - spec.cut_at)
+        elif abs(timed[0] - spec.cut_at) > 3:
+            cue("cut_timing", (timed[0] - 1, timed[0]), timed[0] - spec.cut_at)
         else:
-            seen("cut_on_time", (cuts[0] - 1, cuts[0]), cuts[0])
+            seen("cut_on_time", (timed[0] - 1, timed[0]), timed[0])
     if spec.continuous:
         if cuts:
             cue("view_break", (cuts[0] - 1, cuts[0]), len(cuts))
@@ -289,7 +340,9 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
     def brief_crop():
         if spec.dense:
             for lo, hi in zip([first, *cuts], [*cuts, stop], strict=True):
-                detail = [r for r in sampled if lo <= r.frame < hi and r.frame not in returns]
+                detail = [
+                    r for r in sampled if lo <= r.frame < hi and r.frame not in returns
+                ]
                 if pair := edge_run(detail, spec.count or 1):
                     return pair
         return None
@@ -324,22 +377,32 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
             _, y, _, b = box
             if y <= 0.005 or b >= 0.99:
                 return "crop"
-            return "full" if y > 0.02 and b < 0.97 else None
+            return "full" if y > 0.02 and b < (0.98 if spec.dense else 0.97) else None
 
         if cropped := brief_crop() or evidence(lambda row: crop_state(row) == "crop"):
             cue("lead_crop", cropped)
+        elif spec.dense and lead_uncertain(
+            principal(foreground(r))
+            for r in sampled
+            if first <= r.frame < stop and r.frame not in returns
+        ):
+            cue("body_unverified")
         elif full := evidence(lambda row: crop_state(row) == "full"):
             seen("body_visible", full, 1)
         else:
             cue("body_unverified")
     if spec.portrait:
         span = evidence(
-            lambda r: any(right - x >= 0.35 and b - y >= 0.65 for x, y, right, b in foreground(r))
+            lambda r: any(
+                right - x >= 0.35 and b - y >= 0.65 for x, y, right, b in foreground(r)
+            )
         )
         if span:
             seen("portrait_visible", span, 1)
         elif distant := evidence(
-            lambda r: foreground(r) and all(b - y < 0.6 for x, y, right, b in foreground(r))
+            lambda r: (
+                foreground(r) and all(b - y < 0.6 for x, y, right, b in foreground(r))
+            )
         ):
             cue("portrait_scale", distant)
         else:
@@ -354,7 +417,10 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
             people = foreground(row)
             return (
                 0 < len(people) < spec.count
-                and all(x > 0.01 and r < 0.99 and y > 0.01 and b < 0.97 for x, y, r, b in people)
+                and all(
+                    x > 0.01 and r < 0.99 and y > 0.01 and b < 0.97
+                    for x, y, r, b in people
+                )
                 and len(people) == sum(d.label == "person" for d in row.detections)
             )
 
@@ -363,7 +429,9 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
         extra = evidence(lambda r: len(foreground(r)) > 1) if spec.count == 1 else None
         cabin = None
         if not spec.full_body and not match:
-            cabin = next((pair for w in windows if (pair := cabin_group(w, spec.count))), None)
+            cabin = next(
+                (pair for w in windows if (pair := cabin_group(w, spec.count))), None
+            )
         if extra:
             cue("extra_subject", extra)
         elif missing:
@@ -376,10 +444,16 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
             cue("framing_unverified")
         if spec.full_body:
             crop = brief_crop() or evidence(
-                lambda r: count_matches(r) and any(y <= 0.005 or b >= 0.995 for _, y, _, b in foreground(r))
+                lambda r: (
+                    count_matches(r)
+                    and any(y <= 0.005 or b >= 0.995 for _, y, _, b in foreground(r))
+                )
             )
             full = evidence(
-                lambda r: count_matches(r) and all(y > 0.02 and b < 0.97 for _, y, _, b in foreground(r))
+                lambda r: (
+                    count_matches(r)
+                    and all(y > 0.02 and b < 0.97 for _, y, _, b in foreground(r))
+                )
             )
             if crop:
                 cue("body_crop", crop)
@@ -392,7 +466,9 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
 
         def lead_side(row):
             boxes = foreground(row)
-            box = principal(boxes) if spec.lead else boxes[0] if len(boxes) == 1 else None
+            box = (
+                principal(boxes) if spec.lead else boxes[0] if len(boxes) == 1 else None
+            )
             return ((box[0] + box[2]) / 2 - 0.5) * sign if box else 0
 
         if contrary := evidence(lambda r: lead_side(r) < -0.07):
@@ -421,20 +497,24 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
                 if crossing and stop - crossing[1] <= 6:
                     lo, hi, offset = crossing
                     cue("floor_crossing", (lo, hi), offset)
-            result = boundary = None
+            unstable = False
+            step = result = boundary = None
             if not any(n >= spec.hold_from for n in cuts) and raw["fps"] == 24:
                 args = (spec.hold_from, stop, spec.lane_left, spec.lane_right)
                 if spec.dense_pose:
-                    result = late_step(data, *args)
+                    step = result = late_step(data, *args)
                     boundary = boundary_motion(data, *args)
-                    data = Landmarks(take_key=data.take_key, frames=data.frames, rows=data.rows[::3])
+                    unstable = unstable_pair(data, *args)
+                    data = Landmarks(
+                        take_key=data.take_key, frames=data.frames, rows=data.rows[::3]
+                    )
                 if result is None:
                     result = settling(data, *args)
-            if result and result[1] >= 0.045:
+            if step or (result and result[1] >= 0.045):
                 cue("late_stop", *result)
             elif boundary:
                 cue("stop_boundary", *boundary)
-            elif result and result[1] <= 0.025:
+            elif not unstable and result and result[1] <= 0.025:
                 seen("steady_feet", *result)
             else:
                 cue(
@@ -457,7 +537,10 @@ def shot_checks(raw, rows, gray, spec, floor=None, sampled=None):
                 # Compare successive triplets to reject a stray landmark.
                 spans = []
                 for axis in range(2, 6):
-                    samples = [median(r[axis] for r in track[i : i + 3]) for i in range(len(track) - 2)]
+                    samples = [
+                        median(r[axis] for r in track[i : i + 3])
+                        for i in range(len(track) - 2)
+                    ]
                     spans.append(max(samples) - min(samples))
                 extent = round(max(spans), 3)
                 if extent >= 0.1:
