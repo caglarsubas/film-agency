@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T14:50:23+08:00
+Son güncelleme • 2026-12-30T15:00:07+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -253,6 +253,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - 45 hedefli çevrimdışı test geçti. Aynı örneklerdeki düzeltmeler ayrı kaydedildi. Yeni ölçümün bağımsız doğrulaması için farklı çekimler gerekir. Özel notlar ve kaynak görüntüler yerel kalır.
 
 - Kaynak dosyanın farklı olması görüntünün tümüyle yeni olduğunu kanıtlamaz. Geçmiş kurguyla ve önceki örneklerle benzer kare dizileri ayrı tutuldu. Bu ayrımdan sonra yeni kör sınamada kalan sorunlar otomatik olarak bulunamadı. Sonraki düzeltmelerin aynı görüntülerdeki başarısı bağımsız doğrulama değildir. Anlam, rol ve mekân değerlendirmesi açık inceleme gerektirir.
+
+## M3 · Bağımsız çekim karşılaştırması
+
+- Tam kare parlaklık örüntülerini önceki değerlendirmeler, kurgular ve yeni grubun kendi içinde karşılaştıran çevrimdışı denetim eklendi. Yansıtma, parlaklık farkı ve farklı kare sıraları hesaba katılır.
+- Aday kümesi ve önceki sürümün tahminleri özel yerel alanda sabitlendi. Yeni kaynaklar ile yalnızca makine taramasından geçmiş çekimler ayrı izleniyor. Ayrıntısız yüzeyler ve ağır kırpmalar için benzerlik bulunmaması bağımsızlık kanıtı sayılmaz.
+- 13 sentetik sınama geçti. Yerel örneklemde dışlama kümesine karşı ve ikili taramada eşik üstü örtüşme bulunmadı. Bağımsız değerlendirme etiketleri henüz açılmadı. Canlı işlem yapılmadı.
 
 ## Mimari kararlar
 
