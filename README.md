@@ -4,7 +4,7 @@ Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler
 
 **Örnek çalışma alanı ve kuyruk yalnız sentetik verilerle çalışır.** Çekim istekleri yalnızca çevrimdışı hazırlanır. Ayrı [sağlayıcı denetimi](docs/PILOT.md#salt-okunur-sağlayıcı-denetimi) katalog, genel tarife ve hesap kapsamını salt okunur sorgular. GEÇER sonucu çekim izni vermez. Uygulamada üretim, ücretli deneme, hesap girişi veya uzak panel yazımı için uç yoktur. İsteğe bağlı özel katalog yerel videoları salt okunur oynatır. Önceden üretilmiş taslakları koruyan komut, uygulamadan ayrı çalışır. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
 
-**Route test → Three-provider pilot preview** alanında ortak istemi, üç çekimi ve bağlantı öncesi eksikleri açabilirsiniz. Türkçe karşılığı **Rota provası → Üç sağlayıcılı pilot önizlemesi**. [Pilot](docs/PILOT.md) seçilen yapımdan bağımsız sentetik bir örnektir. Bu panel kayıt oluşturmaz.
+**Route test → Three-provider pilot preview** alanında ortak istemi, üç çekimi ve bağlantı öncesi eksikleri açabilirsiniz. Türkçe karşılığı **Rota provası → Üç sağlayıcılı pilot önizlemesi**. [Pilot](docs/PILOT.md) seçilen yapımdan bağımsız sentetik bir örnektir. Bu panel kayıt oluşturmaz. **Provider access and public prices** ile [son yerel denetimi](docs/PROGRAMATIK_ERISIM.md#pilotun-son-bağlantı-denetimi) açabilirsiniz.
 
 Özel katalog açıkken bir yapımda **Compare models** ile aynı planın Higgsfield, Brioi ve Loopling ayarlarını karşılaştırabilirsiniz. Kaydettiğiniz ortak istem ve sağlayıcı notları bu Mac’in PostgreSQL veritabanında sonraki oturumlarda da açılır. **Filter versions** ile kayıtlı karşılaştırmaları plan, deneme ve modele göre süzebilirsiniz. **Compare with** ile [iki sürümün ayarlarını ve inceleme notlarını yan yana görebilirsiniz](docs/YAPIM_MODELI.md#iki-sürümü-inceleme).
 
@@ -48,7 +48,7 @@ docker compose ps
 
 [Çalışma masasını açın](http://127.0.0.1:8777). **Coastal line** (Kıyı Hattı) ve **Lost frequency** (Kayıp Frekans) yapımlarının ikisinde de S04 vardır. Kıyı Hattı'nda ayrıca S06 bulunur. Bir taslağı kaydedip sahne değiştirin. Tarayıcıyı yenileyince sekme ve çalışma bağlamı korunur. Sekme kapanırsa oturum kimliği kaybolabilir. Bu yerel oturum düzeni bir kullanıcı kimlik doğrulama sistemi değildir.
 
-**Route test** (Rota provası) bölümünde Brioi veya Loopling seçilebilir. Tutarlar sentetiktir. Örnek tarife gerçek fiyatı, hesap erişimini veya kullanılabilir kapasiteyi göstermez. İki doğrulanmamış aday devre dışıdır. **Rules** (Kurallar) bölümünde 85 ölçütün tamamı ve başvuruya göre etkin olanlar görülebilir.
+**Route test** (Rota provası) bölümünde Brioi veya Loopling seçilebilir. Prova tutarları sentetiktir. Örnek tarife gerçek fiyatı, hesap erişimini veya kullanılabilir kapasiteyi göstermez. İki doğrulanmamış aday devre dışıdır. **Rules** (Kurallar) bölümünde 85 ölçütün tamamı ve başvuruya göre etkin olanlar görülebilir.
 
 Yalnız uygulamanın `127.0.0.1` portu yayımlanır. PostgreSQL 16, TCP dinlemeden paylaşılan yerel soketle çalışır. Veriler kalıcı `postgres_data` birimindedir. Sürüm geçişleri ve başlangıç kayıtları tekrar çalıştırılabilir. Geçmiş geçişlerin içeriği değiştirilirse başlangıç durur.
 

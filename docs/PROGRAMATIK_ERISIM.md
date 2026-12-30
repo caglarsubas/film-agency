@@ -13,6 +13,7 @@ node clients/pictal.mjs shot-checks --project demo --work scene --clip cut
 node clients/pictal.mjs rules --id 1.9
 node clients/pictal.mjs routes
 node clients/pictal.mjs routes --view draft
+node clients/pictal.mjs routes --view access
 node clients/pictal.mjs takes --project demo --work scene --provider brioi --limit 10
 node clients/pictal.mjs comparisons --project demo --work scene
 ```
@@ -34,6 +35,20 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 | MCP | `pictal_routes` ve `{"view":"draft"}` |
 
 [İlk pilotun](PILOT.md) üç istek gövdesi, özetleri ve canlı üretim engelleri birlikte döner. Kimlik alanı `pilot_id` aynı sentetik ayarlar için kararlıdır. Sağlayıcı işi açılmaz. `view=pilot` beş adayın yapılandırma durumunu, parametresiz çağrı yerel kataloğu verir. Taslak görünümüne proje, metin, yetki veya canlı seçenek eklenemez.
+
+## Pilotun son bağlantı denetimi
+
+| Arayüz | Yerel okuma |
+| --- | --- |
+| HTTP | Geçerli oturum başlığıyla `GET /api/routes?view=access` |
+| CLI | `node clients/pictal.mjs routes --view access` |
+| MCP | `pictal_routes` ve `{"view":"access"}` |
+
+Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış bağlantı açmaz. [Yenileme](PILOT.md#salt-okunur-sağlayıcı-denetimi) aynı veri dizininde bağımsız bir komutla yapılır. Kullanıcı arayüzünde **Route test → Three-provider pilot preview → Provider access and public prices** seçeneğini açın. Güncel kaydı okumak için bölümü yeniden açabilirsiniz.
+
+- `pilot_id` değerini taslakla karşılaştırın. `state=fresh` kaydın son 15 dakika içinde alındığını gösterir. Her sağlayıcının `access` ve `catalog` değerlerini ayrıca okuyun. `stale` ve `unavailable` durumunda fiyat ve yetki gösterilmez.
+- `verified` Higgsfield için tam pilotun Unlimited kapsamını, Brioi için hesabın model listesini belirtir. Loopling'de `authenticated` yalnız hesabı doğrular. `unverified` ve `denied` ayrı sonuçlardır.
+- `price_scope=public` yalnız beş saniyelik denemenin genel USD tarifesidir. `price_usd=null` ücretsiz demek değildir. Bu değerler taslaktaki sentetik tutarları, iş kuyruğunu ve kararları değiştirmez.
 
 ## HTTP API
 

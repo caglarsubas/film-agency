@@ -51,6 +51,12 @@ try {
   assert.deepEqual(draft.variants.map(v=>v.provider),['higgsfield','brioi','loopling'])
   assert.ok(draft.variants.every(v=>v.live_estimate_usd===null && v.allowed===false))
   assert.equal(validDraft(draft),true)
+  const access=await call('routes',{view:'access'})
+  assert.deepEqual(access,cli(['routes','--view','access']))
+  assert.equal(access.pilot_id,draft.pilot_id)
+  assert.equal(access.state,'unavailable')
+  assert.equal(access.network,false)
+  assert.ok(access.items.every(v=>v.price_usd===null && v.access==='unverified' && v.allowed===false))
   for (const change of [
     d=>{d.variants.pop()}, d=>{d.variants[1].provider='loopling'}, d=>{d.variants[0].mode='paid'},
     d=>{d.variants[0].request.payload.params.use_credits=true},

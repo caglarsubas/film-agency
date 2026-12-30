@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
-from backend import draft_pilot, providers, studio
+from backend import draft_pilot, provider_access, providers, studio
 from m3 import contract as m
 
 app = FastAPI(title="Pictal Studio", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
@@ -79,10 +79,16 @@ def rules(session: Session):
 
 
 @app.get("/api/routes")
-def routes(request: Request, session: Session, view: Literal["pilot", "draft"] | None = None):
+def routes(request: Request, session: Session, view: Literal["pilot", "draft", "access"] | None = None):
     if "draft" in request.query_params.getlist("view") and len(request.query_params.multi_items()) != 1:
         raise HTTPException(422, "Taslak görünümü ek girdi kabul etmez.")
+    if "access" in request.query_params.getlist("view") and (
+            len(request.query_params.multi_items()) != 1 or "transfer-encoding" in request.headers
+            or request.headers.get("content-length", "0") != "0"):
+        raise HTTPException(422, "Erişim özeti ek girdi kabul etmez.")
     try:
+        if view == "access":
+            return provider_access.report()
         if view == "draft":
             return draft_pilot.build_pilot()
         if view == "pilot":

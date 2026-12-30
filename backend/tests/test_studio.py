@@ -165,6 +165,8 @@ class ProductionChecks(TestCase):
         self.assertIs(report["allowed"], False)
 
     def test_cli_mcp_retries_and_api_use_one_local_history(self):
+        self.enterContext(patch.dict(os.environ, FILM_DATA_DIR=str(self.root)))
+
         def counts():
             with db.connect() as conn:
                 return conn.execute("""SELECT (SELECT count(*) FROM queue_jobs) AS jobs,
@@ -207,10 +209,10 @@ class ProductionChecks(TestCase):
         self.assertEqual(local.json()["analysis"]["comparisons"],data["comparisons"])
         self.assertNotIn("Private direction",json.dumps(self.report(**self.scope)))
         self.assertEqual(self.report(**self.scope)[0]["works"][0]["edits"][0]["analysis"]["cues"],1)
-        for patch in (dict(frames=99),dict(review_key="a"*64),dict(private="Hidden"),
-                      dict(cues=[dict(kind="speech_trim",frame=0,through=9,value=1,take_id="take",take_key="a"*64)]),
-                      dict(cues=[dict(kind="border",frame=0,through=100,value=1)])):
-            path.write_text(json.dumps(data|patch))
+        for change in (dict(frames=99),dict(review_key="a"*64),dict(private="Hidden"),
+                       dict(cues=[dict(kind="speech_trim",frame=0,through=9,value=1,take_id="take",take_key="a"*64)]),
+                       dict(cues=[dict(kind="border",frame=0,through=100,value=1)])):
+            path.write_text(json.dumps(data|change))
             self.assertEqual(read(),dict(state="unavailable"))
         path.unlink()
         self.assertIsNone(read())

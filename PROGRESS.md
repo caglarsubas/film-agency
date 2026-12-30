@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:49:05+08:00
+Son güncelleme • 2026-12-30T18:50:20+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -408,6 +408,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Higgsfield'ın model ve hesap okumalarıyla pilotun metin, süre, kadraj ve çözünürlük koşulları karşılaştırıldı. Brioi ve Loopling genel tarifeleri ayrı okundu. Hesap ayrıntıları ve denetim kayıtları depoya alınmadı.
 - Denetleyici yalnız istek üzerine yeniler. Yerel dosyada pilot kimliği ve 15 dakikalık sınırlı sonuç bulunur. Süresi dolan ve çelişkili yanıtlardan erişim veya ücret çıkarılmaz. API kimlik doğrulaması eksikse komut 2 döndürür.
 - 25 çevrimdışı denetleyici ve bağlantı testi geçti. Hiçbir denetim üretim izni veya harcama yetkisi vermiyor.
+
+## M3 · Studio ve istemcilerde sağlayıcı kapsamı
+
+- İngilizce ve Türkçe pilot önizlemesi, API, CLI ve MCP aynı yerel denetimi okur. Bölüm açılınca son kayıt gösterilir. On beş dakika sonunda açık ekranda da fiyatlar ve erişim sonuçları kaybolur. Hesap teklifi ve genel tarife ayrı gösterilir.
+- Yalıtılmış yerel oturumda üç sağlayıcının özetleri tarayıcıda görüntülendi. HTTP, CLI ve MCP yanıtları Mac'teki daraltılmış raporla aynıydı. Önizleme herhangi bir sağlayıcıyı çağırmadı. Kalıcı Docker hizmeti zaman aşımına uğradı.
+- İlk tam turda 798 kural doğrulaması, 287 uygulama, 16 sözleşme, 15 QC, 8 istemci ve 61 sayısal test geçti. Son eklenen olumsuz durumları da içeren 28 hedefli Python ve 8 istemci testi geçti. Geçici kuyrukta üç alma isteği reddedildi. Canlı gönderim yok.
 
 ## Mimari kararlar
 

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CaretDownIcon, LockKeyIcon, MagnifyingGlassIcon, PathIcon } from '@phosphor-icons/react'
-import { type Application, type Rule, type Route, type Trial, useResource, useMutation } from './api'
+import { api, type Application, type Rule, type Route, type Trial, useResource, useMutation } from './api'
 import { Action, Alert, Loading } from './shared'
 import { useLanguage } from './language'
 import englishRules from './rules.en.json'
@@ -13,6 +13,7 @@ function provider(id: string) {
 
 interface Pilot {
   view: 'draft'
+  pilot_id: string
   version: number
   synthetic: boolean
   allowed: boolean
@@ -31,10 +32,105 @@ interface Pilot {
   }>
 }
 
+interface AccessReport {
+  view: 'access'
+  version: 1
+  pilot_id: string
+  state: 'fresh' | 'stale' | 'unavailable'
+  checked_at: string | null
+  allowed: false
+  network: false
+  max_live_spend_usd: '0'
+  items: Array<Pick<Route, 'provider' | 'model'> & {
+    access: 'verified' | 'authenticated' | 'unverified' | 'denied'
+    catalog: 'listed' | 'unknown' | 'missing'
+    price_usd: string | null
+    price_scope: 'public' | 'unknown'
+    reason: string
+    allowed: false
+  }>
+}
+
+function matchesPilot(report: AccessReport, pilot: Pilot) {
+  if (report?.view !== 'access' || report.version !== 1 || report.pilot_id !== pilot.pilot_id ||
+      !/^[a-f0-9]{64}$/.test(report.pilot_id) || report.allowed !== false || report.network !== false ||
+      report.max_live_spend_usd !== '0' || !Array.isArray(report.items) ||
+      report.items.length !== pilot.variants.length) return false
+  if (report.state === 'unavailable') return report.checked_at === null
+  if (!report.checked_at || !Number.isFinite(Date.parse(report.checked_at)) ||
+      new Date(report.checked_at).toISOString().replace('.000Z', '+00:00') !== report.checked_at ||
+      Date.parse(report.checked_at) > Date.now()) return false
+  if (report.state === 'stale') return true
+  return report.state === 'fresh' && report.items.every((row, i) => {
+    const target = pilot.variants[i]
+    if (row?.allowed !== false || row.provider !== target.provider || row.model !== target.model ||
+        !['verified','authenticated','unverified','denied'].includes(row.access) ||
+        !['listed','unknown','missing'].includes(row.catalog)) return false
+    if (row.provider === 'higgsfield' && (row.price_usd !== null ||
+        (row.access === 'verified') !== (row.reason === 'unlimited_covered') ||
+        (row.access === 'verified' && row.catalog !== 'listed'))) return false
+    if (row.provider === 'loopling' && row.access === 'verified') return false
+    return row.price_usd === null ? row.price_scope === 'unknown' :
+      row.price_scope === 'public' && row.catalog === 'listed' && typeof row.price_usd === 'string' &&
+      /^(?:0|[1-9]\d{0,4})(?:\.\d{1,12})?$/.test(row.price_usd) && Number(row.price_usd) > 0
+  })
+}
+
+function expiresAt(report: AccessReport) {
+  return Date.parse(report.checked_at!) + 15 * 60 * 1000
+}
+
+function AccessSummary({report}: {report: AccessReport}) {
+  const {language, t} = useLanguage()
+  if (report.state === 'unavailable') return <p className="note">
+    {t('No saved check for this pilot.', 'Bu pilot için kayıtlı bir kontrol yok.')}
+  </p>
+  const time = new Date(report.checked_at!).toLocaleString(language, {dateStyle:'medium', timeStyle:'short', timeZone:'UTC'})
+  const access = {
+    verified: t('Model access verified', 'Model erişimi doğrulandı'),
+    authenticated: t('Account verified, model access pending', 'Hesap doğrulandı, model erişimi belirsiz'),
+    unverified: t('Access unverified', 'Erişim doğrulanmadı'),
+    denied: t('Access denied', 'Erişim reddedildi'),
+  }
+  const catalog = {
+    listed: t('Listed', 'Katalogda var'),
+    missing: t('Missing from catalog', 'Katalogda yok'),
+    unknown: t('Catalog unverified', 'Katalog doğrulanmadı'),
+  }
+  return <div className="note">
+    <p>{t('Checked', 'Kontrol zamanı')} <time dateTime={report.checked_at!}>{time} UTC</time></p>
+    {report.state === 'stale' ? <p>{t('This check has expired. Access and prices need a new check.',
+      'Kontrolün süresi doldu. Erişim ve fiyatlar yeniden doğrulanmalı.')}</p> : <>
+      <dl className="divide-y divide-silver">
+        {report.items.map(row => <div key={row.provider} className="py-2">
+          <dt className="font-medium text-ink">{provider(row.provider)} · {row.model}</dt>
+          <dd>{row.provider === 'higgsfield' && row.access === 'verified'
+            ? t('Unlimited covers this pilot', 'Bu pilot Unlimited kapsamında')
+            : access[row.access]} · {catalog[row.catalog]}</dd>
+          {row.reason === 'pilot_unsupported' && <dd>{t('Pilot settings unsupported.', 'Pilot ayarları desteklenmiyor.')}</dd>}
+          {row.reason === 'model_unavailable' && <dd>{t('Model unavailable.', 'Model kullanılamıyor.')}</dd>}
+          {row.price_usd && <dd className="numbers">{t('Public price for 5 s', '5 sn için genel fiyat')} · {
+            t(row.price_usd, row.price_usd.replace('.', ','))} USD</dd>}
+          {row.provider !== 'higgsfield' && !row.price_usd && <dd>{t('Public price unavailable.', 'Genel fiyat bilinmiyor.')}</dd>}
+        </div>)}
+      </dl>
+      {report.items.some(item => item.price_usd) && <p>{t('Account rates may differ.', 'Hesaba özel tarife farklı olabilir.')}</p>}
+    </>}
+  </div>
+}
+
 function PilotPreview({modes}: {modes: Record<string, string>}) {
   const {t} = useLanguage()
   const preview = useResource<Pilot>('/api/routes?view=draft')
   const pilot = preview.data
+  const [access, setAccess] = useState<AccessReport | 'loading' | 'failed'>()
+  // An open preview can outlive the saved check. Expire locally, without polling.
+  useEffect(() => {
+    if (typeof access !== 'object' || access.state !== 'fresh') return
+    const timer = window.setTimeout(() => setAccess(current =>
+      current === access ? {...access, state:'stale', items:[]} : current), expiresAt(access) - Date.now())
+    return () => window.clearTimeout(timer)
+  }, [access])
   if (!pilot) return <Loading {...preview}/>
   if (pilot.view !== 'draft' || pilot.version !== 1 || pilot.synthetic !== true ||
       pilot.allowed !== false || pilot.network !== false || pilot.reference_kind !== 'text' ||
@@ -43,21 +139,40 @@ function PilotPreview({modes}: {modes: Record<string, string>}) {
     return <p role="alert">{t('The offline pilot could not be verified.', 'Çevrimdışı pilot doğrulanamadı.')}</p>
   }
 
+  const readAccess = async () => {
+    if (access === 'loading') return
+    setAccess('loading')
+    try {
+      const report = await api<AccessReport>('/api/routes?view=access')
+      if (!matchesPilot(report, pilot)) setAccess('failed')
+      else if (report.state === 'fresh' && expiresAt(report) <= Date.now()) setAccess({...report, state:'stale', items:[]})
+      else setAccess(report)
+    } catch {
+      setAccess('failed')
+    }
+  }
+  const fresh = typeof access === 'object' && access.state === 'fresh' ? access.items : []
   const reasons: Record<string, string> = {
     pilot_panel_binding_required: t('The pilot needs a panel record.', 'Pilotun panel kaydıyla eşleşmesi gerekiyor.'),
     live_status_and_preflight_required: t('A current decision and a preflight check are required.', 'Güncel karar ve işleme özel ön kontrol gerekiyor.'),
-    live_transport_disabled: t('Provider connections are disabled.', 'Sağlayıcı bağlantıları kapalı.'),
+    live_transport_disabled: t('Live generation is disabled.', 'Canlı üretim kapalı.'),
     generation_not_authorized: t('Generation is not authorized.', 'Üretim izni yok.'),
     catalog_unverified: t('The model catalog is unverified.', 'Model kataloğu doğrulanmadı.'),
-    account_entitlement_unverified: t('Account access is unverified.', 'Hesabın erişim hakkı doğrulanmadı.'),
+    account_entitlement_unverified: t('Model access for this account is unverified.', 'Bu hesapla modele erişim doğrulanmadı.'),
     unlimited_unverified: t('Unlimited coverage is unverified.', 'Unlimited kapsamı doğrulanmadı.'),
     pricing_unverified: t('Pricing is unverified.', 'Tarife doğrulanmadı.'),
+    account_quote_required: t('An account-specific quote is required.', 'Hesaba özel fiyat teklifi gerekiyor.'),
     spend_not_authorized: t('Spending is not authorized.', 'Harcama izni yok.'),
   }
   const blockers = new Map(pilot.blockers.map(code => [code, [] as string[]]))
   for (const variant of pilot.variants) {
+    const row = fresh.find(item => item.provider === variant.provider)
     for (const code of variant.blockers) {
-      blockers.set(code, [...(blockers.get(code) ?? []), provider(variant.provider)])
+      if ((code === 'catalog_unverified' && row?.catalog === 'listed') ||
+          (code === 'account_entitlement_unverified' && row?.access === 'verified') ||
+          (code === 'unlimited_unverified' && row?.access === 'verified' && row.reason === 'unlimited_covered')) continue
+      const reason = code === 'pricing_unverified' && row?.price_scope === 'public' ? 'account_quote_required' : code
+      blockers.set(reason, [...(blockers.get(reason) ?? []), provider(variant.provider)])
     }
   }
   return <div className="space-y-3 border-t border-silver pt-4">
@@ -75,6 +190,21 @@ function PilotPreview({modes}: {modes: Record<string, string>}) {
         </div>
       </li>)}
     </ol>
+    <details data-provider-access onToggle={e => { if (e.currentTarget.open) void readAccess() }}>
+      <summary className="row min-h-11 font-medium hover:text-accent">
+        <MagnifyingGlassIcon size={18} className="shrink-0"/>
+        {t('Provider access and public prices', 'Sağlayıcı erişimi ve genel fiyatlar')}
+        <CaretDownIcon size={16} className="caret ml-auto shrink-0"/>
+      </summary>
+      <div aria-live="polite" className="space-y-2 pb-3">
+        {access === 'loading' && <p>{t('Reading saved checks…', 'Kayıtlı kontroller okunuyor…')}</p>}
+        {access === 'failed' && <p role="alert">{t('Cannot verify the saved check. Reopen to try again.',
+          'Kayıtlı kontrol doğrulanamadı. Tekrar denemek için kapatıp açın.')}</p>}
+        {typeof access === 'object' && <AccessSummary report={access}/>}
+        <p className="note">{t('Local records only. Generation and spending remain disabled.',
+          'Yalnızca yerel kayıtlar okunur. Üretim ve harcama kapalı.')}</p>
+      </div>
+    </details>
     <details>
       <summary className="row min-h-11 font-medium hover:text-accent">
         <LockKeyIcon size={18} className="shrink-0"/>

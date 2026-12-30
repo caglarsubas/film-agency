@@ -22,6 +22,8 @@ test('invalid options and unrequested writes fail before any connection', async 
     ['takes','--project','p','--work','w','--limit','101'],['rules','--id','secret'],
     ['routes','--view','live'],['routes','--view','pilot','--view','pilot'],['rules','--view','pilot'],
     ['routes','--view','draft','--view','pilot'],['routes','--view','draft','--provider','brioi'],
+    ['routes','--view','access','--provider','brioi'],['routes','--view','access','--allow-local-writes'],
+    ['routes','--view','access','--view','pilot'],['routes','--view','access','--refresh'],
     ['productions','--allow-local-writes'],['save-brief','--allow-local-writes']]) {
     const result=await run(args,1,'private data')
     assert.equal(result.status,2)
@@ -29,6 +31,47 @@ test('invalid options and unrequested writes fail before any connection', async 
     assert.deepEqual(JSON.parse(result.err),{allowed:false,error:'INVALID_INPUT'})
   }
   assert.equal((await run(['routes'],'127.0.0.1:8777')).status,2)
+})
+
+test('access reads only the local report and refuses unexpected fields or permissions', async t=>{
+  const args=['routes','--view','access']
+  const row={provider:'higgsfield',model:'Seedance 2.5',access:'verified',catalog:'listed',
+    price_usd:null,price_scope:'unknown',reason:'unlimited_covered',allowed:false}
+  const publicRate={...row,provider:'brioi',model:'HappyWan',price_usd:'0.0789',
+    price_scope:'public',reason:'public_price'}
+  const account={...publicRate,provider:'loopling',model:'Kling 4.5',access:'authenticated',reason:'account_only'}
+  const report={version:1,view:'access',pilot_id:'b'.repeat(64),state:'fresh',
+    checked_at:new Date().toISOString().slice(0,19)+'+00:00',network:false,allowed:false,
+    max_live_spend_usd:'0',items:[row,publicRate,account]}
+  const altered=fields=>({...report,items:[row,{...publicRate,...fields},account]})
+  const replies=[report,{...report,allowed:true},{...report,network:true},{...report,max_live_spend_usd:'1'},
+    {...report,pilot_id:'invalid'},{...report,checked_at:null},{...report,extra:'private note'},
+    {...report,items:[account,publicRate,row]},altered({model:'HappyWan Prime'}),altered({allowed:true}),
+    altered({reason:'private note'}),altered({price_usd:'-1'}),altered({price_scope:'account'}),
+    altered({price_usd:null}),altered({reason:'unauthorized'}),altered({access:'authenticated'}),
+    altered({prompt:'private note'})]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.equal(req.url,'/api/routes?view=access')
+    assert.ok(req.headers['x-session-id'])
+    res.setHeader('Content-Type','application/json')
+    res.end(JSON.stringify(replies.shift()))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const port=server.address().port
+  const result=await run(args,port)
+  assert.equal(result.status,0)
+  assert.deepEqual(JSON.parse(result.out),report)
+  assert.equal(result.err,'')
+  const count=replies.length
+  for(let i=0;i<count;i++) {
+    const response=await run(args,port)
+    assert.equal(response.status,1,'invalid access report '+i)
+    assert.equal(response.out,'')
+    assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.equal(replies.length,0)
 })
 
 test('pilot rejects outdated catalogs and permission-bearing responses', async t=>{

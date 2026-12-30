@@ -53,6 +53,51 @@ export function validDraft(data) {
   return isDeepStrictEqual(data, {...expected, pilot_id:digest(expected)})
 }
 
+const accessReasons = new Set(['unavailable', 'not_configured', 'unauthorized', 'invalid_response',
+  'model_missing', 'model_unavailable', 'pilot_unsupported', 'public_price', 'account_only',
+  'price_unverified', 'unlimited_covered', 'unlimited_unverified', 'unlimited_unavailable'])
+
+// A local read must not echo account details, arbitrary text or expired claims.
+function validAccess(data) {
+  if (typeof data?.pilot_id !== 'string' || !key.test(data.pilot_id) ||
+      !Array.isArray(data.items) || data.items.length !== draftTargets.length) return false
+  const {pilot_id, checked_at, state, items} = data
+  if (!isDeepStrictEqual(data, {view:'access', version:1, pilot_id, checked_at, state,
+      allowed:false, network:false, max_live_spend_usd:'0', items})) return false
+  if (state === 'unavailable') {
+    if (checked_at !== null) return false
+  } else {
+    if (typeof checked_at !== 'string') return false
+    const time = Date.parse(checked_at)
+    if (!Number.isFinite(time) || new Date(time).toISOString().replace('.000Z', '+00:00') !== checked_at)
+      return false
+    const age = Math.floor((Date.now() - time) / 1000)
+    if (age < 0 || state !== (age >= 900 ? 'stale' : 'fresh')) return false
+  }
+  return items.every((row, i) => {
+    const [provider, model] = draftTargets[i]
+    if (state !== 'fresh') return isDeepStrictEqual(row, {provider, model, allowed:false,
+      access:'unverified', catalog:'unknown', price_usd:null, price_scope:'unknown', reason:'unavailable'})
+    const {access, catalog, price_usd, reason} = row ?? {}
+    if (!['verified','authenticated','unverified','denied'].includes(access) ||
+        !['listed','unknown','missing'].includes(catalog) || !accessReasons.has(reason)) return false
+    if (price_usd !== null && (typeof price_usd !== 'string' || catalog !== 'listed' ||
+        !/^(?:0|[1-9]\d{0,4})(?:\.\d{1,12})?$/.test(price_usd) || Number(price_usd) <= 0)) return false
+    if (provider === 'higgsfield') {
+      if (!['verified','unverified'].includes(access) || price_usd !== null || (access === 'verified') !== (reason === 'unlimited_covered') ||
+          (access === 'verified' && catalog !== 'listed')) return false
+    } else if (reason.startsWith('unlimited_') || (provider === 'loopling' && access === 'verified')) return false
+    if (provider === 'brioi') {
+      const expected = price_usd ? 'public_price' : 'price_unverified'
+      if (access === 'authenticated' || (access === 'verified') !== (reason === expected)) return false
+    }
+    if (provider === 'loopling' && ((reason === 'account_only' && (access !== 'authenticated' || !price_usd)) ||
+        (access === 'authenticated' && ['not_configured','unauthorized'].includes(reason)))) return false
+    return isDeepStrictEqual(row, {provider, model, access, catalog, price_usd, reason,
+      price_scope:price_usd === null ? 'unknown' : 'public', allowed:false})
+  })
+}
+
 function exchange(path, body) {
   const port = process.env.PICTAL_PORT ?? '8777'
   requireInput(/^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535)
@@ -132,8 +177,12 @@ export async function callStudio(operation, args = {}) {
       break
     case 'routes': {
       check(['view'], [])
-      if ('view' in args) requireInput(['pilot','draft'].includes(args.view))
+      if ('view' in args) requireInput(['pilot','draft','access'].includes(args.view))
       const result = await exchange('/api/routes' + query())
+      if (args.view === 'access') {
+        if (!validAccess(result)) throw problem('INVALID_RESPONSE')
+        return result
+      }
       if (args.view === 'draft') {
         if (!validDraft(result)) throw problem('INVALID_RESPONSE')
         return result

@@ -19,12 +19,14 @@ const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'm
 // Start a real MCP client and stdio subprocess against a disposable loopback HTTP fixture.
 async function fixture(t, write = false) {
   const calls = []
+  const accessReports = []
   const server = createServer(async (req, res) => {
     let payload = ''
     for await (const chunk of req) payload += chunk
     const body = payload ? JSON.parse(payload) : {}
     calls.push({method: req.method, url: req.url, body, session: req.headers['x-session-id']})
     res.setHeader('content-type', 'application/json')
+    if (req.url === '/api/routes?view=access') return res.end(JSON.stringify(accessReports.shift()))
     const pathname = req.url.split('?')[0]
     const data = new Map([
       ['/api/v1/productions', report],
@@ -66,7 +68,7 @@ async function fixture(t, write = false) {
     assert.ok(!JSON.stringify(response).includes(synthetic))
     return response.structuredContent
   }
-  return {tools: (await client.listTools()).tools, calls, call}
+  return {tools: (await client.listTools()).tools, calls, call, accessReports}
 }
 
 test('stdio lists only seven bounded reads by default and forwards them to the local service', async t => {
@@ -105,6 +107,8 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['shot_detail', {...scope, review_key: 'incomplete'}], ['takes', {project: 'demo', work: 's1', limit: 101}],
     ['routes', {view: 'live'}], ['routes', {view: 'pilot', allowed: true}],
     ['routes', {view: 'draft', prompt: synthetic}], ['routes', {view: 'draft', use_credits: true}],
+    ['routes', {view: 'access', refresh: true}], ['routes', {view: 'access', provider: 'brioi'}],
+    ['routes', {view: 'access', allowed: true}], ['routes', {view: 'access', prompt: synthetic}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)
   assert.equal(calls.length, 0)
@@ -115,6 +119,38 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
   const invalid = await call('routes', {view: 'draft'}, true)
   assert.equal(calls.at(-1).url, '/api/routes?view=draft')
   assert.deepEqual(invalid, {allowed:false, error:'INVALID_RESPONSE'})
+})
+
+test('access keeps unavailable and stale results closed without sending a refresh', async t => {
+  const {tools, calls, call, accessReports} = await fixture(t)
+  const routes = tools.find(tool => tool.name === 'pictal_routes')
+  assert.ok(routes.inputSchema.properties.view.enum.includes('access'))
+  const items = [['higgsfield','Seedance 2.5'], ['brioi','HappyWan'], ['loopling','Kling 4.5']]
+    .map(([provider, model]) => ({provider, model, access:'unverified', catalog:'unknown', price_usd:null,
+      price_scope:'unknown', reason:'unavailable', allowed:false}))
+  const empty = {version:1, view:'access', pilot_id:'c'.repeat(64), state:'unavailable', checked_at:null,
+    network:false, allowed:false, max_live_spend_usd:'0', items}
+  const stale = {...empty, state:'stale', checked_at:new Date(Date.now()-16*60000).toISOString().slice(0,19)+'+00:00'}
+  const args = {view:'access'}
+  for (const data of [empty, stale]) {
+    accessReports.push(data)
+    assert.deepEqual(await call('routes', args), data)
+  }
+  assert.equal(calls.length, 2)
+  const invalid = [
+    {...empty, items:items.slice(1)}, {...empty, state:'fresh'}, {...empty, network:true},
+    {...stale, items:[{...items[0], access:'verified', catalog:'listed', reason:'unlimited_covered'}, ...items.slice(1)]},
+    {...stale, items:[items[0], {...items[1], price_usd:'0.02', price_scope:'public'}, items[2]]},
+    {...empty, items:[{...items[0], note:synthetic}, ...items.slice(1)]},
+  ]
+  for (const data of invalid) {
+    accessReports.push(data)
+    assert.deepEqual(await call('routes', args, true), {allowed:false, error:'INVALID_RESPONSE'})
+  }
+  assert.equal(calls.length, 2 + invalid.length)
+  assert.ok(calls.every(c => c.session && c.method === 'GET' && c.url === '/api/routes?view=access'))
+  assert.ok(calls.every(c => Object.keys(c.body).length === 0))
+  assert.equal(accessReports.length, 0)
 })
 
 test('explicit local writes require exact scope and valid payloads and return receipts', async t => {
