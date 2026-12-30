@@ -44,7 +44,23 @@ printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME
 - Yalnız ilk eşleştirme için isteğe bağlı `existing.json` kullanılırsa kaynak yerinde doğrulanır ve ek kopya yaratılmaz. Böyle bir kaynağı taşımayın. Kalıcı arşivde arşiv köküne alınmış doğrulanmış kopyaları kullanın.
 - Özel Compose tanımı, uygulamanın `PICTAL_LIBRARY` dizinine `catalog.json` dosyasını ve izinli medya kaynaklarını salt okunur bağlar. Arşivdeki `media/` burada `incoming/`, `receipts/` burada `receipts/` olarak görünür. Host katalog, eşleştirme defteri ve Compose ekini depo dışında saklayın. Yalnız yerel erişim sağlayın.
 - Katalog biçimi `backend.library.Catalog` ile doğrulanır. Şema sürümü 1 için proje, çalışma ve klip kimliği kapsam içindedir. Yalnız dosya adı, üretim sırası veya saat, projeye otomatik atama gerekçesi olamaz. Arşivdeki bağsız kopyalar **Draft inbox** altında görünür. Yenileme yeni kayıtları okur. Dosya yolları, özetler ve sağlayıcı kimlikleri arayüze aktarılmaz.
-- Yerel kopya sağlayıcı saklama süresine bağımlılığı azaltır. Süresi taramadan önce dolmuş bir dosyanın kurtarılacağı garanti edilemez. Fiziksel disk arızasına karşı bağımsız yedek ve geri yükleme denemesi ayrıca gerekir. Eski asılları koruyun.
+- Yerel kopya sağlayıcı saklama süresine bağımlılığı azaltır. Süresi taramadan önce dolmuş bir dosyanın kurtarılacağı garanti edilemez. Yedekler bu Mac ile sınırlıdır. Mac’in kaybı veya fiziksel disk arızası tüm kopyaları etkileyebilir. Eski asılları koruyun.
+
+## Aynı Mac’te kurtarma kopyası
+
+Aşağıdaki işlem, o andaki yerel taslak MP4 dosyaları ile makbuzlarını yeni bir dizine alır. Aktif dosya sonradan silinirse veya değişirse önceki durumu korur. APFS üzerinde destekleniyorsa yazma sırasında kopyalama kullanılır. Bu durumda iki dosya değişmeyen disk bloklarını paylaşabilir. Her iki yöntem de aynı disk üzerindedir.
+
+```bash
+umask 077
+mkdir -p "$HOME/FilmAgencyData/backups"
+copy="$HOME/FilmAgencyData/backups/drafts-$(date +%Y%m%d-%H%M%S)"
+.venv/bin/python -B -m araclar.draft_snapshot --root "$HOME/FilmAgencyData/drafts" --output "$copy"
+.venv/bin/python -B -m araclar.draft_snapshot --verify "$copy"
+```
+
+Kaynak ile hedef aynı birimde olmalıdır. Mevcut hedefin üzerine yazılmaz. Eksik ya da dışarıya bağlı kayıt, dosya türü hatası, simgesel bağlantı, değişen içerik veya hatalı özet işlemi durdurur. Kaynak kopyalamadan önce ve sonra denetlenir. Kurtarma dizini kendi makbuz listesi ve dosya özetleriyle bağımsız olarak doğrulanabilir.
+
+Kurtarma gerektiğinde önce `--verify` çalıştırın. Doğrulanan dosyaları ayrı bir çalışma klasöründe inceleyin. Asıl kopyalar otomatik değiştirilmez. Bu anlık kopya günlük arşiv indirme görevinden ayrıdır. Sonraki taslaklar ancak yeni bir kopya alındığında kapsanır. Ana kurgular, diğer proje dosyaları, grup dizini ve veritabanı bu kopyada yoktur.
 
 ## İnceleme grupları
 
@@ -138,4 +154,4 @@ Proje menüsünden **Archive health** seçin. **Check local files** ile yerel do
 - Dosya sayıları kaynağa ve tanımlı sağlayıcıya göre ayrılır. Eksik dosya, farklı boyut veya özet ve okunamayan dosya ayrı sayılır. Aynı klibe birden çok kayıt başvurabilir. Toplamlar benzersiz dosya veya fiziksel depolama kapasitesi hesabı değildir.
 - Makbuzlu iki kaynakta geçersiz makbuz ve aynı adlı makbuzu bulunmayan MP4 ayrıca sayılır. Hatalı makbuzla aynı adı taşıyan video tekrar makbuzsuz sayılmaz. Kontrol, makbuzsuz dosyaları açmaz. Sonuçlar dosya yolu, özet, model adı veya üretim kimliği içermez.
 - Tarama uzun sürebilir. **Stop** sonraki kaynakları durdurur. Sunucu bağlantının kesildiğini dosyalar arasında kontrol eder. Etkin dosyanın okunması tamamlanabilir. Aynı sunucu sürecinde aynı kaynak için eşzamanlı ikinci kontrol başlatılmaz.
-- Sonuçlar tarama sırasındaki içerik eşleşmesini gösterir. Oynatılabilirlik, üretici beyanı, uzak geçmişin tamlığı ve ayrı diske yedekleme için farklı kanıt gerekir.
+- Sonuçlar tarama sırasındaki içerik eşleşmesini gösterir. Oynatılabilirlik, üretici beyanı, uzak geçmişin tamlığı ve kurtarma kopyasının bütünlüğü ayrı denetlenir.

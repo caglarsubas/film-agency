@@ -80,6 +80,8 @@ Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, di�
 
 ## Veritabanı yedeği ve geri yükleme
 
+Çalışma dosyaları ve yedekler aynı Mac’te tutulur. PostgreSQL yedeği yerel medya dosyalarını içermez. [Taslak kurtarma kopyası](docs/TASLAK_ARSIVI.md#aynı-macte-kurtarma-kopyası) ayrı hazırlanır.
+
 Compose verisini kod kökü dışında tutun. Aşağıdaki komutlar yeni bir yedek dosyası ve ayrı bir geri yükleme veritabanı oluşturur. Çalışan veritabanını değiştirmez. Yalnızca kendi güvenilir yedeğinizi açın. Bu işlem ham medyayı yedeklemez.
 
 ```bash
@@ -124,7 +126,7 @@ Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu dene
 ```bash
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_group_drafts backend.tests.test_review_groups_browser backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_panel_rehearsal backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_draft_archive backend.tests.test_draft_snapshot backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_group_drafts backend.tests.test_review_groups_browser backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_panel_rehearsal backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
 ```
 
 Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.

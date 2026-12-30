@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T10:10:27+08:00
+Son güncelleme • 2026-12-30T11:34:52+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -10,7 +10,7 @@ Son güncelleme • 2026-12-30T10:10:27+08:00
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, altı şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
-| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Yerel taslak kopyaları doğrulandı. Bağımsız fiziksel medya yedeği ve geri yükleme provası bekliyor |
+| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında kayıtlı gözlem ve tekrar inceleme eklendi | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
@@ -135,6 +135,11 @@ Son güncelleme • 2026-12-30T10:10:27+08:00
 - Gelen kutusunda gruba göre filtreleme, önceki ve sonraki gruba geçme, sessiz önizleme ve tekil inceleme çalışır. Bozuk dizin listeyi engellemez. Eşleşmiş bir klip eski dizin aracılığıyla yeniden eklenemez. Grup veya dosya adından otomatik atama yoktur.
 - 17 hedefli test, TypeScript ve Vite geçti. Sentetik kayıtlarda bozuk medya, okunamayan makbuz, yinelenen üyelik, kaynak değişikliği, iki dil ve dar ekran sınandı. Yerel engel yok.
 
+## Yerel kurtarma
+
+- Depolama ve kurtarma yalnız bu Mac’le sınırlı. Ayrı bir disk geliştirme koşulu değildir. [Kurtarma kopyası](docs/TASLAK_ARSIVI.md#aynı-macte-kurtarma-kopyası) mevcut taslakları ve makbuzları yeni, özel bir dizine alır. Kopya kaynak arşivden bağımsız olarak boyut, SHA-256 ve makbuz kümesiyle doğrulanır.
+- 16 hedefli test geçti. Sentetik örneklerde kaynak sonradan değiştirildi, bir çift tamamen kaldırıldı, kopyalama kesildi ve hatalı bağlantılar denendi. Mevcut hedefe yazılmadı. Günlük arşiv görevi değişmedi. Disk arızası riski sürüyor.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -156,7 +161,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik bulgu geçmişi yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
 - Uygulama yerel arayüzde güncellendi. Veritabanı hizmeti kesintisiz çalıştı. Tüm bağlamalar salt okunur kaldı. İki hizmet sağlıklı. Güncelleme sonrasındaki salt okunur tarayıcı denetiminde komşu karelerin konumları, grup filtreleri ve oynatma kontrol edildi. Dış istek, yazma veya sayfa hatası gözlenmedi.
-- Yerel veritabanı yedeği ayrı bir fiziksel medya yedeği sağlamaz. Bağımsız disk ve geri yükleme denemesi ile M1 olumlu dış eşlemesi bekliyor.
+- Yerel veritabanı yedeği ayrı bir fiziksel medya yedeği sağlamaz. M1 olumlu dış eşlemesi bekliyor.
 
 ## Mimari kararlar
 
