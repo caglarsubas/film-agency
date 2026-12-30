@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T16:27:40+08:00
+Son güncelleme • 2026-12-30T16:59:08+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -329,6 +329,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Düzeltmeden sonra ayrılan dokuz adayın altısı eski görüntülerle örtüştü. Kalan üç çekimde iki ayrı inceleme aynı iki kusuru doğruladı. Bir kesme doğru karede bulundu. Kadraj uyarısı yanlış karelerdeydi. Kutu alt sınırı gerçek kesilmeyi kanıtlamıyor. Ayakkabı ile alt kenar arasındaki görünür zeminin denetlenmesi açık.
 - Bir yapımda kalan tüm kaynaklar önceki karelerle örtüştü. Bu yapımın on eski çekimiyle yapılan tekrar dört olayı da buldu. Diğer yapımda altı geçici eşleşmenin yalnızca bakış sürekliliği sınandı. Doğrulanmış kusur görülmedi ve otomatik atama yapılmadı.
 - Çevrimdışı raporda 40 inceleme ve 193 kare doğrulandı. Masaüstü ve dar ekranda filtreler, büyütme ve klavye gezinmesi geçti. 26 komut satırı tekrarı eşleşti. API, MCP, CLI ve tarayıcı kontrolleri yalıtılmış ortamda yeniden geçti. Yerel kayıtların doğrulama özetleri karşılaştırıldı. Özel içerikler Git dışında kaldı. Canlı üretim veya harcama yok.
+
+## M3 · Üç sağlayıcı için pilot hazırlığı
+
+- Mevcut rota sorgusuna [pilot görünümü](docs/PILOT.md) eklendi. API, CLI ve MCP aynı beş sağlayıcı ve model eşleşmesini kontrol eder. Varsayılan sekiz kayıt değişmedi. Dört eşleşmenin çevrimdışı örneği var. Loopling HappyWan yerel katalogda bulunmuyor.
+- İlk üçlü için Higgsfield Seedance 2.5 Unlimited, Brioi HappyWan ve Loopling Kling 4.5 öneriliyor. Prova girdileri sırasıyla metin, video ve kare örneği. Ortak referans kanıtı, hesap kapsamı ve maliyet bilinmeden adil kıyas veya otomatik gönderim yapılamaz.
+- M1 olumlu dış eşlemesi ve sağlayıcı erişimi açık. Tek kuyruğa bağlanacak ayrı varyant işleri, canlı bağdaştırıcılar, işleme özel karar, fiyat ve yetki kayıtları gerekiyor. Süreklilik denetimlerinin tüm olası kusurları bulması pilot ön koşulu değildir.
+- Üç hazırlık testi, altı istemci testi, 16 sözleşme ve 19 geçici veritabanı testi geçti. Yanıtlar yalnızca çevrimdışı bilgi verir. Sağlayıcı çağrısı, canlı üretim ve harcama yok.
 
 ## Mimari kararlar
 

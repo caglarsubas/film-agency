@@ -1,5 +1,5 @@
 """Local development API. Only the simulation entry point is exposed."""
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
-from backend import studio
+from backend import providers, studio
 from m3 import contract as m
 
 app = FastAPI(title="Pictal Studio", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
@@ -79,8 +79,13 @@ def rules(session: Session):
 
 
 @app.get("/api/routes")
-def routes(session: Session):
-    return [m.choose(r["model"], r["height"], r["mode"]) for r in m.ROUTES]
+def routes(session: Session, view: Literal["pilot"] | None = None):
+    try:
+        if view == "pilot":
+            return providers.pilot_readiness()
+        return [m.choose(r["model"], r["height"], r["mode"]) for r in m.ROUTES]
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(503, "Çevrimdışı rota ayarları doğrulanamadı.") from None
 
 
 def work_scope(conn, project_id, work_id, attempt=None):

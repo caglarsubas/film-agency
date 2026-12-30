@@ -20,6 +20,7 @@ test('invalid options and unrequested writes fail before any connection', async 
   for (const args of [['save-brief'],['add-finding'],['shot-checks','--work','x'],
     ['shot-checks','--project','p','--project','p2'],['shot-checks','--clip','../x'],
     ['takes','--project','p','--work','w','--limit','101'],['rules','--id','secret'],
+    ['routes','--view','live'],['routes','--view','pilot','--view','pilot'],['rules','--view','pilot'],
     ['productions','--allow-local-writes'],['save-brief','--allow-local-writes']]) {
     const result=await run(args,1,'private data')
     assert.equal(result.status,2)
@@ -27,6 +28,30 @@ test('invalid options and unrequested writes fail before any connection', async 
     assert.deepEqual(JSON.parse(result.err),{allowed:false,error:'INVALID_INPUT'})
   }
   assert.equal((await run(['routes'],'127.0.0.1:8777')).status,2)
+})
+
+test('pilot rejects outdated catalogs and permission-bearing responses', async t=>{
+  const row={allowed:false,status:'offline_fixture',reference_source:'mock'}
+  const report={version:1,view:'pilot',allowed:false,network:false,max_live_spend_usd:'0',
+    aligned_references_verified:false,blockers:['m1_mapping_unverified'],items:Array(5).fill(row)}
+  const invalid=[[row],{...report,allowed:true},{...report,network:true},{...report,max_live_spend_usd:'1'},
+    {...report,items:[{...row,allowed:true},...report.items.slice(1)]}]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.equal(req.url,'/api/routes?view=pilot')
+    res.setHeader('Content-Type','application/json')
+    res.end(JSON.stringify(invalid.shift()))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const count=invalid.length
+  for(let i=0;i<count;i++) {
+    const response=await run(['routes','--view','pilot'],server.address().port)
+    assert.equal(response.status,1)
+    assert.equal(response.out,'')
+    assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.equal(invalid.length,0)
 })
 
 test('local JSON and table modes preserve gaps, never follow redirects or echo errors', async t=>{

@@ -39,6 +39,12 @@ try {
   const takes=await call('takes',scope)
   assert.deepEqual(takes,cli(['takes',...params]))
   for (const name of ['rules','routes']) assert.deepEqual(await call(name),cli([name]))
+  const pilot=await call('routes',{view:'pilot'})
+  assert.deepEqual(pilot,cli(['routes','--view','pilot']))
+  assert.equal(pilot.items.length,5)
+  assert.equal(pilot.items.filter(item=>item.status==='offline_fixture').length,4)
+  assert.equal(pilot.aligned_references_verified,false)
+  assert.ok(pilot.items.every(item=>item.allowed===false))
   assert.deepEqual(await call('comparisons',scope),cli(['comparisons',...params]))
   const change={...pin,request_id:randomUUID(),frame:4,base_version:0,intent:'Hold position',
     entry:'',exit:'Look left',camera:'',lighting:'',continuity:'',

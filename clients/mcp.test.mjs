@@ -103,6 +103,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
   for (const [name, args] of [
     ['shot_checks', {clip: 'a'}], ['shot_checks', {work: 'a'}], ['productions', {unexpected: synthetic}],
     ['shot_detail', {...scope, review_key: 'incomplete'}], ['takes', {project: 'demo', work: 's1', limit: 101}],
+    ['routes', {view: 'live'}], ['routes', {view: 'pilot', allowed: true}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)
   assert.equal(calls.length, 0)

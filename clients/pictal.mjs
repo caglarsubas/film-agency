@@ -9,7 +9,7 @@ const usage = `Pictal Studio · local commands
   takes --project ID --work ID [--provider NAME] [--offset N] [--limit N]
   comparisons --project ID --work ID
   rules [--id NUMBER]
-  routes
+  routes [--view pilot]
   save-brief --allow-local-writes < change.json
   add-finding --allow-local-writes < change.json
 
@@ -59,7 +59,7 @@ async function main(argv) {
   if (!/^[a-z]+(?:-[a-z]+)*$/.test(name)) invalid()
   const operation=name.replaceAll('-','_')
   const write=['save_brief','add_finding'].includes(operation)
-  const opts=Object.fromEntries(['project','work','clip','review-key','provider','offset','limit','id']
+  const opts=Object.fromEntries(['project','work','clip','review-key','provider','offset','limit','id','view']
     .map(k=>[k,{type:'string'}]))
   opts['allow-local-writes']={type:'boolean'}
   opts.table={type:'boolean'}

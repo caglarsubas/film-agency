@@ -86,13 +86,26 @@ export async function callStudio(operation, args = {}) {
       if ('limit' in args) requireInput(Number.isInteger(args.limit) && args.limit >= 1 && args.limit <= 100)
       data = await exchange('/api/v1/takes' + query())
       break
-    case 'rules':
     case 'routes': {
-      check(operation === 'rules' ? ['id'] : [], [])
-      if ('id' in args) requireInput(typeof args.id === 'string' && /^[1-9]\d*\.[1-9]\d*$/.test(args.id))
-      const items = await exchange('/api/' + operation)
-      if (!Array.isArray(items) || (operation === 'routes' && items.some(r => r?.allowed !== false)))
+      check(['view'], [])
+      if ('view' in args) requireInput(args.view === 'pilot')
+      const result = await exchange('/api/routes' + query())
+      const items = args.view ? result?.items : result
+      if (!Array.isArray(items) || items.some(r => r?.allowed !== false)) throw problem('INVALID_RESPONSE')
+      if (!args.view) return {allowed:false, items}
+      if (result.version !== 1 || result.view !== 'pilot' || result.allowed !== false || result.network !== false ||
+          result.max_live_spend_usd !== '0' || result.aligned_references_verified !== false ||
+          !Array.isArray(result.blockers) || !result.blockers.length || items.length !== 5 ||
+          items.some(r => !['offline_fixture', 'unavailable'].includes(r.status) ||
+            (r.status === 'offline_fixture' && r.reference_source !== 'mock')))
         throw problem('INVALID_RESPONSE')
+      return result
+    }
+    case 'rules': {
+      check(['id'], [])
+      if ('id' in args) requireInput(typeof args.id === 'string' && /^[1-9]\d*\.[1-9]\d*$/.test(args.id))
+      const items = await exchange('/api/rules')
+      if (!Array.isArray(items)) throw problem('INVALID_RESPONSE')
       const selected = args.id ? items.filter(r => r.id === args.id) : items
       if (args.id && !selected.length) throw problem('NOT_FOUND')
       return {allowed:false, items:selected}
