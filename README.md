@@ -8,7 +8,7 @@ Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler
 
 Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir videoyu taslağa bağlayabilirsiniz](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları). **Archive health** ile [katalog ve arşiv kopyalarını ayrı ayrı kontrol edebilirsiniz](docs/TASLAK_ARSIVI.md#kaynak-bazında-kontrol). Gerçek gönderim yapılmaz.
 
-Plan işaretleri olan bir klipte **Review cut boundaries** ile [kesme noktalarını inceleyebilirsiniz](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme). Önizlemelerden birini seçtiğinizde oynatıcı ilgili kareye gider.
+Plan işaretleri olan bir klipte **Review cut boundaries** ile [kesme noktalarını inceleyebilirsiniz](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme). Önizlemelerden birini seçtiğinizde oynatıcı ilgili kareye gider. İki işaretli planın birleştiği yerde **Continuity** ile [karelere bağlı bulgu kaydedip tekrar inceleyebilirsiniz](docs/YAPIM_MODELI.md#süreklilik-bulguları).
 
 ## Dil ve Pictal marka kiti
 
@@ -112,7 +112,7 @@ Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu dene
 ```bash
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
-.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
+.venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_draft_archive backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart
 ```
 
 Tam devirde özel panel bağlantılı özgün `kurallar/index.html` ve kardeş `../film-agency-qc` yerelde bulunur. Bunlar herkese açık depoya konmaz. QC'nin kendi sanal ortamında NumPy ve SciPy gereklidir. Tam test betiği geçici PostgreSQL kümeleri oluşturur. Çalışan yerel hizmete bağlanmaz. İsteğe bağlı özel envanter sayımı yalnız toplamları gösterir.

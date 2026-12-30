@@ -35,6 +35,15 @@ Plan işaretleri bulunan bir klipte **Review cut boundaries** oynatmayı durduru
 - Tarayıcı, görüntülenen karenin zamanını bildirdiğinde hedefle arasındaki fark yarım kareden küçük olmalıdır. Uyuşmazlık veya okuma hatası varsa önizleme kullanılamaz. Bu özelliği desteklemeyen tarayıcıda konum tahmini olarak gösterilir.
 - Önizlemeler yalnız yerel oynatıcıda açılır. Görüntü dışa aktarılmaz. Bu inceleme süreklilik kararı veya kalite onayı üretmez.
 
+### Süreklilik bulguları
+
+1. **Review cut boundaries** içinde **Continuity** bölümüne gidin. Giriş veya çıkış kesmesini seçin. Çerçeveli iki görüntü seçili kesmenin hemen öncesini ve sonrasını gösterir. Örneğin 48. karede başlayan bir plan için 47 ve 48 karşılaştırılır.
+2. **Add finding** ile gözlemi yazın. Belirli bir nesnenin yeri, bakış yönü, ışık veya hareket değişimini tarif edin. Sorumluyu ad veya görevle belirtin. **Blocker** incelemeyi durduran engeli, **Major** önemli süreksizliği, **Minor** küçük kusuru, **Note** yaratıcı öneriyi belirtir.
+3. **Save finding** bulguyu bu Mac’teki PostgreSQL veritabanına ekler. Kaydedilene kadar taslak aynı sekmede ve yalnız ilgili kesmede korunur. Kayıtlı bulgular yerel oturumlar arasında görünür. Sorumlu alanı bildirim göndermez.
+4. **Cuts with findings** ile aynı klipteki diğer kayıtlı kesmelere geçin. İki komşu plandan da aynı kayıt görünür. Kare konumları doğrulandığında **Mark rechecked** ile tekrar baktığınızı kaydedebilirsiniz. **Reopen** yeniden inceleme gereksinimini belirtir. Her değişiklik ayrı bir kayıttır.
+
+Gözlem yapım, çalışma, klip, sürüm, dosya içeriği, zaman tabanı ve plan işaretleriyle sınırlıdır. Bu kapsam değişince eski gözlemler yeni kopyaya aktarılmaz. Eski sürümün kayıtlarını görmek için o sürüm ve kaynak gerekir. Yeniden inceleme kusurun giderildiğini, kurgu kilidini, insan kabulünü veya yayın yetkisini kanıtlamaz. Eksik bir komşu için kesme uydurulmaz.
+
 ### Kıyaslama
 
 Yerel katalogda bir çalışma seçin ve **Compare models** ile karşılaştırmayı açın. Her kayıtta aynı plan, deneme, ortak istem, süre ve en boy oranı bulunur. Bir ila üç sağlayıcı seçilebilir. Her sağlayıcı için model, çözünürlük, mod, isteğe bağlı tohum, istem değişikliği, arşiv klibi ve not ayrıdır. Özel istem boşsa ortak metin kullanılır. Kaydetme tam yerel bir provadır. Sürüm, arayüzdeki seçimlerin ve sağlayıcılara göre hesaplanan örnek tahminlerin kaydıdır.

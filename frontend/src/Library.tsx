@@ -14,7 +14,7 @@ type Copy = {en:string; tr:string}
 type Group = 'cut' | 'mix' | 'take' | 'extra'
 export type Clip = {
   id:string; title:Copy; description:Copy; group:Group; width:number; height:number; fps:number; frames:number
-  markers:{frame:number; title:Copy}[]
+  markers:{frame:number; title:Copy}[]; review_key?:string
   local_import?:boolean; provider?:string|null; model?:string|null; plan?:string|null; take?:string|null
 }
 type Work = {
@@ -35,6 +35,8 @@ const recall = (key:string) => sessionStorage.getItem(prefix + key)
 const time = (seconds:number) => [Math.floor(seconds / 60), Math.floor(seconds % 60)]
   .map(x => String(x).padStart(2,'0')).join(':')
 const base = (p:Production,w:Work) => '/api/library/' + p.id + '/' + w.id + '/clips/'
+
+const playbackUrl = (url:string, clip:Clip) => clip.review_key ? url+'?version='+clip.review_key : url
 
 export function Library({children}:{children:React.ReactNode}) {
   const {t} = useLanguage()
@@ -244,7 +246,7 @@ function Viewer({clips,path,poster}:{clips:Clip[]; path:string; poster?:string})
     if (list.current) list.current.scrollTop = focus?.offsetTop ?? 0
   },[group,query])
   return <div className="viewer">
-    <Player key={clip.id} clip={clip} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
+    <Player key={clip.review_key ?? clip.id} clip={clip} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
     <section className="reels">
       <div className="row justify-between">
         <h2>{t('Media','Medya')}</h2>
@@ -310,7 +312,7 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
   }
   return <section className="min-w-0">
     <div className="projection">
-      <video ref={video} data-screening controls playsInline preload="metadata" src={url} poster={poster}
+      <video ref={video} data-screening controls playsInline preload="metadata" src={playbackUrl(url,clip)} poster={poster}
         aria-label={clip.title[language]} onTimeUpdate={update} onSeeked={update} onLoadedMetadata={()=>loaded(true)}
         onError={()=>fail(true)} disableRemotePlayback/>
       {failure && <div role="alert" className="absolute inset-0 grid place-content-center gap-3 bg-black/90 px-8 text-center text-ivory">
@@ -344,7 +346,7 @@ function Player({clip, url, poster}:{clip:Clip; url:string; poster?:string}) {
         <ColumnsIcon size={18}/>{review === undefined
           ? t('Review cut boundaries','Kesme noktalarını incele') : t('Close review','İncelemeyi kapat')}
       </button>
-      {review !== undefined && <BoundaryReview clip={clip} url={url} index={review} onShot={chooseShot} onSeek={seek}/>}
+      {review !== undefined && <BoundaryReview clip={clip} url={playbackUrl(url,clip)} clipPath={url} index={review} onShot={chooseShot} onSeek={seek}/>}
     </div>}
   </section>
 }

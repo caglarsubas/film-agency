@@ -16,8 +16,8 @@
 .boundary-nav button {
   display: grid;
   place-items: center;
-  width: 2.65rem;
-  height: 2.65rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid rgb(var(--field));
   border-radius: .4rem;
 }
@@ -48,4 +48,42 @@
 .boundary-still > span { display: grid; place-items: center; padding: .2rem; background: rgb(var(--panel)); text-align: center; }
 @container boundary (max-width: 620px) {
   .boundary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* Accent the exact two stills attached to the selected finding. */
+.boundary-grid[data-cut-side=incoming] > :nth-child(-n+2) .boundary-still,
+.boundary-grid[data-cut-side=outgoing] > :nth-child(n+3) .boundary-still {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: -2px;
+}
+.continuity {
+  margin-top: 1rem;
+  padding-top: .75rem;
+  border-top: 1px solid rgb(var(--silver) / .7);
+}
+.cut-options, .finding-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .75rem;
+}
+.cut-options { margin: .5rem 0 .875rem; }
+.cut-options button {
+  text-align: left;
+  border-left: 2px solid rgb(var(--silver));
+  padding: .5rem .75rem;
+}
+.cut-options button:only-child { grid-column: 1 / -1; }
+.cut-options button:hover { background: rgb(var(--silver) / .18); }
+.cut-options button[aria-pressed=true] {
+  border-color: rgb(var(--accent));
+  background: rgb(var(--accent) / .08);
+}
+.cut-options button[aria-pressed=true] .numbers { color: rgb(var(--accent)); }
+.finding { padding-top: .5rem; border-bottom: 1px solid rgb(var(--silver) / .65); }
+.finding [data-finding-toggle] { max-width: 100%; text-align: left; }
+.finding-fields label { min-width: 0; }
+@container boundary (max-width: 400px) {
+  .finding-fields { grid-template-columns: 1fr; }
+  .cut-options { gap: .375rem; }
+  .cut-options button { padding: .5rem; }
 }

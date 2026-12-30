@@ -261,13 +261,7 @@ def content_hash(path, identity):
         return file_digest(stream, "sha256").hexdigest()
 
 
-def serve(root, source, request):
-    if source is None:
-        raise HTTPException(404, "No poster.")
-    if request.headers.get("sec-fetch-site") not in (None, "same-origin"):
-        raise HTTPException(403, "Local playback only.")
-    if "," in request.headers.get("range", ""):
-        raise HTTPException(416, "One range per request.")
+def verified_media(root, source):
     path = root / source.path
     try:
         if not path.is_file() or path.resolve(strict=True) != path:
@@ -278,15 +272,40 @@ def serve(root, source, request):
             raise HTTPException(409, "Local media has changed.")
     except (RuntimeError, OSError):
         raise HTTPException(404, "Local media unavailable.") from None
+    return path, info
+
+
+def serve(root, source, request):
+    if source is None:
+        raise HTTPException(404, "No poster.")
+    if request.headers.get("sec-fetch-site") not in (None, "same-origin"):
+        raise HTTPException(403, "Local playback only.")
+    if "," in request.headers.get("range", ""):
+        raise HTTPException(416, "One range per request.")
+    path, info = verified_media(root, source)
     return FileResponse(path, stat_result=info, headers={"Cross-Origin-Resource-Policy": "same-origin"})
+
+
+def review_key(project, work, clip):
+    # Bind both the bytes and their interpretation. Never expose the source digest.
+    fields = [project, work.id, work.revision, clip.id, clip.source.sha256, clip.source.size,
+              clip.width, clip.height, clip.fps, clip.frames, [m.model_dump() for m in clip.markers]]
+    return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _public(project):
+    result = dict(project.model_dump(), has_poster=project.poster is not None)
+    for work, data in zip(project.works, result["works"], strict=True):
+        for clip, item in zip(work.clips, data["clips"], strict=True):
+            if len(clip.markers) >= 2:
+                item["review_key"] = review_key(project.id, work, clip)
+    return result
 
 
 @router.get("")
 def library(session: Session):
     _, projects = snapshot()
-    return {"allowed": False, "projects": [
-        dict(p.model_dump(), has_poster=p.poster is not None) for p in projects
-    ]}
+    return {"allowed": False, "projects": [_public(p) for p in projects]}
 
 
 @router.api_route("/{project}/poster", methods=["GET", "HEAD"])
@@ -296,7 +315,10 @@ def poster(request: Request, project: str):
 
 
 @router.api_route("/{project}/{work}/clips/{clip}", methods=["GET", "HEAD"])
-def play(request: Request, project: str, work: str, clip: str):
+def play(request: Request, project: str, work: str, clip: str, version: str | None = None):
     root, projects = snapshot()
     selected = select(select(projects, project).works, work)
-    return serve(root, select(selected.clips, clip).source, request)
+    media = select(selected.clips, clip)
+    if version is not None and version != review_key(project, selected, media):
+        raise HTTPException(409, "The local cut has changed.")
+    return serve(root, media.source, request)

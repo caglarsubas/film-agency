@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T07:05:52+08:00
+Son güncelleme • 2026-12-30T10:03:14+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -8,7 +8,7 @@ Son güncelleme • 2026-12-30T07:05:52+08:00
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
-| M0 | FastAPI, React, TypeScript, PostgreSQL, beş şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
+| M0 | FastAPI, React, TypeScript, PostgreSQL, altı şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Yerel taslak kopyaları doğrulandı. Bağımsız fiziksel medya yedeği ve geri yükleme provası bekliyor |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
@@ -119,6 +119,12 @@ Son güncelleme • 2026-12-30T07:05:52+08:00
 - Tarayıcının bildirdiği görüntü zamanı hedefle karşılaştırılır. Bu bilgi yoksa konum tahmini olarak belirtilir. Komşusu olmayan uçlar boş kalır. Otomatik kalite kararı verilmez.
 - Sentetik kliplerde tek karelik plan, ilk ve son kesmeler, işaretsiz giriş, hızlı seçim, zaman bilgisi desteği olmayan tarayıcı, iki dil ve mobil ekran geçti. Önizlemeler yeni dosya, dış istek veya kuyruk işi oluşturmadı. İki temada toplam altı genişlik incelendi.
 - TypeScript, Vite, Compose yapılandırmaları, 98 uygulama, 16 M3, 15 bağımsız QC testi ve 798 kural doğrulaması geçti. Yerel engel yok. Çalışan özel kurulum değişmedi.
+
+## Kesme noktasında süreklilik bulguları
+
+- İşaretli bir klipte seçili kesmenin iki karesi vurgulanır. [Bulgu, önem ve sorumlu](docs/YAPIM_MODELI.md#süreklilik-bulguları) her iki komşu plandan görülebilir. Aynı sekmede tamamlanmamış gözlemler kesme bazında saklanır. Tahmini konumda yeniden inceleme düğmesi kapalı kalır.
+- Altıncı şema geçişi gözlem ve durum geçmişini ayrı, değişmez kayıtlarla tutar. Kaynak ve işaret sürümü oynatmada ve kayıtta eşleşmelidir. Eşzamanlı yeniden inceleme, eski veriye yazma ve yinelenen istekler sınandı. Kuyruk veya izin kararı değişmez.
+- TypeScript, Vite ve 10 hedefli test geçti. Geçici veritabanında gözlem, tekrar inceleme ve yeniden açma zinciri yeniden başlatma ve geri yükleme sonrasında korundu. Chromium'da iki tema ve iki dilde 320–1480 piksel arası altı genişlik incelendi. Yerel engel yok.
 
 ## Son tam test turu
 
