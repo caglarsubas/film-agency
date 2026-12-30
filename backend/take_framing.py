@@ -81,6 +81,42 @@ def foreground(row):
     ]
 
 
+def cabin_position(row, count):
+    """One separate, small detection within the upper part of a visible vehicle."""
+    people = foreground(row)
+    if count < 2 or len(people) != count - 1:
+        return None
+    cars = [d.box for d in row.detections if d.label in {"car", "bus", "truck"} and d.score >= 0.65]
+    small = [
+        d.box
+        for d in row.detections
+        if d.label == "person" and d.score >= 0.65 and 0.06 <= d.box[3] - d.box[1] < 0.15
+    ]
+    if len(small) != 1 or len(cars) != 1:
+        return None
+    x, y, r, b = small[0]
+    left, top, right, bottom = cars[0]
+    if not (left < x < r < right and top <= y < b <= top + 0.65 * (bottom - top)):
+        return None
+    if any(min(r, p[2]) > max(x, p[0]) and min(b, p[3]) > max(y, p[1]) for p in people):
+        return None
+    return ((x + r) / 2 - left) / (right - left), ((y + b) / 2 - top) / (bottom - top)
+
+
+def cabin_group(window, count):
+    positions = [cabin_position(row, count) for row in window]
+    for i in range(len(window) - 2):
+        span = window[i : i + 3]
+        if not 8 <= span[-1].frame - span[0].frame <= 30:
+            continue
+        if any(b.frame - a.frame > 15 for a, b in zip(span, span[1:])):
+            continue
+        coords = positions[i : i + 3]
+        if None not in coords and all(max(axis) - min(axis) < 0.08 for axis in zip(*coords)):
+            return span[0].frame, span[-1].frame
+    return None
+
+
 def sustained(rows, predicate):
     """Require consecutive evidence, never a single missed detection."""
     start = None
@@ -179,10 +215,15 @@ def shot_checks(raw, rows, gray, spec):
         match = evidence(count_matches)
         missing = evidence(shortage) if spec.throughout or not match else None
         extra = evidence(lambda r: len(foreground(r)) > 1) if spec.count == 1 else None
+        cabin = None
+        if not spec.full_body and not match:
+            cabin = next((pair for w in windows if (pair := cabin_group(w, spec.count))), None)
         if extra:
             cue("extra_subject", extra)
         elif missing:
             cue("subject_missing", missing, spec.count)
+        elif cabin:
+            seen("cabin_figure", cabin, spec.count)
         elif match:
             seen("subjects_visible", match, spec.count)
         else:

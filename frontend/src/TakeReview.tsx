@@ -53,6 +53,7 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     portrait_visible:t('Close framing visible','Yakın kadraj gözlendi'),
     body_visible:t('Full figure in view','Tam boy görünüm'),
     steady_feet:t('Foot positions steady','Ayak konumları sabit'),
+    cabin_figure:t('Group includes a possible passenger','Grupta olası yolcu görünüyor'),
     subjects_visible:t('Expected count visible','Beklenen kişi sayısı görüldü'),
     subject_side:t('Subject on requested side','Kişi beklenen tarafta'),
     bend_return:t('Bend followed by a rise','Eğilme ve doğrulma gözlendi'),

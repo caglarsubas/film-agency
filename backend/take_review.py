@@ -32,6 +32,7 @@ class Observation(Measurement):
         "portrait_visible",
         "body_visible",
         "steady_feet",
+        "cabin_figure",
         "subjects_visible",
         "subject_side",
         "bend_return",

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:25:23+08:00
+Son güncelleme • 2026-12-30T15:27:43+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -287,6 +287,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Çekim aralığı, poz, kadraj, ayak konumu ve ışık zamanlaması için koşullar eklendi. Gözlemler, olası hatalar ve bağımsız değerlendirmeler ayrı saklanıyor. Önceki raporlar aynı sözleşmeyle okunabiliyor.
 - Bağımsız görüntü incelemesi açılmadan önce kod, üç yapımın örnekleri, koşullar ve tahminler sabitlendi. Kadrajdan taşma bulundu. Araçtaki küçük kişi ile hareketli ön planın değerlendirmesi sürüyor. Çıkarıma dayalı kaynak bağlantıları kataloğa yazılmadı.
 - 214 uygulama ve 41 görüntü testi, 798 kural doğrulaması, 16 sözleşme, 15 QC ve 5 istemci testi geçti. Ön yüz, envanter toplamları ve Compose yapılandırmaları doğrulandı. Üretim ve harcama yok.
+
+## M4 · Bağımsız karşılaştırma ve değişikliklerin yeniden denetimi
+
+- Üç yapımda önceki örneklerle ve kendi içinde benzerlik taramasını geçen çekimlerin görsel denetiminde tam boy koşulundaki kadraj kaybı saptandı. Tek bir sorun örneği genel başarı oranı için yetersizdir.
+- İlk ölçümde bir ön plan çıkışı yanlış alarm verdi. Araç içindeki kısmi kişi için yeterli kanıt üretilemedi. İkinci ölçümde hareket sınırı ve araç içindeki tutarlı konum kullanıldı. İlk sonuçlar ayrı tutuldu. Önceki taramalarda yalnız ilgili çıkış uyarısı değişti.
+- 214 uygulama ve 43 görüntü testi geçti. Kural, QC, envanter, sözleşme ve istemci sınamaları, derleme ile Compose doğrulaması geçti. Dokuz doğrudan komut satırı ölçümü aynı çıktıyı üretti. Yalıtılmış tarayıcı, API, MCP ve CLI denetiminde iş kuyruğu değişmedi.
+- Normal yerel hizmet yanıt vermedi. Kimliği çıkarıma dayanan adaylar kataloğa alınmadı. Ek hata örnekleri ve kalıcı hizmetin yeniden doğrulanması bekleniyor. Canlı işlem yok.
 
 ## Mimari kararlar
 

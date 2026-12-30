@@ -92,8 +92,36 @@ def indexes(starts, frames):
     return sorted(set(sample_indexes(starts, frames)) | set(range(0, frames, 15)))
 
 
+def retreating_edge(window, tiles):
+    """A foreground figure withdraws at an edge while one companion stays fixed."""
+    ys, xs = tiles.nonzero()
+    if not len(xs) or (max(xs) >= 4 and min(xs) < 12):
+        return False
+    mirror = min(xs) >= 12
+    if mirror:
+        xs = 15 - xs
+    anchors = []
+    edges = []
+    for row in window:
+        boxes = [d.box for d in row.detections if d.label == "person" and d.score >= 0.4]
+        if len(boxes) != 2:
+            return False
+        if mirror:
+            boxes = [(1 - r, y, 1 - x, b) for x, y, r, b in boxes]
+        edge, fixed = sorted(boxes)
+        if edge[0] > 0.01 or edge[2] >= fixed[0] or edge[3] - edge[1] < 0.4:
+            return False
+        if fixed[0] < 0.4 or max(xs) / 16 > edge[2] or min(ys) / 9 < edge[1] or max(ys) / 9 >= edge[3]:
+            return False
+        anchors.append(fixed)
+        edges.append(edge[2])
+    if any(max(values) - min(values) > 0.045 for values in zip(*anchors)):
+        return False
+    return edges[-1] < edges[0] * 0.65 and all(0.012 <= a - b <= 0.2 for a, b in zip(edges, edges[1:]))
+
+
 def walking_out(rows, starts, center, tiles):
-    """Only suppress changes confined to a sole person shrinking at the same edge."""
+    """Only suppress changes confined to a tracked person shrinking at the same edge."""
     prior = [row for row in rows if row.frame < center][-2:]
     following = [row for row in rows if row.frame >= center][:2]
     if len(prior) != 2 or len(following) != 2:
@@ -102,6 +130,8 @@ def walking_out(rows, starts, center, tiles):
         prior[0].frame < cut <= following[-1].frame for cut in starts
     ):
         return False
+    if retreating_edge(prior + following, tiles):
+        return True
     track = []
     for row in prior + following:
         persons = [d for d in row.detections if d.label == "person"]

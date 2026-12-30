@@ -109,3 +109,48 @@ class FramingChecks(TestCase):
         self.data["landmarks"]["take_key"] = "c" * 64
         with self.assertRaises(ValueError):
             check()
+
+    def test_small_vehicle_occupant_requires_a_stable_independent_track(self):
+        for r in self.data["samples"]:
+            r["detections"].extend(
+                [
+                    person(0.82, 0.95),
+                    dict(label="car", box=[0.2, 0.2, 0.9, 0.85], score=0.9),
+                    dict(label="person", box=[0.6, 0.3, 0.65, 0.41], score=0.84),
+                ]
+            )
+
+        def has_candidate(**opts):
+            return "cabin_figure" in scan(self.a, self.data, count=3, **opts)[1]
+
+        self.assertTrue(has_candidate())
+        self.assertFalse(has_candidate(full_body=True))
+        for i, r in enumerate(self.data["samples"]):
+            if i % 2:
+                r["detections"][-1]["box"] = [0.45, 0.3, 0.49, 0.41]
+        self.assertFalse(has_candidate())
+        for r in self.data["samples"]:
+            r["detections"][-1]["box"] = [0.25, 0.3, 0.31, 0.41]
+        self.assertFalse(has_candidate())
+
+    def test_retreating_foreground_requires_stable_companion(self):
+        from backend.tests.test_take_scan import row
+        from backend.take_scan import walking_out
+
+        for mirror in (False, True):
+
+            def box(x, r):
+                return (1 - r, 0, 1 - x, 0.95) if mirror else (x, 0, r, 0.95)
+
+            rows = [
+                row(n, box(0, w), box(0.62, 0.94)) for n, w in zip([0, 4, 9, 15], [0.5, 0.43, 0.29, 0.21])
+            ]
+            tiles = np.zeros((9, 16), bool)
+            tiles[4, 14 if mirror else 1] = True
+            self.assertTrue(walking_out(rows, [0], 9, tiles))
+            self.assertFalse(walking_out(rows, [0, 8], 9, tiles))
+            tiles[3, 8] = True
+            self.assertFalse(walking_out(rows, [0], 9, tiles))
+            tiles[3, 8] = False
+            rows[-1] = row(15, box(0, 0.2), box(0.75, 0.92))
+            self.assertFalse(walking_out(rows, [0], 9, tiles))
