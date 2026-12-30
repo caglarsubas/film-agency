@@ -147,3 +147,11 @@ groups.json
 **/Pictal-Verified.*
 **/Pictal-Mapping.*
 **/Pictal-Pilot.*
+
+# Local result collection and private job-to-shot evidence
+**/collection-input/
+**/collected/
+**/collection.json
+**/assignments.json
+**/provider-jobs.json
+**/Pictal History.app/

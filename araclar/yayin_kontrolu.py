@@ -18,6 +18,8 @@ SAMPLES = [
     "provider-checks/access.json", "record-prep/pilot-v2.json", "Pictal Access.app/Contents/Info.plist",
     "Pictal-Access.html", "Pictal-Verified.png", "Pictal-Mapping.json", "Pictal-Pilot.json",
     "Deneme_Defteri.json", "receipts/test.json", "sample-drafts.jsonl", "library/local.note",
+    "collection-input/shot", "collected/view/result", "collection.json", "assignments.json",
+    "provider-jobs.json", "Pictal History.app/Contents/Info.plist",
 ]
 
 

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T21:28:43+08:00
+Son güncelleme • 2026-12-30T22:42:39+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -458,6 +458,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Geçici PostgreSQL üzerinde bir karşılaştırma ve üç ayrı iş kuruldu. Denemeler gönderime kapalı kaldı. Tarayıcıdaki üç renkli test videosunun çözülen kareleri doğru model ve istemle eşleşti. Sıra değişimi, bağımsız tekrar, çakışma, kesinti ve kurtarma denetlendi. Yanlış hesap, iş, plan kapsamı, model, istem, çıktı adresi ve medya eşleşmeleri reddedildi.
 - 336 uygulama, 16 sözleşme, 15 QC, 16 istemci ve 61 sayısal test olmak üzere 444 test ve 798 kural doğrulaması geçti. TypeScript, imaj ve kod denetimleri başarılı. Ağsız Docker denemesinde üç video da salt okunur bağlandı. Geçici çalışma alanında API, CLI ve MCP üç eşleşme için aynı çıktıyı verdi. Kalıcı Studio'da aynı üç alan boş. Veritabanı konteyneri korundu.
 - Bu sürüm sabit PILOT480 v2 provasına ve çevrimdışı hesaplara bağlıdır. Harici sonuç toplama, canlı çağrı, üretim, ödeme veya onay yapılmadı. Geçmiş kayıtlar otomatik olarak bu pilota taşınmadı.
+
+## M3 · Tamamlanan işleri okuma
+
+- [Brioi ve Loopling geçmişi](docs/REST_HISTORY.md) için ayrı bir Mac yardımcısı kuruldu. Yalnız kimliği bilinen işlerin durum ve dosya sorguları kullanılabilir. Uygulama anahtarı okuyamaz. Yeni iş, yönlendirme ve üretim çağrısı yok.
+- İki Swift derlemesi denetlendi. Dokuz çevrimdışı test geçti. Gerçek bir iş kimliği bulunmadığı için iki hizmette sonuç indirme testi sentetik verilerle sınırlı. Hesap geçmişinin tamamı için bir listeleme ucu doğrulanamadı.
+- Higgsfield sayfaları ve yerel arşiv kayıtları eşleniyor. Uygulamada belirsiz kayıtların ayrı gösterimi sürüyor.
 
 ## Mimari kararlar
 
