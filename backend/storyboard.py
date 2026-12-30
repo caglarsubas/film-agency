@@ -43,12 +43,19 @@ def _scope(project, work, clip, key):
     try:
         version = library.select(library.select(projects, project).works, work)
         edit = library.select(version.clips, clip)
+    except HTTPException:
+        raise HTTPException(409, "The local edit is no longer available.") from None
+    return bind(root, project, version, edit, key)
+
+
+def bind(root, project, version, edit, key):
+    if len(edit.markers) < 2 or library.review_key(project, version, edit) != key:
+        raise HTTPException(409, "The local edit has changed.")
+    try:
         library.verified_media(root, edit.source)
     except HTTPException:
         raise HTTPException(409, "The local edit is no longer available.") from None
-    if len(edit.markers) < 2 or library.review_key(project, version, edit) != key:
-        raise HTTPException(409, "The local edit has changed.")
-    takes = {item.id: item for item in version.clips if item.group == "take" and item.id != clip}
+    takes = {item.id: item for item in version.clips if item.group == "take" and item.id != edit.id}
 
     def reference(take_id):
         take = takes.get(take_id)
@@ -90,10 +97,15 @@ def preflight(project: str, work: str, clip: str, session: library.Session, revi
     edit, reference = _scope(*scope)
     with db.connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        rows = conn.execute(f"""SELECT DISTINCT ON (frame) frame, version, payload, take_pin
-            FROM storyboard_versions WHERE {_SCOPE} ORDER BY frame, version DESC""", scope)
-        latest = {row["frame"]: row for row in rows}
-        findings = current_findings(conn, scope)
+        return read_checks(conn, scope, edit, reference)
+
+
+def read_checks(conn, scope, edit, reference):
+    """Share one check implementation across the player and production report."""
+    rows = conn.execute(f"""SELECT DISTINCT ON (frame) frame, version, payload, take_pin
+        FROM storyboard_versions WHERE {_SCOPE} ORDER BY frame, version DESC""", scope)
+    latest = {row["frame"]: row for row in rows}
+    findings = current_findings(conn, scope)
 
     # Report a cut once, on the incoming side. No finding is not a review.
     counts = {}
@@ -106,7 +118,8 @@ def preflight(project: str, work: str, clip: str, session: library.Session, revi
     pins = {}
     starts = [m.frame for m in edit.markers]
     shots = []
-    for start, stop in zip(starts, starts[1:] + [edit.frames], strict=True):
+    for marker, stop in zip(edit.markers, starts[1:] + [edit.frames], strict=True):
+        start = marker.frame
         row = latest.get(start, {})
         notes = row.get("payload", {})
         missing = [field for field in NOTE_RULES if not notes.get(field, "").strip()]
@@ -125,9 +138,9 @@ def preflight(project: str, work: str, clip: str, session: library.Session, revi
                 gaps.append("entry")
             incoming = dict(frame=start, missing=gaps,
                             **counts.get(start, dict(open=0, blockers=0, rechecked=0)))
-        shots.append(dict(frame=start, end_exclusive=stop, version=row.get("version", 0),
+        shots.append(dict(title=marker.title.model_dump(), frame=start, end_exclusive=stop, version=row.get("version", 0),
                           missing=missing, reference=state, incoming=incoming))
-    return dict(review_key=review_key, unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
+    return dict(review_key=scope[3], basis="marker_ranges", unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
                 edition=db.EDITION, panel="unchecked", allowed=False)
 
 

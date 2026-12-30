@@ -321,13 +321,15 @@ def library(session: Session):
     return {"allowed": False, "projects": [_public(p) for p in projects]}
 
 
-@router.api_route("/{project}/poster", methods=["GET", "HEAD"])
+@router.get("/{project}/poster")
+@router.head("/{project}/poster")
 def poster(request: Request, project: str):
     root, projects = snapshot()
     return serve(root, select(projects, project).poster, request)
 
 
-@router.api_route("/{project}/{work}/clips/{clip}", methods=["GET", "HEAD"])
+@router.get("/{project}/{work}/clips/{clip}")
+@router.head("/{project}/{work}/clips/{clip}")
 def play(request: Request, project: str, work: str, clip: str,
          version: str | None = None, take_key: str | None = None):
     root, projects = snapshot()

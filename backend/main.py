@@ -10,9 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
+from backend import studio
 from m3 import contract as m
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Pictal Studio", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 Session = Annotated[UUID, Header(alias="X-Session-Id")]
 BASE = "/api/projects/{project_id}/works/{work_id}"
@@ -196,6 +197,13 @@ app.include_router(archive_health.router)
 app.include_router(comparisons.router)
 app.include_router(continuity.router)
 app.include_router(storyboard.router)
+app.include_router(studio.router)
+
+
+@app.get("/api/v1/openapi.json", include_in_schema=False)
+def local_schema(session: Session):
+    return app.openapi()
+
 
 dist = db.ROOT / "frontend/dist"
 if (dist / "index.html").is_file():

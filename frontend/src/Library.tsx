@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ColumnsIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
+import { ColumnsIcon, ListChecksIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
   ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import { ArchiveHealth } from './ArchiveHealth'
+import { ProjectChecks } from './ProjectChecks'
 import { BoundaryReview } from './BoundaryReview'
 import './library.css'
 
@@ -22,7 +23,7 @@ type Work = {
   id:string; title:string; revision:string; stage:'approved'|'review'|'rehearsal'
   summary:Copy; next:Copy; notes:Copy[]; clips:Clip[]
 }
-type Production = {
+export type Production = {
   id:string; title:string; subtitle:string; kind:'film'|'series'|'commercial'
   works:Work[]; has_poster:boolean
 }
@@ -263,7 +264,7 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
   const edit = edits.find(c=>c.id===sourceId) ?? edits[0]
   const compare = view==='compare' || !!fromShot
   const board = view==='board' && !!edit
-  const show = (next:'compare'|'view'|'board') => {
+  const show = (next:'compare'|'view'|'board'|'checks') => {
     setCue(undefined)
     compareShot(undefined)
     remember(p.id+'/view',next)
@@ -279,6 +280,13 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
     show('view')
     setCue({key:edit.review_key!,index,frame})
   }
+  if (view==='checks') return <ProjectChecks project={p} back={()=>show('view')} open={(selected,clip)=>{
+    setId(selected.id)
+    remember(p.id,selected.id)
+    remember(base(p,selected),clip.id)
+    source(clip.id)
+    show('board')
+  }}/>
   const stages = {approved:t('Approved version on file','Onaylı sürüm mevcut'),
     review:t('Under review','İncelemede'), rehearsal:t('Rehearsal','Prova')}
   return <>
@@ -292,6 +300,9 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
       <div className="row flex-wrap gap-x-5 text-sm">
         <span><span className="numbers mr-2 text-ink/70">{work.revision}</span>
           <span className="font-medium text-accent">{stages[work.stage]}</span></span>
+        {!compare && <button type="button" data-project-checks-open className="secondary" onClick={()=>show('checks')}>
+          <ListChecksIcon size={18}/>{t('Project checks','Proje kontrolleri')}
+        </button>}
         {compare
           ? <button data-compare-close className="secondary" onClick={()=>show(fromShot ? 'board':'view')}>
               <CaretLeftIcon size={17}/>{fromShot ? t('Back to storyboard','Çekim panosuna dön') : t('Back to media','Medyaya dön')}

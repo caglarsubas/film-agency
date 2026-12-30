@@ -105,8 +105,8 @@ export function ShotChecks({endpoint,clip,labels,open,review,versions,drafts,ref
       </button>
     </div>
     <p className="text-ink/75">{t(
-      'Latest saved versions only. Notes show what was recorded. Their content and the footage still need review. Panel unchecked. No shooting permission.',
-      'Yalnız son kayıtlı sürümler taranır. Notların içeriği ve görüntü ayrıca incelenmeli. Panel denetlenmedi. Çekim izni verilmez.')}</p>
+      'Latest saved versions only. Markers can be chapters or review cues. Verify actual cuts in the player. Panel unchecked. No shooting permission.',
+      'Yalnız son kayıtlı sürümler taranır. İşaretler bölüm veya inceleme noktası olabilir. Kesmeleri oynatıcıda kontrol edin. Panel denetlenmedi. Çekim izni verilmez.')}</p>
     <Pointers report={data} labels={labels}/>
     {stale && <div className="row flex-wrap" role="alert">
       {t('A saved brief or reference changed. Reload the storyboard before opening a shot.',

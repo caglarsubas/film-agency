@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T11:50:15+08:00
+Son güncelleme • 2026-12-30T12:08:47+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -151,6 +151,13 @@ Son güncelleme • 2026-12-30T11:50:15+08:00
 - 85 ölçüt korundu. Hazırlık sorusu ve görüntü denetimi aynı kural kimliğinden okunur. Bu yerel ek, kayıtlı kanıtların varlığıyla sınırlıdır. Boşlukları, değişen referansları ve eksik komşu notlarını gösterir. Kural etkinliği, insan kabulü, yetki, izin ve kuyruk değişmez. Raporun panel durumu denetlenmedi olarak kalır.
 - İlk tam turda iki tarayıcı testi eski oynatma adresini ve birden fazla öğeyi seçen açma düğmesini bekledi. Aynı sürümü doğrulayan istekler ve ilgili denetimin seçimi ile tam tur yeniden geçti. İki dilde ve iki temada 320–1480 piksel arasında altı genişlik denendi. Temiz kopya testi ve yerel uygulama geçişi tamamlandı.
 
+## Proje kontrolleri ve yerel API
+
+- **Project checks** her çalışmanın işaretli kurgularını ve mikslerini aynı ekranda gösterir. Kullanıcı eksik notları, açık bulguları, referans durumlarını ve işaretsiz başlangıçları ilgili sürüme geçerek inceleyebilir. Kaynak okunamazsa sonuç boş kalır. Değişen kurgu için eski panoya geçiş yapılmaz.
+- `/api/v1/productions`, `/api/v1/shot-checks`, `/api/v1/takes`, `/api/v1/comparisons` ve oturum başlığı isteyen `/api/v1/openapi.json` eklendi. GET ile HEAD kimlikleri ayrıldı. Uygulama ve API aynı plan kontrollerini kullanır. Özetler salt okunur işlemde üretilir. Dosya yolu, istem ve gözlem metni özetlere girmez.
+- İşaretler görüntüdeki gerçek kesmeyi kanıtlamaz. Aralıklar her kaynak için ayrı sayılır. Aynı çalışma içindeki eşit zamanlama grupları aynı kare hızı, kare sayısı ve işaret konumlarını belirtir. Görüntü eşitliği, etkin kural veya onay çıkarılmaz.
+- 47 hedefli test, TypeScript ve Vite geçti. Kapsam, doğrulanamayan medya, aynı işaretlere sahip ayrı kurgular, mobil görünüm ve iki dil denendi. Sırada CLI ve MCP istemcileriyle uçtan uca test ve yerel uygulama geçişi var.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -173,7 +180,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik plan sürümleri yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
 - Docker Desktop kapalıydı. Mevcut iki hizmet kendi birimleriyle yeniden başlatıldı. Yalnız uygulama `3e001ac` ile yenilendi. Yedinci geçiş uygulandı. Uygulama geçişi sırasında PostgreSQL yeniden başlatılmadı. Tüm uygulama bağlamaları salt okunur kaldı. İki hizmet sağlıklı.
 - Kurulumda işaretli tüm kurgular için panoya, kesme geçmişine ve denetime salt okunur erişildi. Aralık toplamları ve kısmi oynatma yanıtları doğrulandı. Tarayıcıda her çalışmadan seçilen bir kurgunun ilk, orta, son kareleri, görsel sayfası, kural soruları, kesme komşuları ve gelen kutusu filtreleri sınandı. Dış istek, yazma veya sayfa hatası gözlenmedi. Görüntü konumunun doğrulanması içerik kabulü sağlamaz.
-- Kapalı olan OpenAPI belgesini imaj içinde denetim amacıyla oluştururken üç medya yolunun GET ve HEAD işlemleri için yinelenen işlem kimliği uyarısı alındı. Uygulama bu belgeyi sunmuyor. GET ve HEAD ile yerel deneme doğrulaması testten geçti.
+- Önceki imajda OpenAPI belgesini denetim amacıyla oluştururken üç medya yolunun GET ve HEAD işlemleri için yinelenen işlem kimliği uyarısı alındı. Yeni sürümde işlemler ayrıldı ve benzersiz işlem kimlikleri sınandı.
 - Yerel veritabanı yedeği ayrı bir fiziksel medya yedeği sağlamaz. M1 olumlu dış eşlemesi bekliyor.
 
 ## Mimari kararlar

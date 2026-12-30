@@ -193,7 +193,8 @@ def listing(session: library.Session):
                 clips=[clip.model_dump() for clip in clips])
 
 
-@router.api_route("/clips/{clip}", methods=["GET", "HEAD"])
+@router.get("/clips/{clip}")
+@router.head("/clips/{clip}")
 def play(request: Request, clip: str):
     root, _, _, clips = _read()
     return library.serve(root, library.select(clips, clip).source, request)

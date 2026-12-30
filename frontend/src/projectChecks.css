@@ -1,0 +1,20 @@
+.project-checks {
+  container: project-checks / inline-size;
+  overflow-wrap: anywhere;
+}
+.project-checks table { width: 100%; table-layout: fixed; text-align: left; font-size: .875rem; }
+.project-checks tr { border-top: 1px solid rgb(var(--silver) / .65); }
+.project-checks :is(th, td) { vertical-align: top; padding: 1rem .75rem 1rem 0; font-weight: 400; }
+.project-checks thead th { padding-block: .75rem; color: rgb(var(--ink) / .7); font-weight: 500; }
+.project-checks thead th:first-child { width: 32%; }
+.project-checks td > [aria-hidden] { display: none; }
+.project-checks tbody button { margin-block: -.65rem; padding-block: .65rem; min-height: 44px; }
+.project-checks tbody button:hover { text-decoration: underline; }
+@container project-checks (max-width: 760px) {
+  .project-checks :is(table, tbody) { display: block; }
+  .project-checks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .project-checks tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; padding-block: 1rem; }
+  .project-checks :is(th,td) { padding: 0; }
+  .project-checks :is(th,td[colspan]) { grid-column: 1/-1; }
+  .project-checks td > [aria-hidden] { display: block; color: rgb(var(--ink) / .7); font-weight: 500; }
+}
