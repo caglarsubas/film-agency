@@ -11,8 +11,8 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from araclar import collect_results as collector, draft_archive, rest_history
-from backend import collected, library
+from araclar import collect_results as collector, director_frames, draft_archive, rest_history
+from backend import collected, director, library
 from backend.main import app
 from backend.tests.test_pilot_videos import make_clip
 from backend.tests.test_rest_history import item, loop
@@ -316,6 +316,172 @@ class CollectionTests(TestCase):
             self.assertEqual(row.get("continuity"), cue if frames == [12, 35] else None)
         guide.write_bytes(b"x" * len(data))
         self.assertNotIn("continuity", self.report()["items"][0])
+
+    def director_card(self):
+        collector.collect(self.root, pages(self.hg))
+        data = self.media["brioi"]
+        window = dict(edit="older", start=10, stop=30, fps=12.0, frames=60, size=len(data), sha256=digest(data))
+        (self.view / ("guide-" + digest(data) + ".mp4")).write_bytes(data)
+        cue = dict(scope="review", check="eyeline", frames=[0, 59], length=60, fps=12.0, guide_frames=[9, 10])
+        proof = self.audit("historical", [], work=None, revision=None, window=window, match_note="layer",
+                           evidence=dict(history={"record": 1}, visual={"checked": 1}, continuity=cue))
+        collector.collect(self.root)
+        row, = self.report()["items"]
+        self.assertEqual(row["continuity"], cue)
+        # The guide can show adjacent context outside the matching interval.
+        pair = dict(title=dict(en="Compare the turn", tr="Dönüşü karşılaştır"),
+                    left=dict(label=dict(en="Last source", tr="Son kaynak"), kind="source", frame=59),
+                    right=dict(label=dict(en="Before cut", tr="Kesme öncesi"), kind="guide", frame=9))
+        return director.Card(id=row["id"], proof=proof.stem, project="one", number=1, basis="director",
+                             title=dict(en="Doorway", tr="Kapı eşiği"),
+                             history=dict(en="Keep the original axis.", tr="İlk aksı koru."),
+                             observation=dict(en="The actor turns.", tr="Oyuncu dönüyor."),
+                             recommendation=dict(en="Check the door.", tr="Kapıyı kontrol et."), pairs=[pair])
+
+    def test_director_board_is_separate_read_only_and_uses_verified_images(self):
+        url = "/api/collected/director"
+        card = self.director_card()
+        self.assertEqual(self.client.get(url).json(), dict(allowed=False, cases=[], unavailable=0))
+        index = self.view / "collection.json"
+        original = index.read_bytes()
+        board = director_frames.prepare(self.root, [card])
+        self.assertEqual(index.read_bytes(), original)
+        self.assertEqual(director.Board.model_validate_json((self.view / "director.json").read_bytes()), board)
+        report = self.report()
+        for value in (card.title.en, card.history.tr, card.observation.en, card.recommendation.tr, card.proof, "still-"):
+            self.assertNotIn(value, str(report))
+        before = {p: p.read_bytes() for p in self.local.rglob("*") if p.is_file()}
+        request = self.client.build_request("GET", url)
+        del request.headers["X-Session-Id"]
+        self.assertEqual(self.client.send(request).status_code, 422)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        for value in (card.proof, self.hg["id"], "private test", "still-", "sha256"):
+            self.assertNotIn(value, response.text)
+        result = response.json()
+        self.assertIs(result["allowed"], False)
+        self.assertEqual(result["unavailable"], 0)
+        case, = result["cases"]
+        self.assertEqual((case["id"], case["basis"], case["history"]), (card.id, "director", card.history.model_dump()))
+        pair, = case["pairs"]
+        images = board.cases[0].images
+        self.assertNotEqual(images[0].digest, images[1].digest)
+        self.assertEqual(self.client.post(url).status_code, 405)
+        for side, frame, kind, edit, photo in (("left", 59, "source", None, images[0]),
+                                                ("right", 9, "guide", "older", images[1])):
+            row = pair[side]
+            self.assertEqual((row["frame"], row["kind"], row["edit"], row["fps"]), (frame, kind, edit, 12.0))
+            image = self.client.get(row["url"])
+            self.assertEqual(image.headers["content-type"], "image/jpeg")
+            self.assertTrue(image.content.startswith(b"\xff\xd8"))
+            self.assertEqual(digest(image.content), photo.digest)
+            self.assertEqual(self.client.get(row["url"], headers={"Sec-Fetch-Site": "cross-site"}).status_code, 403)
+            self.assertEqual(self.client.post(row["url"]).status_code, 405)
+        self.assertEqual({p: p.read_bytes() for p in self.local.rglob("*") if p.is_file()}, before)
+
+    def test_director_stale_files_and_replaced_evidence_hide_case_and_old_url(self):
+        url = "/api/collected/director"
+        card = self.director_card()
+        case, = director_frames.prepare(self.root, [card]).cases
+        self.mount()
+        entry, = collected.read(self.local).items
+        still = self.client.get(url).json()["cases"][0]["pairs"][0]["left"]["url"]
+        hidden = dict(allowed=False, cases=[], unavailable=1)
+        for media in (entry.source, entry.resolution.window.media(), case.images[0].source()):
+            file = self.local / media.path
+            good = file.read_bytes()
+            file.write_bytes(b"x" * len(good))
+            self.assertEqual(self.client.get(url).json(), hidden)
+            self.assertIn(self.client.get(still).status_code, (404, 409))
+            file.write_bytes(good)
+            self.assertEqual(self.client.get(still).status_code, 200)
+        change = library.Text(en="Inspect both angles.", tr="İki açıyı da incele.")
+        new = card.model_copy(update={"recommendation": change})
+        director_frames.prepare(self.root, [new])
+        self.mount()
+        self.assertEqual(self.client.get(still).status_code, 404)
+        updated = self.client.get(url).json()["cases"][0]["pairs"][0]["left"]["url"]
+        self.assertNotEqual(updated, still)
+        # A valid replacement proof for the same media must not inherit old notes.
+        proof = json.loads((self.data / "evidence" / (card.proof + ".json")).read_bytes())
+        window = proof.pop("resolution")["window"]
+        proof["history"]["record"] = 2
+        self.audit("historical", [], work=None, revision=None, window=window, match_note="layer", evidence=proof)
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["status"], "linked")
+        self.assertEqual(self.client.get(url).json(), hidden)
+        self.assertEqual(self.client.get(updated).status_code, 404)
+
+    def test_director_rejects_out_of_range_frames_and_duplicate_cards(self):
+        card = self.director_card()
+        for side in ("left", "right"):
+            bad = card.model_copy(deep=True)
+            getattr(bad.pairs[0], side).frame = 60
+            with self.assertRaises((ValueError, RuntimeError)):
+                director_frames.prepare(self.root, [bad])
+        with self.assertRaises((ValueError, RuntimeError)):
+            director_frames.prepare(self.root, [card.model_copy(update={"project": "two"})])
+        self.assertFalse((self.view / "director.json").exists())
+        case, = director_frames.prepare(self.root, [card]).cases
+        before = (self.view / "director.json").read_bytes()
+        with self.assertRaises((ValueError, RuntimeError)):
+            director_frames.prepare(self.root, [card, card.model_copy(update={"number": 2})])
+        with self.assertRaises(ValueError):
+            director.Board(version=1, cases=[case, case.model_copy(update={"id": "result-" + "a"*24})])
+        self.assertEqual((self.view / "director.json").read_bytes(), before)
+
+    def test_comparison_screening_is_context_only_and_has_an_independent_clock(self):
+        card = self.director_card()
+        entry = self.media["brioi"]
+        side = card.pairs[0].right
+        side.kind = "reference"
+        side.reference = director.Reference(project="one",edit="earlier",sha256=digest(entry),size=len(entry),
+                                            fps=12.0,frames=60)
+        for key, wrong in (("project","two"), ("fps",24.0), ("frames",59)):
+            bad = card.model_copy(deep=True)
+            setattr(bad.pairs[0].right.reference,key,wrong)
+            with self.assertRaises(ValueError):
+                director_frames.prepare(self.root,[bad])
+        director_frames.prepare(self.root,[card])
+        self.mount()
+        data = self.client.get("/api/collected/director").json()
+        reference = data["cases"][0]["pairs"][0]["right"]
+        self.assertEqual((reference["id"],reference["edit"]), (None,"earlier"))
+        self.assertEqual(self.client.get(reference["url"]).status_code,200)
+
+    def test_director_comparison_requires_an_independent_pin_within_the_same_project(self):
+        card = self.director_card()
+        second = dict(generation(), params=dict(self.hg["params"], draft=False))
+        self.hg_get.side_effect = lambda url, dst: dst.write_bytes(self.media["loopling"])
+        collector.collect(self.root, pages(second))
+        decisions = self.data / "resolutions.json"
+        original = json.loads(decisions.read_text())
+        self.assignments[0].update(id=second["id"], sha256=digest(self.media["loopling"]))
+
+        def compare(project):
+            pin = self.audit("rehearsal", ["A1"], project=project, work=None, revision=None)
+            decisions.write_text(json.dumps(original + json.loads(decisions.read_text())))
+            collector.collect(self.root)
+            self.mount()
+            other, = [e for e in collected.read(self.local).items if e.id != card.id]
+            self.assertEqual(other.resolution.evidence_sha256, pin.stem)
+            card.pairs[0].right = director.Moment(label=card.title, kind="source", frame=0,
+                                                  other=director.Pin(id=other.id, proof=pin.stem))
+            return other.id
+
+        compare("two")
+        with self.assertRaises((ValueError, RuntimeError)):
+            director_frames.prepare(self.root, [card])
+        other_id = compare("one")
+        director_frames.prepare(self.root, [card])
+        self.mount()
+        url = "/api/collected/director"
+        pair, = self.client.get(url).json()["cases"][0]["pairs"]
+        self.assertEqual((pair["left"]["id"], pair["right"]["id"]), (card.id, other_id))
+        compare("two")
+        self.assertEqual(self.client.get(url).json()["unavailable"], 1)
+        self.assertEqual(self.client.get(pair["left"]["url"]).status_code, 404)
 
     def test_director_can_identify_a_failed_rehearsal_without_promoting_it(self):
         collector.collect(self.root, pages(self.hg))

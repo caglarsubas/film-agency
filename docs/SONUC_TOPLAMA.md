@@ -130,3 +130,16 @@ Komut işlem öncesi dosya özetini ve çözümleme sırasında kare sayısını
 arıza kanıtı sayılmaz. Komut karar yazmaz. Yönetmen görüşü, seçilen katman ve
 komşu planlar incelendikten sonra özel kanıt güncellenir ve çevrimdışı
 `--reconcile` çalıştırılır.
+
+### Yönetmen karşılaştırmaları
+
+Yerel operatör, yönetmen incelemesine ayrılan kaynaklar için ayrı bir
+`collection-input/director.json` listesi hazırlayabilir. Yalnızca paylaşılacak
+özetleri yazın. Dosyayı macOS üzerinde sahibi dışında erişime kapatın.
+Özel oturum geçmişini veya üretim komutlarını eklemeyin.
+
+- Her `Card` kaydı sonuç kimliği, kanıt özeti, yapım, sabit inceleme numarası ve iki dilde başlık, geçmiş, gözlem, öneri taşır. `basis` değeri yönetmen görüşünü (`director`), yapım ekibi incelemesini (`production`) ve çekim tarifini (`brief`) birbirinden ayırır.
+- Her çiftin en az bir tarafı ilgili çekime veya onun doğrulanmış kurgu kaydına bağlı olmalıdır. Kareler sıfırdan başlar. Başka bir çekim için aynı yapımdan ayrı sonuç ve kanıt özeti gerekir.
+- Ek bir geçmiş kurgunun `reference` alanı yapım, sürüm, dosya özeti, bayt, kare sayısı ve kare hızını sabitler. Yerel operatör yapım ve sürüm bilgisini arşivden doğrular. Araç, salt okunur kaynak olarak `collected/view/guide-<sha256>.mp4` dosyasını doğrular. Bu bağlam bir plan eşlemesi oluşturmaz.
+- `.venv/bin/python -B -m araclar.director_frames` kaynağı doğrulayarak seçili kareleri yerelde çözer. Başarılı olursa karşılaştırma dizinini tek işlemde değiştirir. Test örnekleri `backend/tests/test_collect_results.py` içindedir.
+- Oturum başlıklı `GET /api/collected/director` yalnızca doğrulanmış kartları döndürür. Eksik veya güncelliğini kaybetmiş kartlar `unavailable` sayısına eklenir. Normal sonuç listesi özel kart metinlerini taşımaz. Görüntüleme onay, atama, çekim veya harcamaya yol açmaz.
