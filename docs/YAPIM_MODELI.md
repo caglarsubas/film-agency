@@ -34,6 +34,30 @@ En az iki plan işareti olan bir çalışma açın. **Storyboard** içinde **Sou
 
 Kaynak kimliği, çalışma sürümü, dosya, zaman tabanı veya plan işaretleri değişirse eski notlar yeni kurguya taşınmaz. Referansın kaynağı veya ayarları değişince eski bağlantı kullanılamaz. Aynı adlı başka bir klip otomatik bağlanmaz. Sağlayıcısı bilinen bir deneme seçtiğinizde **Compare models** ile o klibe geçebilirsiniz. Diğer sağlayıcılarda yalnız plan ve deneme kodları eksiksiz ve eşleşme tekil olduğunda bir klip önerilir. Eksik kodları kendiniz girin. Karşılaştırma taslağı çekim panosundan ayrı tutulur. Notlar isteme dönüştürülmez. Referans seçimi çekim veya teslim onayı vermez.
 
+### Çekim Öncesi ve plan kontrolleri
+
+**Storyboard → Shot checks** seçili kurgunun son kayıtlı plan sürümlerini birlikte gösterir. **Refresh checks** güncel durumu tekrar okur. Bir planın adına tıklamak notlarına, **Review** doğrudan o plana giriş kesmesine götürür. Açık bulgu ve engel filtreleri etkilenen planları sayar. Bir kesme yalnız giriş yaptığı planda sayılır. Aynı kesmenin bulguları her iki komşudan da açılabilir.
+
+- Başlangıç karesi dahildir. Bitiş sınırı sonraki işarettir ve aralığa girmez. Son sınır klibin kare sayısıdır. İşaretsiz giriş görünür ama bu bölüme plan veya kesme atanmaz. Hesap yalnız seçili kurgunun mevcut işaretlerinden yapılır. Kaynakta kaç kare kullanıldığı veya kurgunun yaratıcı olarak doğru olduğu çıkarılamaz.
+- Sekmedeki değişiklikler kaydedilene kadar rapora girmez. Altı alanın doluluğu son sürümden hesaplanır. Boşluklardan oluşan not eksik sayılır. Eski sürümden değer alınmaz. Notlar eksik de kaydedilebilir.
+- **Compare cut notes** önceki kapanış ile yeni açılış hareketini ve iki plandaki süreklilik ayrıntılarını yan yana getirir. Yer, yön, bakış, ışık, giysi ve nesne konumlarını insan değerlendirir. Metinler farklı olsa bile bu tek başına kusur sayılmaz. İki taraf da boşsa karşılaştırma açılmaz.
+- Referans isteğe bağlıdır. Seçildiyse yerel dosya içeriği, boyutu, biçimi ve deneme bilgileri kaydedilen sürümle eşleşmelidir. Eşleşme hak, kaynak doğruluğu veya kullanım izni sağlamaz. Bağlantı değişirse eski referans yeni dosyayla doldurulmaz.
+- Bulguların son durumları ve kayıtlı notlar aynı salt okunur PostgreSQL işleminde alınır. Görüntü incelemesinde açık bulgu, açık engel ve tekrar incelenen bulgu ayrıdır. Bulgu kaydının bulunmaması ve yeniden inceleme kabul sonucu oluşturmaz.
+
+**Related Çekim Öncesi rules** mevcut 85 ölçüte başvuru sağlar. Konu seçimi çekim öncesi soruyu ve görüntü hazır olduğunda yapılacak denetimi birlikte gösterir. İlgili kimlikler okuma kolaylığı sağlar. Katalogdaki bir kurgudan etkin başvuru, koşullu ölçütler veya panel izni çıkarılmaz. Yerel raporda panel durumu her zaman `unchecked` ve izin `false` kalır.
+
+| İş akışı | Çekimden önce kullanılabilecek ölçütler | Daha sonra gereken kanıt |
+| --- | --- | --- |
+| Stüdyo ve kaynaklar | 3.1, 13.1–13.2, 14.1–14.3 ile sürüm, yetki, sınırlar ve kullanım koşulları | Gerçekte kullanılan kaynaklar ve sürümler |
+| Yapım sorumlusu | 16.1–16.2 ile eksik girdiler ve çekim kararı | 16.4–16.5 ile düzeltme, tekrar inceleme ve ayrı kabul |
+| Plan tasarımı | 6.1, 7.1, 7.3, 8.1 ile olay, kamera ve ışık | Kayıtlı plana göre görüntünün izlenmesi |
+| Hareket | 1.2–1.3, 3.5 ile süre ve hareket. Kapsama göre 12.2–12.4 | Gerçek zamanlama, tam hareket ve kullanılan üretim ayarları |
+| Süreklilik | 1.1, 1.9 ile mekân ve komşu planların ilişkisi | 16.3–16.4 ile plan ve sahnenin bütünü, iki komşu kesmenin tekrar incelenmesi |
+| Kurgu ve ses | 11.2 ile kesme ve ses köprüsü. Kapsama göre 10.4 ve 11.4 | Gerçek kurgu, ses eşlemesi, yazı okunurluğu ve kullanım belgeleri |
+| Teslim | 15.1, 15.3 ile hedef biçim ve test yöntemi | Dışa aktarılmış dosyanın çözülmesi, oynatılması ve insan kabulü |
+
+Bu tablo iş bölümü önerisidir. Görüntü, ses ve teslim incelemelerinin tamamı otomatikleşmedi. Kural metni, koşullu etkinlik, başvuru imzaları, bağımsız QC ve M1 eşleme mantığı korunur.
+
 ### Kesme noktalarını inceleme
 
 Plan işaretleri bulunan bir klipte **Review cut boundaries** oynatmayı durdurur. Önceki planın son karesi, seçili planın ilk ve son kareleri ile sonraki planın ilk karesi birlikte görünür. Bir önizlemeyi seçerek ana oynatıcıda büyütün. İncelenen planı değiştirmek için okları veya **Jump to a shot** listesini kullanın.

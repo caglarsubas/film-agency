@@ -8,7 +8,7 @@ Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler
 
 Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir videoyu taslağa bağlayabilirsiniz](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları). **Archive health** ile [katalog ve arşiv kopyalarını ayrı ayrı kontrol edebilirsiniz](docs/TASLAK_ARSIVI.md#kaynak-bazında-kontrol). Gerçek gönderim yapılmaz.
 
-**Storyboard** ile [işaretli bir kurgunun planlarını ve sürümlü notlarını](docs/YAPIM_MODELI.md#çekim-panosu) açabilirsiniz. **Contact sheet** her planın orta karesini gösterir.
+**Storyboard** ile [işaretli bir kurgunun planlarını ve sürümlü notlarını](docs/YAPIM_MODELI.md#çekim-panosu) açabilirsiniz. **Contact sheet** her planın orta karesini gösterir. **Shot checks** altında [Çekim Öncesi sorularını açabilir, kayıtlı notları karşılaştırabilir ve açık bulguları süzebilirsiniz](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri).
 
 Plan işaretleri olan bir klipte **Review cut boundaries** ile [kesme noktalarını inceleyebilirsiniz](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme). Önizlemelerden birini seçtiğinizde oynatıcı ilgili kareye gider. İki işaretli planın birleştiği yerde **Continuity** ile [karelere bağlı bulgu kaydedip tekrar inceleyebilirsiniz](docs/YAPIM_MODELI.md#süreklilik-bulguları).
 

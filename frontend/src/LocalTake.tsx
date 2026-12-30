@@ -67,9 +67,10 @@ function Instructions({labels, selected, disabled, available, onChecking, onLink
       const matches = scope.clips.filter(c => c.group === 'take' && c.local_import === true
         && c.provider === provider && c.model === model && c.plan === plan && c.take === take)
       if (matches.length !== 1) return setResult(matches.length ? 'error' : 'missing')
-      const id = matches[0].id
+      const {id, take_key} = matches[0]
+      if (!take_key) return setResult('error')
       const response = await fetch('/api/library/' + encodeURIComponent(project) + '/' +
-        encodeURIComponent(work) + '/clips/' + encodeURIComponent(id), {
+        encodeURIComponent(work) + '/clips/' + encodeURIComponent(id) + '?take_key=' + encodeURIComponent(take_key), {
         method:'HEAD', cache:'no-store', mode:'same-origin', redirect:'error',
         signal:AbortSignal.any([signal, AbortSignal.timeout(15000)]),
       })

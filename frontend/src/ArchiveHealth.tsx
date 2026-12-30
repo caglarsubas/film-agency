@@ -133,7 +133,7 @@ export function ArchiveHealth() {
       </section>
     })}
     <p className="health-copy">{t(
-      'A project link cannot replace a missing archive copy. Counts can overlap across sources. These checks do not confirm a backup on another drive.',
-      'Bir proje bağlantısı kayıp arşiv kopyasının yerini tutmaz. Aynı video birden fazla kaynakta sayılabilir. Bu kontrol başka bir diskte yedek olduğunu doğrulamaz.')}</p>
+      'A project link cannot replace a missing archive copy. Counts can overlap across sources. Copies on this Mac share the risk of disk failure.',
+      'Bir proje bağlantısı kayıp arşiv kopyasının yerini tutmaz. Aynı video birden fazla kaynakta sayılabilir. Disk arızası bu Mac’teki tüm kopyaları etkileyebilir.')}</p>
   </div>
 }

@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from backend import db, library
-from backend.continuity import ReviewKey
+from backend.continuity import ReviewKey, current_findings
 
 router = APIRouter(prefix="/api/library/{project}/{work}/clips/{clip}/storyboard")
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
@@ -75,6 +75,60 @@ def _public(row, pin, key):
 
 
 _SCOPE = "project_id=%s AND work_id=%s AND clip_id=%s AND review_key=%s"
+
+# Reading pointers only. Never infer panel activation from a library work.
+NOTE_RULES = dict(intent=["6.1"], entry=["1.3"], exit=["1.3"], camera=["7.1", "7.3"],
+                  lighting=["8.1"], continuity=["1.1", "1.9"])
+GUIDANCE = dict(**NOTE_RULES, timing=["1.2", "3.5"], handoff=["1.9", "11.2"],
+                reference=["12.1", "14.1"], review=["16.3", "16.4"])
+
+
+@router.get("/preflight")
+def preflight(project: str, work: str, clip: str, session: library.Session, review_key: ReviewKey):
+    """Inventory evidence in the current marked edit, without grading its content."""
+    scope = (project, work, clip, review_key)
+    edit, reference = _scope(*scope)
+    with db.connect() as conn:
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        rows = conn.execute(f"""SELECT DISTINCT ON (frame) frame, version, payload, take_pin
+            FROM storyboard_versions WHERE {_SCOPE} ORDER BY frame, version DESC""", scope)
+        latest = {row["frame"]: row for row in rows}
+        findings = current_findings(conn, scope)
+
+    # Report a cut once, on the incoming side. No finding is not a review.
+    counts = {}
+    for event in findings:
+        totals = counts.setdefault(event["cut_frame"], dict(open=0, blockers=0, rechecked=0))
+        totals[event["status"]] += 1
+        if event["status"] == "open" and event["severity"] == "blocker":
+            totals["blockers"] += 1
+
+    pins = {}
+    starts = [m.frame for m in edit.markers]
+    shots = []
+    for start, stop in zip(starts, starts[1:] + [edit.frames], strict=True):
+        row = latest.get(start, {})
+        notes = row.get("payload", {})
+        missing = [field for field in NOTE_RULES if not notes.get(field, "").strip()]
+        take = notes.get("take_id")
+        state = "none"
+        if take is not None:
+            if take not in pins:
+                pins[take] = reference(take)[0]
+            state = "verified" if pins[take] and pins[take] == row["take_pin"] else "changed"
+        incoming = None
+        if shots:
+            gaps = []
+            if "exit" in shots[-1]["missing"]:
+                gaps.append("previous_exit")
+            if "entry" in missing:
+                gaps.append("entry")
+            incoming = dict(frame=start, missing=gaps,
+                            **counts.get(start, dict(open=0, blockers=0, rechecked=0)))
+        shots.append(dict(frame=start, end_exclusive=stop, version=row.get("version", 0),
+                          missing=missing, reference=state, incoming=incoming))
+    return dict(review_key=review_key, unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
+                edition=db.EDITION, panel="unchecked", allowed=False)
 
 
 @router.get("")

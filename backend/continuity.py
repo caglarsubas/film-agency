@@ -59,14 +59,17 @@ _RESULT = """SELECT f.request_id, f.cut_frame, f.severity, f.owner, f.observatio
              AND f.clip_id=%s AND f.review_key=%s"""
 
 
+def current_findings(conn, scope):
+    return conn.execute(_RESULT + """
+            AND NOT EXISTS (SELECT 1 FROM continuity_events n WHERE n.previous_id=e.request_id)
+            ORDER BY f.cut_frame, f.created_at DESC, f.request_id""", scope).fetchall()
+
+
 @router.get("")
 def history(project: str, work: str, clip: str, session: library.Session, review_key: ReviewKey):
     _verified(project, work, clip, review_key)
     with db.connect() as conn:
-        rows = conn.execute(_RESULT + """
-            AND NOT EXISTS (SELECT 1 FROM continuity_events n WHERE n.previous_id=e.request_id)
-            ORDER BY f.cut_frame, f.created_at DESC, f.request_id""",
-            (project, work, clip, review_key)).fetchall()
+        rows = current_findings(conn, (project, work, clip, review_key))
     return dict(items=rows, allowed=False)
 
 

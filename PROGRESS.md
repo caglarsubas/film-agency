@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T11:41:05+08:00
+Son güncelleme • 2026-12-30T11:46:29+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -143,8 +143,13 @@ Son güncelleme • 2026-12-30T11:41:05+08:00
 ## Çekim panosu
 
 - [Çekim panosunda](docs/YAPIM_MODELI.md#çekim-panosu) kaynak seçimi, altışar planlık görsel sayfalar, ilk, orta ve son kareler, sürümlü plan notları ve yerel referans deneme bulunur. Kesme incelemesine ve üç sağlayıcı karşılaştırmasına geçilebilir. Belirsiz eşleşmeler boş kalır.
-- Yedinci geçiş plan kayıtlarını kurgu, işaret ve sürüme bağlar. Değişen referans, eşzamanlı kayıt, yeniden deneme, tek karelik plan, iki dil ve mobil gezinme dahil 29 hedefli test geçti. TypeScript ve Vite geçti. Uygulama geçişi tam test turundan sonra yapılacak.
-- Sıradaki iş mevcut Çekim Öncesi ölçütleri ile kayıtlı plan kanıtlarını yan yana göstermek. Panel, iş kuyruğu ve izin durumu değişmedi.
+- Yedinci geçiş plan kayıtlarını kurgu, işaret ve sürüme bağlar. Değişen referans, eşzamanlı kayıt, yeniden deneme, tek karelik plan, iki dil ve mobil gezinme dahil 29 hedefli test geçti. TypeScript ve Vite geçti.
+
+## Çekim Öncesi ve yedi iş akışı
+
+- [Plan kontrolleri](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri) son kayıtlı sürümü, altı not alanını, bitiş ile sonraki başlangıcı ve referans dosyasını aynı kurgu içinde denetler. İki planın hareket ve süreklilik notları yan yana açılır. Giriş kesmesi bir kez sayılır. Açık engeller ve yeniden incelemeler ayrı görünür. Doğrulama ve oynatma aynı deneme sürümünü kullanır.
+- 85 ölçüt korundu. Hazırlık sorusu ve görüntü denetimi aynı kural kimliğinden okunur. Bu yerel ek, kayıtlı kanıtların varlığıyla sınırlıdır. Boşlukları, değişen referansları ve eksik komşu notlarını gösterir. Kural etkinliği, insan kabulü, yetki, izin ve kuyruk değişmez. Raporun panel durumu denetlenmedi olarak kalır.
+- İlk tam turda iki tarayıcı testi eski oynatma adresini ve birden fazla öğeyi seçen açma düğmesini bekledi. Aynı sürümü doğrulayan istekler ve ilgili denetimin seçimi ile tam tur yeniden geçti. İki dilde ve iki temada 320–1480 piksel arasında altı genişlik denendi. Sırada temiz kopya ve yerel uygulamanın güncellenmesi var.
 
 ## Son tam test turu
 
@@ -155,15 +160,15 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | Geçici PostgreSQL üzerinde 118 test geçti. Atlanan test yok. |
-| Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü ve kesme noktaları sınandı. |
+| Uygulama | Geçici PostgreSQL üzerinde 137 test geçti. Atlanan test yok. |
+| Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
 | Temiz Git kopyası | `e8971b8` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 114 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 149 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 130 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 168 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 130 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
-## Yerel kurulum doğrulaması
+## Yerel kurulum doğrulaması · önceki sürüm
 
 - Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik bulgu geçmişi yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
 - Uygulama yerel arayüzde güncellendi. Veritabanı hizmeti kesintisiz çalıştı. Tüm bağlamalar salt okunur kaldı. İki hizmet sağlıklı. Güncelleme sonrasındaki salt okunur tarayıcı denetiminde komşu karelerin konumları, grup filtreleri ve oynatma kontrol edildi. Dış istek, yazma veya sayfa hatası gözlenmedi.

@@ -76,6 +76,105 @@ class StoryboardTests(TestCase):
             self.assertIs(result.json()["allowed"], False)
             return result.json()["items"]
 
+    def preflight(self, key=None, status=200):
+        result = self.client.get(self.url + "/preflight", params=dict(review_key=key or self.key),
+                                 headers={"X-Session-Id": uid()})
+        self.assertEqual(result.status_code, status)
+        if status == 200:
+            data = result.json()
+            self.assertIs(data["allowed"], False)
+            self.assertEqual(data["panel"], "unchecked")
+            self.assertEqual(data["review_key"], key or self.key)
+            return data
+
+    def test_preflight_unmarked_intro_is_not_a_shot_or_a_cut(self):
+        url = self.url + "/preflight"
+        self.assertEqual(self.client.get(url, params=dict(review_key=self.key)).status_code, 422)
+        self.assertEqual(self.client.get(url, headers={"X-Session-Id": uid()}).status_code, 422)
+        self.cut["markers"] = self.cut["markers"][1:]
+        self.write()
+        self.preflight(status=409)
+        key = self.projects()[0]["works"][0]["clips"][0]["review_key"]
+        data = self.preflight(key)
+        self.assertEqual(data["unmarked_frames"], 1)
+        first, last = data["shots"]
+        self.assertEqual((first["frame"], first["end_exclusive"], last["frame"], last["end_exclusive"]),
+                         (1, 6, 6, 12))
+        self.assertIsNone(first["incoming"])
+        self.assertEqual(last["incoming"]["frame"], 6)
+        self.assertCountEqual(last["incoming"]["missing"], ["previous_exit", "entry"])
+        self.assertEqual(self.history(key=key), [])
+
+    def test_preflight_uses_latest_notes_per_shot_without_inheriting_fields(self):
+        full = self.body | dict(entry="Enter", exit="Leave", camera="Pan", lighting="Soft", continuity="Left")
+        self.post(full)
+        self.post(self.body | dict(request_id=uid(), frame=1, entry="Walk", exit="Turn"))
+        first, second, last = self.preflight()["shots"]
+        self.assertEqual((first["frame"], first["end_exclusive"], first["version"]), (0, 1, 1))
+        self.assertEqual(first["missing"], [])
+        self.assertEqual(second["incoming"]["missing"], [])
+        self.assertEqual(last["version"], 0)
+        self.assertCountEqual(last["missing"], ["intent", "entry", "exit", "camera", "lighting", "continuity"])
+        self.assertEqual(last["incoming"]["missing"], ["entry"])
+        self.post(full | dict(request_id=uid(), base_version=1, exit="  ", camera="\t", continuity=""))
+        data = self.preflight()
+        self.assertEqual(data["unmarked_frames"], 0)
+        first, second, last = data["shots"]
+        self.assertEqual([s["version"] for s in data["shots"]], [2, 1, 0])
+        self.assertCountEqual(first["missing"], ["exit", "camera", "continuity"])
+        self.assertEqual(second["incoming"]["missing"], ["previous_exit"])
+        self.assertEqual(last["incoming"]["missing"], ["entry"])
+
+    def test_preflight_checks_reference_against_original_take(self):
+        self.post(self.body | self.reference)
+        self.assertEqual([s["reference"] for s in self.preflight()["shots"]], ["verified", "none", "none"])
+        with patch.dict(self.take, model="Replacement"):
+            self.write()
+            self.assertEqual(self.preflight()["shots"][0]["reference"], "changed")
+        self.write()
+        self.media.write_bytes(b"else")
+        self.assertEqual(self.preflight()["shots"][0]["reference"], "changed")
+        self.edit.write_bytes(b"else")
+        self.preflight(status=409)
+
+    def test_preflight_only_references_catalog_and_does_not_export_evidence(self):
+        self.post(self.body | self.reference | dict(intent="Unpublished shot note"))
+        data = self.preflight()
+        self.assertEqual(data["edition"], db.EDITION)
+        self.assertEqual(set(data["guidance"]), {"intent", "entry", "exit", "camera", "lighting",
+                                                "continuity", "timing", "handoff", "reference", "review"})
+        catalog = {r["id"] for r in db.RULES if r["when"] == "*"}
+        for ids in data["guidance"].values():
+            self.assertTrue(ids and set(ids) <= catalog)
+        for hidden in ("Unpublished shot note", "take_key", "sha256", "take_pin", "owner", "observation",
+                       self.take["source"]["path"], self.body["request_id"], "active"):
+            self.assertNotIn(hidden, json.dumps(data))
+
+    def test_preflight_counts_current_findings_on_each_cut_and_revision(self):
+        url = self.url.removesuffix("storyboard") + "continuity"
+        finding = dict(request_id=uid(), cut_frame=1, severity="blocker", owner="Editor",
+                       observation="Direction changes.", review_key=self.key)
+        self.post(finding, url=url)
+        self.post(finding | dict(request_id=uid(), severity="minor"), url=url)
+        self.post(finding | dict(request_id=uid(), cut_frame=6), url=url)
+
+        def counts(key=None):
+            return [(cut["frame"], cut["open"], cut["blockers"], cut["rechecked"])
+                    for shot in self.preflight(key)["shots"] if (cut := shot["incoming"])]
+
+        self.assertEqual(counts(), [(1, 2, 1, 0), (6, 1, 1, 0)])
+        status_url = url + "/" + finding["request_id"] + "/status"
+        event = dict(request_id=uid(), last_event_id=finding["request_id"], status="rechecked", review_key=self.key)
+        self.post(event, url=status_url)
+        self.assertEqual(counts(), [(1, 1, 0, 1), (6, 1, 1, 0)])
+        self.post(event | dict(request_id=uid(), last_event_id=event["request_id"], status="open"), url=status_url)
+        self.assertEqual(counts(), [(1, 2, 1, 0), (6, 1, 1, 0)])
+        self.work["revision"] = "v2"
+        self.write()
+        self.preflight(status=409)
+        fresh = self.projects()[0]["works"][0]["clips"][0]["review_key"]
+        self.assertEqual(counts(fresh), [(1, 0, 0, 0), (6, 0, 0, 0)])
+
     def test_per_marker_versions_replay_and_immutable_history(self):
         def snapshot():
             with db.connect() as conn:

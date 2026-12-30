@@ -95,13 +95,19 @@ class ComparisonImportTests(TestCase):
             status = page.locator('[data-import-status="brioi"]')
             expect(status).to_have_attribute("data-result", result)
             expect(control("clip", "brioi")).to_have_value(expected_id)
+            def pinned_url(clip_id):
+                items = listing.value.json()["projects"][0]["works"][0]["clips"]
+                item, = [c for c in items if c["id"] == clip_id]
+                self.assertRegex(item["take_key"], "^[0-9a-f]{64}$")
+                return media + clip_id + "?take_key=" + item["take_key"]
+
             requests = [("GET", library)]
             if result == "linked" or rejected_id:
-                requests.append(("HEAD", media + (rejected_id or expected_id)))
+                requests.append(("HEAD", pinned_url(rejected_id or expected_id)))
             self.assertEqual(reads, requests)
             if expected_id:
                 video = control("video", "brioi")
-                expect(video).to_have_js_property("src", media + expected_id)
+                expect(video).to_have_js_property("src", pinned_url(expected_id))
                 video.evaluate("async v => { await v.play(); v.pause() }")
                 expect(video).to_have_js_property("videoWidth", TAKES["brioi"][2])
                 expect(video).to_have_js_property("error", None)

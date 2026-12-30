@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { CaretLeftIcon, CaretRightIcon, ColumnsIcon, FloppyDiskIcon, ScissorsIcon, SquaresFourIcon } from '@phosphor-icons/react'
+import { CaretLeftIcon, CaretRightIcon, ColumnsIcon, FloppyDiskIcon, ListChecksIcon, ScissorsIcon, SquaresFourIcon } from '@phosphor-icons/react'
 import { api, RequestError, session, useResource } from './api'
 import { Still } from './BoundaryReview'
+import { ShotChecks } from './ShotChecks'
 import type { Clip } from './Library'
 import { useLanguage } from './language'
 import './storyboard.css'
@@ -59,6 +60,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
   const [versions,setVersions]=useState(history)
   const [past,inspect]=useState<number>()
   const [sheet,setSheet]=useState<number>()
+  const [checking,showChecks]=useState(false)
   const [pending,saving]=useState(false)
   const [error,fail]=useState<number>()
   const [storageError,warn]=useState(false)
@@ -93,10 +95,14 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
     lighting:t('Lighting','Işık'),continuity:t('Continuity anchors','Süreklilik ayrıntıları')}
   const duration=(n:number)=>new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(n/fps)+' '+t('s','sn')
   const frames=(i:number)=>(markers[i+1]?.frame ?? clip.frames)-markers[i].frame
-  const savedFrames=new Set(versions.map(v=>v.frame))
+  const latestVersions=new Map<number,Saved>()
+  for (const v of versions) {
+    if (v.version>(latestVersions.get(v.frame)?.version ?? 0)) latestVersions.set(v.frame,v)
+  }
   function move(i:number) {
     if (i<0 || i>=markers.length || pending) return
     setSheet(undefined)
+    showChecks(false)
     inspect(undefined)
     fail(undefined)
     select(i)
@@ -108,7 +114,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
     const parent=list.current
     if (row.offsetTop < parent.scrollTop || row.offsetTop+row.offsetHeight > parent.scrollTop+parent.clientHeight)
       parent.scrollTop=row.offsetTop - (parent.clientHeight-row.offsetHeight)/2
-  },[index,sheet])
+  },[index,sheet,checking])
 
   function persist(next?:Draft) {
     try {
@@ -126,6 +132,9 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
   }
   async function save() {
     if (!draft || blocked || stale || !hasContent || missing) return
+    if (current?.take_missing && !take && !window.confirm(t(
+      'The saved reference is unavailable. Save this new version without a reference?',
+      'Önceki referans kullanılamıyor. Bu yeni sürüm referanssız kaydedilsin mi?'))) return
     saving(true)
     try {
       const result=await api<Saved>(endpoint,{method:'POST',
@@ -141,10 +150,16 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
         <h2>{t('Storyboard','Çekim panosu')}</h2>
         <p className="numbers mt-1 text-sm text-ink/70">{markers.length} {t('shots','plan')} · {duration(clip.frames)} · {Number(fps.toFixed(3))} fps</p>
       </div>
-      <button type="button" className="secondary text-sm" data-board-sheet disabled={pending}
-        onClick={()=>setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}>
-        <SquaresFourIcon size={18}/>{sheet===undefined ? t('Contact sheet','Plan görselleri') : t('Back to shot','Plana dön')}
-      </button>
+      <div className="row flex-wrap">
+        <button type="button" className="secondary text-sm" data-board-sheet disabled={pending}
+          onClick={()=>{showChecks(false);setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}}>
+          <SquaresFourIcon size={18}/>{sheet===undefined ? t('Contact sheet','Plan görselleri') : t('Back to shot','Plana dön')}
+        </button>
+        <button type="button" className="secondary text-sm" data-board-checks disabled={pending}
+          onClick={()=>{setSheet(undefined);showChecks(!checking)}}>
+          <ListChecksIcon size={18}/>{checking ? t('Back to shot','Plana dön') : t('Shot checks','Plan kontrolleri')}
+        </button>
+      </div>
       <label className="min-w-0 text-sm">{t('Source edit','Kaynak kurgu')}
         <select data-board-edit className="mt-1" value={clip.id} onChange={e=>onEdit(e.target.value)} disabled={pending}>
           {edits.map(c=><option key={c.id} value={c.id}>{c.title[language]}</option>)}
@@ -157,7 +172,10 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
     </div>
     {markers[0].frame>0 && <p className="mb-3 text-sm text-ink/70">
       {t('Unmarked opening','İşaretsiz giriş')} · {markers[0].frame} {t('frames','kare')}</p>}
-    {sheet!==undefined ? <div data-contact-sheet>
+    {checking ? <ShotChecks endpoint={endpoint} clip={clip} labels={labels} versions={latestVersions}
+      drafts={new Set(markers.filter(m=>drafts[m.frame]).map(m=>m.frame))} refresh={storageError ? undefined : reload}
+      open={move} review={i=>{move(i);onReview(i,markers[i].frame)}}/> :
+    sheet!==undefined ? <div data-contact-sheet>
       <div className="boundary-nav">
         <button type="button" disabled={!sheet} aria-label={t('Previous page','Önceki sayfa')}
           onClick={()=>setSheet(sheet-pageSize)}><CaretLeftIcon/></button>
@@ -182,7 +200,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
       <nav className="board-rail" aria-label={t('Shot list','Plan listesi')}>
         <div className="row justify-between pb-2 text-sm">
           <h3>{t('Shots','Planlar')}</h3>
-          <span className="numbers text-ink/70">{savedFrames.size} / {markers.length} {t('saved','kayıtlı')}</span>
+          <span className="numbers text-ink/70">{latestVersions.size} / {markers.length} {t('saved','kayıtlı')}</span>
         </div>
         <div className="board-list" ref={list}>
           {markers.map((m,i)=><button key={m.frame} data-board-shot={m.frame} type="button"
@@ -191,7 +209,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
             <span>{m.title[language]}
               <span className="numbers mt-1 block text-ink/70">{duration(frames(i))}
                 {drafts[m.frame] ? <span className="text-accent"> · {t('Draft','Taslak')}</span> :
-                  savedFrames.has(m.frame) && <> · {t('Saved','Kayıtlı')}</>}
+                  latestVersions.has(m.frame) && <> · {t('Saved','Kayıtlı')}</>}
               </span>
             </span>
           </button>)}
@@ -247,7 +265,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
                 </option>)}
               </select>
             </label>
-            {(missing || (!draft || prior) && (prior ?? current)?.take_missing) && <p className="mt-2 text-sm text-accent" role="status">
+            {(missing || (!take && (prior ?? current)?.take_missing)) && <p className="mt-2 text-sm text-accent" role="status">
               {t('The earlier reference changed or is unavailable.', 'Önceki referans değişti veya kullanılamıyor.')}</p>}
             {take && <div className="board-take mt-3">
               <video key={take.take_key} src={path+take.id+'?take_key='+take.take_key} controls playsInline preload="metadata"
