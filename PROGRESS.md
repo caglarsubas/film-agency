@@ -1,8 +1,8 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:45:27+08:00
+Son güncelleme • 2026-12-30T18:49:05+08:00
 
-**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
@@ -11,7 +11,7 @@ Son güncelleme • 2026-12-30T18:45:27+08:00
 | M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Bağlı panelde 0/3 sentetik örnek bulundu. Pilotun dış eşlemesi açık |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi ve Loopling API erişimi, hesaba özel teklifler, kapasite ve pilotun dış eşlemesi bekliyor |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -402,6 +402,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Ayrı HTTPS okuyucusu yalnızca dört sabit GET yoluna izin veriyor. Hesap bilgisi yalnız ilgili sağlayıcının tek yetkili okumasına bağlanabiliyor. Genel fiyat istekleri kimlik bilgisi taşımıyor. Yönlendirme, gövde, yeniden deneme veya üretim aracı yok.
 - İki sağlayıcının güncel genel katalogları okundu. Beş saniyelik referanssız 480p pilot için HappyWan başlangıç tarifesi ve Kling 4.5 saniye ile klip tutarları ayrı hesaplandı. Genel fiyat hesaba özel teklif sayılmıyor. Hesap bağlantısı bulunmadığında erişim doğrulanmamış kalıyor.
 - 16 yalıtılmış test geçti. Fazla büyük veya çelişkili yanıtlar, yanlış sağlayıcı, yönlendirme ve yetki hatası sınandı. Anahtar oluşturulmadı. Canlı üretim ve harcama yok.
+
+## M3 · Hesap kapsamı ve zaman sınırlı sağlayıcı raporu
+
+- Higgsfield'ın model ve hesap okumalarıyla pilotun metin, süre, kadraj ve çözünürlük koşulları karşılaştırıldı. Brioi ve Loopling genel tarifeleri ayrı okundu. Hesap ayrıntıları ve denetim kayıtları depoya alınmadı.
+- Denetleyici yalnız istek üzerine yeniler. Yerel dosyada pilot kimliği ve 15 dakikalık sınırlı sonuç bulunur. Süresi dolan ve çelişkili yanıtlardan erişim veya ücret çıkarılmaz. API kimlik doğrulaması eksikse komut 2 döndürür.
+- 25 çevrimdışı denetleyici ve bağlantı testi geçti. Hiçbir denetim üretim izni veya harcama yetkisi vermiyor.
 
 ## Mimari kararlar
 

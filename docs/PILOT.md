@@ -6,7 +6,7 @@ Aynı beş saniyelik İngilizce istem 480p ve 16:9 için üç ayrı gövdeye dö
 
 | Çekim | Hedef | Yerel bağdaştırıcı | Canlı denemeden önce doğrulanacak |
 | --- | --- | --- | --- |
-| T01 | Higgsfield · Seedance 2.5 | MCP `generate_video` parametreleri. Geçmişte gözlenen `seedance_2_5`. `use_unlim=true`, `use_credits=false` | Güncel model, metin modu ve bu hesapta tam ayarların Unlimited kapsamında olması. Ücretli geçiş yok |
+| T01 | Higgsfield · Seedance 2.5 | MCP `generate_video` parametreleri. Model kodu `seedance_2_5`. `use_unlim=true`, `use_credits=false` | Güncel model, metin modu ve bu hesapta tam ayarların Unlimited kapsamında olması. Ücretli geçiş yok |
 | T02 | Brioi · HappyWan | [İstek](https://docs.brioi.com/english/2556109m0) ve [durum](https://docs.brioi.com/english/2552252m0) için `happywan` | Hesabın erişimi, fiyat teklifi ve harcama izni. Zaman aşımında otomatik tekrar yok |
 | T03 | Loopling · Kling 4.5 | [İstek](https://loopling.ai/developers/docs/create-video-generation), [durum](https://loopling.ai/developers/docs/get-video-generation) ve [tekrar anahtarı](https://loopling.ai/developers/docs/idempotency) için `kling-4.5` | Hesabın erişimi, fiyat teklifi ve harcama izni. Tekrar anahtarı aynı hesap ve denemeyle sınırlı |
 
@@ -21,9 +21,29 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 İki komut da geçici PostgreSQL kümesi kullanır. İkinci komut başvuru, kural, karar, panel kodu ve planı sentetik kaynakla karşılaştırır. Bir karşılaştırma, üç iş, üç deneme, üç reddedilen alma işlemi, `idempotent=true` ve `failed=0` beklenir. Geçici küme kapanınca prova kayıtları kaldırılır. Kullanıcının kalıcı kuyruğunda iş açılmaz. İş parmak izi ile gönderim gövdesinin SHA-256 özeti ayrıdır. İkisi de canlı işlem doğrulaması yerine geçmez.
 
-Çalışan yerel hizmette `node clients/pictal.mjs routes --view draft` istekleri JSON olarak döndürür. [API ve MCP](PROGRAMATIK_ERISIM.md) aynı çıktıyı sağlar. `estimate` alanları yalnızca `fixture-text-v1` test tarifesindendir. Gerçek fiyat `live_estimate_usd=null` kalır. Harcama tavanı 0 USD. Hesaplara bağlanan taşıma katmanı kapalıdır. Çalışan bir gönderim komutu yoktur.
+Çalışan yerel hizmette `node clients/pictal.mjs routes --view draft` istekleri JSON olarak döndürür. [API ve MCP](PROGRAMATIK_ERISIM.md) aynı çıktıyı sağlar. `estimate` alanları yalnızca `fixture-text-v1` test tarifesindendir. Gerçek fiyat `live_estimate_usd=null` kalır. Harcama tavanı 0 USD. Taslak gövdelerini gönderen bir ağ bağlantısı yoktur. Çalışan bir gönderim komutu yoktur.
 
 Bağlı panelde henüz sentetik pilotun eşleşen kaydı yok. İlk dış adım, test panelinde tam eşleşen kaydı yalnızca okumak. Arşiv çalışmaları ayrı kapsamda kalır. Önce hesap, katalog ve teklif kontrol edilir. Her gerçek üretim işlemi ayrıca güncel karar, o isteğe özel ön kontrol ve açık yetki gerektirir. Bunlardan biri eksikse deneme başlamaz.
+
+### Salt okunur sağlayıcı denetimi
+
+Bu işlem kuyruğa bağlı değildir. Varsayılan komut yalnızca bu Mac'teki sonucu okur. Yenileme seçenekleri bağımsız komutla verilir. Her yenileme tam bir kayıt oluşturur. Eksik kalan sağlayıcı için önceki doğrulama korunmaz.
+
+```bash
+.venv/bin/python -B -m backend.provider_checks
+.venv/bin/python -B -m backend.provider_checks --refresh
+.venv/bin/python -B -m backend.provider_checks --refresh --account --higgsfield-stdio
+```
+
+- İkinci komut yalnızca [Brioi genel fiyatları](https://brioi.com/en/pricing/data.json) ve [Loopling model kartını](https://loopling.ai/v1/models/kling-4.5) okur. Brioi için standart 480p saniye tutarı beşle çarpılır. Loopling için saniye fiyatı beşle çarpılıp üst sente yuvarlanır ve yayımlanan beş saniye tutarıyla karşılaştırılır. Hesap tarifesi ve kapasite ayrı doğrulama gerektirir.
+- `--account` yalnız komuta ayrılmış ortamda varsa `BRIOI_API_KEY` ile [model listesini](https://docs.brioi.com/english/2552252m0), `LOOPLING_API_KEY` ile [hesap kimlik doğrulamasını](https://loopling.ai/developers/docs/get-account) denetler. Biri HappyWan erişimini, diğeri yalnız hesap erişimini gösterebilir. Açık tarayıcı oturumu API erişimi sağlamaz. Anahtarları dosyaya, komut satırına veya Studio'ya girmeyin.
+- `--higgsfield-stdio` tek başına bir MCP istemcisi başlatmaz. Güvenilen bağlantı istemcisi, standart çıktıdaki her JSON satırını denetler ve yalnız aşağıdaki iki okumayı sırayla yapar. Her yanıt tek satır UTF-8 JSON olmalıdır. Başarısız bir okuma için `{"isError":true}` döner. Son satır yerel rapordur.
+  1. `models_get` için yalnız `{"model_id":"seedance_2_5"}`. Yanıtta `id`, `output_type`, `supports_unlim`, `aspect_ratios` ve `parameters` bulunur. Yalnız `mode`, `duration`, `resolution` satırlarının `name`, varsa `default`, `options`, `min`, `max` alanlarını iletin.
+  2. Uyumlu model için `balance` ve boş nesne. Yalnız `free_trial` altındaki `unlim_available`, `unlim_remaining`, `unlim_expires_at` ile `unlimited_line` alanı olarak tek `Unlimited generations:` satırını iletin. Model, metin modu, süre, 16:9, çözünürlük, hesap kapsamı ve geçerlilik birlikte sınanır. Genel Unlimited bayrağı yeterli değildir.
+
+HTTPS okuması dört sabit GET ile sınırlıdır. Yönlendirme, otomatik tekrar ve özel girdi aktarımı yoktur. Denetleyici yalnız pilot kimliğine bağlı özeti `FILM_DATA_DIR/provider-checks/access.json` içinde 0600 izniyle saklar. Ham yanıt, kullanıcı, anahtar, bakiye ve istem saklanmaz. Zamanı ileride olan, bozuk veya başka pilota ait kayıt kullanılamaz. 15 dakika sonunda fiyatlar ve erişim bilgileri kaldırılır. Mac'teki dizin varsayılan Compose kurulumuyla paylaşılmaz.
+
+Çıkış kodu 0, iki genel tarife ile kapsamı yukarıda belirtilen üç okumanın doğrulandığını gösterir. 2 eksik veya geçersiz denetimdir. Her ikisinde de `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
 
 ### Yanıt kesilirse
 
@@ -58,7 +78,7 @@ Aynı rapor MCP'de `pictal_routes` aracına `{"view":"pilot"}` verilerek veya ge
 
 | Sağlayıcı | 480p hedefi | Yerel mod | Prova girdisi |
 | --- | --- | --- | --- |
-| Higgsfield | Seedance 2.5 | `unlimited` | Metin. Model kimliği ve Unlimited kapsamı doğrulanmadı |
+| Higgsfield | Seedance 2.5 | `unlimited` | Metin. Çevrimdışı örnek hesap kapsamını sınamaz |
 | Brioi | Kling 4.5 | `multi_reference` | İki örnek görseli temsil eden ayarlar. Yerel model kimliği `kling-4.5-preview` |
 | Brioi | HappyWan | `standard` | Video süresi örneği |
 | Loopling | Kling 4.5 | `text_or_frames` | İlk ve son kare için örnek kimlikler |

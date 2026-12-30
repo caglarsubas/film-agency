@@ -2,7 +2,7 @@
 
 Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler](PROGRESS.md) · [Yapım düzeni ve model karşılaştırma](docs/YAPIM_MODELI.md) · [Yerel arşiv ve oynatma](docs/TASLAK_ARSIVI.md) · [Kuyruk sözleşmesi](docs/M3.md) · [Prova kanıtı](docs/CEVRIMDISI_PROVA.md)
 
-**Örnek çalışma alanı ve kuyruk yalnız sentetik verilerle çalışır.** Sağlayıcı istekleri yalnızca çevrimdışı hazırlanır. GEÇER sonucu çekim izni vermez. Uygulamada üretim, ücretli deneme, hesap girişi veya uzak panel yazımı için uç yoktur. İsteğe bağlı özel katalog yerel videoları salt okunur oynatır. Önceden üretilmiş taslakları koruyan komut, uygulamadan ayrı çalışır. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
+**Örnek çalışma alanı ve kuyruk yalnız sentetik verilerle çalışır.** Çekim istekleri yalnızca çevrimdışı hazırlanır. Ayrı [sağlayıcı denetimi](docs/PILOT.md#salt-okunur-sağlayıcı-denetimi) katalog, genel tarife ve hesap kapsamını salt okunur sorgular. GEÇER sonucu çekim izni vermez. Uygulamada üretim, ücretli deneme, hesap girişi veya uzak panel yazımı için uç yoktur. İsteğe bağlı özel katalog yerel videoları salt okunur oynatır. Önceden üretilmiş taslakları koruyan komut, uygulamadan ayrı çalışır. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
 
 **Route test → Three-provider pilot preview** alanında ortak istemi, üç çekimi ve bağlantı öncesi eksikleri açabilirsiniz. Türkçe karşılığı **Rota provası → Üç sağlayıcılı pilot önizlemesi**. [Pilot](docs/PILOT.md) seçilen yapımdan bağımsız sentetik bir örnektir. Bu panel kayıt oluşturmaz.
 
