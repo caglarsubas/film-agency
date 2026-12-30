@@ -77,7 +77,11 @@ def _work(root, project, work, clip_id, conn):
                 item.update(state="unavailable", checks=None)
             else:
                 scope = (project, work.id, clip.id, key)
-                report = storyboard.read_checks(conn, scope, clip, reference)
+                report = storyboard.read_checks(conn, scope, clip, reference, root)
+                if analysis := report["analysis"]:
+                    item["analysis"] = dict(state=analysis["state"])
+                    if analysis["state"] == "measured":
+                        item["analysis"].update(version=analysis["version"], cues=len(analysis["cues"]))
                 shots = report["shots"]
                 origins = [s["after_cut"] for s in shots if "after_cut" in s]
                 item.update(state="checked", checks=_summary(report), after_cut=dict(

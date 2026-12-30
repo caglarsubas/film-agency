@@ -167,3 +167,33 @@ class ProductionChecks(TestCase):
                                     PICTAL_TEST_PROJECT=self.project, PICTAL_PORT=str(port)))
         self.assertEqual(before, counts())
         self.assertEqual(self.report(**self.scope)[0]["works"][0]["edits"][0]["checks"]["blockers"], 1)
+
+    def test_numeric_analysis_matching_scope_and_stale_files(self):
+        folder=self.root/"reviews"/"analysis"
+        folder.mkdir(parents=True)
+        path=folder/(self.key+".json")
+        data=dict(version=2,frames=100,review_key=self.key,source_frames=None,captions=None,speech_windows=None,
+                  audio_windows=None,voice_windows=None,cues=[dict(kind="change",frame=2,through=2,value=11)])
+        path.write_text(json.dumps(data))
+
+        def read(suffix="preflight"):
+            res=self.client.get(self.path+"storyboard/"+suffix,params=dict(review_key=self.key))
+            self.assertEqual(res.status_code,200)
+            self.assertFalse(res.json()["allowed"])
+            return res.json()["analysis"]
+        self.assertEqual(read()["cues"][0]["frame"],2)
+        data["comparisons"]=[dict(frame=5,source="Record",feedback="Private direction",
+                                  observed="Gesture",status="review",next="Watch again")]
+        path.write_text(json.dumps(data))
+        self.assertEqual(read()["comparisons"], [dict(frame=5,status="review")])
+        local = self.client.get(self.path+"storyboard",params=dict(review_key=self.key))
+        self.assertEqual(local.json()["analysis"]["comparisons"],data["comparisons"])
+        self.assertNotIn("Private direction",json.dumps(self.report(**self.scope)))
+        self.assertEqual(self.report(**self.scope)[0]["works"][0]["edits"][0]["analysis"]["cues"],1)
+        for patch in (dict(frames=99),dict(review_key="a"*64),dict(private="Hidden"),
+                      dict(cues=[dict(kind="speech_trim",frame=0,through=9,value=1,take_id="take",take_key="a"*64)]),
+                      dict(cues=[dict(kind="border",frame=0,through=100,value=1)])):
+            path.write_text(json.dumps(data|patch))
+            self.assertEqual(read(),dict(state="unavailable"))
+        path.unlink()
+        self.assertIsNone(read())

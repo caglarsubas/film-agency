@@ -41,6 +41,7 @@ function table(data) {
         partial:c?.partial_briefs ?? '-', gaps:c?.missing_handoffs ?? '-',
         linked:c?.verified_references ?? '-', flagged:edit.after_cut?.flagged_ranges ?? '-',
         signals:edit.after_cut?.measured_ranges ? edit.after_cut.signals : '-',
+        v2:edit.analysis?.cues ?? (edit.analysis ? 'unavailable' : '-'),
         open:c?.open_findings ?? '-',blockers:c?.blockers ?? '-'})
     }
   }

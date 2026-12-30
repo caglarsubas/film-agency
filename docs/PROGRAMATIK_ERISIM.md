@@ -108,3 +108,30 @@ docker compose exec -T app python -B -m backend.reconstruct --apply < "$PRIVATE_
 - `archive.signals` ölçüm yoksa null, aksi halde `kind`, `frame`, `through` içeren listedir. Son kare dahildir. İlk karenin ait olduğu aralıkta gösterilir. İşaretlenmeyen başlangıçlar aralıklara taşınmaz. Yerel makinede `backend.after_cut.scan(path, edit)` FFmpeg ile dosya özeti ve kare sayısını denetleyip ölçümleri üretir. Özel dosyayı hazırlayan kişi ölçümleri doğru kurgu anahtarı ile eşler. İçe aktarıcı yeniden görüntü çözmez.
 - 160 × 90 gri görüntüde iki tarafta en az ikişer karanlık sütunun (≤10/255) on kare süren değişimi `framing`, ardışık örneklerin ortalama mutlak farkı yarım saniye boyunca ≤0,55 olduğunda `hold` işareti çıkar. En az 25 seviyelik iki sıçramanın arasında önceki görüntüye 6 seviyeden yakın dönüş `flash` işaretidir. 32 ve üzeri farklar, işaretten bir kareden uzaktaysa `internal_change`, araları 2 kare ile 0,6 saniye arasındaysa `short_interval` olarak incelenir. Efekt, kararma, ağır hareket ve geçişler de eşiklere ulaşabilir. Sonuçlar inceleme noktalarıdır.
 - `shot-checks` ve `shot-detail` ile MCP karşılıklarında `after_cut` sayıları ve ayrıntıda ilk sürümün konu başlıkları ile kare ölçümleri bulunur. Konular geri bildirimdeki Türkçe ve İngilizce sözcüklerle seçilir. Eşleşme, anlamsal kusur veya kalite kararı vermez. Yerel panoda ilk kaydın kaynakları ve soruları sonradan değişen notlardan ayrı tutulur. Özel metinler programatik kontrol özetlerine girmez.
+
+## Çekim sonrası ikinci tarama
+
+Yerel makinede FFmpeg ve FFprobe ile çalışır. Tarayıcı dosya yolu kabul etmez. Yerel operatör yalnızca güvenilir kendi dosyalarını seçer. Özgün planlar ve ilk tarama korunur.
+
+```bash
+umask 077
+.venv/bin/python -B -m backend.review_scan < "$PRIVATE_SPEC" > "$PRIVATE_RESULT"
+```
+
+- JSON girdisinde `catalog` ve `video` yerel dosya yollarıdır. `project`, `work`, `clip`, `review_key` ve `context` zorunludur. Anahtar, güncel katalog ve aralıkları bağlar. Kaynak boyutu, SHA-256 ve çözülen kare sayısı doğrulanır. `context` boş nesne ise yalnız görüntü ölçülür. Harici belgelerin ilgili sürüme ait olduğunu veri hazırlayan kişi doğrular.
+- Çıktı yalnız başarılı komut sonrasında özel kitaplığın `reviews/analysis/<review_key>.json` konumuna atomik olarak taşınır. Aynı isimli eski raporu ayrı tutun. Uygulama bu dizini salt okunur açar. Geçersiz dosya veya değişmiş deneme varsa rapor kullanılamaz. Eksik rapor ve ölçülmemiş kanal olumlu sonuç sayılmaz.
+- API, CLI ve MCP üzerinden `shot-checks` kurgu başına ikinci tarama sayısını, `shot-detail` ise `analysis` altında tüm kareleri ve karşılaştırma durumlarını döndürür. İlk işaret öncesi de ölçülür. Kaynak ve yönetmen notları yalnız yerel çekim panosunda gösterilir. İlk sürümdeki `after_cut` kaydı bağımsız kalır.
+- 160 × 90 gri görüntüde değişim eşiği 8/255 ile iki taraftaki dört adımın daha hareketli olanının ortancasının 2,5 katından büyük olanıdır. Tek karelik parlaklık değişimi ve en az on kare süren dar simetrik kenarlar ayrıca incelenir. Geçiş, hızlı hareket ve kasıtlı efekt için insan yorumu gerekir.
+
+`context` içindeki alanların hepsi isteğe bağlıdır. Kareler sıfırdan başlar. Girdi aralıklarının bitişi dışarıda, sonuçtaki `through` içeridedir. Eşikler yerel inceleme tercihidir.
+
+| Alan | Kaynak ve kapsam |
+| --- | --- |
+| `plates` | Kaynak defterinden sıralı `frame, end_exclusive, height`. Birden fazla belirsiz katman varsa yükseklik null. Kısa kaynak yüksekliği tek başına netlik kusuru göstermez. |
+| `captions` | Altyazı kayıtlarında `start, end` saniye ve `text`. Saniyede 17 karakter, satırda 42 karakter, örtüşme ve süre aşımı denetlenir. |
+| `lower_edges` | Aynı görüntünün temiz ve yazılı kopyalarının karşılaştırılmasından her kare için son farklı satır. Görüntü yüksekliğinin %1’i kadar aşağı inen altyazılar incelemeye ayrılır. |
+| `voice` | Ayrı konuşma kanalından, her altyazı için birden başlayan `cue`, kare cinsinden `start, end, first_active, end_active_exclusive` ve isteğe bağlı `margin_db`. Erken ses ve fonla 3 dB’den az fark dinleme gerektirir. Sözcük ve dudak eşleşmesi ölçülmez. |
+| `audio_actions` | Görüntüden doğrulanan kare numaraları. Önceki ve sonraki çeyrek saniyede kare başına özgün kanal RMS düzeylerinin ortanca farkı alınır. Aynı başlangıç zamanı ve kare başına tam örnek sayısı gerekir. |
+| `ramps` | Görülen `action_start, action_settled` ve kayıtlı otomasyonun `ramp_seconds` başlangıcı. Bitişten bir kareden daha geç başlangıç işaretlenir. Miksten otomasyon zamanı çıkarılmaz. |
+| `rehearsals` | Her satırda `take_id, take_key, frame, guide_frames` ve isteğe bağlı ham deneme kareleri `speech_in, speech_out, action_out`. Eşit kare hızı gerekir. Baştan kırpma riski ve hiçbir konumda sığmayan replik ayrıdır. Planlı ses köprüleri korunur. |
+| `comparisons` | Geçmiş geri bildirimle yapılan özel karşılaştırmalar için `frame, source, feedback, observed, status, next`. Durumlar `present`, `resolved`, `review`, `version_gap`. Kayıtlar uzman gözlemidir. Onay mekanizmasına aktarılmaz. |

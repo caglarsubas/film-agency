@@ -102,7 +102,7 @@ def observe(frames: Iterable[bytes], edit: library.Clip) -> list[Signal]:
     return sorted(events, key=lambda x: (x.frame, x.kind))
 
 
-def scan(path: Path, edit: library.Clip) -> list[Signal]:
+def scan(path: Path, edit: library.Clip, *, observer=observe):
     """Run on the local host with FFmpeg. The Studio container needs no decoder."""
     path = path.resolve(strict=True)
     stat = path.stat()
@@ -117,7 +117,7 @@ def scan(path: Path, edit: library.Clip) -> list[Signal]:
                "-f", "rawvideo", "-"]
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
         try:
-            observations = observe(iter(lambda: proc.stdout.read(PIXELS), b""), edit)
+            observations = observer(iter(lambda: proc.stdout.read(PIXELS), b""), edit)
         finally:
             proc.stdout.close()
     current = path.stat()

@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from backend import db, library
+from backend.cut_review import read_analysis
 from backend.continuity import ReviewKey, current_findings
 
 router = APIRouter(prefix="/api/library/{project}/{work}/clips/{clip}/storyboard")
@@ -45,7 +46,7 @@ def _scope(project, work, clip, key):
         edit = library.select(version.clips, clip)
     except HTTPException:
         raise HTTPException(409, "The local edit is no longer available.") from None
-    return bind(root, project, version, edit, key)
+    return root, *bind(root, project, version, edit, key)
 
 
 def bind(root, project, version, edit, key):
@@ -94,13 +95,13 @@ GUIDANCE = dict(**NOTE_RULES, timing=["1.2", "3.5"], handoff=["1.9", "11.2"],
 def preflight(project: str, work: str, clip: str, session: library.Session, review_key: ReviewKey):
     """Inventory evidence in the current marked edit, without grading its content."""
     scope = (project, work, clip, review_key)
-    edit, reference = _scope(*scope)
+    root, edit, reference = _scope(*scope)
     with db.connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        return read_checks(conn, scope, edit, reference)
+        return read_checks(conn, scope, edit, reference, root)
 
 
-def read_checks(conn, scope, edit, reference):
+def read_checks(conn, scope, edit, reference, root):
     """Share one check implementation across the player and production report."""
     rows = conn.execute(f"""SELECT DISTINCT ON (frame) frame, version, payload, take_pin
         FROM storyboard_versions WHERE {_SCOPE} ORDER BY frame, version DESC""", scope)
@@ -151,25 +152,27 @@ def read_checks(conn, scope, edit, reference):
                 candidates=len(origin["candidates"]), feedback_checks=len(origin["feedback"]),
                 signals=origin["signals"])
     return dict(review_key=scope[3], basis="marker_ranges", unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
+                analysis=read_analysis(root, scope, edit, reference),
                 edition=db.EDITION, panel="unchecked", allowed=False)
 
 
 @router.get("")
 def history(project: str, work: str, clip: str, session: library.Session, review_key: ReviewKey):
     scope = (project, work, clip, review_key)
-    _, reference = _scope(*scope)
+    root, edit, reference = _scope(*scope)
     with db.connect() as conn:
         rows = conn.execute(f"""SELECT * FROM storyboard_versions WHERE {_SCOPE}
             ORDER BY created_at DESC, version DESC, request_id""", scope).fetchall()
     # Verify once per referenced take even when it appears in many versions.
     pins = {key: reference(key) for key in {r["payload"]["take_id"] for r in rows}}
-    return dict(items=[_public(row, *pins[row["payload"]["take_id"]]) for row in rows], allowed=False)
+    return dict(items=[_public(row, *pins[row["payload"]["take_id"]]) for row in rows], allowed=False,
+                analysis=read_analysis(root, scope, edit, reference, private=True))
 
 
 @router.post("")
 def save(project: str, work: str, clip: str, session: library.Session, body: Blueprint):
     scope = (project, work, clip, body.review_key)
-    edit, reference = _scope(*scope)
+    _, edit, reference = _scope(*scope)
     if not any(marker.frame == body.frame for marker in edit.markers):
         raise HTTPException(422, "Select a marked shot.")
     pin, take_key = reference(body.take_id)

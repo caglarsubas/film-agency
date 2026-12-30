@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:34:36+08:00
+Son güncelleme • 2026-12-30T12:42:55+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -172,6 +172,12 @@ Son güncelleme • 2026-12-30T12:34:36+08:00
 - İlk tarayıcı denemesinde açık panoyu yenileme sonrasında ikinci kez açmaya çalışan test düzeltildi. Hedefli deneme ve tam tur geçti. Yerel kurulum ve veri doğrulaması tamamlandı.
 - Tüm işaretli aralıkların ilk sürümleri özel arşivden aktarıldı. Altı not alanı ve komşu aralıkların giriş çıkış notları kayıtlı. Eşleşmesi belirsiz veya karşılığı bulunmayan kaynaklar boş bırakıldı. Kısmi referansların kapsamı yerel kaynak notlarında belirtilir. Kullanıcının incelemesi bekleniyor.
 - Kayıtlar uygulamadan tekrar okundu. Notlar, referanslar, kaynaklar ve ölçümler girdiyle karşılaştırıldı. Aynı aktarımın tekrarı yeni kayıt önermedi. Yalnız bu Mac’teki süzülebilir rapor ve özel veri dosyaları depo dışında tutuldu.
+
+## Çekim sonrası ikinci tarama
+
+- [Yerel tarayıcı](docs/PROGRAMATIK_ERISIM.md#çekim-sonrası-ikinci-tarama) kaynak dosyayı yeniden doğrular. Görüntü değişimini iki yandaki harekete göre değerlendirir. Kısa parlaklık değişimini ve dar kenarları ayrıca bildirir. İlk işaretin öncesi ve işaret üzerindeki değişimler kapsanır.
+- Kaynak yüksekliği, yazı süresi ve konumu, özgün ses kanallarının düzeyi, ses otomasyonu ile eylem zamanı ve provada kesilebilecek replikler ayrı ölçülür. Önceki sürüm ve kullanıcı değerlendirmeleri korunur. İkinci tarama verileri salt okunur kitaplığa bağlanır. Kontrol özetlerinde özel metin bulunmaz.
+- 31 hedefli test geçti. İlk sentetik hareket örneği periyodik olarak başlangıç parlaklığına sıçrıyordu. Kesintisiz hareket sınaması için yönü kademeli değişen örnek kullanıldı. Arayüz doğrulaması ve yerel karşılaştırma sürüyor.
 
 ## Son tam test turu
 
