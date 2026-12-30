@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T10:07:15+08:00
+Son güncelleme • 2026-12-30T10:10:27+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -9,10 +9,10 @@ Son güncelleme • 2026-12-30T10:07:15+08:00
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, altı şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
-| M1 | Üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
+| M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Yerel taslak kopyaları doğrulandı. Bağımsız fiziksel medya yedeği ve geri yükleme provası bekliyor |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
-| M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
+| M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında kayıtlı gözlem ve tekrar inceleme eklendi | Gerçek kaynak eşitlemesi, ileri süreklilik ölçümleri ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
 
@@ -146,13 +146,17 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Bağımsız QC | 15 test geçti |
 | Uygulama | Geçici PostgreSQL üzerinde 118 test geçti. Atlanan test yok. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `e3d73c5` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 94 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
-| Yapılandırma | Compose boş ortam ve örnek ayarlarla doğrulandı. Çalışan hizmetler yeniden başlatılmadı. |
+| Temiz Git kopyası | `e8971b8` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 114 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 149 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki tekrarlar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 149 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 130 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
-Önceki denetimlerde PostgreSQL 16 üzerinde geri yükleme ve iki farklı Docker derlemesi geçmişti. Bu turda imaj oluşturulmadı ve özel kurulum güncellenmedi.
+## Yerel kurulum doğrulaması
+
+- Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik bulgu geçmişi yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
+- Uygulama yerel arayüzde güncellendi. Veritabanı hizmeti kesintisiz çalıştı. Tüm bağlamalar salt okunur kaldı. İki hizmet sağlıklı. Güncelleme sonrasındaki salt okunur tarayıcı denetiminde komşu karelerin konumları, grup filtreleri ve oynatma kontrol edildi. Dış istek, yazma veya sayfa hatası gözlenmedi.
+- Yerel veritabanı yedeği ayrı bir fiziksel medya yedeği sağlamaz. Bağımsız disk ve geri yükleme denemesi ile M1 olumlu dış eşlemesi bekliyor.
 
 ## Mimari kararlar
 

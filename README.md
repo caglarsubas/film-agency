@@ -26,6 +26,8 @@ Araç üç logo, üç yazı tipi ve iki lisansın SHA-256 değerlerini denetler.
 
 ## Docker Compose ile açma
 
+Aşağıdaki komutlar yalnız temel örnek kurulumu içindir. Yerel arşivi daha önce bağladıysanız uygulamayı yeniden oluştururken aynı Compose proje adı ve ek yapılandırma dosyalarını kullanın. Medya, makbuz ve isteğe bağlı inceleme dizini salt okunur kalmalıdır. Şema geçişinden önce [veritabanı yedeğini](#veritabanı-yedeği-ve-geri-yükleme) alın. Geri dönüşte kullanılacak uygulama imajı da veritabanındaki uygulanmış geçişleri tanımalıdır.
+
 Komutlar depo kökünde çalışır. İlk derleme, eksikse temel imajları ve Python ile npm bağımlılıklarını indirir. Üretim hesabı veya API anahtarı gerekmez. İsteğe bağlı port ayarı [.env.example](.env.example) dosyasında bulunur.
 
 ```bash
