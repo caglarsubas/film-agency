@@ -78,28 +78,31 @@ def list_trials(conn, scope: m.Scope) -> list[dict]:
 
 def simulate_route(conn, scope: m.Scope, route: dict, request_id: str) -> dict:
     """Store a dry run. Replaying its ID can only retrieve the identical request."""
-    m.require(isinstance(request_id, str) and request_id.strip() and len(request_id) <= 128,
-              'İstek kimliği.')
     _validate(conn, scope)
     # Roll back an orphan job even if the caller catches an invalid route or replay.
     with conn.transaction():
-        return _store(conn, scope, route, request_id)
+        job = _job(conn, scope)
+        return _store(conn, job, route, request_id, providers.simulate(job, route))
 
 
-def _store(conn, scope, route, request_id):
-    job = _job(conn, scope)
-    fixture = providers.simulate(job, route)
+def _store(conn, job, route, request_id, fixture, *, pilot_comparison_id=None):
+    m.require(isinstance(request_id, str) and request_id.strip() and len(request_id) <= 128,
+              'İstek kimliği.')
     t = fixture.trial
     conn.execute("""
         INSERT INTO queue_trials (trial_id, job_id, request_id, provider, model, model_id,
             mode, height, reference_kind, unit, quote_version, estimate, tool, account_alias,
-            fingerprint)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            fingerprint, pilot_comparison_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (request_id) DO NOTHING
         """, (t.trial_id, job.uid, request_id, t.provider, t.model, route['model_id'],
               route['mode'], route['height'], fixture.reference_kind, fixture.unit,
-              fixture.quote_version, fixture.estimate, t.tool, t.account_alias, t.fingerprint))
+              fixture.quote_version, fixture.estimate, t.tool, t.account_alias, t.fingerprint,
+              pilot_comparison_id))
     row = conn.execute(_JOIN + ' WHERE t.request_id=%s', (request_id,)).fetchone()
+    m.require(row['pilot_comparison_id'] == pilot_comparison_id
+              and all(row[k] == route[k] for k in ('mode', 'height', 'model_id')),
+              'Karşılaştırma veya rota değişti.')
     _check_binding(row, fixture)
     return _public(row)
 
@@ -142,6 +145,7 @@ def _update(conn, sql, args):
 def claim(conn, scope: m.Scope, trial_id: str, preflight_id: str) -> dict:
     """Reserve one simulated slot with a single-use fixture ID. Never authorizes production."""
     row = _locked(conn, scope, trial_id, current=True)
+    m.require(row['pilot_comparison_id'] is None, 'Pilot denemesi yalnızca prova içindir.')
     m.require(row['state'] == 'dry_run', 'Deneme daha önce alındı.')
     m.require(isinstance(preflight_id, str) and preflight_id.strip() and len(preflight_id) <= 128
               and preflight_id not in (row['request_id'], trial_id), 'Ön kontrol kimliği.')

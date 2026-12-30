@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:25:08+08:00
+Son güncelleme • 2026-12-30T18:25:56+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -8,10 +8,10 @@ Son güncelleme • 2026-12-30T18:25:08+08:00
 
 | Aşama | Tamamlanan işler | Devam eden veya bekleyen işler |
 | --- | --- | --- |
-| M0 | FastAPI, React, TypeScript, PostgreSQL, yedi şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
+| M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Bağlı panelde 0/3 örnek bulundu. Ayrı test ortamı ve olumlu dış eşleme bekleniyor |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Doğrulanmamış iki aday kapalı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Brioi ve Loopling erişimi, canlı katalog, fiyat, kapasite ve ücretli pilot doğrulanmadı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -355,6 +355,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Beş saniyelik tek bir sentetik iskele planı, aynı İngilizce metinle 16:9 ve 480p olarak hazırlanıyor. Üç ayrı model için yalnız metin kullanılıyor. Kamera, el, ayakkabı ve arka plan hareketi karşılaştırılabilecek. Gerçek yapım verileri kullanılmıyor.
 - Higgsfield MCP taslağında Unlimited seçili, kredi kullanımı kapalı. Model takma adı geçmişte gözlendi. Brioi HappyWan ve Loopling Kling 4.5 için REST gövdeleri ile durum yanıtları ayrıştırılıyor. Loopling tekrar anahtarı denemeye ait. Belirsiz yanıt uzlaştırma gerektiriyor.
 - 13 bağdaştırıcı ve 16 sözleşme testi geçti. İstek gövdesi ve prova zarfı ayrı özetleniyor. Gerçek fiyatlar bilinmiyor. Hesap, güncel katalog ve canlı taşıma doğrulanmadı. Gönderim ve harcama yok.
+
+## M3 · Tek karşılaştırma ve üç ayrı çekim işi
+
+- `.venv/bin/python -B -m backend.pilot_queue` geçici PostgreSQL üzerinde aynı karşılaştırmaya bağlı üç iş ve üç ayrı deneme oluşturdu. Yeniden okuma aynı kimlikleri döndürdü. Üç deneme de `dry_run` durumunda kaldı ve üçünün de işçi tarafından alınması reddedildi.
+- 008 geçişi tek kuyruğu koruyor. Yeni karşılaştırma bağı yalnız prova kayıtlarında kullanılıyor. Hazırlık yarıda kalırsa üç yazım birlikte geri alınıyor. Kalıcı kümeye kurulum veya kayıt yapılmadı.
+- Eşzamanlı tekrar, yeniden başlatma, değiştirilen istek, başka kapsam ve geri alma dahil 25 test geçti. Sağlayıcıya gönderilen iş ve harcama sıfır.
 
 ## Mimari kararlar
 
