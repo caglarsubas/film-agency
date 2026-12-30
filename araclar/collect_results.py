@@ -360,6 +360,11 @@ def _apply_reviews(root, entries):
                         or type(visual.get("matched_frames")) is not int
                         or not min(24, entry.frames) <= visual["matched_frames"] <= entry.frames):
                     raise ValueError
+            if "continuity" in proof:
+                review = c.Continuity.model_validate(proof["continuity"])
+                if not review.bound(entry, d):
+                    raise ValueError
+                entry.continuity = review
             entry.resolution = d
         except (ValueError, OSError):
             # One missing or changed proof must not suppress the rest of the archive.

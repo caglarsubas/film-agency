@@ -146,6 +146,33 @@ function validPilotVideos(data) {
 
 // Local report only. Provider jobs, paths, prompt text and original download
 // references stay outside both clients, including inside a suggested match.
+function validContinuity(data, window) {
+  const {scope,check,frames,length,fps,guide_frames,inventory,target_frames} = data ?? {}
+  const integer = n => Number.isSafeInteger(n) && n >= 0
+  const marks = (list,limit) => Array.isArray(list) && list.length >= 2 && list.length <= 6 &&
+    list.every((n,i) => integer(n) && n < limit && (!i || n > list[i-1]))
+  const checks = ['set_change','coverage','action','inventory','blocking','set_marking','handoff','occlusion',
+    'timing','wardrobe','cut_pose','expression','eyeline','duration','framing','gesture','release',
+    'reflection','reaction','contact']
+  if (!['source','proposed','edit','limited','review'].includes(scope) || !checks.includes(check) ||
+      !integer(length) || !marks(frames,length) || !Number.isFinite(fps) || fps <= 0 || fps > 1000 ||
+      (scope === 'edit' && !guide_frames) ||
+      (guide_frames !== undefined && (!window || !marks(guide_frames,Number.MAX_SAFE_INTEGER) ||
+        !guide_frames.some(n => n >= window.start && n < window.stop))) ||
+      (inventory !== undefined) !== (check === 'inventory') ||
+      (target_frames !== undefined) !== (check === 'duration')) return false
+  if (check === 'inventory') {
+    const {expected,opening,closing} = inventory ?? {}
+    if (scope !== 'source' || ![expected,opening,closing].every(n => integer(n) && n <= 512) ||
+        !expected || !opening || closing > opening || (opening === expected && closing === expected-1) ||
+        !isDeepStrictEqual(inventory,{expected,opening,closing})) return false
+  }
+  if (check === 'duration' && (scope !== 'source' || !integer(target_frames) ||
+      target_frames <= length || target_frames > 10000000)) return false
+  return isDeepStrictEqual(data,{scope,check,frames,length,fps,...(guide_frames ? {guide_frames} : {}),
+    ...(inventory ? {inventory} : {}),...(target_frames ? {target_frames} : {})})
+}
+
 function validCollection(data) {
   const {checked_at, providers, items} = data ?? {}
   const count = n => Number.isSafeInteger(n) && n >= 0
@@ -176,8 +203,10 @@ function validCollection(data) {
   const reasons = {linked:['exact_job','catalog','reference','historical','rehearsal','voice_test','archive_record',...audited],
     review:['prompt_only','conflict','no_match','missing_shot','visual_candidate','project_only','other_project']}
   return items.every(item => {
-    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans, archive_scope, match_note} = item ?? {}
+    const {id, provider, model, created, status, reason, project, work, clip, plan, take, candidates, playable, plans, window, archive_plans, archive_scope, match_note, continuity} = item ?? {}
     if (match_note !== undefined && !notes.get(match_note)?.includes(reason)) return false
+    if (continuity !== undefined && (!match_note || status !== 'linked' || !playable ||
+        !validContinuity(continuity,window))) return false
     const reviewed = audited.includes(reason)
     const historical = reason === 'historical'
     const outside = reason === 'archive_record'
@@ -213,7 +242,7 @@ function validCollection(data) {
         !isDeepStrictEqual(item, {id, provider, model, created, status, reason, project, work, clip, plan, take,
           candidates, playable, ...(reviewed ? {plans} : {}), ...(historical ? {window} : {}),
           ...(rehearsal ? {archive_plans} : {}), ...(archive_scope ? {archive_scope} : {}),
-          ...(match_note ? {match_note} : {})})) return false
+          ...(match_note ? {match_note} : {}), ...(continuity ? {continuity} : {})})) return false
     ids.add(id)
     return candidates.every(row => {
       const {project, work, plan} = row ?? {}

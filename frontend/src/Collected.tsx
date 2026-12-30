@@ -5,6 +5,7 @@ import { names, providers, type Provider } from './comparisonLabels'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import type { Catalog } from './Library'
+import ContinuityEvidence, { type ContinuityCue } from './ContinuityEvidence'
 
 type Scan = {
   provider:Provider; seen:number; archived:number; failed:number
@@ -12,6 +13,7 @@ type Scan = {
 }
 type Shot = {archive_scope?:string;archive_plans?:string[];window?:{edit:string;start:number;stop:number;fps:number};project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
 type Result = Shot & {
+  continuity?:ContinuityCue
   id:string; provider:Provider; model:string; created:number; playable:boolean
   match_note?:'layer'|'photo_insert'|'derived'|'discarded'|'changes_requested'|'count_mismatch'|'action_mismatch'|'failed_rehearsal'
   status:'linked'|'review'; candidates:Shot[]; clip:string|null
@@ -47,16 +49,21 @@ function ProviderSummary({data,selected,choose}:{
   </div>
 }
 
-function Preview({item,label}:{item:Result; label:string}) {
+function Preview({item,label,cue}:{item:Result; label:string; cue?:ContinuityCue}) {
   const {t} = useLanguage()
   const [failed,setFailed] = useState(false)
-  if (!item.playable || failed) return <div role="status" className="row aspect-video justify-center rounded-md border border-silver bg-panel p-4">
-    <WarningCircleIcon size={22} className="shrink-0"/>
-    {failed ? t('Playback failed. Check the local file.','Oynatılamadı. Yerel dosyayı kontrol edin.')
-      : t('Local video unavailable.','Yerel videoya erişilemiyor.')}
-  </div>
-  return <video className="block aspect-video w-full rounded-md bg-black" aria-label={label} controls playsInline
-    preload="metadata" src={'/api/collected/clips/'+encodeURIComponent(item.id)} onError={()=>setFailed(true)}/>
+  const [video,bind] = useState<HTMLVideoElement|null>(null)
+  const unavailable = !item.playable || failed
+  return <>
+    {unavailable ? <div role="status" className="row aspect-video justify-center rounded-md border border-silver bg-panel p-4">
+      <WarningCircleIcon size={22} className="shrink-0"/>
+      {failed ? t('Playback failed. Check the local file.','Oynatılamadı. Yerel dosyayı kontrol edin.')
+        : t('Local video unavailable.','Yerel videoya erişilemiyor.')}
+    </div> : <video className="block aspect-video w-full rounded-md bg-black" aria-label={label} controls playsInline
+      onLoadedMetadata={event=>bind(event.currentTarget)} onEmptied={()=>bind(null)}
+      preload="metadata" src={'/api/collected/clips/'+encodeURIComponent(item.id)} onError={()=>setFailed(true)}/>}
+    {cue && <ContinuityEvidence cue={cue} video={unavailable ? null : video}/>}
+  </>
 }
 
 function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Catalog}) {
@@ -159,7 +166,7 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
     <div data-collection-detail className="min-w-0">
       <div className={reference || showGuide ? 'grid gap-3 sm:grid-cols-2' : undefined}>
         <figure className="min-w-0">
-          <Preview key={current.id} item={current} label={title(current)+' · '+stamp(current)}/>
+          <Preview key={current.id} item={current} cue={current.continuity} label={title(current)+' · '+stamp(current)}/>
           {reference && <figcaption className="mt-2 text-sm">{t('Under review','İncelenen video')} · {title(current)}</figcaption>}
         </figure>
         {showGuide && <figure className="min-w-0" data-collection-guide>
@@ -260,10 +267,19 @@ export default function Collected({route}:{route:string}) {
   const match = Object.entries(reasons).find(([,value])=>value[1]===slug)
   const filter = match?.[1][0] ?? (slug==='linked' ? 'linked' : slug==='review' ? 'review' : 'all')
   const data = report.data
-  const selectedReason = slug==='notes' ? 'notes' : match?.[0] ?? ''
+  const reviews = [
+    {key:'notes',label:t('With review notes','İnceleme notu olanlar'),test:(i:Result)=>!!i.match_note},
+    {key:'issues',label:t('Continuity issues','Devamlılık sorunları'),test:(i:Result)=>
+      ['source','proposed','edit'].includes(i.continuity?.scope ?? '')},
+    {key:'uncertain',label:t('Needs director review','Yönetmen incelemesi gerekenler'),test:(i:Result)=>
+      i.continuity?.scope==='review'},
+  ]
+  const review = reviews.find(r=>r.key===slug)
+  const selectedReason = review?.key ?? match?.[0] ?? ''
   const items = data?.items.filter(i=>(provider==='all' || i.provider===provider) && (!project ||
     (project==='-' ? !i.project : i.project===project || i.candidates.some(c=>c.project===project)))) ?? []
-  const visible = items.filter(i=>(filter==='all' || i.status===filter) && (selectedReason==='notes' ? !!i.match_note : !selectedReason || i.reason===selectedReason))
+  const visible = items.filter(i=>(filter==='all' || i.status===filter) &&
+    (review ? review.test(i) : !selectedReason || i.reason===selectedReason))
   const filters = {all:t('All','Tümü'),review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
   return <article data-collected>
     <div className="row mt-6 flex-wrap justify-between gap-4">
@@ -305,12 +321,14 @@ export default function Collected({route}:{route:string}) {
             <select className="max-w-full sm:max-w-72" value={selectedReason} data-collection-match
               aria-label={filter==='review' ? t('Review reason','İnceleme nedeni') : t('Match type','Eşleşme türü')}
               onChange={e=>{
-                const value=e.target.value as Result['reason']|'notes'|''
-                const next=value==='notes' ? 'notes' : value ? reasons[value][1] : filter
+                const value=e.target.value
+                const next=Object.entries(reasons).find(([key])=>key===value)?.[1][1] ?? (value || filter)
                 window.location.hash=next==='all' ? 'collected' : 'collected/'+next
               }}>
               <option value="">{filter==='review' ? t('All reasons','Tüm nedenler') : t('All match types','Tüm eşleşme türleri')}</option>
-              {filter==='all' && <option value="notes">{t('With review notes','İnceleme notu olanlar')} · {items.filter(i=>i.match_note).length}</option>}
+              {filter==='all' && reviews.map(r=><option key={r.key} value={r.key}>
+                {r.label} · {items.filter(r.test).length}
+              </option>)}
               {(['review','linked'] as const).map(group=>(filter==='all' || filter===group) &&
                 <optgroup key={group} label={filters[group]}>
                   {Object.entries(reasons).map(([key,[status,,label]])=>status===group && <option key={key} value={key}>

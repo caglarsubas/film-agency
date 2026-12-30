@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field, model_validator
 
 from backend import library
+from backend.collected_continuity import Continuity
 
 router = APIRouter(prefix="/api/collected")
 PROVIDERS = ("higgsfield", "brioi", "loopling")
@@ -153,6 +154,7 @@ class Resolution(library.Record):
 
 
 class Entry(Result):
+    continuity: Continuity | None = None
     resolution: Resolution | None = None
     shots: list[Shot]
     conflict: bool
@@ -291,6 +293,8 @@ def _associate(entry, works, catalog, repeated, playable, guide_ok):
     # A note never creates a link and must disappear with disputed evidence.
     if not conflict and decision and decision.match_note:
         extra["match_note"] = decision.match_note
+        if linked and entry.continuity and entry.continuity.bound(entry, decision):
+            extra["continuity"] = entry.continuity.model_dump(exclude_none=True)
     candidates = []
     if not linked:
         hints = decision.targets() if decision and not conflict else shots + entry.suggestions

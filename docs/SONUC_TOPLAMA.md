@@ -89,3 +89,44 @@ Yerel araç, yalnız sahibinin okuyabildiği `collection-input/resolutions.json`
 Başarısız prova için özgün sürüm (`archive_scope`), plan kodu ve özel kanıt dosyasında
 `history.director_decision = "failed_rehearsal"` gerekir. Bu kararı hareket benzerliğinden
 türetmeyin. Bağlantı yalnızca hedefi gösterir ve çekimi onaylamaz.
+
+### Kareli devamlılık incelemesi
+
+[İnceleme notları](http://127.0.0.1:8777/#collected/notes) bölümünde kare düğmesi
+kaynak videoyu duraklatır. İlk kare 0'dır. Tarayıcı, karenin ortasına süreyle
+gider. Sınırdaki ayrıntıları doğrulamak için yerel dosyayı çözün. Önceki kurgu
+kareleri ayrı yazılır. Komşu açıları gösterebildiklerinden eşleşen aralığın
+dışına taşabilirler. Kaynak konumunu değiştirmezler.
+
+| Özel kanıtta `continuity.scope` | Nerede görünür | Karar |
+|---|---|---|
+| `source` | [Sorunlar](http://127.0.0.1:8777/#collected/issues) | Kaynakta doğrulandı. Kullanılan bölgeyi, süreyi ve onarımı ayrıca inceleyin. |
+| `proposed` | Sorunlar | Önerilen iki plan arasındaki uyumsuzluk. Güncel sürüme taşımayın. |
+| `edit` | Sorunlar | Kayıtlı eski kurgudaki açılar arasında doğrulandı. Aynı sorunu iki kez saymayın. |
+| `review` | [Yönetmen incelemesi](http://127.0.0.1:8777/#collected/uncertain) | Görüntü yetersiz veya yaratıcı karar gerekiyor. |
+| `limited` | İnceleme notları | Bağımsız kusur kanıtı yok. Bu bir kabul kararı değildir. |
+
+Özet, kararın özel kanıt dosyasındaki isteğe bağlı `continuity` nesnesinden gelir.
+Kaynak uzunluğu (`length`), hızı (`fps`), denetim türü (`check`) ve sıralı 2–6
+kaynak karesi (`frames`) zorunlu. `edit` için `guide_frames` kayıtlı kurguya
+sığmalı ve en az bir kare eşleşme aralığında kalmalı. `inventory` tek alımın
+beklenen ve gözlenen başlangıç adedini ve gözlenen son adedi taşır.
+`duration` için `target_frames` doğrudan kaynak süresine uygulanabilmelidir.
+Kurguya sığdırılmış kısmi katmanın süresinden eksik çekim sonucu çıkarmayın.
+Çelişkili veya bozuk kayıtta özet gösterilmez. API, CLI ve MCP kaynak yollarını,
+özel açıklamaları ve kanıt dosyalarını paylaşmaz.
+
+Yerel operatör aynı denetimi hesap erişimi olmadan yeniden çalıştırabilir.
+
+```sh
+.venv/bin/python -B -m araclar.review_collected --notes
+.venv/bin/python -B -m araclar.review_collected --id "$RESULT_ID"
+```
+
+Komut işlem öncesi dosya özetini ve çözümleme sırasında kare sayısını doğrular.
+İlk taramadaki durağan aralıklar, üçer karelik ortanca görüntüler ve örtüşen
+10 × 10 bölgelerle yeniden ölçülür. Yerel değişim kamera, sıkıştırma ya da
+ışık kaynaklı olabilir. Zayıf sinyal ve özdeş küçük görüntüler de tek başına
+arıza kanıtı sayılmaz. Komut karar yazmaz. Yönetmen görüşü, seçilen katman ve
+komşu planlar incelendikten sonra özel kanıt güncellenir ve çevrimdışı
+`--reconcile` çalıştırılır.

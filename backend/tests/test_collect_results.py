@@ -89,8 +89,10 @@ class CollectionTests(TestCase):
         response = self.client.get("/api/collected")
         self.assertEqual(response.status_code, 200)
         for value in [self.hg["id"], "task_sample", "vgen_sample", "private test", "example.mp4", "sig=test",
-                      "sha256", "job_key", '"source"', "revision", "evidence", "history"]:
+                      "sha256", "job_key", "revision", "evidence", "history"]:
             self.assertNotIn(value, response.text)
+        # A scope may be the word "source", never expose a source field.
+        self.assertNotRegex(response.text, r'"source"\s*:')
         return response.json()
 
     def test_full_scan_each_provider_resolves_its_own_job_and_bytes(self):
@@ -249,6 +251,71 @@ class CollectionTests(TestCase):
             self.audit(**dict(settings, **change))
             with self.assertRaises(ValueError):
                 collector.collect(self.root)
+
+    def test_local_rescan_selects_only_noted_or_explicit_sources_and_never_mutates_index(self):
+        from araclar import review_collected
+
+        collector.collect(self.root, pages(self.hg))
+        self.audit("rehearsal", ["A2"], work=None, revision=None, match_note="count_mismatch")
+        collector.collect(self.root)
+        index = self.view / "collection.json"
+        prior = index.read_bytes()
+        result = self.report()["items"][0]["id"]
+        rows = review_collected.review(self.root)
+        self.assertEqual([r["id"] for r in rows], [result])
+        self.assertTrue(rows[0]["holds"])
+        self.assertEqual(rows[0]["holds"][0]["state"], "identical_gray")
+        self.assertEqual(review_collected.review(self.root, result), rows)
+        with self.assertRaises(ValueError):
+            review_collected.review(self.root, "missing")
+        self.assertEqual(index.read_bytes(), prior)
+
+    def test_continuity_is_bound_to_source_and_private_notes_are_never_projected(self):
+        collector.collect(self.root, pages(self.hg))
+        cue = dict(scope="source", check="inventory", frames=[0, 15, 59], length=60, fps=12.0,
+                   inventory=dict(expected=6, opening=7, closing=6))
+
+        def review(**changes):
+            evidence = dict(history={"private": 1}, visual={"private": 2}, continuity=dict(cue, **changes))
+            path = self.audit("rehearsal", ["A2"], work=None, revision=None, match_note="count_mismatch",
+                              evidence=evidence)
+            collector.collect(self.root)
+            return path, self.report()["items"][0]
+
+        path, row = review()
+        self.assertEqual(row["continuity"], cue)
+        self.assertNotIn("private", str(row))
+        path.write_text("{}")
+        collector.collect(self.root)
+        self.assertNotIn("continuity", self.report()["items"][0])
+        for bad in (dict(length=61), dict(fps=24), dict(guide_frames=[1, 5]), dict(frames=[1, 60]),
+                    dict(frames=[5, 1]), dict(frames=[3, 3]), dict(frames=[True, 3]), dict(comment="private"),
+                    dict(check="unknown"), dict(scope="approved"), dict(inventory=None),
+                    dict(inventory=dict(expected=6, opening=6, closing=5)), dict(scope="limited")):
+            with self.subTest(bad=bad):
+                _, row = review(**bad)
+                self.assertEqual(row["reason"], "conflict")
+                self.assertNotIn("continuity", row)
+        for target, reason in ((60, "conflict"), (72, "rehearsal")):
+            _, row = review(check="duration", inventory=None, target_frames=target)
+            self.assertEqual(row["reason"], reason)
+
+    def test_cut_context_needs_the_pinned_interval_and_a_valid_guide(self):
+        collector.collect(self.root, pages(self.hg))
+        data = self.media["brioi"]
+        window = dict(edit="old", start=10, stop=30, fps=12.0, frames=60, size=len(data), sha256=digest(data))
+        guide = self.view / ("guide-" + digest(data) + ".mp4")
+        guide.write_bytes(data)
+        for frames in ([30, 35], [12, 60], [12, 35]):
+            cue = dict(scope="edit", check="set_change", frames=[0, 15], length=60, fps=12.0,
+                       guide_frames=frames)
+            self.audit("historical", [], work=None, revision=None, window=window, match_note="layer",
+                       evidence=dict(history={"a": 1}, visual={"b": 1}, continuity=cue))
+            collector.collect(self.root)
+            row = self.report()["items"][0]
+            self.assertEqual(row.get("continuity"), cue if frames == [12, 35] else None)
+        guide.write_bytes(b"x" * len(data))
+        self.assertNotIn("continuity", self.report()["items"][0])
 
     def test_director_can_identify_a_failed_rehearsal_without_promoting_it(self):
         collector.collect(self.root, pages(self.hg))

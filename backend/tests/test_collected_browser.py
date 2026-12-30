@@ -143,6 +143,70 @@ class CollectedBrowserTests(TestCase):
         expect(page).to_have_url(origin + "/#collected/conflicts")
         expect(page.locator("[data-collected]")).to_contain_text("Bu filtrelere uygun video yok.")
 
+    def check_continuity(self, page, origin, report):
+        from playwright.sync_api import expect
+
+        # Keep a real playable clip for frame navigation. Only the list of cues is synthetic.
+        cue = dict(scope="source", check="inventory", frames=[0, 17, 59], fps=12, length=60,
+                   inventory=dict(expected=6, opening=4, closing=3))
+        north = dict(report["items"][0], match_note="count_mismatch", continuity=cue)
+        items = [north]
+        for scope, check, extra in (
+            ("proposed", "duration", {"target_frames": 72}),
+            ("edit", "cut_pose", {"guide_frames": [192, 193]}),
+            ("review", "eyeline", {}),
+            ("limited", "reflection", {}),
+        ):
+            items.append(dict(north, id="test-" + scope, playable=False, match_note="layer",
+                              continuity=dict(scope=scope, check=check, frames=[3, 5], fps=12, length=60, **extra)))
+        page.route(origin + "/api/collected", lambda r: r.fulfill(json=dict(report, items=items))
+                   if r.request.method == "GET" else r.fallback())
+        page.get_by_role("button", name="EN", exact=True).click()
+        page.goto(origin + "/#collected/issues")
+        page.reload()
+        select = page.locator("[data-collection-match]")
+        detail = page.locator("[data-collection-detail]")
+        results = page.locator("[data-collection-result]")
+        expect(select).to_have_value("issues")
+        expect(results).to_have_count(3)
+        expect(detail).to_contain_text("Issue in source take")
+        expect(detail).to_contain_text("Expected 6 → 5")
+        expect(detail).to_contain_text("Observed 4 → 3")
+        frames = detail.locator("[data-source-frame]")
+        expect(frames).to_have_text(["0", "17", "59"])
+        video = detail.locator("video")
+        expect(video).to_have_attribute("src", "/api/collected/clips/" + north["id"])
+        video.evaluate("async v => { v.muted = true; await v.play() }")
+        for n in (17, 59, 0):
+            button = detail.locator(f'[data-source-frame="{n}"]')
+            expect(button).to_be_enabled()
+            button.click()
+            expect(video).to_have_js_property("paused", True)
+            expected = (n + 0.5) / cue["fps"]
+            page.wait_for_function("""t => {
+                const v = document.querySelector('[data-collection-detail] video')
+                return !v.seeking && Math.abs(v.currentTime - t) < 0.001
+            }""", arg=expected)
+        results.nth(1).click()
+        expect(detail).to_contain_text("Issue in proposed cut")
+        expect(detail).to_contain_text("12 frames short")
+        expect(frames.first).to_be_disabled()
+        results.nth(2).click()
+        expect(detail).to_contain_text("Issue in earlier edit")
+        expect(detail.locator("[data-guide-frames]")).to_contain_text("192, 193")
+        expect(frames).to_have_text(["3", "5"])
+        select.select_option("uncertain")
+        expect(page).to_have_url(origin + "/#collected/uncertain")
+        expect(results).to_have_count(1)
+        expect(detail).to_contain_text("Needs director review")
+        page.get_by_role("button", name="TR", exact=True).click()
+        expect(detail).to_contain_text("Bakış yönü")
+        select.select_option("notes")
+        expect(results).to_have_count(5)
+        results.last.click()
+        expect(detail).to_contain_text("Sınırlı kanıt")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     def test_local_review_and_actual_video_per_provider(self):
         try:
             from playwright.sync_api import Error, expect, sync_playwright
@@ -250,7 +314,11 @@ class CollectedBrowserTests(TestCase):
             expect(page.locator("[data-collected]")).to_contain_text("Bu filtrelere uygun video yok.")
             expect(player).to_have_count(0)
             page.get_by_role("button", name="EN", exact=True).click()
-            self.check_comparisons(page, origin, reply.value.json())
+            # Keep the body before navigation discards the original response.
+            from copy import deepcopy
+            report = reply.value.json()
+            self.check_comparisons(page, origin, deepcopy(report))
+            self.check_continuity(page, origin, report)
             context.close()
         self.assertEqual(blocked, [])
         self.assertEqual(errors, [])

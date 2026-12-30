@@ -1,21 +1,24 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T01:32:46+08:00
+Son güncelleme • 2026-12-31T01:35:20+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
-- Alt kenar denetimi artık sabit zemin çizgileri ile hareketi ayırıyor. Önceki gerçek görüntü denetimlerinde uyarı aralıkları değişmedi. Sentetik tekrar denemelerinde sınıflar aynı kaldı, beş aralık kaydı. 72 sayısal test geçti. Durağanlık denetiminde bölgesel değişim ile zayıf sinyal ayrıldı. Sekiz yeni birim testi geçti.
+- [Devamlılık sorunları](http://127.0.0.1:8777/#collected/issues) kaynağı, önerilen kesmeyi ve eski kurguyu ayırıyor. [Yönetmen incelemesi](http://127.0.0.1:8777/#collected/uncertain) yaratıcı karar veya ek açı gerektiren görüntüleri topluyor. Katman veya önceki ret tek başına kusur sayılmıyor.
+- Notlu kaynaklar [yerel tarayıcıyla](docs/SONUC_TOPLAMA.md#kareli-devamlılık-incelemesi) yeniden çözüldü. İki eşleme aynı dizini üretti. Hizmette tüm kaynak ve kurgu aralıkları, mevcut katalog bağlantıları, API, CLI ve MCP doğrulandı. Özel inceleme raporu ve kareler yalnızca yerel diskte.
+- Tarayıcı testinde gezinme sonrası yanıt gövdesine erişim hatası giderildi. Yeniden çalıştırılan tam paket geçti. Kalıcı hizmette her notlu videoda kareye giderek duraklatma, iki dil ve dar ekran doğrulandı. Veritabanı hizmeti aynı kaldı. Yönetmen değerlendirmeleri bekliyor.
+- Alt kenar denetimi artık sabit zemin çizgileri ile hareketi ayırıyor. Önceki gerçek görüntü denetimlerinde uyarı aralıkları değişmedi. Sentetik tekrar denemelerinde sınıflar aynı kaldı, beş uyarının kare aralığı değişti. 72 sayısal test geçti. Durağanlık denetiminde bölgesel değişim ile zayıf sinyal ayrıldı. Sekiz yeni birim testi geçti.
 - Sabit çekimlerde aksesuar dizilimi, ilk adet, boşalan konum ve alım sayısı ayrı denetleniyor. Fazladan sıranın son elemanı, hedef sıranın sağ ucuyla karıştırılmıyor. Kesme, eksik kadraj ve yer değiştirmede karar erteleniyor. 68 sayısal test ve arayüz tip denetimi geçti.
-- Yönetmen kararına bağlı başarısız prova sınıfı eklendi. Özgün hedefin doğrulanması çekim onayı vermiyor. Yerel karar hazırlandı. Toplayıcının 20 testi, 18 istemci testi ve arayüz tip denetimi geçti. Devamlılık incelemesi ve yerel dizin güncellemesi sürüyor.
+- Yönetmen kararına bağlı başarısız prova sınıfı eklendi. Özgün hedefin doğrulanması çekim onayı vermiyor. Yerel karar işlendi. Önceki kanıt ve dizin korundu.
 - [Katalog dışı çekimlerin](http://127.0.0.1:8777/#collected/archive-records) özgün yapım ve plan bilgisi ayrı gösteriliyor. API, CLI ve MCP aynı alanları denetliyor. Eski kullanım yalnız aynı yapımdaki numarasız kaynakla ilişkilendirilebiliyor. Farklı yapım, numaralı plan veya yetersiz kanıt inceleme gerektiriyor.
 - İkinci eşleme turunda kapsamı doğrulanan kaynaklar eski kurgu, özgün prova, ses denemesi, hedef alternatif veya ayrı arşiv olarak kaydedildi. [İnceleme notları](http://127.0.0.1:8777/#collected/notes) bölgesel eşleşmeleri, geçmiş retleri ve devamlılık uyarılarını iki dilde gösteriyor.
 - Aynı girdilerle iki çevrimdışı eşleme özdeş dizin üretti. Yeni dizin yayımlandıktan hemen sonra ilk okuma HTTP 503 döndürdü. Yeniden deneme ve art arda üç okuma beklenen raporla aynı sonucu verdi. Kalıcı bir hata görülmedi. Geçici hatanın nedeni doğrulanamadı.
 - [Sonuç arşivi](docs/SONUC_TOPLAMA.md#kurgu-kanıtıyla-yeniden-eşleme) ortak kurgu kaynağını hedeflenen alternatiften ayırıyor. Birden çok plan tek videoya bağlanabiliyor. Eski inceleme kimlikleri korunuyor.
 - Özel defter, video, sürüm ve kanıt özetleri birlikte doğrulanıyor. Kararsız planlar iki dilde filtreleniyor. Aynı planın kayıtlı örneği varsa iki video karşılaştırılabiliyor.
 - [Önceki kurgu](http://127.0.0.1:8777/#collected/history), özgün prova hedefi ve ses denemesi ayrı tutuluyor. Eski plan numaraları güncel çalışmaya aktarılmadı.
-- 798 kural doğrulaması ve 475 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 365 uygulama ve 61 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
+- 798 kural doğrulaması ve 498 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite kontrolü, 18 istemci, 377 uygulama ve 72 sayısal inceleme testidir. Arayüz ve uygulama imajı çevrimdışı derlendi.
 - Kalıcı yerel hizmette API, CLI ve MCP aynı raporu döndürdü. Arşiv, katalog ve kurgu dosyalarında aralık okumaları doğrulandı. Önceden kaydedilmiş bağlantı ve inceleme kimlikleri korundu. Yeni indirme, kuyruk işi, üretim veya harcama yok.
 
 ## Aşamalar

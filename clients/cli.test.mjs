@@ -106,9 +106,18 @@ test('collected validates local provider results, review candidates and the empt
   const rehearsal={reason:'voice_test',plan:null,take:null,work:null,clip:null,archive_plans:['A02']}
   const archive={...rehearsal,reason:'archive_record',project:null,archive_scope:'scene-v3'}
   const failed={...rehearsal,reason:'rehearsal',match_note:'failed_rehearsal',archive_scope:'Scene-2'}
-  const audited=[changed(failed),changed({...historical,match_note:'derived'}),changed(archive),changed({...rehearsal,archive_scope:'v3'}),changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
+  const cue={scope:'source',check:'inventory',length:60,fps:12,frames:[0,59],
+    inventory:{expected:6,opening:7,closing:6}}
+  const reviewed=update=>changed({...failed,continuity:{...cue,...update}})
+  const guide={...historical,match_note:'layer',continuity:{scope:'edit',check:'set_change',
+    length:60,fps:12,frames:[1,8],guide_frames:[10,38]}}
+  const audited=[reviewed({}),changed(guide),changed(failed),changed({...historical,match_note:'derived'}),changed(archive),changed({...rehearsal,archive_scope:'v3'}),changed(rehearsal),changed({...rehearsal,reason:'rehearsal'}),changed(historical),changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
     changed({...shared,reason:'edit_source'}),changed({status:'review',reason:'visual_candidate',plan:null,take:null,candidates:[shot]})]
-  const invalid=[changed({...failed,reason:'voice_test'}),changed({...failed,archive_scope:undefined}),
+  const invalid=[reviewed({frames:[-1,4]}),reviewed({frames:[3,3]}),reviewed({frames:[0,60]}),
+    reviewed({scope:'edit'}),reviewed({note:'hidden'}),reviewed({inventory:{...cue.inventory,path:'hidden'}}),
+    reviewed({check:'unknown'}),reviewed({fps:0}),reviewed({inventory:null}),reviewed({guide_frames:[0,3]}),
+    changed({continuity:cue}),changed({...guide,continuity:{...guide.continuity,guide_frames:[0,1]}}),
+    changed({...failed,reason:'voice_test'}),changed({...failed,archive_scope:undefined}),
     changed({...archive,match_note:'discarded'}),changed({...historical,match_note:'private'}),
     changed({...archive,project:'demo'}),changed({...archive,archive_scope:null}),
     changed({...archive,archive_scope:'../file'}),changed({archive_scope:'wrong'}),
