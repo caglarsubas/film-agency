@@ -25,6 +25,8 @@ export function TakeReview({path,playback,fps,seek}:Props) {
   if (!data?.semantic) return null
   const {signals,assessment,samples} = data.semantic
   const labels:Record<string,string> = {
+    bay_shortfall:t('Check the empty background area','Arka plandaki boş alanı incele'),
+    tight_opening:t('Single close-up instead of the group','Açılışta grup yerine tek kişiye yakın plan'),
     arrival_shortfall:t('Check the arriving group and luggage','Gelen grubu ve bagajı incele'),
     cast_shortfall:t('Fewer figures than expected','Beklenenden az kişi görünüyor'),
     cast_unverified:t('Group size unverified','Kişi sayısı doğrulanamadı'),

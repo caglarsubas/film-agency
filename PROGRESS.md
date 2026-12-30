@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:04:23+08:00
+Son güncelleme • 2026-12-30T15:08:11+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -266,6 +266,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Dört önceki kaçırma ilgili olayda inceleme ipucu verdi. Görüntüler ayar için kullanıldığından bağımsız başarı sayılmadı. Karşılaştırma çekimlerinde yeni yanlış uyarı görülmedi.
 - Kod, adaylar, beklenen olaylar ve tahminler sabitlendikten sonra ayrı görsel inceleme açıldı. Kalabalığın başka bölgede toplanması, zorunlu geniş açılışın yakın başlaması ve kenardan doğal çıkış için düzeltme gerekiyor.
 - 208 uygulama testi, 32 görüntü testi, 798 kural doğrulaması, 16 sözleşme, 15 QC ve 5 istemci testi geçti. Derleme ve Compose yapılandırmaları doğrulandı. Üretim, harcama ve onay yok.
+
+## M4 · Bağımsız incelemede bulunan sapmalar
+
+- Arka planda işaretlenen alanı başka yerdeki kişilerden ayıran denetim ve grup açılışının tek kişilik yakın plana dönüşmesi için ayrı ipucu eklendi. Doğal çıkış sırasında kişinin kapladığı kenarla sınırlı değişim elendi.
+- İlk kör sınamada iki sorun kaçtı ve bir yanlış uyarı çıktı. Üçü yeniden oynatmada düzeldi. İlk ölçüm korundu. Ayrı bir çekim grubunun sonraki kör sınamasında pencere arkasında kısmen görünen kişiden kaynaklanan bir yanlış uyarı bulundu.
+- 209 uygulama testi ve 34 görüntü testi geçti. Kural, sözleşme, QC, istemci, derleme ve Compose kontrolleri de geçti. Yerel motor yanıt vermedi. Paylaşılan hizmetler yeniden başlatılmadı.
 
 ## Mimari kararlar
 

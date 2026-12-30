@@ -86,7 +86,37 @@ def indexes(starts, frames):
     return sorted(set(sample_indexes(starts, frames)) | set(range(0, frames, 15)))
 
 
-def localized_jump(gray, starts):
+def walking_out(rows, starts, center, tiles):
+    """Only suppress changes confined to a sole person shrinking at the same edge."""
+    prior = [row for row in rows if row.frame < center][-2:]
+    following = [row for row in rows if row.frame >= center][:2]
+    if len(prior) != 2 or len(following) != 2:
+        return False
+    if following[-1].frame - prior[0].frame > 30 or any(
+        prior[0].frame < cut <= following[-1].frame for cut in starts
+    ):
+        return False
+    track = []
+    for row in prior + following:
+        persons = [d for d in row.detections if d.label == "person"]
+        if len(persons) != 1 or persons[0].score < 0.75:
+            return False
+        track.append(persons[0].box)
+    if track[-1][2] > 0.995:
+        track = [(1 - r, y, 1 - x, b) for x, y, r, b in track]
+        tiles = tiles[:, ::-1]
+    if track[-1][0] > 0.005 or track[0][0] < 0.06 or track[1][0] > 0.07:
+        return False
+    if track[-1][2] >= 0.65 * track[1][2]:
+        return False
+    for a, b in zip(track, track[1:]):
+        if not 0.005 < a[2] - b[2] <= 0.22 or abs(a[1] - b[1]) > 0.08 or abs(a[3] - b[3]) > 0.08:
+            return False
+    ys, xs = tiles.nonzero()
+    return max(xs) / 16 <= min(0.25, track[1][2]) and (min(ys) + 1) / 9 >= min(b[1] for b in track)
+
+
+def localized_jump(gray, starts, rows=()):
     """Compare two-frame changes to both flanks of the same tile, away from cuts."""
     import numpy as np
 
@@ -117,6 +147,8 @@ def localized_jump(gray, starts):
             np.median(steps[center - 4 : center - 1]), np.median(steps[center + 1 : center + 4]), 0.5
         )
         if max(steps[center - 1 : center + 1]) < 1.3 * control:
+            continue
+        if walking_out(rows, starts, center, keep[index]):
             continue
         candidates.append(
             Signal(
@@ -314,7 +346,7 @@ def evaluate_take(raw, gray, brief):
         for s in prior
     ]
     a = np.frombuffer(gray, np.uint8).reshape(length, 90, 160).astype(np.int16)
-    found.extend(localized_jump(a, starts))
+    found.extend(localized_jump(a, starts, rows))
     if brief.cast:
         found.extend(cast_cues(raw, rows, a, brief.cast))
     if brief.unbroken and len(starts) > 1:

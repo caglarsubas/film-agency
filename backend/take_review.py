@@ -13,6 +13,8 @@ from backend.semantic import Note, Record, Value
 
 class Signal(Record):
     kind: Literal[
+        "bay_shortfall",
+        "tight_opening",
         "arrival_shortfall",
         "cast_shortfall",
         "cast_unverified",

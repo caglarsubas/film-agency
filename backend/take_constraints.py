@@ -19,6 +19,8 @@ class Cast(Record):
 
     @model_validator(mode="after")
     def region(self):
+        if self.bay and self.phase == "wide":
+            raise ValueError("Assign the exposed bay to the opening or final view")
         if self.bay and self.bay[1] - self.bay[0] < 0.1:
             raise ValueError("Expected an ordered bay at least one tenth of the picture wide")
         return self
@@ -28,7 +30,7 @@ def has_bag(row):
     return any(d.label in {"suitcase", "handbag", "backpack"} and d.score >= 0.4 for d in row.detections)
 
 
-def same_count(row, poses, spec, plane):
+def same_count(row, poses, spec):
     """Require a distinct, visible torso landmark for each reliable box, with no unexplained figure."""
     boxes = [d for d in row.detections if d.label == "person" and d.box[3] - d.box[1] >= spec.min_height]
     if not boxes or any(d.score < 0.65 for d in boxes):
@@ -48,15 +50,40 @@ def same_count(row, poses, spec, plane):
             return None
     if spec.bay:
         left, right = spec.bay
-        if len(boxes) < spec.minimum:
-            # An occluded or textureless area cannot support a background shortfall.
-            if any(d.box[0] < right and d.box[2] > left for d in boxes):
-                return None
-            if plane[18:72, round(160 * left) : round(160 * right)].std() < 15:
-                return None
-        elif not any(left <= (d.box[0] + d.box[2]) / 2 <= right for d in boxes):
+        if not any(left <= (d.box[0] + d.box[2]) / 2 <= right for d in boxes):
             return None
     return len(boxes)
+
+
+def tight_portrait(row, pose):
+    """A single large, corroborated portrait cannot establish the requested group."""
+    boxes = [d for d in row.detections if d.label == "person"]
+    if len(boxes) != 1 or boxes[0].score < 0.8 or len(pose.people) != 1:
+        return False
+    x, y, r, b = boxes[0].box
+    nx, ny, confidence = pose.people[0].get("nose", (0, 0, 0))
+    return b - y >= 0.8 and r - x >= 0.24 and x <= nx <= r and y <= ny <= b and confidence >= 0.6
+
+
+def empty_bay(row, pose, plane, bay):
+    """Anchor on a corroborated person outside the bay. Bystanders cannot fill it."""
+    left, right = bay
+    people = [d for d in row.detections if d.label == "person"]
+    if any(d.box[0] < right and d.box[2] > left for d in people):
+        return False
+    if any(left <= x <= right and score >= 0.35 for p in pose.people for x, _, score in p.values()):
+        return False
+    region = plane[18:72, round(160 * left) : round(160 * right)]
+    if region.std() < 15:
+        return False
+    for d in people:
+        x, y, r, b = d.box
+        if d.score >= 0.75 and b - y >= 0.35 and 0.01 < x < r < 0.99 and r - x < 0.4:
+            for p in pose.people:
+                nx, ny, confidence = p.get("neck", (0, 0, 0))
+                if x <= nx <= r and y <= ny <= b and confidence >= 0.5:
+                    return True
+    return False
 
 
 def cast_cues(raw, rows, planes, spec):
@@ -82,12 +109,23 @@ def cast_cues(raw, rows, planes, spec):
         if spec.phase != "wide" and len(window) >= 2:
             bounds = window[0].frame, window[-1].frame
         counts = []
+        portraits = gaps = 0
         for r in window:
             pose = marks.rows[min(round(r.frame / 3), len(marks.rows) - 1)]
             count = None
             if lo <= pose.frame < hi and abs(pose.frame - r.frame) <= 1:
-                count = same_count(r, pose, spec, planes[r.frame])
+                count = same_count(r, pose, spec)
+                if spec.phase == "opening" and spec.minimum >= 3 and tight_portrait(r, pose):
+                    portraits += 1
+                if spec.bay and empty_bay(r, pose, planes[r.frame], spec.bay):
+                    gaps += 1
             counts.append(count)
+        if bounds and len(window) >= 3 and bounds[1] - bounds[0] >= 8:
+            start, end = bounds
+            if portraits == len(window):
+                return [Signal(kind="tight_opening", before=start, after=end, value=1)]
+            if gaps == len(window):
+                return [Signal(kind="bay_shortfall", before=start, after=end, value=0)]
         for i in range(len(window) - 2):
             start, end = window[i].frame, window[i + 2].frame
             if end - start < 8 or end - start > 30:
@@ -95,7 +133,12 @@ def cast_cues(raw, rows, planes, spec):
             if all(n is not None and n >= spec.minimum for n in counts[i : i + 3]):
                 return []
         # A shortage must persist throughout the declared view, including both endpoints.
-        if len(window) >= 3 and set(counts) == {spec.minimum - 1} and window[-1].frame - window[0].frame >= 8:
+        if (
+            not spec.bay
+            and len(window) >= 3
+            and set(counts) == {spec.minimum - 1}
+            and window[-1].frame - window[0].frame >= 8
+        ):
             if spec.with_luggage and any(has_bag(r) for r in rows if lo <= r.frame < hi):
                 continue
             if spec.phase == "wide":

@@ -74,3 +74,14 @@ class CastChecks(TestCase):
                 Brief(cast=dict(minimum=3, phase="end", min_height=0.4, bay=bay))
         with self.assertRaises(ValueError):
             Brief(stairs="either")
+
+    def test_close_portrait_requires_an_explicit_opening_group(self):
+        self.rows = [row(n, (0.24, 0.05, 0.6, 0.96)) for n in (0, 4, 9, 15)]
+        for p in self.poses:
+            p["people"] = [dict(nose=[0.5, 0.25, 0.88])]
+        self.assertEqual(self.check()[0].kind, "tight_opening")
+        self.spec.phase = "wide"
+        self.assertTrue(self.check()[0].uncertain)
+        self.spec.phase = "opening"
+        self.poses[1]["people"].append(dict(nose=[0.7, 0.25, 0.88]))
+        self.assertTrue(self.check()[0].uncertain)
