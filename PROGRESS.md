@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T16:21:36+08:00
+Son güncelleme • 2026-12-30T16:27:40+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -322,6 +322,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Önceki 18 doğrulanmış olayda aynı koşulu karşılayan işaretler 12’den 16’ya çıktı. Kalan iki olayda yalnızca dolaylı uyarı var. Son konum ile ilk temas anı ayrı tutuldu.
 - İlk ölçümde 22/30, düzeltilmiş tekrarda 29/30, ayrı kör sette 18/18 sonuç eşleşti. Bir örnekte eksik pozlar nedeniyle karar verilmedi. Sayısal örnekler gerçek görüntü başarımı olarak sayılmıyor.
 - 216 uygulama, 58 sayısal görüntü, 798 kural, 16 sözleşme, 15 QC ve beş istemci denetimi geçti. Derleme, envanter ve Compose doğrulandı. 23 komut satırı tekrarı aynı çıktıyı verdi. Yalıtılmış ortamda API, MCP, CLI ve tarayıcı okuması eşleşti. Kuyruk değişmedi. Kalıcı hizmet ve Docker motoru süre aşımında. Canlı üretim veya harcama yok.
+
+## M4 · Ayrık kaynaklar ve doğrulama sonrası yeniden sınama
+
+- İlk 21 kaynakta on doğrulanmış olay bulundu. Kontrol türü ve kare aralığı birlikte arandığında ilk ölçümde yedisi doğruydu. İki geniş aralıkta kesme sayısı yanlıştı. Bir kadraj uyarısı erken geldi. Aynı görüntülerdeki düzeltme tekrarı on olayı da buldu. Bu tekrar bağımsız bir başarı oranı değildir.
+- Düzeltmeden sonra ayrılan dokuz adayın altısı eski görüntülerle örtüştü. Kalan üç çekimde iki ayrı inceleme aynı iki kusuru doğruladı. Bir kesme doğru karede bulundu. Kadraj uyarısı yanlış karelerdeydi. Kutu alt sınırı gerçek kesilmeyi kanıtlamıyor. Ayakkabı ile alt kenar arasındaki görünür zeminin denetlenmesi açık.
+- Bir yapımda kalan tüm kaynaklar önceki karelerle örtüştü. Bu yapımın on eski çekimiyle yapılan tekrar dört olayı da buldu. Diğer yapımda altı geçici eşleşmenin yalnızca bakış sürekliliği sınandı. Doğrulanmış kusur görülmedi ve otomatik atama yapılmadı.
+- Çevrimdışı raporda 40 inceleme ve 193 kare doğrulandı. Masaüstü ve dar ekranda filtreler, büyütme ve klavye gezinmesi geçti. 26 komut satırı tekrarı eşleşti. API, MCP, CLI ve tarayıcı kontrolleri yalıtılmış ortamda yeniden geçti. Yerel kayıtların doğrulama özetleri karşılaştırıldı. Özel içerikler Git dışında kaldı. Canlı üretim veya harcama yok.
 
 ## Mimari kararlar
 
