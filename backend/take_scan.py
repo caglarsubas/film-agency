@@ -260,7 +260,7 @@ def track(rows, brief):
                     )
                 )
                 break
-    if brief.floor:
+    if brief.floor and not (brief.shot and brief.shot.hold_from is not None):
         line = brief.floor
 
         def foot(group):
@@ -385,7 +385,7 @@ def evaluate_take(raw, gray, brief):
     found.extend(localized_jump(a, starts, rows))
     observations = []
     if brief.shot:
-        concerns, observations = shot_checks(raw, rows, a, brief.shot)
+        concerns, observations = shot_checks(raw, rows, a, brief.shot, brief.floor)
         found.extend(concerns)
     if brief.cast:
         found.extend(cast_cues(raw, rows, a, brief.cast))

@@ -180,7 +180,7 @@ Ana makinede aynı FFmpeg, NumPy ve ONNX Runtime ortamını kullanın. Özel gir
 umask 077
 set -o pipefail
 python3 -B -m backend.take_scan < "$REQUEST" > "$REPORT"
-# motion, cast, shot.planted veya shot.bend_return varsa ilk komut yerine
+# motion, cast, shot.planted, shot.hold_from veya shot.bend_return varsa ilk komut yerine
 python3 -B -m backend.take_pose < "$REQUEST" | python3 -B -m backend.take_scan > "$REPORT"
 ```
 
@@ -241,5 +241,7 @@ Aşağıdaki örnek yalnızca `brief` alanını gösterir. Koordinatlar kaynak k
 - `windows` iki yan camın dış sınırlarını ve aralarındaki direği kullanır. `nose` aracın baktığı ekran yönüdür. `expected` ön veya arka açıklığı seçer. `window_mismatch` küçük kişinin diğer camda gözlendiğini belirtir. Kişinin kimliği, koltuğa teması ya da plan değişiminde yer değiştirdiği bu yolla kanıtlanamaz. Direk konumu bilinmiyorsa kontrolü atlayıp incelemeyi açık bırakın.
 - `hold_side` sabit bir eşlikçi karşı tarafta kalırken seçilen taraftaki kişinin son örneklerde görünürlüğünü karşılaştırır. `side_loss` örtülme veya kadrajdan çıkma nedenini belirlemez. Kesmede sabit geometri geçersizdir.
 - `cut_at` tek kesmenin beklendiği ilk yeni kareyi bildirir. Üç kare sapma kabul edilir. `continuous` ile birlikte kullanılamaz.
-- `lead: true` ile `full_body: true` birlikte kullanıldığında belirgin biçimde en büyük kişi kutusu izlenir. `count` bu durumda kullanılmaz. Sabit kamera ve 24 kare/sn kaynakta `hold_from` duruşun başlaması gereken karedir. İsteğe bağlı `lane_left` ve `lane_right` izlenecek yatay bölgeyi belirler. Bu kontrol eşleşen yerel poz verisi gerektirir. Üç kare toleranstan sonra süren ayak hareketi ile zemin sınırını geçme ayrı olaylardır. Zemin için bağımsız `floor` koşulu kullanılır.
+- `lead: true` ile `full_body: true` veya `side` kullanıldığında alanı diğerlerinden belirgin büyük kişi kutusu izlenir. Ekrandaki taraf, yürüme yönünden ayrı bir koşuldur. `count` bu durumda kullanılmaz. Sabit kamera ve 24 kare/sn kaynakta `hold_from` duruşun başlaması gereken karedir. İsteğe bağlı `lane_left` ve `lane_right` izlenecek yatay bölgeyi belirler. Bu kontrol eşleşen yerel poz verisi gerektirir. Üç kare toleranstan sonra süren ayak hareketi ile zemin sınırını geçme ayrı olaylardır. Zemin için bağımsız `floor` koşulu kullanılır.
 - Ölçüm yapılamadığında belirsizlik işaretleri döner. Saptanamayan bir uyarı, koşulun sağlandığına dair kanıt değildir.
+- `floor` ve `shot.hold_from` bir aradaysa son görünümdeki baskın kişinin işaretli çizginin ötesinde kalması aranır. Karşılaştırma için kadrajda açık bir zemin sınırı gerekir. Bu ipucu ayakkabının yüzeye değdiği ilk kareyi vermez. Poz örnekleri eksikken dahi kutu alt sınırı ölçülebilir.
+- Hareketli kamerada kısa bir aydınlanma öncesi ve sonrasındaki benzer uzunlukta aralıkların değişimi karşılaştırılır. Konu ve ortam ayrıntıları korunmadığında kesme uyarısı bastırılmaz. Bu ayrım genel taramanın ham kesme adaylarını değiştirmez.

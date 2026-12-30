@@ -120,10 +120,14 @@ def side_hold(rows, side, stop):
 
 def principal(boxes):
     """Require one clearly largest person. Avoid switching to a second similar subject."""
-    ranked = sorted(boxes, key=lambda box: box[3] - box[1], reverse=True)
+
+    def area(box):
+        return (box[2] - box[0]) * (box[3] - box[1])
+
+    ranked = sorted(boxes, key=area, reverse=True)
     if not ranked:
         return None
-    if len(ranked) > 1 and ranked[0][3] - ranked[0][1] < 1.2 * (ranked[1][3] - ranked[1][1]):
+    if len(ranked) > 1 and area(ranked[0]) < 1.5 * area(ranked[1]):
         return None
     return ranked[0]
 
@@ -145,10 +149,39 @@ def settling(data, deadline, stop, left, right):
         return None
     if any(b[0] - a[0] > 6 or abs(a[-1] - b[-1]) > 0.09 for a, b in zip(points, points[1:])):
         return None
-    axes = [list(axis) for axis in list(zip(*points))[1:5]]
-    span = max(
-        max(smooth) - min(smooth)
-        for axis in axes
-        for smooth in [[median(axis[i : i + 3]) for i in range(len(axis) - 2)]]
-    )
+    axes = list(zip(*points))[1:5]
+
+    def extent(axis):
+        smooth = [median(axis[i : i + 3]) for i in range(len(axis) - 2)]
+        return max(smooth) - min(smooth)
+
+    span = max(map(extent, axes))
     return (points[0][0], points[-1][0]), round(span, 4)
+
+
+def terminal_crossing(rows, line, deadline):
+    """One dominant figure in a marked lane beyond a fixed boundary at the end."""
+    run = []
+    for row in rows:
+        if row.frame < deadline:
+            continue
+        boxes = [
+            d.box
+            for d in row.detections
+            if d.label == "person"
+            and d.score >= 0.7
+            and line.left <= (d.box[0] + d.box[2]) / 2 <= line.right
+            and d.box[3] - d.box[1] > 0.35
+            and d.box[3] >= line.limit - 0.1
+        ]
+        box = principal(boxes)
+        if not box or box[3] >= 0.99 or box[3] <= line.limit + 0.015:
+            run.clear()
+            continue
+        x = (box[0] + box[2]) / 2
+        if run and (row.frame - run[-1][0] > 15 or abs(x - run[-1][1]) > 0.06):
+            run.clear()
+        run.append((row.frame, x, box[3]))
+    if len(run) >= 3 and run[-1][0] - run[0][0] >= 8:
+        return run[0][0], run[-1][0], round(median(b for _, _, b in run) - line.limit, 3)
+    return None

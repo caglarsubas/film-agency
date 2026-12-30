@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from backend.semantic import Record, Unit
-from backend.take_blocking import Windows, principal, settling, side_hold
+from backend.take_blocking import Windows, principal, settling, side_hold, terminal_crossing
 from backend.take_motion import Landmarks
 from backend.take_review import Observation, Signal
 
@@ -41,7 +41,7 @@ class Shot(Record):
             self.flash_by < self.first or self.stop is not None and self.flash_by >= self.stop
         ):
             raise ValueError("Flash deadline outside selected view")
-        if (self.side or self.planted or self.bend_return) and self.count != 1:
+        if (self.side and not self.lead or self.planted or self.bend_return) and self.count != 1:
             raise ValueError("Select one foreground person for side or foot tracking")
         if self.cut_at is not None and (
             self.continuous or self.cut_at <= self.first or self.stop is not None and self.cut_at >= self.stop
@@ -59,7 +59,7 @@ class Shot(Record):
                 raise ValueError("Specify a nonempty lane")
         elif (self.lane_left, self.lane_right) != (0, 1):
             raise ValueError("A lane requires a hold deadline")
-        if self.lead and (self.count or not (self.full_body or self.hold_from is not None)):
+        if self.lead and (self.count or not (self.side or self.full_body or self.hold_from is not None)):
             raise ValueError("Use lead framing or group count separately")
         if (self.full_body and not self.lead or self.throughout) and not self.count:
             raise ValueError("Specify the required number of visible people")
@@ -83,26 +83,66 @@ class Shot(Record):
         return self.planted or self.bend_return or self.hold_from is not None
 
 
+def moving_flash(gray, onset, end, delta):
+    """A brief brightening may interrupt a smooth move without changing the view."""
+    import numpy as np
+
+    length = end - onset + 1
+    left, right = onset - 1, end
+    if left < length or right + length >= len(gray) or length > 3:
+        return False
+    # Compare equal spans on each side. A cut must not borrow motion from only one side.
+    a, b, c, d = (gray[n].astype(float) for n in (left - length, left, right, right + length))
+    if min(x.std() for x in (a, b, c, d)) < 8 or abs(b.mean() - c.mean()) > 4:
+        return False
+    change = np.abs(b - c).mean()
+    baseline = min(np.abs(a - b).mean(), np.abs(c - d).mean())
+    if baseline < 3 or change > min(22, 1.4 * baseline):
+        return False
+    if (delta > 10).mean() < 0.3 or (delta < -15).mean() > 0.08:
+        return False
+    return all(np.corrcoef(x.ravel(), y.ravel())[0, 1] > 0.8 for x, y in ((a, b), (b, c), (c, d)))
+
+
 def light_pulses(gray):
     """A brief positive excursion must return to the same surroundings."""
     import numpy as np
 
     levels = gray.mean(axis=(1, 2))
     pulses = []
-    for onset in np.flatnonzero(np.diff(levels) >= 18) + 1:
+    for onset in np.flatnonzero(np.diff(levels) >= 8) + 1:
         left = gray[onset - 1].astype(float)
         for end in range(onset + 1, min(onset + 4, len(gray))):
             right = gray[end].astype(float)
-            if levels[onset:end].min() < max(levels[onset - 1], levels[end]) + 18:
-                continue
-            if np.abs(right - left).mean() > 9:
+            excursion = levels[onset:end].min() - max(levels[onset - 1], levels[end])
+            if excursion < 8:
                 continue
             delta = gray[onset] - (left + right) / 2
             # A white title frame between identical images is still a cut.
             flash = gray[onset].astype(float)
-            if min(left.std(), flash.std()) < 8 or np.corrcoef(left.ravel(), flash.ravel())[0, 1] < 0.55:
+            if min(left.std(), flash.std()) < 8:
                 continue
-            if (delta > 20).mean() >= 0.22 and (delta < -15).mean() < 0.08:
+            correlation = np.corrcoef(left.ravel(), flash.ravel())[0, 1]
+            if correlation < 0.55:
+                continue
+            strong = excursion >= 18 and (delta > 20).mean() >= 0.22 and (delta < -15).mean() < 0.08
+            # Weaker flashes need much stronger spatial agreement and a swift recovery.
+            soft = (
+                end == onset + 1
+                and correlation >= 0.8
+                and (delta > 10).mean() >= 0.25
+                and (delta < -12).mean() < 0.025
+                and np.abs(right - left).mean() <= 6
+            )
+            recovered = np.abs(right - left).mean() <= 9
+            moving = not recovered and moving_flash(gray, onset, end, delta)
+            # Every frame of a multi-frame pulse must preserve the scene.
+            if any(
+                gray[j].std() < 8 or np.corrcoef(left.ravel(), gray[j].ravel())[0, 1] < 0.55
+                for j in range(onset + 1, end)
+            ):
+                continue
+            if (recovered and (strong or soft)) or moving:
                 pulses.append((int(onset), int(end)))
                 break
     return pulses
@@ -182,7 +222,7 @@ def pose_track(data, first, stop):
     return values
 
 
-def shot_checks(raw, rows, gray, spec):
+def shot_checks(raw, rows, gray, spec, floor=None):
     first, stop = spec.first, spec.stop or raw["frames"]
     if not first + 2 <= stop <= raw["frames"] or spec.flash_by is not None and spec.flash_by >= stop:
         raise ValueError("Shot exceeds take")
@@ -197,7 +237,7 @@ def shot_checks(raw, rows, gray, spec):
         observations.append(Observation(kind=kind, before=a, after=b, value=value))
 
     pulses = [(n, end) for n, end in light_pulses(gray) if first < n < end < stop]
-    returns = {f for pair in pulses for f in pair}
+    returns = {n for onset, end in pulses for n in range(onset, end + 1)}
     cuts = [n for n in raw["starts"] if first < n < stop and n not in returns]
     if spec.cut_at is not None:
         if spec.cut_at >= stop:
@@ -258,7 +298,7 @@ def shot_checks(raw, rows, gray, spec):
             if not box:
                 return None
             _, y, _, b = box
-            if y <= 0.005 or b >= 0.995:
+            if y <= 0.005 or b >= 0.99:
                 return "crop"
             return "full" if y > 0.02 and b < 0.97 else None
 
@@ -323,23 +363,20 @@ def shot_checks(raw, rows, gray, spec):
                 seen("body_visible", full, spec.count)
             else:
                 cue("body_unverified")
-        if spec.side:
-            sign = 1 if spec.side == "right" else -1
+    if spec.side:
+        sign = 1 if spec.side == "right" else -1
 
-            def side(row):
-                boxes = foreground(row)
-                if len(boxes) != 1:
-                    return 0
-                x, _, r, _ = boxes[0]
-                return ((x + r) / 2 - 0.5) * sign
+        def lead_side(row):
+            boxes = foreground(row)
+            box = principal(boxes) if spec.lead else boxes[0] if len(boxes) == 1 else None
+            return ((box[0] + box[2]) / 2 - 0.5) * sign if box else 0
 
-            if contrary := evidence(lambda r: side(r) < -0.07):
-                cue("wrong_side", contrary, sign)
-            elif aligned := evidence(lambda r: side(r) > 0.07):
-                seen("subject_side", aligned, sign)
-            else:
-                cue("side_unverified")
-
+        if contrary := evidence(lambda r: lead_side(r) < -0.07):
+            cue("wrong_side", contrary, sign)
+        elif aligned := evidence(lambda r: lead_side(r) > 0.07):
+            seen("subject_side", aligned, sign)
+        else:
+            cue("side_unverified")
     if spec.needs_pose:
         data = Landmarks.model_validate(raw["landmarks"])
         if data.take_key != raw["key"] or data.frames != raw["frames"]:
@@ -347,14 +384,19 @@ def shot_checks(raw, rows, gray, spec):
         if spec.hold_from is not None:
             if spec.hold_from >= stop:
                 raise ValueError("Hold deadline outside the take")
+            if floor and not cuts:
+                crossing = terminal_crossing(windows[0], floor, spec.hold_from)
+                if crossing and stop - crossing[1] <= 6:
+                    lo, hi, offset = crossing
+                    cue("floor_crossing", (lo, hi), offset)
             result = (
                 None
-                if cuts or raw["fps"] != 24
+                if any(n >= spec.hold_from for n in cuts) or raw["fps"] != 24
                 else settling(data, spec.hold_from, stop, spec.lane_left, spec.lane_right)
             )
-            if result and result[1] >= 0.065:
+            if result and result[1] >= 0.045:
                 cue("late_stop", *result)
-            elif result and result[1] <= 0.035:
+            elif result and result[1] <= 0.025:
                 seen("steady_feet", *result)
             else:
                 cue(

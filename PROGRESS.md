@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:38:44+08:00
+Son güncelleme • 2026-12-30T15:45:11+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -301,6 +301,14 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Sabit araçtaki cam konumu ve karşı taraftaki sabit kişiyle son görünürlük ayrı sınanıyor. Ana kişinin kadraj sınırı, ayakların durma süresi ve tek kesme anı için isteğe bağlı koşullar eklendi. Konum işaretleri aynı planda ölçülür. Kimlik, koltuk teması ve onay çıkarımı yapılmaz.
 - 48 sayısal görüntü testi ve dört plan sözleşmesi testi geçti. Üç yapımın ayrık örneklerindeki ilk kestirimler bağımsız değerlendirmeler açılmadan önce kaydedildi. Hataların karşılaştırması ve kapsamlı regresyon denetimi sürüyor.
 - Yerel konteyner yöneticisi açık görünüyor ancak motor ve uygulama zaman aşımına uğradı. Paylaşılan hizmetler yeniden başlatılmadı. Üretim ve harcama kapalı.
+
+## M4 · Ayrık çekimlerde iki bağımsız sınama
+
+- İlk 30 çekimde 16 doğrulanmış sapmanın dördü, ayrı tutulan altı çekimde iki sapmanın biri aynı olay ve aralıkta işaretlendi. İlk sınamada bir, ikinci sınamada iki yanlış kesme uyarısı vardı. Doğrulanamayan tek bir adımın zamanlaması sayıya girmedi. Birden çok sapma aynı çekimde olabilir. Bunlar zor örneklerdir, geneli temsil etmez.
+- Flaşın ardından görüntü hareketinin sürmesi, durma anından sonraki ayak izi ve işaretli çizginin ötesindeki son konum inceleniyor. Kısmi profillerde tek kişi sayımı ile baskın kişinin konumu ayrıldı. Hareket yönü tek başına ekran tarafı koşulu sayılmıyor.
+- Aynı görüntülerin son tekrarında 18 sapmanın 12’si işaretlendi. Üç yanlış kesme uyarısı kalktı. Bu sonuç yeni bağımsız puan değildir. Yolcu görünürlüğü, çok kısa adımlar ve aralıklı kadraj kaybı için kare incelemesi gerekiyor. Kaynağı dolaylı eşleşen çekimler katalog dışında tutuldu.
+- 215 uygulama ve 51 görüntü testi, 798 kural denetimi, 16 sözleşme, 15 QC ve beş istemci testi geçti. Derleme, envanter ve Compose kontrolleri başarılı. 25 katalog ölçümü komut satırında aynı sonucu verdi. Yalıtılmış API, MCP, CLI ve tarayıcıda okuma doğrulandı. Kuyruk değişmedi.
+- Docker Desktop açık ancak motor ve kalıcı hizmet yanıt vermedi. Yerel bağımsız değerlendirme ve uygulama durumu ayrı tutuldu. Canlı üretim, sağlayıcı isteği ve harcama yok.
 
 ## Mimari kararlar
 

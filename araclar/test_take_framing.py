@@ -241,3 +241,43 @@ class BlockingChecks(TestCase):
         self.assertIn("late_stop", check()[0])
         self.data["fps"] = 30
         self.assertIn("pose_unverified", check()[0])
+
+    def test_moving_flash_preserves_motion_and_cannot_cover_a_title(self):
+        ramp = np.arange(160) * np.pi / 20
+        for i in range(len(self.a)):
+            self.a[i] = 98 + 60 * np.sin(ramp - i * 0.16)
+        self.a[29] += 30
+        data = raw([0, 29, 30], len(self.a))
+        alerts, seen = scan(self.a, data, continuous=True)
+        self.assertNotIn("view_break", alerts)
+        self.assertIn("continuous_view", seen)
+        self.a[30] = 220
+        self.assertIn("view_break", scan(self.a, data, continuous=True)[0])
+        self.a[30:] = np.flip(self.a[30:], axis=2)
+        self.assertIn("view_break", scan(self.a, data, continuous=True)[0])
+
+    def test_partial_profile_allowed_only_for_explicit_lead(self):
+        for r in self.data["samples"]:
+            r["detections"] = [person(0.02, 0.68), person(0.8, 1.0)]
+        self.assertIn("subject_side", scan(self.a, self.data, lead=True, side="left")[1])
+        self.assertIn("extra_subject", scan(self.a, self.data, count=1, side="left")[0])
+        for r in self.data["samples"]:
+            r["detections"] = [person(0.02, 0.49), person(0.52, 1.0)]
+        self.assertIn("side_unverified", scan(self.a, self.data, lead=True, side="left")[0])
+
+    def test_dominant_floor_crossing_is_bound_to_the_hold_and_view(self):
+        brief = Brief(shot=dict(lead=True, hold_from=42), floor=dict(left=0.2, right=0.75, limit=0.85))
+
+        def cues(data):
+            for r in data["samples"]:
+                r["detections"] = [
+                    person(0.25, 0.48, 0.92 if r["frame"] >= 60 else 0.75),
+                    person(0.49, 0.61, 0.64),
+                ]
+            data["landmarks"] = dict(
+                take_key=data["key"], frames=91, rows=[dict(frame=n, people=[]) for n in range(0, 91, 3)]
+            )
+            return {x.kind: x for x in evaluate_take(data, self.a.tobytes(), brief).signals}
+
+        self.assertEqual(cues(self.data)["floor_crossing"].before, 60)
+        self.assertNotIn("floor_crossing", cues(raw([0, 51], 91)))
