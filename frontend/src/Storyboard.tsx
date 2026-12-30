@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, ColumnsIcon, FloppyDiskIcon, ListChecksIcon, ScissorsIcon, SquaresFourIcon } from '@phosphor-icons/react'
 import { api, RequestError, session, useResource } from './api'
 import { Still } from './BoundaryReview'
+import { SemanticReview, type Semantic } from './SemanticReview'
 import { CutAnalysis, type Analysis } from './CutAnalysis'
 import { AfterCut, type SourceNotes } from './AfterCut'
 import { ShotChecks } from './ShotChecks'
@@ -44,26 +45,31 @@ export function Storyboard(props:Props) {
   const {clip,path}=props
   const [frame,remember]=useState(props.initialFrame)
   const endpoint = path+clip.id+'/storyboard'
-  const {data,error,reload} = useResource<{items:Saved[]; analysis?:Analysis}>(endpoint+'?review_key='+clip.review_key)
+  const {data,error,reload} = useResource<{items:Saved[]; analysis?:Analysis; semantic?:Semantic}>(endpoint+'?review_key='+clip.review_key)
   if (error) return <div className="row flex-wrap" role="alert">
     {t('Check the local edit and reload the storyboard.', 'Yerel kurguyu kontrol edip çekim panosunu yenileyin.')}
     <button className="secondary" onClick={reload}>{t('Retry','Yeniden dene')}</button>
   </div>
   if (!data) return <p role="status">{t('Loading shots…','Planlar yükleniyor…')}</p>
   return <ShotBoard {...props} initialFrame={frame} onFrame={n=>{remember(n);props.onFrame(n)}}
-    endpoint={endpoint} analysis={data.analysis} history={data.items} reload={reload}/>
+    endpoint={endpoint} analysis={data.analysis} semantic={data.semantic} history={data.items} reload={reload}/>
 }
 
 function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,onReview,onCompare,
-  endpoint,history,reload,analysis}:Props & {endpoint:string; analysis?:Analysis; history:Saved[]; reload:()=>void}) {
+  endpoint,history,reload,analysis,semantic}:Props & {endpoint:string; analysis?:Analysis; semantic?:Semantic; history:Saved[]; reload:()=>void}) {
   const {t,language}=useLanguage()
   const {markers,fps}=clip
   const [index,select]=useState(()=>Math.max(0,markers.findIndex(m=>m.frame===initialFrame)))
   const [versions,setVersions]=useState(history)
   const [past,inspect]=useState<number>()
   const [sheet,setSheet]=useState<number>()
-  const [analyzing,analyze]=useState(false)
-  const [checking,showChecks]=useState(false)
+  const [mode,view]=useState<'checks'|'analysis'|'semantic'>()
+  const analyzing=mode==='analysis'
+  const checking=mode==='checks'
+  function seekReview(n:number) {
+    const pos=markers.findIndex(m=>m.frame>n)
+    onReview(pos===-1 ? markers.length-1 : Math.max(0,pos-1), n)
+  }
   const [pending,saving]=useState(false)
   const [error,fail]=useState<number>()
   const [storageError,warn]=useState(false)
@@ -109,8 +115,7 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
   function move(i:number) {
     if (i<0 || i>=markers.length || pending) return
     setSheet(undefined)
-    analyze(false)
-    showChecks(false)
+    view(undefined)
     inspect(undefined)
     fail(undefined)
     select(i)
@@ -160,15 +165,19 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
       </div>
       <div className="row flex-wrap">
         <button type="button" className="secondary text-sm" data-board-sheet disabled={pending}
-          onClick={()=>{analyze(false);showChecks(false);setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}}>
+          onClick={()=>{view(undefined);setSheet(sheet===undefined ? Math.floor(index/pageSize)*pageSize : undefined)}}>
           <SquaresFourIcon size={18}/>{sheet===undefined ? t('Contact sheet','Plan görselleri') : t('Back to shot','Plana dön')}
         </button>
         <button type="button" className="secondary text-sm" data-board-checks disabled={pending}
-          onClick={()=>{analyze(false);setSheet(undefined);showChecks(!checking)}}>
+          onClick={()=>{setSheet(undefined);view(checking?undefined:'checks')}}>
           <ListChecksIcon size={18}/>{checking ? t('Back to shot','Plana dön') : t('Shot checks','Plan kontrolleri')}
         </button>
+        {semantic && <button type="button" className="secondary text-sm" data-semantic-open disabled={pending}
+          onClick={()=>{setSheet(undefined);view(mode==='semantic'?undefined:'semantic')}}>
+          {mode==='semantic' ? t('Back to shot','Plana dön') : t('Semantic continuity','Anlamsal süreklilik')}
+        </button>}
         {analysis && <button type="button" className="secondary text-sm" data-analysis-open disabled={pending}
-          onClick={()=>{setSheet(undefined);showChecks(false);analyze(!analyzing)}}>
+          onClick={()=>{setSheet(undefined);view(analyzing?undefined:'analysis')}}>
           {analyzing ? t('Back to shot','Plana dön') : t('After-cut review','Çekim sonrası inceleme')}
         </button>}
       </div>
@@ -184,10 +193,8 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
     </div>
     {markers[0].frame>0 && <p className="mb-3 text-sm text-ink/70">
       {t('Unmarked opening','İşaretsiz giriş')} · {markers[0].frame} {t('frames','kare')}</p>}
-    {analyzing && analysis ? <CutAnalysis data={analysis} clip={clip} playback={playback} seek={n=>{
-      const pos=markers.findIndex(m=>m.frame>n)
-      onReview(pos===-1 ? markers.length-1 : Math.max(0,pos-1), n)
-    }}/> : checking ? <ShotChecks endpoint={endpoint} clip={clip} labels={labels} versions={latestVersions}
+    {mode==='semantic' && semantic ? <SemanticReview data={semantic} clip={clip} playback={playback} seek={seekReview}/> :
+    analyzing && analysis ? <CutAnalysis data={analysis} clip={clip} playback={playback} seek={seekReview}/> : checking ? <ShotChecks endpoint={endpoint} clip={clip} labels={labels} versions={latestVersions}
       drafts={new Set(markers.filter(m=>drafts[m.frame]).map(m=>m.frame))} refresh={storageError ? undefined : reload}
       open={move} review={i=>{move(i);onReview(i,markers[i].frame)}}/> :
     sheet!==undefined ? <div data-contact-sheet>

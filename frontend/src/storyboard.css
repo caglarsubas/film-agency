@@ -159,3 +159,28 @@
 @container storyboard (min-width: 745px) {
   .analysis-columns { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
 }
+
+.semantic-grid, .semantic-pair { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
+.semantic-pair .boundary-slot { width:100%; }
+.semantic-grid .semantic-list { max-height:12rem; }
+.semantic-points > * {
+  display:grid;
+  grid-template-columns:4em minmax(0,1fr) minmax(0,1fr);
+  width:100%;
+  gap:.5rem;
+  padding:.6rem;
+  text-align:left;
+}
+.semantic-points button { min-height:44px; border-top:1px solid rgb(var(--silver) / .65); }
+.semantic-points button:hover { background:rgb(var(--silver) / .16); }
+.semantic-points button[aria-pressed=true] {
+  background:rgb(var(--accent) / .07);
+  box-shadow:inset 2px 0 rgb(var(--accent));
+}
+@container storyboard (min-width: 465px) {
+  .semantic-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container storyboard (min-width: 810px) {
+  .semantic-grid { grid-template-columns:minmax(15rem, .85fr) minmax(0,2fr); gap:1.5rem; }
+  .semantic-grid .semantic-list { max-height:34rem; }
+}

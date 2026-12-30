@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T13:56:34+08:00
+Son güncelleme • 2026-12-30T13:58:49+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -185,7 +185,9 @@ Son güncelleme • 2026-12-30T13:56:34+08:00
 
 - [Çevrimdışı tarama ve veri sözleşmesi](docs/PROGRAMATIK_ERISIM.md#yönetmen-notlarıyla-süreklilik) yönetmen beklentisini kare bazında gözlemle karşılaştırır. Kasıtlı değişim, kadraj dışı durum, örtülme ve sürüm uyuşmazlığı ayrılır. Kimlik ve niyet için görsel inceleme gerekir.
 - Sınıf sayısı değişimleri iki taraftaki örnekler, ortak doku ve sabit konumla süzülür. İsteğe bağlı bölge ölçümleri belirgin renk konumu, parlak ayrıntı ve hareket değişimi içindir. Model çevrimdışı çalışır. Özel gözlemler ve görseller Git dışında tutulur.
-- API, CLI ve MCP için aynı kayıt üzerinden metinsiz sonuçlar sağlandı. 37 hedefli test geçti. Tam tarama, arayüz ve kurulum doğrulaması sürüyor. Otomatik bulgular karar veya izin oluşturmaz.
+- API, CLI ve MCP için aynı kayıt üzerinden metinsiz sonuçlar sağlandı. 37 hedefli test geçti. Tam taramanın ilk turu tamamlandı. Kalibrasyon ve kurulum doğrulaması sürüyor. Otomatik bulgular karar veya izin oluşturmaz.
+
+- Proje listesi, sürüme özgü durum filtresi, zaman sırasıyla karşılaştırılan iki kare ve ölçüm sekmesi eklendi. İngilizce ve Türkçe arayüz derlendi. Çekim panosu ile proje kontrollerinin iki tarayıcı testi geçti. Denetim sırasında yeni çekim notu veya karar yazılmadı.
 
 ## Son tam test turu
 

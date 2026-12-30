@@ -247,9 +247,29 @@ class StoryboardBrowserTests(TestCase):
                                  comparisons=[dict(frame=4, source="Source log", feedback="Check gesture.",
                                                    observed="One hand", status="review", next="Check the next angle.")])
             (folder / (row["review_key"]+".json")).write_text(json.dumps(sample_review))
+            from backend.tests.test_semantic import example, point, rule
+            folder = root / "reviews" / "semantic"
+            folder.mkdir()
+            observations = example(row["review_key"], sorted({0, *(m.frame for m in edit.markers)}), edit.frames)
+            observations["cases"] = [
+                rule(point(1,"A","A"), point(4,"B","A"), point(8,"B","B")),
+                rule(point(2,"B","B"), point(9,"B",None,"offscreen"))]
+            (folder / (row["review_key"]+".json")).write_text(json.dumps(observations))
             before = snapshot(root)
             page.reload()
+            board.locator("[data-semantic-open]").click()
+            expect(board.locator("[data-semantic-rule]")).to_have_count(2)
+            expect(board.locator("[data-semantic]")).to_contain_text("private note")
+            board.locator("[data-semantic-at='8']").click()
+            expect(board.locator("[data-semantic-pair] [data-frame='8']")).to_have_count(1)
+            board.locator("[data-semantic-filter]").select_option("review")
+            expect(board.locator("[data-semantic-rule]")).to_have_count(1)
+            expect(board.locator("[data-semantic-pair] [data-frame='9']")).to_have_count(1)
+            board.locator("[data-semantic-filter]").select_option("measure")
+            expect(board.locator("[data-semantic-rule]")).to_have_count(0)
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
             board.locator("[data-analysis-open]").click()
+            expect(board.locator("[data-semantic]")).to_have_count(0)
             board.locator("[data-analysis-case] summary").click()
             expect(board.locator("[data-analysis-case]")).to_contain_text("One hand")
             board.locator("[data-analysis-filter]").select_option("source")

@@ -12,6 +12,8 @@ Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir video
 
 **Project checks** tüm çalışmaları kurgu ve miks sürümlerine göre listeler. Kaynak adına tıklamak o kurgunun çekim panosunu açar. Aynı kare aralıkları farklı çıktılarda tekrar edebilir. İşaretler bölüm veya inceleme noktası da olabilir.
 
+**Semantic continuity** (Anlamsal süreklilik) işaretli kurgunun çekim panosunda görünür. [Yönetmen notlarına bağlı durumları ve görüntü ipuçlarını](docs/PROGRAMATIK_ERISIM.md#yönetmen-notlarıyla-süreklilik) ayrı inceleyebilirsiniz. Bir gözleme tıklayınca yanındaki kareyle karşılaştırılır. Önizleme oynatıcıyı ilgili kareye götürür. Otomatik ölçümlerle insan kararları ayrı tutulur.
+
 **Storyboard** ile [işaretli bir kurgunun planlarını ve sürümlü notlarını](docs/YAPIM_MODELI.md#çekim-panosu) açabilirsiniz. **Contact sheet** her planın orta karesini gösterir. **Shot checks** altında [Çekim Öncesi sorularını açabilir, kayıtlı notları karşılaştırabilir ve açık bulguları süzebilirsiniz](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri).
 
 Plan işaretleri olan bir klipte **Review cut boundaries** ile [kesme noktalarını inceleyebilirsiniz](docs/YAPIM_MODELI.md#kesme-noktalarını-inceleme). Önizlemelerden birini seçtiğinizde oynatıcı ilgili kareye gider. İki işaretli planın birleştiği yerde **Continuity** ile [karelere bağlı bulgu kaydedip tekrar inceleyebilirsiniz](docs/YAPIM_MODELI.md#süreklilik-bulguları).

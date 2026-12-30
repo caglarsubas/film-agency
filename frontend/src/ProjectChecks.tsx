@@ -12,6 +12,7 @@ type Counts = {
 }
 type Edit = {
   id:string; review_key:string; shots:number; unmarked_frames:number; timing_group:number
+  semantic?:{state:string; rules:number; conflict:number; review:number; version_gap:number}
   after_cut?:{reconstructed:number;flagged_ranges:number}
   state:'checked'|'unavailable'; checks:Counts|null
 }
@@ -115,6 +116,14 @@ export function ProjectChecks({project,back,open}:Props) {
                   {!!edit.after_cut?.reconstructed && <span data-archive-summary className="block text-ink/75">
                     {edit.after_cut.reconstructed} {t('from archive','arşivden')}
                     {!!edit.after_cut.flagged_ranges && <span className="text-accent"> · {edit.after_cut.flagged_ranges} {t('flagged','işaretli')}</span>}
+                  </span>}
+                  {edit.semantic && <span className="block text-ink/75" data-semantic-summary>
+                    {edit.semantic.state!=='measured'?t('Continuity unavailable','Süreklilik ölçülemedi'):
+                      edit.semantic.rules ? <>
+                        {edit.semantic.rules} {t('director checks','yönetmen kontrolü')}
+                        {!!edit.semantic.conflict && <span className="text-accent"> · {edit.semantic.conflict} {t('mismatches','uyuşmazlık')}</span>}
+                        {' · '}{edit.semantic.review+edit.semantic.version_gap} {t('unresolved','belirsiz')}
+                      </> : t('Image scan only','Yalnızca görüntü taraması')}
                   </span>}
                   {edit.unmarked_frames>0 && <span className="block text-accent" data-project-opening>
                     {t('Unmarked start','İşaretsiz giriş')} · {edit.unmarked_frames} {t('frames','kare')}
