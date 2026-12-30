@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:27:31+08:00
+Son güncelleme • 2026-12-30T12:31:23+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -167,7 +167,9 @@ Son güncelleme • 2026-12-30T12:27:31+08:00
 ## Arşivden plan notları ve çekim sonrası denetim
 
 - [Yerel ilk sürüm aktarımı](docs/PROGRAMATIK_ERISIM.md#arşivden-ilk-plan-sürümü-ve-çekim-sonrası-inceleme) kaynak ve geri bildirim kayıtlarını doğru işaret aralığına bağlar. Aday, seçilen referans ve insan kararı ayrıdır. Aktarım var olan notları değiştirmez. PostgreSQL işleminde prova, yeniden deneme ve toplu geri alma sınandı.
-- Kadraj, kısa aralık, tek kare sıçraması, düşük hareket ve işaret içi görüntü değişimi için yerel ölçüm eklendi. İki dilde geri bildirim konu başlıkları ile kontrol özetleri API, CLI ve MCP üzerinden okunur. 24 hedefli uygulama testi ve 5 istemci testi geçti. Panoda gösterim, tam test turu ve yerel aktarım sırada.
+- Kadraj, kısa aralık, tek kare sıçraması, düşük hareket ve işaret içi görüntü değişimi için yerel ölçüm eklendi. İki dilde geri bildirim konu başlıkları ile kontrol özetleri API, CLI ve MCP üzerinden okunur. 24 hedefli uygulama testi ve 5 istemci testi geçti. Panoda gösterim ve tam test turu tamamlandı.
+- İlk sürümün kaynakları, yönetmen notlarından türetilen kontroller, belirsiz eşleşmeler ve ölçüm noktalarının komşu kareleri panoda açılır. Ses örnekleri ayrı dinlenir. Aday önizlemesi kayıtlı referansı değiştirmez. Proje özeti ile aralık filtreleri inceleme işaretlerini ve bağlantısız kayıtları gösterir.
+- İlk tarayıcı denemesinde açık panoyu yenileme sonrasında ikinci kez açmaya çalışan test düzeltildi. Hedefli deneme ve tam tur geçti. Yerel kurulum ve veri doğrulaması sırada.
 
 ## Son tam test turu
 
@@ -178,14 +180,14 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | Geçici PostgreSQL üzerinde 144 test geçti. Atlanan test yok. |
+| Uygulama | Geçici PostgreSQL üzerinde 151 test geçti. Atlanan test yok. |
 | CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
 | Temiz Git kopyası | `cdbe99b` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 140 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 180 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 161 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 187 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 161 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
 

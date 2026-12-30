@@ -2,7 +2,7 @@
 import argparse
 import json
 import sys
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from psycopg import Error
@@ -19,6 +19,7 @@ class Candidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     take_id: library.Slug
     take_key: ReviewKey
+    purpose: Literal["picture", "voice"] = "picture"
 
 
 class Archive(BaseModel):

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CaretLeftIcon, CaretRightIcon, ColumnsIcon, FloppyDiskIcon, ListChecksIcon, ScissorsIcon, SquaresFourIcon } from '@phosphor-icons/react'
 import { api, RequestError, session, useResource } from './api'
 import { Still } from './BoundaryReview'
+import { AfterCut, type SourceNotes } from './AfterCut'
 import { ShotChecks } from './ShotChecks'
 import type { Clip } from './Library'
 import { useLanguage } from './language'
@@ -16,7 +17,7 @@ const pageSize=6
 const fields = ['intent','entry','exit','camera','lighting','continuity'] as const
 type Notes = Record<typeof fields[number],string> & {take_id:string|null; take_key:string|null}
 type Draft = Notes & {base_version:number; request_id:string}
-type Saved = Draft & {version:number; created_at:string; frame:number; take_missing:boolean}
+type Saved = Draft & {archive?:SourceNotes; version:number; created_at:string; frame:number; take_missing:boolean}
 
 function notes(item?:Notes): Notes {
   return {intent:item?.intent ?? '', entry:item?.entry ?? '', exit:item?.exit ?? '',
@@ -79,6 +80,10 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
   const middle=start+Math.floor((end-start+1)/2)
   const records=versions.filter(item=>item.frame===start).sort((a,b)=>b.version-a.version)
   const current=records[0]
+  const sources=new Map(versions.filter(v=>v.version===1 && v.archive).map(v=>[v.frame,v.archive!]))
+  const archive=sources.get(start)
+  const flagged=markers.map((m,i)=>sources.get(m.frame)?.review.length ? i : -1).filter(i=>i>=0)
+  const nextFlag=flagged.find(i=>i>index) ?? flagged.find(i=>i<index)
   const prior=records.find(v=>v.version===past)
   const draft=drafts[start]
   const active=prior ?? draft ?? current
@@ -202,12 +207,17 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
           <h3>{t('Shots','Planlar')}</h3>
           <span className="numbers text-ink/70">{latestVersions.size} / {markers.length} {t('saved','kayıtlı')}</span>
         </div>
+        {nextFlag!==undefined && <button type="button" className="min-h-11 text-sm text-accent"
+          data-flag-jump disabled={pending} onClick={()=>move(nextFlag)}>
+          {t('Review flags','İnceleme işaretleri')} · {flagged.length} →
+        </button>}
         <div className="board-list" ref={list}>
           {markers.map((m,i)=><button key={m.frame} data-board-shot={m.frame} type="button"
             aria-pressed={i===index} onClick={()=>move(i)} disabled={pending}>
             <span className="numbers text-ink/60">{String(i+1).padStart(2,'0')}</span>
             <span>{m.title[language]}
               <span className="numbers mt-1 block text-ink/70">{duration(frames(i))}
+                {!!sources.get(m.frame)?.review.length && <span className="text-accent"> · {t('Review','İncele')}</span>}
                 {drafts[m.frame] ? <span className="text-accent"> · {t('Draft','Taslak')}</span> :
                   latestVersions.has(m.frame) && <> · {t('Saved','Kayıtlı')}</>}
               </span>
@@ -231,6 +241,9 @@ function ShotBoard({clip,edits,clips,path,playback,initialFrame,onEdit,onFrame,o
         </div>
         <button type="button" className="row min-h-11 text-sm font-medium text-accent" data-board-review
           onClick={()=>onReview(index,start)}><ScissorsIcon size={18}/>{t('Review cut boundaries','Kesme noktalarını incele')}</button>
+        {archive && <AfterCut key={start} archive={archive} path={path} takes={takes}
+          playback={playback} clip={clip} seek={n=>onReview(index,n)}
+          next={!pending && nextFlag!==undefined ? ()=>move(nextFlag) : undefined}/>}
         <form onSubmit={e=>{e.preventDefault(); void save()}}>
           <div className="board-version">
             <h3 className="text-lg">{t('Shot brief','Plan notları')}</h3>

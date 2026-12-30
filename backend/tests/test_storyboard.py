@@ -306,7 +306,7 @@ class StoryboardTests(TestCase):
     def archive_row(self, **changes):
         archive = dict(evidence=["Local source"], review=["Choose a match"],
                        feedback=["Check the closing gesture."],
-                       candidates=[self.reference], signals=[dict(kind="framing", frame=0, through=0)])
+                       candidates=[dict(self.reference, purpose="voice")], signals=[dict(kind="framing", frame=0, through=0)])
         return dict(self.body, project=self.project["id"], work="s04", clip="edit",
                     end_exclusive=1, archive=archive) | changes
 

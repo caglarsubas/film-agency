@@ -108,3 +108,28 @@
   .check-head { display: grid; }
   .check-row h4 { display: none; }
 }
+
+.after-cut {
+  padding: .85rem 1rem .25rem;
+  margin-bottom: 1.25rem;
+  font-size: .875rem;
+  line-height: 1.55;
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--silver) / .6);
+  border-radius: .45rem;
+}
+.after-cut .after-question {
+  padding-left: .9rem;
+  margin-block: .8rem;
+  border-left: 2px solid rgb(var(--brass));
+}
+.after-cut .after-question p + p { margin-top: .45rem; }
+.after-cut details { border-top: 1px solid rgb(var(--silver) / .5); }
+.after-cut details:first-of-type { margin-top: .65rem; }
+.after-cut summary { cursor: pointer; padding-block: .75rem; color: rgb(var(--accent)); }
+.after-cut ul { list-style: disc; padding: 0 0 .8rem 1.1rem; }
+.after-cut li + li { margin-top: .45rem; }
+.after-cut button { min-height: 44px; white-space: normal; }
+.after-cut button[aria-pressed=true] { border-color: rgb(var(--accent)); color: rgb(var(--accent)); }
+.after-cut .row:has(.secondary) { margin-block: .65rem; }
+.after-cut .board-stills { padding-bottom: 1rem; }

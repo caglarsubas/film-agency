@@ -227,6 +227,33 @@ class StoryboardBrowserTests(TestCase):
             shot.click()
             expect(field("intent")).to_have_value("")
             expect(version.locator('option[value="2"]')).to_have_count(0)
+            # History-derived flags and candidate playback must never save a draft.
+            from backend import library
+            from backend.reconstruct import Manifest, ingest
+            scope = library.Catalog.model_validate(data).projects[0].works[0]
+            edit, sample = scope.clips[:2]
+            archive = dict(evidence=["Edit ledger"], review=["Check original sample."],
+                           candidates=[dict(take_id=sample.id, take_key=library.reference_key(project,scope,sample),
+                                            purpose="voice")],
+                           feedback=["Check speech."], signals=[dict(kind="framing",frame=6,through=6)])
+            row = dict(project=project, work=scope.id, clip=edit.id, request_id=str(uuid4()), base_version=0,
+                       review_key=library.review_key(project,scope,edit), frame=5, end_exclusive=9, archive=archive, **notes)
+            ingest(Manifest(rows=[row]), apply=True)
+            page.reload()
+            board.locator("[data-board-checks]").click()
+            board.locator("[data-check-filter]").select_option("flagged")
+            expect(board.locator("[data-check-open]")).to_have_count(1)
+            board.locator("[data-check-open]").click()
+            expect(board.locator("[data-archive-flag]")).to_contain_text("original sample")
+            board.locator("[data-preview-candidate]").click()
+            expect(board.locator("[data-after-cut] audio")).to_be_visible()
+            expect(take).to_have_value("")
+            board.locator("[data-measurements] summary").click()
+            board.locator("[data-measure-frame]").click()
+            expect(board.locator("[data-after-frames] .boundary-slot")).to_have_count(3)
+            board.locator("[data-archive-sources] summary").click()
+            expect(board.locator("[data-archive-sources]")).to_contain_text("Edit ledger")
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
             context.close()
 
         self.assertEqual(writes, [endpoint, endpoint])

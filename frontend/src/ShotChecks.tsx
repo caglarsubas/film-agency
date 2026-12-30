@@ -10,6 +10,7 @@ type Guide = Field|'timing'|'handoff'|'reference'|'review'
 type Cut = {frame:number; missing:('previous_exit'|'entry')[]; open:number; blockers:number; rechecked:number}
 type Shot = {
   frame:number; end_exclusive:number; version:number; missing:Field[]
+  after_cut?:{review_items:number; candidates:number; signals:{kind:string}[]|null}
   reference:'verified'|'none'|'changed'; incoming:Cut|null
 }
 type Report = {
@@ -92,6 +93,10 @@ export function ShotChecks({endpoint,clip,labels,open,review,versions,drafts,ref
     ['all',t('All shots','Tüm planlar'),()=>true],
     ['notes',t('Missing notes','Eksik notlar'),(s:Shot)=>!!s.missing.length],
     ['cuts',t('Missing cut notes','Eksik kesme notları'),(s:Shot)=>!!s.incoming?.missing.length],
+    ['flagged',t('Archive review flags','Arşiv inceleme işaretleri'),(s:Shot)=>!!s.after_cut?.review_items],
+    ['unlinked',t('No linked reference','Bağlı referans yok'),(s:Shot)=>s.reference==='none'],
+    ['candidates',t('Reference candidates','Referans adayları'),(s:Shot)=>!!s.after_cut?.candidates],
+    ['framing',t('Side border changes','Yan kenar değişimleri'),(s:Shot)=>!!s.after_cut?.signals?.some(v=>v.kind==='framing')],
     ['references',t('Changed references','Değişen referanslar'),(s:Shot)=>s.reference==='changed'],
     ['open',t('Open findings','Açık bulgular'),(s:Shot)=>!!s.incoming?.open],
     ['blockers',t('Open blockers','Açık engeller'),(s:Shot)=>!!s.incoming?.blockers],
@@ -134,6 +139,8 @@ export function ShotChecks({endpoint,clip,labels,open,review,versions,drafts,ref
             data-check-open onClick={()=>open(i)}>{clip.markers[i].title[language]}<CaretRightIcon className="shrink-0"/></button>
           <p className="numbers text-ink/70">{t('Frames','Kareler')} {s.frame}–{s.end_exclusive-1}
             {s.version>0 && ' · v'+s.version}</p>
+          {!!s.after_cut?.review_items && <p className="text-accent" data-check-flag>
+            {t('Archive review','Arşiv incelemesi')} · {s.after_cut.review_items}</p>}
           {drafts.has(s.frame) && <p className="text-accent">{t('Draft excluded','Taslak hariç')}</p>}
         </div>
         <div>

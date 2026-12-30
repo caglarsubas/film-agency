@@ -12,6 +12,7 @@ type Counts = {
 }
 type Edit = {
   id:string; review_key:string; shots:number; unmarked_frames:number; timing_group:number
+  after_cut?:{reconstructed:number;flagged_ranges:number}
   state:'checked'|'unavailable'; checks:Counts|null
 }
 type WorkReport = {id:string; revision:string; unmarked_edits:number; edits:Edit[]}
@@ -111,6 +112,10 @@ export function ProjectChecks({project,back,open}:Props) {
                   <span className="block text-ink/70">{groups[clip.group]} · {edit.shots} {t('ranges','aralık')}
                     {shared && <> · {t('Timing','Zamanlama')} {edit.timing_group}</>}
                   </span>
+                  {!!edit.after_cut?.reconstructed && <span data-archive-summary className="block text-ink/75">
+                    {edit.after_cut.reconstructed} {t('from archive','arşivden')}
+                    {!!edit.after_cut.flagged_ranges && <span className="text-accent"> · {edit.after_cut.flagged_ranges} {t('flagged','işaretli')}</span>}
+                  </span>}
                   {edit.unmarked_frames>0 && <span className="block text-accent" data-project-opening>
                     {t('Unmarked start','İşaretsiz giriş')} · {edit.unmarked_frames} {t('frames','kare')}
                   </span>}
