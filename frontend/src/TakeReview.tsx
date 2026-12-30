@@ -1,0 +1,84 @@
+import {useState} from 'react'
+import {ColumnsIcon} from '@phosphor-icons/react'
+import {useResource} from './api'
+import {Still} from './BoundaryReview'
+import {useLanguage} from './language'
+
+type Signal = {kind:string; before:number; after:number; uncertain:boolean}
+type Assessment = {
+  status:'issue'|'clear'|'uncertain'; frames:number[]; feedback:string; source:string; observed:string; next:string
+}
+type Report = {state:'unavailable'} | {
+  state:'measured'; samples:number; signals:Signal[]; assessment:Assessment|null
+}
+type Props = {path:string; playback:string; fps:number; seek:(frame:number)=>void}
+
+export function TakeReview({path,playback,fps,seek}:Props) {
+  const {t} = useLanguage()
+  const {data,error,reload} = useResource<{semantic:Report|null}>(path)
+  const [open,toggle] = useState(false)
+  const [index,choose] = useState(0)
+  if (error || data?.semantic?.state==='unavailable') return <p role="alert" className="mt-3 text-sm">
+    {t('Cannot verify this take report.','Deneme raporu doğrulanamadı.')}
+    <button type="button" onClick={reload} className="ml-2 text-accent">{t('Retry','Yeniden dene')}</button>
+  </p>
+  if (!data?.semantic) return null
+  const {signals,assessment,samples} = data.semantic
+  const labels:Record<string,string> = {
+    entry:t('Check the preceding view','Önceki görüntüyü kontrol et'),
+    exit:t('Check the following view','Sonraki görüntüyü kontrol et'),
+    local_jump:t('Abrupt local change','Bölgesel ani değişim'),
+    crowd_reveal:t('More people come into view','Görünen kişi sayısı artıyor'),
+    scale_reset:t('Sudden change in scale','Ani ölçek değişimi'),
+    edge_crop:t('Vehicle at frame edge','Kadraj kenarında araç'),
+    floor_crossing:t('Floor boundary crossed','Zemindeki sınır aşıldı'),
+    missing_prop:t('Luggage unverified','Bagaj doğrulanamadı'),
+    set_detail:t('Recurring set detail','Tekrarlanan dekor ayrıntısı'),
+    blocked_view:t('Insufficient visibility','Görünürlük yetersiz'),
+    short_sample:t('Short sample','Kısa örnek')
+  }
+  const status = {
+    issue:t('Mismatch observed','Uyuşmazlık gözlendi'),
+    clear:t('No mismatch observed','Uyuşmazlık gözlenmedi'),
+    uncertain:t('Needs review','İnceleme gerekli')
+  }
+  const cues = signals.filter(s=>!s.uncertain).length
+  const options = signals.map(s=>({
+    label:(s.uncertain?t('Uncertain','Belirsiz'):t('Cue','İpucu'))+' · '+(labels[s.kind]??t('Check frames','Kareleri incele')),
+    before:s.before, after:s.after
+  }))
+  if (assessment) assessment.frames.slice(1).forEach((after,i)=>options.push({
+    label:t('Feedback comparison','Geri bildirim karşılaştırması'),before:assessment.frames[i],after
+  }))
+  const selected = options[index] ?? options[0]
+  return <section className="boundary-review mt-4" data-take-review>
+    <button type="button" data-take-open className="row py-3 font-medium text-accent" aria-expanded={open}
+      onClick={()=>toggle(!open)}>
+      <ColumnsIcon size={18}/>{t('Take continuity','Deneme sürekliliği')} · {t('Cues','İpuçları')} {cues}
+      {signals.length>cues && <> · {t('Uncertain','Belirsiz')} {signals.length-cues}</>}
+    </button>
+    {open && <div className="space-y-3 leading-6">
+      <p className="text-ink/75">{samples} {t('sampled frames','örnek kare')} · {t(
+        'Automated cues guide review. A quiet scan can miss issues.',
+        'Otomatik ipuçları incelemeye yön verir. Tarama bazı sorunları kaçırabilir.')}</p>
+      {selected && <>
+        <label className="block">{t('Compare frames','Kareleri karşılaştır')}
+          <select data-take-cue className="mt-1" value={index} onChange={e=>choose(Number(e.target.value))}>
+            {options.map((o,i)=><option key={i} value={i}>{o.before}–{o.after} · {o.label}</option>)}
+          </select>
+        </label>
+        <div data-take-pair className="grid grid-cols-2 gap-3" key={selected.before+'-'+selected.after}>
+          <Still url={playback} slot="before" frame={selected.before} fps={fps} label={t('Earlier','Önceki')} onSeek={seek}/>
+          <Still url={playback} slot="after" frame={selected.after} fps={fps} label={t('Later','Sonraki')} onSeek={seek}/>
+        </div>
+      </>}
+      {assessment && <div data-take-assessment={assessment.status} className="space-y-2 border-t border-silver/70 pt-3">
+        <h3 className="font-medium">{t('Independent review','Bağımsız inceleme')} · {status[assessment.status]}</h3>
+        <p>{assessment.feedback}</p>
+        <p className="text-ink/70">{assessment.source}</p>
+        <p>{assessment.observed}</p>
+        <p className="font-medium">{assessment.next}</p>
+      </div>}
+    </div>}
+  </section>
+}

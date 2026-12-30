@@ -7,6 +7,7 @@ import { Loading } from './shared'
 import { ArchiveHealth } from './ArchiveHealth'
 import { ProjectChecks } from './ProjectChecks'
 import { BoundaryReview } from './BoundaryReview'
+import { TakeReview } from './TakeReview'
 import './library.css'
 
 const Storyboard = lazy(async () => ({default: (await import('./Storyboard')).Storyboard}))
@@ -42,7 +43,12 @@ const time = (seconds:number) => [Math.floor(seconds / 60), Math.floor(seconds %
   .map(x => String(x).padStart(2,'0')).join(':')
 const base = (p:Production,w:Work) => '/api/library/' + p.id + '/' + w.id + '/clips/'
 
-const playbackUrl = (url:string, clip:Clip) => clip.review_key ? url+'?version='+clip.review_key : url
+function playbackUrl(url:string, clip:Clip) {
+  const params = new URLSearchParams()
+  if (clip.review_key) params.set('version',clip.review_key)
+  if (clip.take_key) params.set('take_key',clip.take_key)
+  return params.size ? url+'?'+params.toString() : url
+}
 
 export function Library({children}:{children:React.ReactNode}) {
   const {t} = useLanguage()
@@ -374,7 +380,7 @@ function Viewer({clips,path,poster,previews,cue}:{cue?:Cue; clips:Clip[]; path:s
     if (list.current) list.current.scrollTop = focus?.offsetTop ?? 0
   },[group,query])
   return <div className="viewer">
-    <Player key={clip.review_key ?? clip.id} clip={clip} cue={cue && cue.key===clip.review_key ? cue : undefined} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
+    <Player key={clip.take_key ?? clip.review_key ?? clip.id} clip={clip} cue={cue && cue.key===clip.review_key ? cue : undefined} url={path+clip.id} poster={clip===clips[0]?poster:undefined}/>
     <section className="reels">
       <div className="row justify-between">
         <h2>{t('Media','Medya')}</h2>
@@ -471,6 +477,8 @@ function Player({clip, url, poster, cue}:{cue?:Cue; clip:Clip; url:string; poste
       <span className="capitalize">{clip.provider}</span>{clip.model && <> · {clip.model}</>}
     </div>}
     <p className="mt-1 text-[15px] leading-6 text-ink/75">{clip.description[language]}</p>
+    {clip.group==='take' && clip.take_key && <TakeReview path={url+'/take-review?take_key='+clip.take_key}
+      playback={playbackUrl(url,clip)} fps={clip.fps} seek={seek}/>}
     {!!clip.markers.length && <div className="mt-4">
       <label htmlFor="markers" className="mb-1.5 text-sm">{t('Jump to a shot','Plana git')} · {clip.markers.length}</label>
       <select id="markers" className="text-[15px]" disabled={!ready||failure}

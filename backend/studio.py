@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from backend import comparisons, db, library, storyboard
+from backend import comparisons, db, library, storyboard, take_review
 
 router = APIRouter(prefix="/api/v1")
 
@@ -128,15 +128,26 @@ def shot_checks(session: library.Session, filters: Annotated[Filter, Query()]):
 
 @router.get("/takes")
 def takes(session: library.Session, filters: Annotated[TakeQuery, Query()]):
-    """List scoped reference keys without paths, prompts or media."""
-    _, projects = library.snapshot()
+    """List scoped reference keys and review counts without paths, prompts or notes."""
+    root, projects = library.snapshot()
     work = library.select(library.select(projects, filters.project).works, filters.work)
     selected = sorted((c for c in work.clips if c.group == "take" and
                        (not filters.provider or c.provider == filters.provider)), key=lambda c: c.id)
     end = filters.offset + filters.limit
-    items = [dict(id=c.id, take_key=library.reference_key(filters.project, work, c), provider=c.provider,
-                  model=c.model, plan=c.plan, take=c.take, frames=c.frames, fps=c.fps)
-             for c in selected[filters.offset:end]]
+    items = []
+    for clip in selected[filters.offset:end]:
+        key = library.reference_key(filters.project, work, clip)
+        item = dict(id=clip.id, take_key=key, provider=clip.provider, model=clip.model,
+                    plan=clip.plan, take=clip.take, frames=clip.frames, fps=clip.fps)
+        if report := take_review.read_report(root, key, clip):
+            summary = dict(state=report["state"])
+            if report["state"] == "measured":
+                uncertain = sum(s["uncertain"] for s in report["signals"])
+                assessment = report["assessment"]
+                summary.update(samples=report["samples"], cues=len(report["signals"]) - uncertain,
+                               uncertain=uncertain, assessment=assessment["status"] if assessment else None)
+            item["semantic"] = summary
+        items.append(item)
     return _result(revision=work.revision, items=items, total=len(selected),
                    next_offset=end if end < len(selected) else None)
 

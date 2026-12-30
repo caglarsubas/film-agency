@@ -328,6 +328,23 @@ def poster(request: Request, project: str):
     return serve(root, select(projects, project).poster, request)
 
 
+def _check_take(project, work, clip, key):
+    if clip.group != "take" or key != reference_key(project, work, clip):
+        raise HTTPException(409, "The reference take has changed.")
+
+
+@router.get("/{project}/{work}/clips/{clip}/take-review")
+def take_detail(project: str, work: str, clip: str, take_key: str, session: Session):
+    """Read local review notes only for the currently pinned take."""
+    from backend.take_review import read_report
+
+    root, projects = snapshot()
+    selected = select(select(projects, project).works, work)
+    media = select(selected.clips, clip)
+    _check_take(project, selected, media, take_key)
+    return dict(allowed=False, semantic=read_report(root, take_key, media, private=True))
+
+
 @router.get("/{project}/{work}/clips/{clip}")
 @router.head("/{project}/{work}/clips/{clip}")
 def play(request: Request, project: str, work: str, clip: str,
@@ -337,6 +354,6 @@ def play(request: Request, project: str, work: str, clip: str,
     media = select(selected.clips, clip)
     if version is not None and version != review_key(project, selected, media):
         raise HTTPException(409, "The local cut has changed.")
-    if take_key is not None and (media.group != "take" or take_key != reference_key(project, selected, media)):
-        raise HTTPException(409, "The reference take has changed.")
+    if take_key is not None:
+        _check_take(project, selected, media, take_key)
     return serve(root, media.source, request)

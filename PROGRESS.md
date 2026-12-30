@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T14:34:42+08:00
+Son güncelleme • 2026-12-30T14:37:11+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -230,6 +230,11 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - Kurguya girmeyen denemeler için salt okunur tarama eklendi. Kaynak ve model özetleri ile kare sayısı doğrulanır. Kesme denetimiyle birlikte çekim içi ani değişim, özne boyutu, kadraj kenarı, zemin sınırı ve önceden incelenmiş görüntü ayrıntısı karşılaştırılır. Yönetmen koşulları ölçümden önce verilir. Zayıf görünürlük veya eksik nesne algısı onay ya da hata sayılmaz.
 - 30 hedefli test geçti. Özel denemelerin ilk tahminleri, ayrı inceleme notları açılmadan önce sabitlendi. Aynı kaynak baytları, geçmiş kurguyla olası örtüşmeler ve kararsız örnekler ayrı tutulur. Hareket ve görüş alanı kaynaklı kaçırmalar inceleniyor.
+
+### Deneme incelemesi
+
+- Medya oynatıcısı denemeyi kaynak anahtarına bağlar. İki kare arasında geçiş, belirsiz ölçüm, otomatik ipucu ve bağımsız değerlendirme ayrıdır. `GET /api/v1/takes`, `pictal takes` ve `pictal_takes` aynı süzülmüş özeti sunar. Özel gözlem metni yalnızca sabitlenmiş denemenin yerel ayrıntısında açılır.
+- Çevrimdışı arayüz derlemesi, 16 API testi ve bir Chromium testi geçti. Kaynak değişikliği, kapsam dışı okuma, boş rapor, kare seçimi, dil ve mobil görünüm sınandı. Yerel ölçüm ile sürüm kabulü bekliyor.
 
 ## Mimari kararlar
 
