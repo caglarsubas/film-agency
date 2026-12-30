@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T11:46:29+08:00
+Son güncelleme • 2026-12-30T11:50:15+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -149,7 +149,7 @@ Son güncelleme • 2026-12-30T11:46:29+08:00
 
 - [Plan kontrolleri](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri) son kayıtlı sürümü, altı not alanını, bitiş ile sonraki başlangıcı ve referans dosyasını aynı kurgu içinde denetler. İki planın hareket ve süreklilik notları yan yana açılır. Giriş kesmesi bir kez sayılır. Açık engeller ve yeniden incelemeler ayrı görünür. Doğrulama ve oynatma aynı deneme sürümünü kullanır.
 - 85 ölçüt korundu. Hazırlık sorusu ve görüntü denetimi aynı kural kimliğinden okunur. Bu yerel ek, kayıtlı kanıtların varlığıyla sınırlıdır. Boşlukları, değişen referansları ve eksik komşu notlarını gösterir. Kural etkinliği, insan kabulü, yetki, izin ve kuyruk değişmez. Raporun panel durumu denetlenmedi olarak kalır.
-- İlk tam turda iki tarayıcı testi eski oynatma adresini ve birden fazla öğeyi seçen açma düğmesini bekledi. Aynı sürümü doğrulayan istekler ve ilgili denetimin seçimi ile tam tur yeniden geçti. İki dilde ve iki temada 320–1480 piksel arasında altı genişlik denendi. Sırada temiz kopya ve yerel uygulamanın güncellenmesi var.
+- İlk tam turda iki tarayıcı testi eski oynatma adresini ve birden fazla öğeyi seçen açma düğmesini bekledi. Aynı sürümü doğrulayan istekler ve ilgili denetimin seçimi ile tam tur yeniden geçti. İki dilde ve iki temada 320–1480 piksel arasında altı genişlik denendi. Temiz kopya testi ve yerel uygulama geçişi tamamlandı.
 
 ## Son tam test turu
 
@@ -162,16 +162,18 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Bağımsız QC | 15 test geçti |
 | Uygulama | Geçici PostgreSQL üzerinde 137 test geçti. Atlanan test yok. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `e8971b8` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 114 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
+| Temiz Git kopyası | `3e001ac` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 133 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 168 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 130 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 168 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 149 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
-## Yerel kurulum doğrulaması · önceki sürüm
+## Yerel kurulum doğrulaması
 
-- Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik bulgu geçmişi yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
-- Uygulama yerel arayüzde güncellendi. Veritabanı hizmeti kesintisiz çalıştı. Tüm bağlamalar salt okunur kaldı. İki hizmet sağlıklı. Güncelleme sonrasındaki salt okunur tarayıcı denetiminde komşu karelerin konumları, grup filtreleri ve oynatma kontrol edildi. Dış istek, yazma veya sayfa hatası gözlenmedi.
+- Uygulama imajı ve yeni şema geçişini tanıyan geri dönüş imajı yerel önbellekten ağsız derlendi. Geçişten önce PostgreSQL yedeği alındı, içindekiler listelendi ve yedeğin tamamı okundu. Geçici veritabanında sentetik plan sürümleri yeniden başlatma ve geri yükleme sonrasında aynı kaldı.
+- Docker Desktop kapalıydı. Mevcut iki hizmet kendi birimleriyle yeniden başlatıldı. Yalnız uygulama `3e001ac` ile yenilendi. Yedinci geçiş uygulandı. Uygulama geçişi sırasında PostgreSQL yeniden başlatılmadı. Tüm uygulama bağlamaları salt okunur kaldı. İki hizmet sağlıklı.
+- Kurulumda işaretli tüm kurgular için panoya, kesme geçmişine ve denetime salt okunur erişildi. Aralık toplamları ve kısmi oynatma yanıtları doğrulandı. Tarayıcıda her çalışmadan seçilen bir kurgunun ilk, orta, son kareleri, görsel sayfası, kural soruları, kesme komşuları ve gelen kutusu filtreleri sınandı. Dış istek, yazma veya sayfa hatası gözlenmedi. Görüntü konumunun doğrulanması içerik kabulü sağlamaz.
+- Kapalı olan OpenAPI belgesini imaj içinde denetim amacıyla oluştururken üç medya yolunun GET ve HEAD işlemleri için yinelenen işlem kimliği uyarısı alındı. Uygulama bu belgeyi sunmuyor. GET ve HEAD ile yerel deneme doğrulaması testten geçti.
 - Yerel veritabanı yedeği ayrı bir fiziksel medya yedeği sağlamaz. M1 olumlu dış eşlemesi bekliyor.
 
 ## Mimari kararlar
