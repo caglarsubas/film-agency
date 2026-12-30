@@ -14,6 +14,7 @@ node clients/pictal.mjs rules --id 1.9
 node clients/pictal.mjs routes
 node clients/pictal.mjs routes --view draft
 node clients/pictal.mjs routes --view access
+node clients/pictal.mjs pilot-videos
 node clients/pictal.mjs takes --project demo --work scene --provider brioi --limit 10
 node clients/pictal.mjs comparisons --project demo --work scene
 ```
@@ -35,6 +36,23 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 | MCP | `pictal_routes` ve `{"view":"draft"}` |
 
 [İlk pilotun](PILOT.md) üç istek gövdesi, özetleri ve canlı üretim engelleri birlikte döner. Kimlik alanı `pilot_id` aynı sentetik ayarlar için kararlıdır. Sağlayıcı işi açılmaz. `view=pilot` beş adayın yapılandırma durumunu, parametresiz çağrı yerel kataloğu verir. Taslak görünümüne proje, metin, yetki veya canlı seçenek eklenemez.
+
+## Pilot videolarını bulma
+
+[Studio'daki pilot videoları](http://127.0.0.1:8777/#pilot-videos) sayfası `demo-D01-S04` çalışmasının `PILOT480` planına ait üç yerel denemeyi gösterir. CLI ve MCP dosya indirmeden aynı durumu okur.
+
+| Arayüz | Kullanım |
+| --- | --- |
+| HTTP | Geçerli oturum başlığıyla `GET /api/pilot/videos` |
+| CLI | `node clients/pictal.mjs pilot-videos` |
+| MCP | `pictal_pilot_videos` ve `{}` |
+
+İstek parametre almaz. `pilot_id` değerini `routes --view draft` ile karşılaştırın. `submission` alanı yerel v2 başvuru kopyasının okunabilirliğini belirtir. `items` sırasıyla T01 Higgsfield, T02 Brioi ve T03 Loopling denemelerini döndürür.
+
+- `ready` olduğunda `media` içinde oynatma anahtarı, genişlik, yükseklik, kare sayısı ve kare hızı bulunur. Diğer durumlarda `media` değeri `null` olur.
+- `empty` ilgili deneme için kayıt olmadığını, `invalid` yerel kaydın doğrulamadan geçmediğini, `unavailable` ise başvuruya veya arşive erişilemediğini gösterir.
+
+Yerel bir kopyanın varlığı videonun hangi sağlayıcıda üretildiğini kanıtlamaz ve onay sağlamaz. Bu okuma sağlayıcıya bağlanmaz, çekim başlatmaz ve her zaman `allowed=false` döndürür.
 
 ## Pilotun son bağlantı denetimi
 
@@ -87,6 +105,7 @@ curl --noproxy '*' -fsS -H "X-Session-Id: $session_id" "$base/api/v1/openapi.jso
 | `comparisons` | `pictal_comparisons` | GET `/api/v1/comparisons?project=…&work=…` |
 | `rules` | `pictal_rules` | GET `/api/rules`. Kimlik filtresi istemcide uygulanır |
 | `routes` | `pictal_routes` | GET `/api/routes`. Yalnız çevrimdışı seçenekler |
+| `pilot-videos` | `pictal_pilot_videos` | GET `/api/pilot/videos` |
 | `save-brief` | `pictal_save_brief` | POST `/api/library/{project}/{work}/clips/{clip}/storyboard` |
 | `add-finding` | `pictal_add_finding` | POST `/api/library/{project}/{work}/clips/{clip}/continuity` |
 
@@ -121,7 +140,7 @@ node clients/mcp.mjs
 }
 ```
 
-Varsayılan yedi araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
+Varsayılan sekiz araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
 
 ## İsteğe bağlı yerel kayıt
 

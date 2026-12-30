@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { BookOpenIcon, CaretDownIcon, ChatCircleDotsIcon, ClockCounterClockwiseIcon,
-  FilesIcon, LockKeyIcon, PathIcon, ArrowUpRightIcon } from '@phosphor-icons/react'
+  ColumnsIcon, FilesIcon, LockKeyIcon, PathIcon, ArrowUpRightIcon } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { type Application, type Detail, type Panel, type Project, type Work, useResource } from './api'
 import { useLanguage } from './language'
@@ -61,9 +61,14 @@ function Desk({base, data, current}: {base: string; data: Detail; current: Appli
       </div>
       <div className="min-w-0 space-y-6 border-t border-silver pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0 xl:pl-9">
         {data.project_id === 'D01' && data.work_id === 'D01-S04' &&
-          <a href="#work=demo-D01-S04" target="_blank" rel="noopener" className="row w-fit font-medium text-accent hover:underline">
-            <FilesIcon size={18}/>{t('Pilot submission', 'Pilot başvurusu')}
-          </a>}
+          <div className="row flex-wrap gap-x-5 font-medium text-accent">
+            <a href="#work=demo-D01-S04" target="_blank" rel="noopener" className="row hover:underline">
+              <FilesIcon size={18}/>{t('Pilot submission', 'Pilot başvurusu')}
+            </a>
+            <a href="#pilot-videos" target="_blank" rel="noopener" className="row hover:underline">
+              <ColumnsIcon size={18}/>{t('Pilot videos','Pilot videoları')}
+            </a>
+          </div>}
         <Permission base={base} normal={data.panel} attempt={current.attempt}/>
         <section className="border-t border-silver pt-5">
           <h3 className="row mb-2"><ClockCounterClockwiseIcon size={20}/>{t('Submission history','Başvuru geçmişi')}</h3>

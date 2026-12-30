@@ -24,6 +24,8 @@ test('invalid options and unrequested writes fail before any connection', async 
     ['routes','--view','draft','--view','pilot'],['routes','--view','draft','--provider','brioi'],
     ['routes','--view','access','--provider','brioi'],['routes','--view','access','--allow-local-writes'],
     ['routes','--view','access','--view','pilot'],['routes','--view','access','--refresh'],
+    ['pilot-videos','--provider','brioi'],['pilot-videos','--view','draft'],
+    ['pilot-videos','--allow-local-writes'],['pilot-videos','--table'],
     ['productions','--allow-local-writes'],['save-brief','--allow-local-writes']]) {
     const result=await run(args,1,'private data')
     assert.equal(result.status,2)
@@ -78,6 +80,51 @@ test('access reads only the local report and refuses unexpected fields or permis
   for(let i=0;i<count;i++) {
     const response=await run(args,port)
     assert.equal(response.status,1,'invalid access report '+i)
+    assert.equal(response.out,'')
+    assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.equal(replies.length,0)
+})
+
+test('pilot videos returns local slot metadata only for the exact three-provider pilot', async t=>{
+  const media={key:'e'.repeat(64),width:854,height:480,fps:23.976,frames:120}
+  const a={provider:'higgsfield',model:'Seedance 2.5',take:'T01',state:'ready',media}
+  const b={provider:'brioi',model:'HappyWan',take:'T02',state:'empty',media:null}
+  const c={provider:'loopling',model:'Kling 4.5',take:'T03',state:'invalid',media:null}
+  const report={view:'videos',version:1,pilot_id:'a'.repeat(64),allowed:false,work:'demo-D01-S04',
+    plan:'PILOT480',revision:'v2',seconds:5,height:480,aspect:'16:9',submission:'available',items:[a,b,c]}
+  const ready={...report,items:report.items.map((r,i)=>({...r,state:'ready',media:{...media,key:String(i).repeat(64)}}))}
+  const storageMissing={...report,items:report.items.map(r=>({...r,state:'unavailable',media:null}))}
+  const valid=[report,ready,storageMissing,{...storageMissing,submission:'unavailable'}]
+  const changed=fields=>({...report,items:[{...a,...fields},b,c]})
+  const invalid=[null,{...report,items:[a,b]},{...report,items:[b,a,c]},{...report,allowed:true},
+    {...report,submission:'unavailable'},{...report,pilot_id:'bad'},{...report,revision:'v1'},
+    {...report,work:'other'},{...report,plan:'other'},{...report,path:'private'},
+    {...report,items:[a,{...b,state:'ready',media},c]},changed({state:'empty'}),changed({media:null}),
+    changed({state:'unavailable',media:null}),changed({allowed:true}),changed({model:'other'}),
+    changed({take:'T02'}),changed({state:'unknown',media:null}),
+    ...[{key:'private'},{width:720},{height:720},{fps:'24'},{fps:0},{frames:117},
+        {frames:120.1},{url:'private'}].map(fields=>changed({media:{...media,...fields}}))]
+  const replies=[...valid,...invalid]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.equal(req.url,'/api/pilot/videos')
+    assert.ok(req.headers['x-session-id'])
+    res.setHeader('Content-Type','application/json')
+    res.end(JSON.stringify(replies.shift()))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const read=()=>run(['pilot-videos'],server.address().port)
+  for (const expected of valid) {
+    const response=await read()
+    assert.equal(response.status,0)
+    assert.deepEqual(JSON.parse(response.out),expected)
+    assert.equal(response.err,'')
+  }
+  for (let i=0;i<invalid.length;i++) {
+    const response=await read()
+    assert.equal(response.status,1,'invalid pilot video report '+i)
     assert.equal(response.out,'')
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
   }

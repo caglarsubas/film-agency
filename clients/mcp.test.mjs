@@ -11,6 +11,14 @@ const scope = {project: 'demo', work: 's1', clip: 'v1', review_key}
 const base = '/api/library/demo/s1/clips/v1/'
 const synthetic = 'Synthetic private note'
 const report = {version: 1, allowed: false, projects: []}
+const videos = {view:'videos', version:1, pilot_id:'a'.repeat(64), allowed:false,
+  work:'demo-D01-S04', plan:'PILOT480', revision:'v2', seconds:5, height:480, aspect:'16:9',
+  submission:'available', items:[
+    {provider:'higgsfield', model:'Seedance 2.5', take:'T01', state:'empty', media:null},
+    {provider:'brioi', model:'HappyWan', take:'T02', state:'ready',
+      media:{key:'b'.repeat(64),width:854,height:480,frames:120,fps:24}},
+    {provider:'loopling', model:'Kling 4.5', take:'T03', state:'empty', media:null},
+  ]}
 const brief = {...scope, request_id: randomUUID(), frame: 0, base_version: 0, intent: synthetic,
   entry: '', exit: '', camera: '', lighting: '', continuity: ''}
 const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'major',
@@ -34,6 +42,7 @@ async function fixture(t, write = false) {
       [base+'storyboard/preflight', {allowed: false, review_key, panel: 'unchecked', shots: []}],
       ['/api/v1/comparisons', {version: 1, allowed: false, items: []}],
       ['/api/v1/takes', {version: 1, allowed: false, items: [], next_offset: null}],
+      ['/api/pilot/videos', videos],
       ['/api/routes', []],
       ['/api/rules', [{id: '1.9', title: 'Cut review'}]],
       [base+'storyboard', {...body, version: 1, allowed: false}],
@@ -71,9 +80,9 @@ async function fixture(t, write = false) {
   return {tools: (await client.listTools()).tools, calls, call, accessReports}
 }
 
-test('stdio lists only seven bounded reads by default and forwards them to the local service', async t => {
+test('stdio lists only eight bounded reads by default and forwards them to the local service', async t => {
   const {tools, calls, call} = await fixture(t)
-  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes']
+  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos']
   assert.deepEqual(tools.map(tool => tool.name).sort(), names.map(name => 'pictal_'+name).sort())
   for (const tool of tools) {
     assert.equal(tool.inputSchema.additionalProperties, false)
@@ -96,7 +105,10 @@ test('stdio lists only seven bounded reads by default and forwards them to the l
   assert.equal(takeFilters.get('provider'), 'brioi')
   assert.equal(takeFilters.get('offset'), '4')
   assert.equal(takeFilters.get('limit'), '1')
-  assert.equal(calls.length, 7)
+  assert.deepEqual(await call('pilot_videos'), videos)
+  assert.equal(calls.at(-1).url, '/api/pilot/videos')
+  assert.deepEqual(calls.at(-1).body, {})
+  assert.equal(calls.length, names.length)
   assert.ok(calls.every(c => c.method === 'GET' && c.session))
 })
 
@@ -109,6 +121,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['routes', {view: 'draft', prompt: synthetic}], ['routes', {view: 'draft', use_credits: true}],
     ['routes', {view: 'access', refresh: true}], ['routes', {view: 'access', provider: 'brioi'}],
     ['routes', {view: 'access', allowed: true}], ['routes', {view: 'access', prompt: synthetic}],
+    ['pilot_videos', {provider: 'brioi'}], ['pilot_videos', {file: synthetic}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)
   assert.equal(calls.length, 0)

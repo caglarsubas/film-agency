@@ -263,3 +263,28 @@
   .review-table tbody th { grid-column: 1 / -1; }
   .review-table th[scope=row] { border-bottom: 0; padding-bottom: 0; font-size: .8125rem; }
 }
+
+.pilot-slate {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  gap:.7rem;
+  position:relative;
+  aspect-ratio:16/9;
+  color:var(--cmp-dim);
+  background:rgb(var(--panel));
+  border:1px solid var(--cmp-line);
+  border-radius:.45rem;
+}
+.pilot-slate::before {
+  content:"";
+  position:absolute;
+  inset:14px;
+  pointer-events:none;
+  --line:linear-gradient(rgb(var(--field) / .8) 0 0);
+  background:
+    var(--line) top left, var(--line) top right, var(--line) bottom left, var(--line) bottom right,
+    var(--line) top left, var(--line) top right, var(--line) bottom left, var(--line) bottom right;
+  background-repeat:no-repeat;
+  background-size:14px 1px,14px 1px,14px 1px,14px 1px,1px 14px,1px 14px,1px 14px,1px 14px;
+}

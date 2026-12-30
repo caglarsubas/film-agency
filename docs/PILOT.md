@@ -12,6 +12,31 @@ Aynı beş saniyelik İngilizce istem 480p ve 16:9 için üç ayrı gövdeye dö
 
 Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp indirir. İki ayakkabı görünür kalmalı, yolcu sarı çizginin gerisinde durmalı, vapur soldan sağa ilerlemeli ve kamera sabit kalmalı. Sonradan izinli görüntü edinilirse bunları ayrı ayrı ilk, orta ve son karelerde ve hareket boyunca inceleyin. Kimlik, el teması, ayak kayması, nesne sürekliliği ve kamera hareketini zaman damgasıyla kaydedin. Görüntüsü olmayan denemelerde kalite sonucu bilinmiyor. Modeller farklı olduğu için gözlenen farklar tek başına sağlayıcıya yüklenemez.
 
+### Pilot videolarını izleme
+
+[Pilot videos](http://127.0.0.1:8777/#pilot-videos) tek plandaki T01, T02 ve T03 denemelerini yan yana gösterir. Liste yalnızca Mac'teki dosyaları kontrol eder. Boş bir kutu için görüntü veya kalite sonucu yoktur. Tek videoda oynatıcıyı, iki veya üç video hazır olduğunda **Play all** ve ortak zaman çizgisini kullanabilirsiniz. Bir videonun kendi denetimine geçtiğinizde diğerleri durur.
+
+[Archived takes](http://127.0.0.1:8777/#archived-takes) geçmiş projelerin sağlayıcısı bilinen denemelerini ayrı gösterir. Sağlayıcıyı ve yapımı seçin. İki sahnesi olan bir yapımda sahne seçimi de aynı listededir. Arama için model, plan veya deneme adını kullanabilirsiniz. Kimliği doğrulanmamış gelen kutusu kayıtları ve eski çekimler pilot sonuçlarına eklenmez.
+
+### Bu Mac'te mevcut pilot dosyasını ekleme
+
+[Doğrulanmış v2 kopyasını](../README.md#studioda-pilot-başvurusunu-açma) hazırladıktan sonra Docker için aşağıdaki klasörü oluşturun. Klasör zaten varsa değiştirmeden önce sahibi ve izinlerini denetleyin.
+
+```bash
+mkdir -m 700 "$HOME/FilmAgencyData/pilot/videos"
+```
+
+Yerel `.env` içinde `COMPOSE_FILE` listesindeki `compose.pilot.yaml` öğesinin sonuna `:compose.videos.yaml` ekleyin. Özel katalog bağlarını koruyun. Güncel imajla `docker compose up -d --no-deps --no-build --pull never --wait app` çalıştırın. Ek klasör yalnızca okunabilir. Önceden edinilmiş, bu pilotun ilgili modeline ait MP4 varsa depo kökünde şu komutla kayıt açabilirsiniz.
+
+```bash
+.venv/bin/python -B -m araclar.pilot_video --provider higgsfield --interactive
+```
+
+- Sağlayıcıyı `higgsfield`, `brioi` veya `loopling` olarak belirtin. Gizli girişte mutlak dosya yolunu yazın. Otomasyon için `--interactive` olmadan standart girdiden tek alanlı `{"file":"..."}` nesnesi kabul edilir. HTTP ve MCP üzerinden dosya yüklenmez.
+- Araç MP4'ü yerel olarak çözer. Yükseklik 480 piksel, genişlik 848–860 piksel olmalıdır. Kare sayısının beş saniyeden farkı en fazla bir kare ve en fazla 50 ms olabilir. Video, başvuru, istem ayarları ve seçilen sağlayıcı birlikte kaydedilir. Bir sağlayıcıya bir dosya eklenir. Aynı baytlarla aynı işlem güvenle tekrarlanabilir. Farklı dosya var olanın üzerine yazılmaz.
+- **Check local files** ile listeyi yenileyin. Dosyası veya başvuru bağlantısı değişen video oynatılmaz. Aynı video iki sağlayıcıya atanamaz. Sağlayıcı ve model bilgisi elle seçilir. Dosya kontrolü, sağlayıcı kökeni veya çekim onayı kanıtı vermez.
+- [API, CLI ve MCP](PROGRAMATIK_ERISIM.md) üzerinden liste ve oynatma durumu okunabilir. Canlı indirme, üretim, ücretlendirme ve otomatik onay yoktur.
+
 ### Çevrimdışı çalıştırma
 
 ```bash

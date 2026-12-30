@@ -37,6 +37,8 @@ register('comparisons', 'Read archived provider comparison settings for one work
   z.strictObject(work))
 register('routes', 'List offline model configurations. Use view=pilot for five combinations and blockers, view=draft for three synthetic text previews or view=access for the saved access checks and public prices. No provider is contacted.',
   z.strictObject({view: z.enum(['pilot', 'draft', 'access']).optional()}))
+register('pilot_videos', 'Check local availability and playback metadata for the three PILOT480 videos. Local copies do not establish provider origin or approval. No media or provider requests.',
+  z.strictObject({}))
 register('takes', 'List local reference take IDs and keys for one work, optionally filtered by provider.',
   z.strictObject({...work, provider: z.enum(['higgsfield', 'brioi', 'loopling']).optional(),
     offset: z.int().nonnegative().optional(), limit: z.int().min(1).max(100).optional()}))

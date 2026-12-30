@@ -1,0 +1,154 @@
+import { useRef, useState } from 'react'
+import { ArrowClockwiseIcon, ArrowRightIcon, CaretDownIcon, CopySimpleIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { useResource } from './api'
+import { useLanguage } from './language'
+import { Loading } from './shared'
+import { names, providers, type Provider } from './comparisonLabels'
+import { Screen, Transport } from './ComparePlayback'
+
+type Media = {key:string; width:number; height:number; fps:number; frames:number}
+type Slot = {
+  provider:Provider; model:string; take:string
+  state:'empty'|'ready'|'invalid'|'unavailable'; media:Media|null
+}
+type Report = {
+  view:'videos'; version:1; pilot_id:string; allowed:false
+  work:string; plan:string; revision:string; seconds:number; height:number; aspect:string
+  submission:'available'|'unavailable'; items:Slot[]
+}
+const endpoint = '/api/pilot/videos'
+const models = {higgsfield:'Seedance 2.5', brioi:'HappyWan', loopling:'Kling 4.5'}
+const key = (s:string) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
+
+// Only construct playback URLs for the three fixed slots. Never accept a URL in a reply.
+function valid(r:Report) {
+  if (r.view !== 'videos' || r.version !== 1 || r.allowed !== false || !key(r.pilot_id) ||
+      r.work !== 'demo-D01-S04' || r.plan !== 'PILOT480' || r.revision !== 'v2' ||
+      r.seconds !== 5 || r.height !== 480 || r.aspect !== '16:9' ||
+      !['available', 'unavailable'].includes(r.submission) ||
+      !Array.isArray(r.items) || r.items.length !== providers.length) return false
+  const keys = new Set<string>()
+  const unavailable = r.submission === 'unavailable' || r.items.some(s => s?.state === 'unavailable')
+  return r.items.every((slot,i) => {
+    if (slot?.provider !== providers[i] || slot.model !== models[slot.provider] || slot.take !== 'T0'+(i+1) ||
+        (unavailable && slot.state !== 'unavailable')) return false
+    const m = slot.media
+    if (slot.state !== 'ready') return ['empty','invalid','unavailable'].includes(slot.state) && m === null
+    if (!m || !key(m.key) || keys.has(m.key)) return false
+    keys.add(m.key)
+    return m.height === 480 && Number.isInteger(m.width) && m.width >= 848 && m.width <= 860 &&
+      Number.isInteger(m.frames) && Number.isFinite(m.fps) && m.fps >= 1 && m.fps <= 240 &&
+      Math.abs(m.frames - 5*m.fps) <= Math.min(1, .05*m.fps)
+  })
+}
+
+export default function PilotVideos() {
+  const {t} = useLanguage()
+  const resource = useResource<Report>(endpoint)
+  const data = resource.data
+  if (!data) return <Loading {...resource}/>
+  if (!valid(data)) return <Loading error={t('Could not verify the pilot video list.', 'Pilot video listesi doğrulanamadı.')} reload={resource.reload}/>
+  return <Gallery data={data} refresh={resource.reload}/>
+}
+
+function Gallery({data, refresh}:{data:Report; refresh:()=>void}) {
+  const {t} = useLanguage()
+  const columns = useRef<HTMLDivElement>(null)
+  const count = data.items.filter(s => s.media).length
+  const empty = data.items.filter(s => s.state === 'empty')
+  const hasInvalid = data.items.some(s => s.state === 'invalid')
+  const missing = data.items.some(s => s.state === 'unavailable')
+  return <article data-pilot-videos className="cmp">
+    <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b border-silver pb-5">
+      <div>
+        <p className="numbers text-sm text-ink/75">{t('Waiting at the pier','İskelede bekleyiş')} · {data.plan} · {data.revision}</p>
+        <h1 className="mt-2 font-display text-[clamp(2.6rem,5vw,4.2rem)] leading-none">{t('Pilot videos','Pilot videoları')}</h1>
+      </div>
+      <div className="row flex-wrap gap-5">
+        <span className="numbers text-sm">{data.seconds} {t('s','sn')} · {data.height}p · {data.aspect}</span>
+        <button className="secondary" onClick={refresh} data-pilot-refresh>
+          <ArrowClockwiseIcon size={18}/>{t('Check local files','Yerel dosyaları kontrol et')}
+        </button>
+      </div>
+    </div>
+    <div className="row my-4 min-h-11 flex-wrap justify-between gap-x-5">
+      <p className="numbers text-sm" role="status">{count} / 3 {t('local videos','yerel video')}</p>
+      {count > 1 ? <Transport columns={columns}/> :
+        <a className="row font-medium text-accent hover:underline" href="#archived-takes">
+          {t('Watch archived takes','Arşiv denemelerini izle')}<ArrowRightIcon/>
+        </a>}
+    </div>
+    <div className="cmp-columns" ref={columns}>
+      {data.items.map(slot => <VideoSlot key={slot.provider} slot={slot}/>)}
+    </div>
+    <div className="mt-6 space-y-2 border-t border-silver py-5">
+      {data.submission === 'unavailable' ?
+        <p role="alert">{t('The verified submission is unavailable on this Mac.', 'Bu Mac’te doğrulanmış başvuru bulunamadı.')}</p> :
+        <p>{t('The submission is awaiting human review. Production stays locked.',
+          'Başvuru insan incelemesini bekliyor. Üretim kapalı.')}</p>}
+      {missing && data.submission === 'available' && <p role="alert">
+        {t('Studio cannot read the local pilot folder.', 'Studio yerel pilot klasörünü okuyamıyor.')}</p>}
+      {hasInvalid && <p role="alert">{t('Check the file and its record. Changed, duplicate or mismatched videos cannot play.',
+        'Dosyayı ve kaydını kontrol edin. Değişmiş, yinelenmiş veya eşleşmeyen videolar oynatılamaz.')}</p>}
+      {count > 0 && <p className="note">{t('Provider names on imported videos are manual labels. Studio checks file integrity and format only.',
+        'Sağlayıcı adları elle girilir. Studio yalnızca dosya bütünlüğünü ve biçimini denetler.')}</p>}
+      {count === 0 && !missing && !hasInvalid && <p className="note">
+        {t('No videos have been added for this shot. Earlier project takes are in the archive.',
+           'Bu plan için henüz video eklenmedi. Önceki yapımların denemeleri arşivde.')}</p>}
+    </div>
+    {empty.length > 0 && <ImportHelp empty={empty}/>}
+    {count > 0 && <section className="mt-4 space-y-2">
+      <h2>{t('What to check','İnceleme ölçütleri')}</h2>
+      <p className="note">{t('Check both shoes stay behind the yellow line, the red ticket stays in the right hand, and the ferry moves left to right. Watch for camera drift.',
+        'İki ayakkabının da sarı çizginin gerisinde kaldığını, kırmızı biletin sağ elde olduğunu ve vapurun soldan sağa ilerlediğini kontrol edin. Kameranın kayıp kaymadığına bakın.')}</p>
+    </section>}
+  </article>
+}
+
+function VideoSlot({slot}:{slot:Slot}) {
+  const {t} = useLanguage()
+  const m = slot.media
+  return <section className="cmp-column" data-pilot-slot={slot.provider} aria-label={names[slot.provider]}>
+    <div className="row flex-wrap justify-between">
+      <h2>{names[slot.provider]}</h2><span className="text-sm text-ink/75">{slot.model}</span>
+    </div>
+    {m ? <>
+      <Screen title={slot.take + ' · ' + slot.model} provider={slot.provider}
+        src={endpoint + '/' + slot.provider + '/' + m.key}/>
+      <p className="numbers mt-2 text-sm text-ink/75">{slot.take} · {m.width} × {m.height} · {Number(m.fps.toFixed(3))} fps · {m.frames} {t('frames','kare')}</p>
+    </> : <div className="pilot-slate">
+      <span className="font-display text-6xl">{slot.take}</span>
+      <span className="row text-sm">
+        {slot.state !== 'empty' && <WarningCircleIcon size={18}/>}
+        {slot.state === 'empty' ? t('No video yet','Henüz video yok') : slot.state === 'invalid' ?
+          t('File check failed','Dosya doğrulanamadı') : t('Unavailable','Erişilemiyor')}
+      </span>
+    </div>}
+  </section>
+}
+
+function ImportHelp({empty}:{empty:Slot[]}) {
+  const {t} = useLanguage()
+  const [selected, choose] = useState(empty[0].provider)
+  const [copied, status] = useState<'idle'|'yes'|'manual'>('idle')
+  const command = '.venv/bin/python -B -m araclar.pilot_video --provider ' + selected + ' --interactive'
+  return <details className="border-y border-silver py-4">
+    <summary className="row justify-between font-medium">{t('Add an existing pilot video','Mevcut pilot videosunu ekle')}<CaretDownIcon className="caret"/></summary>
+    <p className="note my-3 max-w-[82ch]">{t(
+      'Use only a 5-second 480p MP4 from this shot. Choose its provider and run the command in the project folder. Enter the file path privately, then check local files above.',
+      'Bu plana ait 5 saniyelik 480p MP4 dosyasını kullanın. Sağlayıcıyı seçip komutu proje klasöründe çalıştırın. Gizli girişte dosya yolunu yazıp yukarıdan yerel dosyaları kontrol edin.')}</p>
+    <div className="flex flex-wrap items-center gap-3">
+      <select className="sm:max-w-64" aria-label={t('Video provider','Video sağlayıcısı')} value={selected}
+        onChange={e=>{choose(e.target.value as Provider);status('idle')}}>
+        {empty.map(s => <option key={s.provider} value={s.provider}>{names[s.provider]} · {s.model}</option>)}
+      </select>
+      <code className="min-w-0 select-all break-all rounded bg-panel p-3 text-sm">{command}</code>
+      <button className="secondary" onClick={async () => {
+        try { await navigator.clipboard.writeText(command); status('yes') } catch { status('manual') }
+      }}><CopySimpleIcon size={18}/>{copied === 'yes' ? t('Copied','Kopyalandı') : t('Copy command','Komutu kopyala')}</button>
+      {copied === 'manual' && <span role="status">{t('Select and copy the command above.', 'Yukarıdaki komutu seçip kopyalayın.')}</span>}
+    </div>
+    <p className="note mt-3 text-sm">{t('This makes a local copy. It never overwrites a take, uploads a file or runs a generation.',
+      'Yalnızca yerel kopya oluşturulur. Denemelerin üzerine yazılmaz, dosya gönderilmez ve üretim başlatılmaz.')}</p>
+  </details>
+}

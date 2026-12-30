@@ -1,0 +1,10 @@
+# Optional. Use with compose.pilot.yaml to play local pilot files.
+services:
+  app:
+    volumes:
+      - type: bind
+        source: ${HOME}/FilmAgencyData/pilot/videos
+        target: /run/pictal-pilot-videos
+        read_only: true
+        bind:
+          create_host_path: false

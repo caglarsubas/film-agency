@@ -102,6 +102,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
         </button>)}
       </div>
       <div className="library-tools">
+        <a className="row py-2 hover:text-accent" href="#archived-takes">
+          <FilmStripIcon size={20}/>{t('Archived takes','Arşiv denemeleri')}
+        </a>
         <button className="row py-2 aria-pressed:text-accent" aria-pressed={selected} onClick={()=>select('#inbox')}>
           <TrayIcon size={20}/>{t('Draft inbox','Taslak kutusu')}
           {inbox.data && <span className="numbers ml-auto text-sm">{inbox.data.pending}</span>}
@@ -109,6 +112,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
         <button data-archive-open className="row py-2 aria-pressed:text-accent" aria-pressed={checking} onClick={()=>select('#archive')}>
           <HardDrivesIcon size={20}/>{t('Archive health','Arşiv durumu')}
         </button>
+        <a className="row py-2 hover:text-accent" href="#pilot-videos">
+          <ColumnsIcon size={20}/>{t('Pilot videos','Pilot videoları')}
+        </a>
         <a className="row py-2 hover:text-accent" href="#work=demo-D01-S04">
           <ListChecksIcon size={20}/>{t('Pilot submission','Pilot başvurusu')}
         </a>
@@ -367,9 +373,9 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
   </>
 }
 
-function Viewer({clips,path,poster,previews,cue}:{cue?:Cue; clips:Clip[]; path:string; poster?:string; previews?:boolean}) {
+export function Viewer({clips,path,poster,previews,cue,selectionKey=path}:{selectionKey?:string; cue?:Cue; clips:Clip[]; path:string; poster?:string; previews?:boolean}) {
   const {t, language} = useLanguage()
-  const [id,setId] = useState(recall(path))
+  const [id,setId] = useState(recall(selectionKey))
   const clip = clips.find(c=>c.id===id) ?? clips[0]
   const [group,filter] = useState<Group|''>('')
   const [query,search] = useState('')
@@ -401,7 +407,7 @@ function Viewer({clips,path,poster,previews,cue}:{cue?:Cue; clips:Clip[]; path:s
       </div>}
       <div className="reel-list" ref={list} data-previews={previews}>
         {matches.map((item)=><button key={item.id} data-library-clip={item.id}
-          aria-pressed={item.id===clip.id} onClick={()=>{setId(item.id);remember(path,item.id)}}>
+          aria-pressed={item.id===clip.id} onClick={()=>{setId(item.id);remember(selectionKey,item.id)}}>
           {previews ? <video src={path+item.id+'#t=0.1'} muted preload="metadata" playsInline
             aria-hidden="true" disablePictureInPicture disableRemotePlayback/> :
             item.id===clip.id ? <PlayCircleIcon weight="fill" size={21}/> : <FolderSimpleIcon size={19}/>}

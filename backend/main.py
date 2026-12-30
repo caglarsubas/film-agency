@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
-from backend import draft_pilot, pilot_snapshot, provider_access, providers, studio
+from backend import draft_pilot, pilot_snapshot, pilot_videos, provider_access, providers, studio
 from m3 import contract as m
 
 app = FastAPI(title="Pictal Studio", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
@@ -214,6 +214,7 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
             raise HTTPException(409, "Rota kullanılamıyor veya istek kimliği farklı bir işleme ait.") from None
 
 
+app.include_router(pilot_videos.router)
 app.include_router(library.router)
 app.include_router(inbox.router)
 app.include_router(archive_health.router)

@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T20:33:32+08:00
+Son güncelleme • 2026-12-30T21:13:14+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -11,7 +11,7 @@ Son güncelleme • 2026-12-30T20:33:32+08:00
 | M0 | FastAPI, React, TypeScript, PostgreSQL, sekiz şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Pilot belgesi eşleşti ve değerlendirmeyi geçti. İnsan incelemesi bekleniyor. Çekim izni kapalı |
 | M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. | Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
-| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi model listesi, Loopling hesap erişimi ve iki hesap tarifesi doğrulandı. Loopling iş gönderim yetkisi, işlem teklifi ve kapasite doğrulanmadı. Üretim izni kapalı |
+| M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. Üç sağlayıcının ayarları ve [pilot videoları](http://127.0.0.1:8777/#pilot-videos) yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. Tek karşılaştırmaya bağlı üç ayrı çekim işi geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi model listesi, Loopling hesap erişimi ve iki hesap tarifesi doğrulandı. Loopling iş gönderim yetkisi, işlem teklifi ve kapasite doğrulanmadı. Üretim izni kapalı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
 ## M1 • Salt okunur eşleme
@@ -444,6 +444,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - [İsteğe bağlı yerel kopya](README.md#studioda-pilot-başvurusunu-açma) uygulamaya salt okunur bağlandı. Kopya yoksa, değişmişse veya çalışma kodu bilinmiyorsa farklı bir kayıt gösterilmez. Mevcut 68 kurallı prova, özel arşiv bağları ve PostgreSQL konteyneri korundu. Uzak panelde değişiklik, üretim ve harcama yapılmadı.
 - Docker üzerinde bağlantı yönlendirmesiz HTTP 200 döndürdü. Masaüstü ve mobil görünüm, dil değişimi, arama, yenileme ve ana sayfaya dönüş doğrulandı. Çevrimdışı 798 kural doğrulaması, 312 uygulama, 16 sözleşme, 15 QC, 13 istemci ve 61 sayısal test geçti. TypeScript ve çevrimdışı imaj derlemeleri başarılı.
 
+## M3 · Üç sağlayıcı için yerel pilot oynatma
+
+- [Pilot videoları](http://127.0.0.1:8777/#pilot-videos) beş saniyelik tek planı üç sağlayıcı için ayrı gösterir. İki veya üç yerel videoyu aynı zaman çizgisinde birlikte oynatıp duraklatabilirsiniz. [Arşiv denemeleri](http://127.0.0.1:8777/#archived-takes) geçmiş çekimleri sağlayıcı, yapım ve sahneye göre süzer. İki görünüm de Studio ana sayfasından açılıyor.
+- [Yerel kayıt aracı](docs/PILOT.md#bu-macte-mevcut-pilot-dosyasını-ekleme) yalnızca mevcut MP4'ü ve elle seçilen sağlayıcıyı kabul eder. Kopya, doğrulanan başvuru sürümü ve seçilen istek ayarlarıyla eşlenir. Bir dosya iki sağlayıcıya atanamaz. Çakışma, değişmiş belge ve bozuk dosya kontrolleri geçti. Bu kayıt sağlayıcı kökeni, kalite sonucu veya izin kanıtı değildir.
+- Docker salt okunur klasörü kullanıyor. Önceki tüm bağlar ve PostgreSQL konteyneri korundu. [API, CLI ve MCP](docs/PROGRAMATIK_ERISIM.md) çalışan hizmette aynı üç boş denemeyi ve kapalı çekim durumunu döndürdü. Gerçek pilot videosu yok. Sağlayıcıya çağrı, üretim veya harcama yapılmadı.
+- Çevrimdışı 798 kural doğrulaması, 320 uygulama, 16 sözleşme, 15 QC, 14 istemci ve 61 sayısal test geçti. Toplam 426 test başarılı. Yalıtılmış tarayıcı testinde üç renkli örnek doğru sağlayıcı sütunlarında çözüldü. Birlikte oynatma, duraklatma, dosya değişikliği, mobil görünüm ve başvuru kaybı sınandı. Ağsız Docker örneğinde üç dosya da okundu. Kalıcı arşivde her çalışmanın ilk ve son videosundan kısmi okuma başarılıydı. Özel içerik depoya eklenmedi.
+
 ## Mimari kararlar
 
 - Yapım, bölüm, çalışma, başvuru ve sürüm birlikte doğrulanır. Aynı S04 kodu iki yapımda farklı çalışmalara karşılık gelir. S04 ve S06 birbirinden bağımsızdır. Eski taslağa yazma girişimi HTTP 409 döndürür.
@@ -453,9 +460,9 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Güncel sürümün yalıtılmış testleri geçti. Kalıcı kurulum için Docker bağlantısı yeniden doğrulanmalı.
+Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 
-**Sıradaki M1 adımı** Bağlı test panelinde sentetik pilot kaydı mevcut olduğunda aynı başvuru, karar ve planı yeniden doğrulayın. Yetkili istemci yalnız okuma yapıyor. Arşiv kaydı veya yerel prova, dış pilot kaydı yerine kullanılamaz.
+**M1 ve M3** · Pilotun belge eşlemesi tamamlandı. İnsan incelemesi ve çekim izni bekleniyor. Sonraki geliştirme adımı, sağlayıcı sonuçlarının doğru istek ve deneme kimliğiyle yerel arşive bağlanmasını çevrimdışı doğrulamak. Canlı kullanım için güncel karar, hesap kapsamı, kapasite, işlem tarifesi ve harcama yetkisi ayrı ayrı doğrulanmalı.
 
 ## Geliştirme kaydı
 

@@ -163,6 +163,18 @@ class ComparisonBrowserTests(TestCase):
 
         with patch.dict(os.environ, PICTAL_LIBRARY=str(root)), server(listener):
             page.goto(origin)
+            page.get_by_role("link", name="Archived takes", exact=True).click()
+            expect(page).to_have_url(origin + "/#archived-takes")
+            archive_player = page.locator("[data-screening]")
+            for provider, (model, _, width) in TAKES.items():
+                page.locator(f'[data-archive-provider="{provider}"]').click()
+                expect(archive_player).to_have_js_property("videoWidth", width)
+                expect(archive_player).to_have_attribute("aria-label", f"{model} take")
+                self.assertIn("?take_key=", archive_player.get_attribute("src"))
+            page.get_by_role("searchbox").fill("no match")
+            expect(page.locator("[data-library-clip]")).to_have_count(0)
+            expect(page.locator("[data-compare-video]")).to_have_count(0)
+            page.get_by_role("link", name="Back to Studio").click()
             control("open").click()
             expect(page.locator("html")).to_have_attribute("lang", "en")
             expect(control("plan")).to_have_value("P01")

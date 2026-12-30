@@ -104,6 +104,35 @@ function validAccess(data) {
   })
 }
 
+// A playback entry is bound to a single local copy. Never forward file paths,
+// media URLs, receipt contents or an unrecognized provider slot to a client.
+function validPilotVideos(data) {
+  const {pilot_id, submission, items} = data ?? {}
+  if (typeof pilot_id !== 'string' || !key.test(pilot_id) ||
+      !['available','unavailable'].includes(submission) ||
+      !Array.isArray(items) || items.length !== draftTargets.length ||
+      !isDeepStrictEqual(data, {view:'videos', version:1, pilot_id, allowed:false,
+        work:'demo-D01-S04', plan:'PILOT480', revision:'v2', seconds:5, height:480,
+        aspect:'16:9', submission, items})) return false
+  const unavailable = submission === 'unavailable' || items.some(row => row?.state === 'unavailable')
+  const seen = new Set()
+  return items.every((row, i) => {
+    const [provider, model] = draftTargets[i]
+    const {state, media} = row ?? {}
+    if (!isDeepStrictEqual(row, {provider, model, take:'T0'+(i+1), state, media})) return false
+    if (unavailable) return state === 'unavailable' && media === null
+    if (state !== 'ready') return ['empty','invalid'].includes(state) && media === null
+    const {key:pin, width, height, frames, fps} = media ?? {}
+    if (typeof pin !== 'string' || !key.test(pin) || seen.has(pin)) return false
+    seen.add(pin)
+    return isDeepStrictEqual(media, {key:pin, width, height, frames, fps}) &&
+      Number.isInteger(width) && width >= 848 && width <= 860 && height === 480 &&
+      Number.isFinite(fps) && fps >= 1 && fps <= 240 &&
+      Number.isInteger(frames) && frames >= 1 && frames <= 1201 &&
+      Math.abs(frames - 5 * fps) <= Math.min(1, 0.05 * fps)
+  })
+}
+
 function exchange(path, body) {
   const port = process.env.PICTAL_PORT ?? '8777'
   requireInput(/^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535)
@@ -181,6 +210,11 @@ export async function callStudio(operation, args = {}) {
       if ('limit' in args) requireInput(Number.isInteger(args.limit) && args.limit >= 1 && args.limit <= 100)
       data = await exchange('/api/v1/takes' + query())
       break
+    case 'pilot_videos':
+      check([])
+      data = await exchange('/api/pilot/videos')
+      if (!validPilotVideos(data)) throw problem('INVALID_RESPONSE')
+      return data
     case 'routes': {
       check(['view'], [])
       if ('view' in args) requireInput(['pilot','draft','access'].includes(args.view))
