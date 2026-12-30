@@ -1,8 +1,8 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T14:44:43+08:00
+Son güncelleme • 2026-12-30T14:50:23+08:00
 
-**M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## Aşamalar
 
@@ -201,18 +201,24 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | Geçici PostgreSQL üzerinde 182 test geçti. Atlanan test yok. |
+| Uygulama | Geçici PostgreSQL üzerinde 201 test geçti. Atlanan test yok. |
 | CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
-| Temiz Git kopyası | `b2a8122` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 178 uygulama, 16 M3 ve 5 istemci testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
-| Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
+| Temiz Git kopyası | `5028a9f` ile çevrimdışı npm kurulumu, TypeScript, Vite, 50 hedefli uygulama testi, 16 M3 ve 5 istemci testi geçti. Kopya test sonunda temiz kaldı. |
+| Görüntü ölçümleri | Ayrı tarama ortamında yedi sentetik piksel testi geçti. |
+| Yapılandırma | Compose normal ve örnek ayarlarla doğrulandı. Docker motorunun yanıt vermemesi yeni imaj kurulumunu engelledi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 218 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 199 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 237 test ve 798 kural doğrulaması geçti.** Ayrıca yedi piksel testi geçti. Temiz kopyadaki 71 tekrar toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
 
-- Son kurulumda yalnız uygulama `b2a8122` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. Uygulama ve veritabanı sağlıklı.
+- `5028a9f` için yerel tarama tamamlandı. Geçici PostgreSQL ve ayrı bir portta açılan Studio ile özel deneme raporlarının salt okunur kabulü sınandı. Sayfalı API, CLI ve MCP sonuçları aynıydı. Her çalışmada bir denemenin otomatik ve bağımsız kareleri oynatıcıda açıldı. Geçici kümede yazma kaydı oluşmadı. Özel görsel rapor dört ekran genişliğinde dış istek olmadan çalıştı.
+- Docker Desktop çalışır durum bildirdi ancak motor sorguları zaman aşımı ve HTTP 500 ile sonuçlandı. Normal uygulama portu yanıt vermedi. Paylaşılan motor yeniden başlatılmadı. Güncel imajın kurulması ve kalıcı çalışma masasının yeniden doğrulanması bekliyor.
+
+### Önceki kurulum
+
+- Önceki kurulumda yalnız uygulama `b2a8122` sürümüne güncellendi. İmaj yerel önbellekten ağsız derlendi. Önceki imaj geri dönüş için saklandı. PostgreSQL çalışmaya devam etti ve şema yedinci geçişte kaldı. O kontrolde uygulama ve veritabanı sağlıklıydı.
 - Aktarım öncesi ve sonrasında yerel veritabanı yedekleri okundu. Özgün kaynaklar salt okunur bağlandı. Prova işlemi geri alındı ve ardından yerel ilk sürümler kaydedildi. Başvuru, iş, deneme, karşılaştırma ve süreklilik bulgusu sayıları değişmedi. Kullanıcıya ait sürümler korunur.
 - Arşiv aktarımından sonra tarayıcıda işaret süzme, aday görüntüleme, yalnız ses örneği, işaretler arasında ilerleme ve ölçülen konumun iki komşusuyla birlikte gösterimi sınandı. Panel kararı ve otomatik yaratıcı kabul üretilmedi.
 - Kurulu sürümde yedi okuma işlemi API, CLI ve MCP üzerinden aynı sonuçları verdi. Tüm işaretli kurguların özet ve plan ayrıntıları karşılaştırıldı. Tarayıcıda her çalışmanın proje kontrollerinden doğru panoya geçildi. İki dil ve iki temada masaüstü ve mobil görünümler denendi. Dış istek ve kayıt değişikliği gözlenmedi.
@@ -228,13 +234,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Alternatif çekimlerde süreklilik
 
-- Kurguya girmeyen denemeler için salt okunur tarama eklendi. Kaynak ve model özetleri ile kare sayısı doğrulanır. Kesme denetimiyle birlikte çekim içi ani değişim, özne boyutu, kadraj kenarı, zemin sınırı ve önceden incelenmiş görüntü ayrıntısı karşılaştırılır. Yönetmen koşulları ölçümden önce verilir. Zayıf görünürlük veya eksik nesne algısı onay ya da hata sayılmaz.
-- 30 hedefli test geçti. Özel denemelerin ilk tahminleri, ayrı inceleme notları açılmadan önce sabitlendi. Aynı kaynak baytları, geçmiş kurguyla olası örtüşmeler ve kararsız örnekler ayrı tutulur. Hareket ve görüş alanı kaynaklı kaçırmalar inceleniyor.
+- Referans listesi dışındaki denemeler için salt okunur tarama eklendi. Kaynak ve model özetleri ile kare sayısı doğrulanır. Kesme denetimiyle birlikte çekim içi ani değişim, özne boyutu, kadraj kenarı, zemin sınırı ve önceden incelenmiş görüntü ayrıntısı karşılaştırılır. Yönetmen koşulları ölçümden önce verilir. Zayıf görünürlük veya eksik nesne algısı onay ya da hata sayılmaz.
+- 30 hedefli test geçti. Özel denemelerin ilk tahminleri, ayrı inceleme notları açılmadan önce sabitlendi. Aynı kaynak baytları, geçmiş kurguyla olası örtüşmeler ve kararsız örnekler ayrı tutulur. Hareket ve görüş alanı kaynaklı kaçırmalar aşağıdaki denetimlere işlendi.
 
 ### Deneme incelemesi
 
 - Medya oynatıcısı denemeyi kaynak anahtarına bağlar. İki kare arasında geçiş, belirsiz ölçüm, otomatik ipucu ve bağımsız değerlendirme ayrıdır. `GET /api/v1/takes`, `pictal takes` ve `pictal_takes` aynı süzülmüş özeti sunar. Özel gözlem metni yalnızca sabitlenmiş denemenin yerel ayrıntısında açılır.
-- Çevrimdışı arayüz derlemesi, 16 API testi ve bir Chromium testi geçti. Kaynak değişikliği, kapsam dışı okuma, boş rapor, kare seçimi, dil ve mobil görünüm sınandı. Yerel ölçüm ile sürüm kabulü bekliyor.
+- Çevrimdışı arayüz derlemesi, 16 API testi ve bir Chromium testi geçti. Kaynak değişikliği, kapsam dışı okuma, boş rapor, kare seçimi, dil ve mobil görünüm sınandı. Ölçümler ve geçici oturum denetimi tamamlandı. Kalıcı kurulum bekliyor.
 
 ### Hareket ve görünürlük denetimleri
 
@@ -246,6 +252,8 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - İkinci kör ölçümün ilk tahminleri saklandı. Kadraja kenardan kademeli giriş, ilk görünümde hatalı zemin konumu, sabit işarete göre kişi sırası ve çift dikey parlama denetimleri eklendi. İkinci kişinin görülemediği plan açık inceleme olarak kalır. Elle konmuş işaret ve sensör ölçümü ayrıdır.
 - 45 hedefli çevrimdışı test geçti. Aynı örneklerdeki düzeltmeler ayrı kaydedildi. Yeni ölçümün bağımsız doğrulaması için farklı çekimler gerekir. Özel notlar ve kaynak görüntüler yerel kalır.
 
+- Kaynak dosyanın farklı olması görüntünün tümüyle yeni olduğunu kanıtlamaz. Geçmiş kurguyla ve önceki örneklerle benzer kare dizileri ayrı tutuldu. Bu ayrımdan sonra yeni kör sınamada kalan sorunlar otomatik olarak bulunamadı. Sonraki düzeltmelerin aynı görüntülerdeki başarısı bağımsız doğrulama değildir. Anlam, rol ve mekân değerlendirmesi açık inceleme gerektirir.
+
 ## Mimari kararlar
 
 - Yapım, bölüm, çalışma, başvuru ve sürüm birlikte doğrulanır. Aynı S04 kodu iki yapımda farklı çalışmalara karşılık gelir. S04 ve S06 birbirinden bağımsızdır. Eski taslağa yazma girişimi HTTP 409 döndürür.
@@ -255,7 +263,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Açık bir yerel test engeli kalmadı.
+İlk denemede SciPy eksikti ve Docker motoruna erişilemedi. QC bağımlılıkları ayrı sanal ortama yerel önbellekten kuruldu. Docker erişimi geri geldi. Linux bağımlılıkları ilk kurulumda npm ve PyPI üzerinden hazırlandı. Yeni bir makinede ağsız derleme için imaj ve bağımlılık önbelleği gerekir. Güncel sürümün yalıtılmış testleri geçti. Kalıcı kurulum için Docker bağlantısı yeniden doğrulanmalı.
 
 **Sıradaki M1 adımı** Yetkili test ortamında karşılığı olan bir sentetik kaydın çalışma kodunu ve tüm sürümlerini salt okunur karşılaştırmak. Mevcut üç örnekte olumlu eşleşme kanıtlanamadı. Üretim ve harcama kapalı kalır.
 
