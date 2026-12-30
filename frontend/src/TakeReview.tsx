@@ -9,7 +9,7 @@ type Assessment = {
   status:'issue'|'clear'|'uncertain'; frames:number[]; feedback:string; source:string; observed:string; next:string
 }
 type Report = {state:'unavailable'} | {
-  state:'measured'; samples:number; signals:Signal[]; assessment:Assessment|null
+  state:'measured'; samples:number; signals:Signal[]; observations?:Omit<Signal,'uncertain'>[]; assessment:Assessment|null
 }
 type Props = {path:string; playback:string; fps:number; seek:(frame:number)=>void}
 
@@ -23,7 +23,7 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     <button type="button" onClick={reload} className="ml-2 text-accent">{t('Retry','Yeniden dene')}</button>
   </p>
   if (!data?.semantic) return null
-  const {signals,assessment,samples} = data.semantic
+  const {signals,assessment,samples,observations=[]} = data.semantic
   const labels:Record<string,string> = {
     bay_shortfall:t('Check the empty background area','Arka plandaki boş alanı incele'),
     tight_opening:t('Single close-up instead of the group','Açılışta grup yerine tek kişiye yakın plan'),
@@ -35,6 +35,27 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     riser_pattern:t('Check facing steps against descent','Basamakların yönünü inişle karşılaştır'),
     stairs_unverified:t('Stair direction unverified','Merdiven yönü doğrulanamadı'),
     view_break:t('View change during a continuous shot','Kesintisiz çekimde görüntü değişimi'),
+    late_flash:t('Flash after the planned frame','Flaş hedef kareden sonra'),
+    body_crop:t('Check full-body framing','Boy planını kontrol et'),
+    foot_shift:t('Feet move in the frame','Ayaklar kadrajda yer değiştiriyor'),
+    subject_missing:t('Check the expected group','Beklenen grubu incele'),
+    extra_subject:t('More than one visible subject','Birden fazla kişi görünüyor'),
+    portrait_scale:t('Check the portrait framing','Yakın plan ölçeğini incele'),
+    wrong_side:t('Subject on the opposite side','Kişi karşı tarafta'),
+    flash_unverified:t('Flash timing unverified','Flaş zamanı doğrulanamadı'),
+    body_unverified:t('Full body unverified','Boy planı doğrulanamadı'),
+    pose_unverified:t('Foot placement unverified','Ayak konumu doğrulanamadı'),
+    bend_unverified:t('Bend and return unverified','Eğilme ve doğrulma doğrulanamadı'),
+    framing_unverified:t('Framing unverified','Kadraj doğrulanamadı'),
+    side_unverified:t('Screen side unverified','Kadraj yönü doğrulanamadı'),
+    flash_seen:t('Flash observed','Flaş gözlendi'),
+    continuous_view:t('No camera cut detected','Kamera kesmesi saptanmadı'),
+    portrait_visible:t('Close framing visible','Yakın kadraj gözlendi'),
+    body_visible:t('Full figure in view','Tam boy görünüm'),
+    steady_feet:t('Foot positions steady','Ayak konumları sabit'),
+    subjects_visible:t('Expected count visible','Beklenen kişi sayısı görüldü'),
+    subject_side:t('Subject on requested side','Kişi beklenen tarafta'),
+    bend_return:t('Bend followed by a rise','Eğilme ve doğrulma gözlendi'),
     entry:t('Check the preceding view','Önceki görüntüyü kontrol et'),
     exit:t('Check the following view','Sonraki görüntüyü kontrol et'),
     local_jump:t('Abrupt local change','Bölgesel ani değişim'),
@@ -66,6 +87,10 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     label:(s.uncertain?t('Uncertain','Belirsiz'):t('Cue','İpucu'))+' · '+(labels[s.kind]??t('Check frames','Kareleri incele')),
     before:s.before, after:s.after
   }))
+  observations.forEach(o=>options.push({
+    label:t('Observation','Gözlem')+' · '+(labels[o.kind]??t('Check frames','Kareleri incele')),
+    before:o.before, after:o.after
+  }))
   if (assessment) assessment.frames.slice(1).forEach((after,i)=>options.push({
     label:t('Feedback comparison','Geri bildirim karşılaştırması'),before:assessment.frames[i],after
   }))
@@ -80,6 +105,9 @@ export function TakeReview({path,playback,fps,seek}:Props) {
       <p className="text-ink/75">{samples} {t('sampled frames','örnek kare')} · {t(
         'Automated cues guide review. A quiet scan can miss issues.',
         'Otomatik ipuçları incelemeye yön verir. Tarama bazı sorunları kaçırabilir.')}</p>
+      {observations.length>0 && <ul data-take-observations className="text-sm text-ink/75">
+        {observations.map((o,i)=><li key={i}>{o.before}–{o.after} · {labels[o.kind]}</li>)}
+      </ul>}
       {selected && <>
         <label className="block">{t('Compare frames','Kareleri karşılaştır')}
           <select data-take-cue className="mt-1" value={index} onChange={e=>choose(Number(e.target.value))}>

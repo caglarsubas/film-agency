@@ -174,13 +174,13 @@ Ana makinede aynı FFmpeg, NumPy ve ONNX Runtime ortamını kullanın. Özel gir
 
 - `whole_vehicle` açılış kadrajını, `track_passage` geçişteki ölçek değişimini, `passing_greeting` yaklaşma sonrası duraksamayı, `luggage` bagajın doğrulanabildiği aralığı inceler. `floor` için sabit açıya özgü 0–1 arası `left`, `right`, `limit` sınırlarını verin. `detail` yalnız aynı açıdaki bilinen bir sorunun tekrarı içindir. Farklı denemenin `reference` anahtarı ve 160 × 90 gri düzlemdeki `x,y,width,height,pixels` gereklidir. Özel pikseller depoya girmez.
 - `background_plate` 24 fps sabit ve boş arka planda geçici ayrıntı kaybını arar. `motion` için 24 fps, macOS Vision ve yerel Swift araçları gerekir. Örneğin `{"motion":{"action":"walk","left":0.2,"right":0.6}}` ile gövde merkezi bu yatay aralıkta kalan tek kişide iki bileğin yükseklik farkı ölçülür. `head` boyna göre hızlı baş kalkışını inceler. Her üç karede bir örnek alınır. Kesişen kişiler ve eksik noktalar hareket kanıtı sayılmaz.
-- Aşağıdaki komutlarda `REQUEST` özel dosyayı, `REPORT` yeni yerel çıktı yolunu gösterir. Hareket veya kişi grubu koşulunda ikinci komutu kullanın. Çıktıyı ancak tüm komutlar başarıyla bittiğinde ve `TakeReport` doğrulaması geçtiğinde arşivdeki `reviews/takes/<take_key>.json` konumuna yerleştirin. Ana bilgisayarda görüntü testi `python3 -B -m unittest araclar.test_take_pixels araclar.test_take_geometry araclar.test_take_overlap araclar.test_take_stairs` komutudur.
+- Aşağıdaki komutlarda `REQUEST` özel dosyayı, `REPORT` yeni yerel çıktı yolunu gösterir. Hareket, kişi grubu veya ayak takibi koşulunda ikinci komutu kullanın. Çıktıyı ancak tüm komutlar başarıyla bittiğinde ve `TakeReport` doğrulaması geçtiğinde arşivdeki `reviews/takes/<take_key>.json` konumuna yerleştirin. Ana bilgisayarda görüntü testi `python3 -B -m unittest araclar.test_take_pixels araclar.test_take_geometry araclar.test_take_framing araclar.test_take_overlap araclar.test_take_stairs` komutudur.
 
 ```bash
 umask 077
 set -o pipefail
 python3 -B -m backend.take_scan < "$REQUEST" > "$REPORT"
-# motion veya cast varsa ilk komut yerine
+# motion, cast, shot.planted veya shot.bend_return varsa ilk komut yerine
 python3 -B -m backend.take_pose < "$REQUEST" | python3 -B -m backend.take_scan > "$REPORT"
 ```
 
@@ -203,3 +203,17 @@ Her iki uç kare sıfır tabanlı ve dahildir. Her denemede nesne örnekleri kes
 - `tight_opening` en az üç kişinin birlikte görünmesi gereken açılıştaki tek yakın portreye işaret eder. Serbest kadrajlı `wide` seçiminde yakın çekim tek başına ihlal sayılmaz. Kadrajdan kademeli olarak çıkan tek kişinin içinde kalan değişim, başka bir bölge değişmiyorsa ani sıçrama sayılmaz.
 - `cast.view_frame` isteğe bağlı, sıfır tabanlı bir kare numarasıdır. Otomatik kesimlere göre bu kareyi içeren planı seçer. Örneğin `"cast":{"minimum":2,"phase":"end","min_height":0.18,"view_frame":48}` ile 48. kareyi içeren planın sonu kontrol edilir. Bu kareyi bağımsız sınama öncesi çekim planından belirleyin. İnceleme sonrasında değiştirilirse ilk ölçüm ayrı kalır.
 - Araç içinde küçük bir kişi kutusu bulunursa `wide` eksik kişi uyarısını belirsizliğe çevirir. Yolcu kimliği ve koltuk konumu ayrıca incelenir. İşaretli bölgenin büyük kısmını kapatan bir nesne de boşluk çıkarımını engeller.
+
+### Çekim amacını plana bağlama
+
+Önce çekimin kendi talimatını ve varsa kullanılan kaynak aralığını doğrulayın. Bir geniş plan kuralını sonraki ayrıntı çekimine taşımayın. Örneğin aynı kişinin kısa bir planda ayak konumunu koruyarak eğilip doğrulmasını incelemek için özel tarama isteğine şu koşul eklenebilir.
+
+```json
+{"brief":{"shot":{"first":12,"stop":100,"count":1,"side":"left","continuous":true,"full_body":true,"planted":true,"bend_return":true}}}
+```
+
+- `shot` tek kaynak üzerindeki sıfır tabanlı aralıktır. `first` dahil, `stop` hariçtir. Varsayılan aralık çekimin tamamıdır. Eski üst düzey koşullar ve genel hareket ipuçları tüm kaynağı incelemeye devam eder. Aynı olayı iki farklı koşulla istemeyin.
+- `count` bir kişi için tek özne, grupta aynı görünümde beklenen asgari sayı anlamına gelir. `throughout` grup görünmüş olsa bile uzun süren eksikliği arar. `side` tek kişinin kutu merkezini kadrajın ortasına göre karşılaştırır. `portrait` yakın kadrajı, `full_body` kadraj kenarında kesilen gövdeyi inceler. Kişi kimliği ölçülmez.
+- `planted` ayak bileklerinin görüntüdeki yer değişimini, `bend_return` ise boynun alçalıp yükselmesini ölçer. Tek kişi, sabit kamera ve yeterli Vision verisi gerektirir. Basış kuvveti ve el teması görsel değerlendirmeye kalır.
+- `flash_by` beklenen ilk kısa ışık artışı için son kabul edilebilir kaynak karesidir. Ayrıntısı korunan ve aynı görüntüye dönen kısa parlama `continuous` kontrolünde kesme sayılmaz. Öngörülen aralıktan sonraki hareketi aramak için tarama sonunu geniş tutun. Flaşın görülmemesi tek başına hata sayılmaz.
+- Yerel ayrıntı yanıtındaki isteğe bağlı `observations` dizisi kare aralıklarıyla birlikte gözlemleri gösterir. `signals` olası hata ve belirsizlikler için kullanılır. İki dizi de bağımsız değerlendirmeden ayrıdır. Liste, API, MCP ve CLI uyarı toplamlarına gözlemler eklenmez. Sessiz sonuç ve görünür kişi sayısı onay anlamına gelmez.

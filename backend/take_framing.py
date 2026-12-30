@@ -1,0 +1,256 @@
+"""Time-bounded shot requirements. Preserve separate measurements and concerns."""
+
+from statistics import median
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from backend.semantic import Record
+from backend.take_motion import Landmarks
+from backend.take_review import Observation, Signal
+
+
+class Shot(Record):
+    """A single brief applies to a half-open interval on the source timeline."""
+
+    first: int = Field(default=0, ge=0)
+    stop: int | None = Field(default=None, gt=0)
+    count: int | None = Field(default=None, ge=1, le=8)
+    side: Literal["left", "right"] | None = None
+    continuous: bool = False
+    portrait: bool = False
+    full_body: bool = False
+    planted: bool = False
+    bend_return: bool = False
+    flash_by: int | None = Field(default=None, ge=0)
+    throughout: bool = False
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.stop is not None and self.stop <= self.first + 1:
+            raise ValueError("Expected at least two frames")
+        if self.flash_by is not None and (
+            self.flash_by < self.first or self.stop is not None and self.flash_by >= self.stop
+        ):
+            raise ValueError("Flash deadline outside selected view")
+        if (self.side or self.needs_pose) and self.count != 1:
+            raise ValueError("Select one foreground person for side or foot tracking")
+        if (self.full_body or self.throughout) and not self.count:
+            raise ValueError("Specify the required number of visible people")
+        if self.portrait and (self.full_body or self.needs_pose):
+            raise ValueError("A portrait cannot establish foot placement")
+        if not (self.count or self.continuous or self.portrait or self.flash_by is not None):
+            raise ValueError("Missing shot requirement")
+        return self
+
+    @property
+    def needs_pose(self):
+        return self.planted or self.bend_return
+
+
+def light_pulses(gray):
+    """A brief positive excursion must return to the same surroundings."""
+    import numpy as np
+
+    levels = gray.mean(axis=(1, 2))
+    pulses = []
+    for onset in np.flatnonzero(np.diff(levels) >= 18) + 1:
+        left = gray[onset - 1].astype(float)
+        for end in range(onset + 1, min(onset + 4, len(gray))):
+            right = gray[end].astype(float)
+            if levels[onset:end].min() < max(levels[onset - 1], levels[end]) + 18:
+                continue
+            if np.abs(right - left).mean() > 9:
+                continue
+            delta = gray[onset] - (left + right) / 2
+            # A white title frame between identical images is still a cut.
+            flash = gray[onset].astype(float)
+            if min(left.std(), flash.std()) < 8 or np.corrcoef(left.ravel(), flash.ravel())[0, 1] < 0.55:
+                continue
+            if (delta > 20).mean() >= 0.22 and (delta < -15).mean() < 0.08:
+                pulses.append((int(onset), int(end)))
+                break
+    return pulses
+
+
+def foreground(row):
+    return [
+        d.box
+        for d in row.detections
+        if d.label == "person" and d.score >= 0.65 and d.box[3] - d.box[1] >= 0.15
+    ]
+
+
+def sustained(rows, predicate):
+    """Require consecutive evidence, never a single missed detection."""
+    start = None
+    for i, row in enumerate(rows):
+        if not predicate(row):
+            start = None
+            continue
+        if start is None or row.frame - rows[i - 1].frame > 15:
+            start = i
+        if i - start >= 2 and row.frame - rows[start].frame >= 8:
+            return rows[start].frame, row.frame
+    return None
+
+
+def pose_track(data, first, stop):
+    values = []
+    for row in data.rows:
+        if not first <= row.frame < stop:
+            continue
+        if len(row.people) != 1:
+            continue
+        p = row.people[0]
+        if not all(k in p and p[k][2] >= 0.35 for k in ("neck", "left", "right")):
+            continue
+        if max(p["left"][1], p["right"][1]) >= 0.985:
+            continue
+        values.append((row.frame, p["neck"][1], *p["left"][:2], *p["right"][:2]))
+    return values
+
+
+def shot_checks(raw, rows, gray, spec):
+    first, stop = spec.first, spec.stop or raw["frames"]
+    if not first + 2 <= stop <= raw["frames"] or spec.flash_by is not None and spec.flash_by >= stop:
+        raise ValueError("Shot exceeds take")
+    concerns, observations = [], []
+
+    def cue(kind, pair=None, value=0):
+        a, b = pair or (first, stop - 1)
+        concerns.append(Signal(kind=kind, before=a, after=b, value=value))
+
+    def seen(kind, pair, value):
+        a, b = pair
+        observations.append(Observation(kind=kind, before=a, after=b, value=value))
+
+    pulses = [(n, end) for n, end in light_pulses(gray) if first < n < end < stop]
+    returns = {f for pair in pulses for f in pair}
+    cuts = [n for n in raw["starts"] if first < n < stop and n not in returns]
+    if spec.continuous:
+        if cuts:
+            cue("view_break", (cuts[0] - 1, cuts[0]), len(cuts))
+        else:
+            seen("continuous_view", (first, stop - 1), 0)
+    if spec.flash_by is not None:
+        n = pulses[0][0] if pulses else None
+        if n is None:
+            cue("flash_unverified")
+        elif n > spec.flash_by:
+            cue("late_flash", (n - 1, n), n - spec.flash_by)
+        else:
+            seen("flash_seen", (n - 1, n), n)
+
+    windows = [
+        [row for row in rows if lo <= row.frame < hi and row.frame not in returns]
+        for lo, hi in zip([first, *cuts], [*cuts, stop], strict=True)
+    ]
+
+    def evidence(predicate):
+        return next((span for w in windows if (span := sustained(w, predicate))), None)
+
+    if spec.portrait:
+        span = evidence(
+            lambda r: any(right - x >= 0.35 and b - y >= 0.65 for x, y, right, b in foreground(r))
+        )
+        if span:
+            seen("portrait_visible", span, 1)
+        elif distant := evidence(
+            lambda r: foreground(r) and all(b - y < 0.6 for x, y, right, b in foreground(r))
+        ):
+            cue("portrait_scale", distant)
+        else:
+            cue("framing_unverified")
+    if spec.count:
+
+        def count_matches(row):
+            count = len(foreground(row))
+            return count == 1 if spec.count == 1 else count >= spec.count
+
+        def shortage(row):
+            people = foreground(row)
+            return (
+                0 < len(people) < spec.count
+                and all(x > 0.01 and r < 0.99 and y > 0.01 and b < 0.97 for x, y, r, b in people)
+                and len(people) == sum(d.label == "person" for d in row.detections)
+            )
+
+        match = evidence(count_matches)
+        missing = evidence(shortage) if spec.throughout or not match else None
+        extra = evidence(lambda r: len(foreground(r)) > 1) if spec.count == 1 else None
+        if extra:
+            cue("extra_subject", extra)
+        elif missing:
+            cue("subject_missing", missing, spec.count)
+        elif match:
+            seen("subjects_visible", match, spec.count)
+        else:
+            cue("framing_unverified")
+        if spec.full_body:
+            crop = evidence(
+                lambda r: count_matches(r) and any(y <= 0.005 or b >= 0.995 for _, y, _, b in foreground(r))
+            )
+            full = evidence(
+                lambda r: count_matches(r) and all(y > 0.02 and b < 0.97 for _, y, _, b in foreground(r))
+            )
+            if crop:
+                cue("body_crop", crop)
+            elif full:
+                seen("body_visible", full, spec.count)
+            else:
+                cue("body_unverified")
+        if spec.side:
+            sign = 1 if spec.side == "right" else -1
+
+            def side(row):
+                boxes = foreground(row)
+                if len(boxes) != 1:
+                    return 0
+                x, _, r, _ = boxes[0]
+                return ((x + r) / 2 - 0.5) * sign
+
+            if contrary := evidence(lambda r: side(r) < -0.07):
+                cue("wrong_side", contrary, sign)
+            elif aligned := evidence(lambda r: side(r) > 0.07):
+                seen("subject_side", aligned, sign)
+            else:
+                cue("side_unverified")
+
+    if spec.needs_pose:
+        data = Landmarks.model_validate(raw["landmarks"])
+        if data.take_key != raw["key"] or data.frames != raw["frames"]:
+            raise ValueError("Unmatched pose timeline")
+        track = pose_track(data, first, stop)
+        if (
+            cuts
+            or len(track) < 7
+            or track[0][0] - first > 6
+            or stop - 1 - track[-1][0] > 6
+            or any(b[0] - a[0] > 9 for a, b in zip(track, track[1:]))
+        ):
+            cue("pose_unverified")
+        else:
+            edges = (track[0][0], track[-1][0])
+            if spec.planted:
+                # Compare successive triplets to reject a stray landmark.
+                spans = []
+                for axis in range(2, 6):
+                    samples = [median(r[axis] for r in track[i : i + 3]) for i in range(len(track) - 2)]
+                    spans.append(max(samples) - min(samples))
+                extent = round(max(spans), 3)
+                if extent >= 0.1:
+                    cue("foot_shift", edges, extent)
+                elif extent <= 0.055:
+                    seen("steady_feet", edges, extent)
+                else:
+                    cue("pose_unverified")
+            if spec.bend_return:
+                y = [r[1] for r in track]
+                i = max(range(1, len(y) - 1), key=lambda i: median(y[i - 1 : i + 2]))
+                depth = median(y[i - 1 : i + 2]) - max(median(y[:3]), median(y[-3:]))
+                if depth >= 0.15:
+                    seen("bend_return", (track[i][0], edges[1]), round(depth, 3))
+                else:
+                    cue("bend_unverified")
+    return concerns, observations

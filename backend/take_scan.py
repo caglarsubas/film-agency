@@ -17,6 +17,7 @@ from backend.cut_review import picture
 from backend.semantic import Evidence, Record, Sample, Unit, evaluate
 from backend.semantic_scan import detector, digest, sample, sample_indexes, view_matches
 from backend.take_constraints import Cast, cast_cues, has_bag, rail_gap
+from backend.take_framing import Shot, shot_checks
 from backend.take_motion import Motion, PullArea, edge_reveal, paired_highlights, pose_cues, texture_cues
 from backend.take_review import Signal, TakeReport
 
@@ -63,6 +64,7 @@ class Staging(Record):
 
 
 class Brief(Record):
+    shot: Shot | None = None
     cast: Cast | None = None
     roof_join: bool = False
     stairs: Literal["descending_away", "descending_toward"] | None = None
@@ -80,6 +82,10 @@ class Brief(Record):
     whole_vehicle: bool = False
     floor: FloorLine | None = None
     detail: Detail | None = None
+
+    @property
+    def needs_pose(self):
+        return bool(self.cast or self.motion or (self.shot and self.shot.needs_pose))
 
 
 def indexes(starts, frames):
@@ -347,6 +353,10 @@ def evaluate_take(raw, gray, brief):
     ]
     a = np.frombuffer(gray, np.uint8).reshape(length, 90, 160).astype(np.int16)
     found.extend(localized_jump(a, starts, rows))
+    observations = []
+    if brief.shot:
+        concerns, observations = shot_checks(raw, rows, a, brief.shot)
+        found.extend(concerns)
     if brief.cast:
         found.extend(cast_cues(raw, rows, a, brief.cast))
     if brief.unbroken and len(starts) > 1:
@@ -433,6 +443,7 @@ def evaluate_take(raw, gray, brief):
         samples=len(rows),
         cuts=starts[1:],
         baseline=len(prior),
+        observations=observations,
         signals=sorted(found, key=lambda s: (s.before, s.kind)),
     )
 
@@ -470,7 +481,7 @@ def scan_take(spec):
         samples=samples,
         views=views,
     )
-    if brief.motion or brief.cast:
+    if brief.needs_pose:
         raw["landmarks"] = spec["landmarks"]
     return evaluate_take(raw, gray, brief)
 

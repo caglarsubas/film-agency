@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:13:31+08:00
+Son güncelleme • 2026-12-30T15:25:23+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -280,6 +280,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Sayısal karşı örneklerde çerçevenin ortasındaki uzun boşluklar ve görüşü kesen araçlar incelendi. Yalnız grup sayısını doğrulayan ipucu bagaj eksikliğine kanıt sayılmaz. Değişen bir sentetik kontrolde genel sıçrama uyarısı kaldı.
 - 211 uygulama, 35 yerel görüntü, 16 sözleşme, 15 QC ve 5 istemci testi ile 798 kural doğrulaması geçti. TypeScript derlemesi, Compose yapılandırması ve çevrimdışı envanter toplamları doğrulandı. Doğrudan tarayıcı komutları saklanan sonuçları yeniden üretti.
 - Yalıtılmış PostgreSQL oturumunda API, MCP ve CLI aynı sonuçları verdi. Masaüstü ve mobil kare incelemeleri geçti. Önceki yerel raporların kopyaları korundu. Kalıcı uygulama ve Docker motoru yanıt vermedi. Canlı üretim, harcama ve otomatik onay yok.
+
+## M4 · Planın kendi koşulları ve zaman aralığı
+
+- Üç açık durumda özgün çekim talimatı, yerel kaynak ve kullanılan kurgu aralığı karşılaştırıldı. Zamanlama ile ekran yönü sapmaları ayrıldı. Geniş plan ölçütü tek kişilik ayrıntıya taşınmadı.
+- Çekim aralığı, poz, kadraj, ayak konumu ve ışık zamanlaması için koşullar eklendi. Gözlemler, olası hatalar ve bağımsız değerlendirmeler ayrı saklanıyor. Önceki raporlar aynı sözleşmeyle okunabiliyor.
+- Bağımsız görüntü incelemesi açılmadan önce kod, üç yapımın örnekleri, koşullar ve tahminler sabitlendi. Kadrajdan taşma bulundu. Araçtaki küçük kişi ile hareketli ön planın değerlendirmesi sürüyor. Çıkarıma dayalı kaynak bağlantıları kataloğa yazılmadı.
+- 214 uygulama ve 41 görüntü testi, 798 kural doğrulaması, 16 sözleşme, 15 QC ve 5 istemci testi geçti. Ön yüz, envanter toplamları ve Compose yapılandırmaları doğrulandı. Üretim ve harcama yok.
 
 ## Mimari kararlar
 

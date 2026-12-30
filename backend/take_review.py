@@ -11,10 +11,50 @@ from backend.cut_review import Frame
 from backend.semantic import Note, Record, Value
 
 
-class Signal(Record):
+class Measurement(Record):
+    before: Frame
+    after: Frame
+    value: float
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.after <= self.before:
+            raise ValueError("Order the comparison frames")
+        return self
+
+
+class Observation(Measurement):
+    """Affirmative frame evidence, independent of concerns and human decisions."""
+
+    kind: Literal[
+        "flash_seen",
+        "continuous_view",
+        "portrait_visible",
+        "body_visible",
+        "steady_feet",
+        "subjects_visible",
+        "subject_side",
+        "bend_return",
+    ]
+
+
+class Signal(Measurement):
     kind: Literal[
         "bay_shortfall",
         "tight_opening",
+        "late_flash",
+        "body_crop",
+        "foot_shift",
+        "subject_missing",
+        "extra_subject",
+        "portrait_scale",
+        "wrong_side",
+        "flash_unverified",
+        "body_unverified",
+        "pose_unverified",
+        "bend_unverified",
+        "framing_unverified",
+        "side_unverified",
         "arrival_shortfall",
         "cast_shortfall",
         "cast_unverified",
@@ -44,19 +84,16 @@ class Signal(Record):
         "blocked_view",
         "short_sample",
     ]
-    before: Frame
-    after: Frame
-    value: float
-
-    @model_validator(mode="after")
-    def ordered(self):
-        if self.after <= self.before:
-            raise ValueError("Order the comparison frames")
-        return self
 
     @property
     def uncertain(self):
         return self.kind in {
+            "flash_unverified",
+            "body_unverified",
+            "pose_unverified",
+            "bend_unverified",
+            "framing_unverified",
+            "side_unverified",
             "cast_unverified",
             "rail_unverified",
             "stairs_unverified",
@@ -94,6 +131,7 @@ class TakeReport(Record):
     cuts: list[Frame] = Field(max_length=2000)
     baseline: int = Field(ge=0)
     signals: list[Signal] = Field(max_length=500)
+    observations: list[Observation] = Field(default_factory=list, max_length=20)
     assessment: Assessment | None = None
 
     @model_validator(mode="after")
@@ -102,7 +140,7 @@ class TakeReport(Record):
             self.samples > self.frames
             or self.cuts != sorted(set(self.cuts))
             or any(not 0 < n < self.frames for n in self.cuts)
-            or any(s.after >= self.frames for s in self.signals)
+            or any(s.after >= self.frames for s in [*self.signals, *self.observations])
             or self.assessment
             and self.assessment.frames[-1] >= self.frames
         ):
@@ -118,6 +156,7 @@ class TakeReport(Record):
             cuts=self.cuts,
             baseline=self.baseline,
             signals=[dict(**s.model_dump(), uncertain=s.uncertain) for s in self.signals],
+            **({"observations": [m.model_dump() for m in self.observations]} if self.observations else {}),
             assessment=(check.model_dump() if private else dict(status=check.status, frames=check.frames))
             if check
             else None,

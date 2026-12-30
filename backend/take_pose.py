@@ -15,8 +15,8 @@ from backend.take_scan import Brief
 
 def attach(spec):
     brief = Brief.model_validate(spec["brief"])
-    if not (brief.motion or brief.cast) or "landmarks" in spec:
-        raise ValueError("Expected motion or cast check without existing landmarks")
+    if not brief.needs_pose or "landmarks" in spec:
+        raise ValueError("Expected pose-based check without existing landmarks")
     catalog = library.Catalog.model_validate_json(Path(spec["catalog"]).read_bytes())
     project = library.select(catalog.projects, spec["project"])
     work = library.select(project.works, spec["work"])

@@ -1,0 +1,111 @@
+"""Numerical checks for interval boundaries, flash timing, visible bodies and pose tracking."""
+
+from unittest import TestCase
+
+import numpy as np
+
+from araclar.test_take_pixels import raw, scene
+from backend.take_scan import Brief, evaluate_take
+
+
+def scan(a, data, **kwargs):
+    result = evaluate_take(data, a.tobytes(), Brief(shot=kwargs))
+    return {s.kind: s for s in result.signals}, {s.kind: s for s in result.observations}
+
+
+def person(x=0.1, right=0.42, bottom=0.85):
+    return dict(label="person", score=0.9, box=[x, 0.12, right, bottom])
+
+
+class FramingChecks(TestCase):
+    def setUp(self):
+        self.a = scene(61)
+        self.a[:, :, ::2] = 100
+        self.data = raw([0], len(self.a))
+        for r in self.data["samples"]:
+            r["detections"] = [person()]
+
+    def test_flash_and_recovery_are_one_event(self):
+        self.a[22] += 70
+        data = raw([0, 22, 23], len(self.a))
+        alerts, seen = scan(self.a, data, continuous=True, flash_by=12)
+        self.assertEqual(list(alerts), ["late_flash"])
+        self.assertEqual((alerts["late_flash"].after, alerts["late_flash"].value), (22, 10))
+        self.assertIn("continuous_view", seen)
+        alerts, seen = scan(self.a, data, flash_by=22)
+        self.assertFalse(alerts)
+        self.assertEqual(seen["flash_seen"].after, 22)
+        alerts, seen = scan(self.a, data, stop=22, flash_by=10)
+        self.assertEqual(list(alerts), ["flash_unverified"])
+
+    def test_a_white_insert_and_a_real_cut_are_not_flashes(self):
+        data = raw([0, 22, 23], len(self.a))
+        self.a[22] = 235
+        alerts, _ = scan(self.a, data, continuous=True, flash_by=26)
+        self.assertEqual(set(alerts), {"view_break", "flash_unverified"})
+        self.a[22:] = np.flip(self.a[0], axis=1) + 95
+        alerts, _ = scan(self.a, data, continuous=True, flash_by=26)
+        self.assertEqual(set(alerts), {"view_break", "flash_unverified"})
+
+    def test_only_the_selected_angle_counts(self):
+        data = raw([0, 30], len(self.a))
+        for r in data["samples"]:
+            r["detections"] = [person()] if r["frame"] < 30 else [person(0.6, 0.8)]
+        alerts, seen = scan(self.a, data, count=1, side="right", continuous=True, first=30)
+        self.assertFalse(alerts)
+        self.assertIn("subject_side", seen)
+        alerts, _ = scan(self.a, data, count=1, side="right", stop=30)
+        self.assertEqual(alerts["wrong_side"].before, 0)
+        with self.assertRaises(ValueError):
+            scan(self.a, data, count=1, stop=64)
+
+    def test_solo_and_group_evidence_are_not_interchangeable(self):
+        alerts, _ = scan(self.a, self.data, count=2)
+        self.assertIn("subject_missing", alerts)
+        for r in self.data["samples"]:
+            if r["frame"] >= 30:
+                r["detections"].append(person(0.6, 0.88))
+        alerts, seen = scan(self.a, self.data, count=2)
+        self.assertFalse(alerts)
+        self.assertIn("subjects_visible", seen)
+        self.assertIn("subject_missing", scan(self.a, self.data, count=2, throughout=True)[0])
+        self.assertIn("extra_subject", scan(self.a, self.data, count=1)[0])
+
+    def test_full_body_requires_visible_feet(self):
+        self.assertIn("body_visible", scan(self.a, self.data, count=1, full_body=True)[1])
+        for r in self.data["samples"]:
+            r["detections"] = [person(bottom=1.0)]
+        self.assertIn("body_crop", scan(self.a, self.data, count=1, full_body=True)[0])
+        self.assertIn("framing_unverified", scan(self.a, self.data, count=2)[0])
+
+    def test_neck_bend_with_stable_ankles_and_incomplete_poses(self):
+        poses = [
+            dict(
+                frame=n,
+                people=[
+                    dict(
+                        neck=[0.3, 0.65 - abs(30 - n) / 100, 0.9],
+                        left=[0.23, 0.86, 0.8],
+                        right=[0.31, 0.86, 0.8],
+                    )
+                ],
+            )
+            for n in range(0, 61, 3)
+        ]
+        self.data["landmarks"] = dict(take_key=self.data["key"], frames=61, rows=poses)
+
+        def check():
+            return scan(self.a, self.data, count=1, planted=True, bend_return=True)
+
+        self.assertTrue({"steady_feet", "bend_return"} <= set(check()[1]))
+        poses[5]["people"][0]["left"][0] = 0.6
+        self.assertNotIn("foot_shift", check()[0])
+        for p in poses[6:10]:
+            p["people"][0]["left"][0] = 0.6
+        self.assertIn("foot_shift", check()[0])
+        for p in poses[7:13]:
+            p["people"] = []
+        self.assertIn("pose_unverified", check()[0])
+        self.data["landmarks"]["take_key"] = "c" * 64
+        with self.assertRaises(ValueError):
+            check()

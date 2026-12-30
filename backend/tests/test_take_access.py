@@ -140,7 +140,9 @@ class TakeReviewBrowserTests(TestCase):
         key = library.reference_key("p01", work, work.clips[1])
         path = root / "reviews" / "takes" / (key + ".json")
         path.parent.mkdir(parents=True)
-        path.write_text(json.dumps(report(key)))
+        path.write_text(json.dumps(dict(report(key), observations=[
+            dict(kind="subjects_visible", before=0, after=5, value=1)
+        ])))
         before = snapshot(root)
         url = f"{origin}/api/library/p01/s04/clips/v2?take_key={key}"
         with server(listener):
@@ -152,10 +154,11 @@ class TakeReviewBrowserTests(TestCase):
             expect(panel).to_contain_text("Uncertain 1")
             panel.locator("[data-take-open]").click()
             expect(panel.locator("[data-take-assessment]")).to_contain_text("Private direction")
+            expect(panel.locator("[data-take-observations]")).to_contain_text("Expected count visible")
             pair = panel.locator("[data-take-pair]")
             expect(pair.locator("video").first).to_have_js_property("src", url)
             expect(pair.locator('[data-state="ready"]')).to_have_count(2, timeout=12000)
-            panel.locator("[data-take-cue]").select_option("3")
+            panel.locator("[data-take-cue]").select_option("4")
             expect(pair.locator('[data-state="ready"]')).to_have_count(2, timeout=12000)
             pair.locator('[data-frame="7"]').click()
             expect(page.locator(".transport")).to_contain_text("Frame 7 / 11")
