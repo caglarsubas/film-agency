@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:44:03+08:00
+Son güncelleme • 2026-12-30T18:45:27+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -396,6 +396,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Yeni [salt okunur denetim](README.md#pilotun-bağlı-panelde-denetlenmesi) sadece sabit pilot için durum, filtreli liste ve tekrar durum istiyor. Plan sayısı eşit olsa da istenen kod yoksa doğrulama geçmiyor. Yanıtlar saklanmıyor. Çalışan Studio veya kalıcı veritabanı gerekmiyor.
 - Bağlı Çekim Öncesi panelinde pilot için iki durum okuması da `NO_RELEASE`, liste boş. Köprü `not_found` ve `allowed=false` döndürdü. Arşiv kayıtları bu boşluğu doldurmak için kullanılmadı. Dış eşleme, panelde gerçek bir test kaydı ve karşılaştırılabilir yerel karar sürümü gerektiriyor.
 - 29 panel ve eşleme testi geçti. Uzak yazma, iş ön kontrolü, çekim ve harcama yapılmadı.
+
+## M3 · Brioi ve Loopling canlı okuma bağlantıları
+
+- Ayrı HTTPS okuyucusu yalnızca dört sabit GET yoluna izin veriyor. Hesap bilgisi yalnız ilgili sağlayıcının tek yetkili okumasına bağlanabiliyor. Genel fiyat istekleri kimlik bilgisi taşımıyor. Yönlendirme, gövde, yeniden deneme veya üretim aracı yok.
+- İki sağlayıcının güncel genel katalogları okundu. Beş saniyelik referanssız 480p pilot için HappyWan başlangıç tarifesi ve Kling 4.5 saniye ile klip tutarları ayrı hesaplandı. Genel fiyat hesaba özel teklif sayılmıyor. Hesap bağlantısı bulunmadığında erişim doğrulanmamış kalıyor.
+- 16 yalıtılmış test geçti. Fazla büyük veya çelişkili yanıtlar, yanlış sağlayıcı, yönlendirme ve yetki hatası sınandı. Anahtar oluşturulmadı. Canlı üretim ve harcama yok.
 
 ## Mimari kararlar
 
