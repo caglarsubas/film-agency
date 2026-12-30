@@ -93,3 +93,18 @@ CLI özel içerikleri yalnız standart girdiden okur. Girdi, MCP araç parametre
 node clients/pictal.mjs save-brief --allow-local-writes < "$BRIEF_JSON"
 node clients/pictal.mjs add-finding --allow-local-writes < "$FINDING_JSON"
 ```
+
+## Arşivden ilk plan sürümü ve çekim sonrası inceleme
+
+Yalnızca yerel operatör, dışarıya açılmayan uygulama sürecinde özel bir JSON dosyasını standart girdiden okuyabilir. Varsayılan prova aynı işlemleri bir PostgreSQL işleminde dener ve geri alır. Uygulamadan önce yerel veritabanının yedeğini doğrulayın. Dosyayı ve medya yollarını kod dizininin dışında tutun.
+
+```bash
+docker compose exec -T app python -B -m backend.reconstruct < "$PRIVATE_MANIFEST"
+docker compose exec -T app python -B -m backend.reconstruct --apply < "$PRIVATE_MANIFEST"
+```
+
+- `rows` dizisinde her satır bir `save-brief` girdisini, `end_exclusive` değerini ve `archive` nesnesini taşır. Yalnız `base_version=0` kabul edilir. İşaret ve bitiş, kurgu anahtarı, kaynak dosyası, seçili deneme ve adayların çalışma kapsamı denetlenir. Aynı UUID ile aynı kayıt tekrarlandığında kopya üretilmez. Tek satırda çakışma tüm işlemi geri alır. Yeni notlar panodan ayrı sürüm olarak kaydedilir.
+- `archive.evidence` boş olmayan kaynak listesi, `feedback` yönetmen geri bildirimlerinden türetilen inceleme soruları, `review` açık sorular, `candidates` ise her biri `take_id` ve `take_key` içeren seçeneklerdir. Adaylar inceleme gerekçesi ister. Otomatik olarak seçilmez. Kaynak eşleşmesi tek bir alt planı veya bir katmanı kapsıyorsa bunu kanıta yazın. Geçmiş kararlar güncel yetki vermez.
+- `archive.signals` ölçüm yoksa null, aksi halde `kind`, `frame`, `through` içeren listedir. Son kare dahildir. İlk karenin ait olduğu aralıkta gösterilir. İşaretlenmeyen başlangıçlar aralıklara taşınmaz. Yerel makinede `backend.after_cut.scan(path, edit)` FFmpeg ile dosya özeti ve kare sayısını denetleyip ölçümleri üretir. Özel dosyayı hazırlayan kişi ölçümleri doğru kurgu anahtarı ile eşler. İçe aktarıcı yeniden görüntü çözmez.
+- 160 × 90 gri görüntüde iki tarafta en az ikişer karanlık sütunun (≤10/255) on kare süren değişimi `framing`, ardışık örneklerin ortalama mutlak farkı yarım saniye boyunca ≤0,55 olduğunda `hold` işareti çıkar. En az 25 seviyelik iki sıçramanın arasında önceki görüntüye 6 seviyeden yakın dönüş `flash` işaretidir. 32 ve üzeri farklar, işaretten bir kareden uzaktaysa `internal_change`, araları 2 kare ile 0,6 saniye arasındaysa `short_interval` olarak incelenir. Efekt, kararma, ağır hareket ve geçişler de eşiklere ulaşabilir. Sonuçlar inceleme noktalarıdır.
+- `shot-checks` ve `shot-detail` ile MCP karşılıklarında `after_cut` sayıları ve ayrıntıda ilk sürümün konu başlıkları ile kare ölçümleri bulunur. Konular geri bildirimdeki Türkçe ve İngilizce sözcüklerle seçilir. Eşleşme, anlamsal kusur veya kalite kararı vermez. Yerel panoda ilk kaydın kaynakları ve soruları sonradan değişen notlardan ayrı tutulur. Özel metinler programatik kontrol özetlerine girmez.

@@ -105,6 +105,9 @@ def read_checks(conn, scope, edit, reference):
     rows = conn.execute(f"""SELECT DISTINCT ON (frame) frame, version, payload, take_pin
         FROM storyboard_versions WHERE {_SCOPE} ORDER BY frame, version DESC""", scope)
     latest = {row["frame"]: row for row in rows}
+    archives = {r["frame"]: r["archive"] for r in conn.execute(f"""
+        SELECT frame, payload->'archive' AS archive FROM storyboard_versions
+        WHERE {_SCOPE} AND version=1 AND payload ? 'archive'""", scope)}
     findings = current_findings(conn, scope)
 
     # Report a cut once, on the incoming side. No finding is not a review.
@@ -140,6 +143,13 @@ def read_checks(conn, scope, edit, reference):
                             **counts.get(start, dict(open=0, blockers=0, rechecked=0)))
         shots.append(dict(title=marker.title.model_dump(), frame=start, end_exclusive=stop, version=row.get("version", 0),
                           missing=missing, reference=state, incoming=incoming))
+        if start in archives:
+            origin = archives[start]
+            # Expose structured review targets, never history text or the private evidence list.
+            shots[-1]["after_cut"] = dict(
+                source_version=1, review_items=len(origin["review"]), topics=origin["topics"],
+                candidates=len(origin["candidates"]), feedback_checks=len(origin["feedback"]),
+                signals=origin["signals"])
     return dict(review_key=scope[3], basis="marker_ranges", unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
                 edition=db.EDITION, panel="unchecked", allowed=False)
 
@@ -166,19 +176,24 @@ def save(project: str, work: str, clip: str, session: library.Session, body: Blu
     if body.take_key != take_key:
         raise HTTPException(409, "Reference take unavailable or changed.")
     payload = body.model_dump(exclude={"request_id", "review_key", "frame", "base_version", "take_key"})
+    with db.connect() as conn:
+        row, _ = insert(conn, scope, body, payload, pin)
+    return _public(row, pin, take_key)
+
+
+def insert(conn, scope, body, payload, pin):
     key = (*scope, body.frame)
     version = body.base_version + 1
-    with db.connect() as conn:
-        # The per-shot unique constraint arbitrates simultaneous edits. A retry
-        # must match the original request even when a newer version now exists.
-        conn.execute(f"""INSERT INTO storyboard_versions
-            (project_id, work_id, clip_id, review_key, frame, version, request_id, payload, take_pin)
-            SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s
-            WHERE (SELECT coalesce(max(version),0) FROM storyboard_versions
-                   WHERE {_SCOPE} AND frame=%s)=%s ON CONFLICT DO NOTHING""",
-            (*key, version, body.request_id, Jsonb(payload), Jsonb(pin) if pin else None, *key, body.base_version))
-        row = conn.execute(f"""SELECT * FROM storyboard_versions WHERE {_SCOPE}
-            AND frame=%s AND version=%s AND request_id=%s""", (*key, version, body.request_id)).fetchone()
-        if not row or row["payload"] != payload or row["take_pin"] != pin:
-            raise HTTPException(409, "The shot or reference has changed. Reload the storyboard.")
-    return _public(row, pin, take_key)
+    # The per-shot unique constraint arbitrates simultaneous edits. A retry
+    # must match the original request even when a newer version now exists.
+    inserted = conn.execute(f"""INSERT INTO storyboard_versions
+        (project_id, work_id, clip_id, review_key, frame, version, request_id, payload, take_pin)
+        SELECT %s,%s,%s,%s,%s,%s,%s,%s,%s
+        WHERE (SELECT coalesce(max(version),0) FROM storyboard_versions
+               WHERE {_SCOPE} AND frame=%s)=%s ON CONFLICT DO NOTHING""",
+        (*key, version, body.request_id, Jsonb(payload), Jsonb(pin) if pin else None, *key, body.base_version)).rowcount
+    row = conn.execute(f"""SELECT * FROM storyboard_versions WHERE {_SCOPE}
+        AND frame=%s AND version=%s AND request_id=%s""", (*key, version, body.request_id)).fetchone()
+    if not row or row["payload"] != payload or row["take_pin"] != pin:
+        raise HTTPException(409, "The shot or reference has changed. Reload the storyboard.")
+    return row, bool(inserted)

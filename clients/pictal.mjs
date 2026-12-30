@@ -39,6 +39,8 @@ function table(data) {
       rows.push({project:project.id,work:work.id,clip:edit.id,state:edit.state,
         ranges:edit.shots,unmarked:edit.unmarked_frames,missing:c?.missing_briefs ?? '-',
         partial:c?.partial_briefs ?? '-', gaps:c?.missing_handoffs ?? '-',
+        linked:c?.verified_references ?? '-', flagged:edit.after_cut?.flagged_ranges ?? '-',
+        signals:edit.after_cut?.measured_ranges ? edit.after_cut.signals : '-',
         open:c?.open_findings ?? '-',blockers:c?.blockers ?? '-'})
     }
   }

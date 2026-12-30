@@ -302,3 +302,67 @@ class StoryboardTests(TestCase):
         edits = [self.body | dict(request_id=uid(), base_version=1, camera=c) for c in ("Pan", "Zoom")]
         self.assertEqual(race(edits), [200, 409])
         self.assertEqual([item["version"] for item in self.history()], [2, 1])
+
+    def archive_row(self, **changes):
+        archive = dict(evidence=["Local source"], review=["Choose a match"],
+                       feedback=["Check the closing gesture."],
+                       candidates=[self.reference], signals=[dict(kind="framing", frame=0, through=0)])
+        return dict(self.body, project=self.project["id"], work="s04", clip="edit",
+                    end_exclusive=1, archive=archive) | changes
+
+    def test_reconstruct_dry_run_replay_and_redaction(self):
+        from backend.reconstruct import Manifest, ingest
+        row = self.archive_row()
+        batch = Manifest(rows=[row])
+        self.assertEqual(ingest(batch)["new"], 1)
+        self.assertEqual(self.history(), [])
+        self.assertEqual(ingest(batch, apply=True)["new"], 1)
+        self.assertEqual(ingest(batch, apply=True)["repeated"], 1)
+        self.assertEqual(self.history()[0]["archive"], dict(row["archive"], topics=["motion"]))
+        self.assertIsNone(self.history()[0]["take_id"])
+        report = self.preflight()
+        self.assertEqual(report["shots"][0]["after_cut"]["candidates"], 1)
+        self.assertEqual(report["shots"][0]["after_cut"]["signals"], row["archive"]["signals"])
+        for secret in ("Choose a match", "closing gesture", "Local source", self.reference["take_key"]):
+            self.assertNotIn(secret, json.dumps(report))
+        self.post(row, 422)
+        self.post(dict(self.body, request_id=uid(), base_version=1, **self.reference))
+        shot = self.preflight()["shots"][0]
+        self.assertEqual((shot["reference"], shot["after_cut"]["source_version"]), ("verified", 1))
+        self.assertEqual(ingest(batch, apply=True)["repeated"], 1)
+        self.assertEqual(len(self.history()), 2)
+
+    def test_reconstruct_rejects_rebinding_and_bad_evidence(self):
+        from backend.reconstruct import Manifest, ingest
+        from fastapi import HTTPException
+        row = self.archive_row()
+        for patch in [dict(archive=dict(row["archive"], review=[])), dict(base_version=1),
+                      dict(archive=dict(row["archive"], evidence=[])), self.reference,
+                      dict(archive=dict(row["archive"], topics=["approved"]))]:
+            with self.assertRaises(ValueError):
+                Manifest(rows=[row | patch])
+        for patch in [dict(archive=dict(row["archive"], signals=[dict(kind="flash", frame=1, through=1)])),
+                      dict(archive=dict(row["archive"], candidates=[dict(self.reference,take_id="foreign")])),
+                      dict(end_exclusive=6), dict(clip="alt"),dict(work="s06"), dict(review_key="a"*64)]:
+            with self.assertRaises((HTTPException,ValueError)):
+                ingest(Manifest(rows=[row | patch]),apply=True)
+        self.media.write_bytes(b"gone")
+        with self.assertRaises(ValueError):
+            ingest(Manifest(rows=[row]),apply=True)
+        self.assertEqual(self.history(), [])
+
+    def test_reconstruct_atomic_with_existing_user_notes(self):
+        from backend.reconstruct import Manifest, ingest
+        from fastapi import HTTPException
+        row = self.archive_row()
+        row["archive"].update(candidates=[], signals=None, review=[])
+        first = row | self.reference
+        with self.assertRaises(ValueError):
+            ingest(Manifest(rows=[first, first]), apply=True)
+        self.assertEqual(self.history(), [])
+        self.post(dict(self.body, frame=1, request_id=uid(), intent="Existing"))
+        with self.assertRaises(HTTPException):
+            ingest(Manifest(rows=[first, dict(row, frame=1, end_exclusive=6, request_id=uid())]), apply=True)
+        self.assertEqual([r["intent"] for r in self.history()], ["Existing"])
+        ingest(Manifest(rows=[first]), apply=True)
+        self.assertEqual(self.preflight()["shots"][0]["reference"], "verified")

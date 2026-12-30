@@ -78,7 +78,12 @@ def _work(root, project, work, clip_id, conn):
             else:
                 scope = (project, work.id, clip.id, key)
                 report = storyboard.read_checks(conn, scope, clip, reference)
-                item.update(state="checked", checks=_summary(report))
+                shots = report["shots"]
+                origins = [s["after_cut"] for s in shots if "after_cut" in s]
+                item.update(state="checked", checks=_summary(report), after_cut=dict(
+                    reconstructed=len(origins), flagged_ranges=sum(bool(o["review_items"]) for o in origins),
+                    measured_ranges=sum(o["signals"] is not None for o in origins),
+                    signals=sum(len(o["signals"] or []) for o in origins)))
         edits.append(item)
     if clip_id and not edits:
         raise HTTPException(404, "No such marked edit in this work.")

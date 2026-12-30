@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:17:07+08:00
+Son güncelleme • 2026-12-30T12:27:31+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -163,6 +163,11 @@ Son güncelleme • 2026-12-30T12:17:07+08:00
 - [Programatik erişim](docs/PROGRAMATIK_ERISIM.md) ile yerel yapımlar, işaretli kurgu raporları, plan ayrıntıları, sürüme bağlı denemeler, karşılaştırma ayarları, kurallar ve çevrimdışı rotalar okunur. CLI için ek paket gerekmez. MCP resmî SDK ile stdio kullanır.
 - Varsayılan durumda yedi okuma işlemi vardır. İki yerel yazma işlemi açık seçim ister. Aynı ortak istemci yalnız yerel hizmete erişir. Hassas notlar CLI argümanlarına yazılmaz. Makbuzlar kullanıcı metnini geri döndürmez. İnsan kabulü, panel, sağlayıcı ve kuyruk yetkileri korunur.
 - Geçici veritabanında CLI ve MCP aynı kurguya yazıp birbirinin sonucunu doğruladı. İlk denemede sentetik kimlik biçimi düzeltildi. Sürüm çakışması, tekrar gönderim, iletişim hatası ve yönlendirme denendi. Başvuru, kuyruk ve deneme sayıları değişmedi. Temiz kopya testleri ve yerel çalışma masasında salt okunur karşılaştırma tamamlandı.
+
+## Arşivden plan notları ve çekim sonrası denetim
+
+- [Yerel ilk sürüm aktarımı](docs/PROGRAMATIK_ERISIM.md#arşivden-ilk-plan-sürümü-ve-çekim-sonrası-inceleme) kaynak ve geri bildirim kayıtlarını doğru işaret aralığına bağlar. Aday, seçilen referans ve insan kararı ayrıdır. Aktarım var olan notları değiştirmez. PostgreSQL işleminde prova, yeniden deneme ve toplu geri alma sınandı.
+- Kadraj, kısa aralık, tek kare sıçraması, düşük hareket ve işaret içi görüntü değişimi için yerel ölçüm eklendi. İki dilde geri bildirim konu başlıkları ile kontrol özetleri API, CLI ve MCP üzerinden okunur. 24 hedefli uygulama testi ve 5 istemci testi geçti. Panoda gösterim, tam test turu ve yerel aktarım sırada.
 
 ## Son tam test turu
 
