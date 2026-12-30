@@ -174,13 +174,13 @@ Ana makinede aynı FFmpeg, NumPy ve ONNX Runtime ortamını kullanın. Özel gir
 
 - `whole_vehicle` açılış kadrajını, `track_passage` geçişteki ölçek değişimini, `passing_greeting` yaklaşma sonrası duraksamayı, `luggage` bagajın doğrulanabildiği aralığı inceler. `floor` için sabit açıya özgü 0–1 arası `left`, `right`, `limit` sınırlarını verin. `detail` yalnız aynı açıdaki bilinen bir sorunun tekrarı içindir. Farklı denemenin `reference` anahtarı ve 160 × 90 gri düzlemdeki `x,y,width,height,pixels` gereklidir. Özel pikseller depoya girmez.
 - `background_plate` 24 fps sabit ve boş arka planda geçici ayrıntı kaybını arar. `motion` için 24 fps, macOS Vision ve yerel Swift araçları gerekir. Örneğin `{"motion":{"action":"walk","left":0.2,"right":0.6}}` ile gövde merkezi bu yatay aralıkta kalan tek kişide iki bileğin yükseklik farkı ölçülür. `head` boyna göre hızlı baş kalkışını inceler. Her üç karede bir örnek alınır. Kesişen kişiler ve eksik noktalar hareket kanıtı sayılmaz.
-- Aşağıdaki komutlarda `REQUEST` özel dosyayı, `REPORT` yeni yerel çıktı yolunu gösterir. Hareket koşulunda ikinci komutu kullanın. Çıktıyı ancak tüm komutlar başarıyla bittiğinde ve `TakeReport` doğrulaması geçtiğinde arşivdeki `reviews/takes/<take_key>.json` konumuna yerleştirin. Ana bilgisayarda görüntü testi `python3 -B -m unittest araclar.test_take_pixels` komutudur.
+- Aşağıdaki komutlarda `REQUEST` özel dosyayı, `REPORT` yeni yerel çıktı yolunu gösterir. Hareket veya kişi grubu koşulunda ikinci komutu kullanın. Çıktıyı ancak tüm komutlar başarıyla bittiğinde ve `TakeReport` doğrulaması geçtiğinde arşivdeki `reviews/takes/<take_key>.json` konumuna yerleştirin. Ana bilgisayarda görüntü testi `python3 -B -m unittest araclar.test_take_pixels araclar.test_take_geometry araclar.test_take_overlap araclar.test_take_stairs` komutudur.
 
 ```bash
 umask 077
 set -o pipefail
 python3 -B -m backend.take_scan < "$REQUEST" > "$REPORT"
-# Yalnızca motion koşulu varsa
+# motion veya cast varsa ilk komut yerine
 python3 -B -m backend.take_pose < "$REQUEST" | python3 -B -m backend.take_scan > "$REPORT"
 ```
 
@@ -191,3 +191,11 @@ Her iki uç kare sıfır tabanlı ve dahildir. Her denemede nesne örnekleri kes
 - Genişlemede iki dış kenardaki değişim iç kısımdan önce geliyorsa yeni kişilerin görünmesi tek başına uyarı üretmez. `floor_start` ilk üç ölçümde zemin çizgisinin yanlış tarafındaki özneyi, `floor_crossing` sonradan gerçekleşen geçişi işaretler.
 - Sabit kamera için `"staging":{"anchor":0.5,"side":"left"}` gibi bir koşul, açılışta tek görünen kişinin merkezini elle işaretlenmiş sabit bir yatay konumla karşılaştırır. İşaretin ne olduğunu sistem belirlemez. `establish_pair_at_end` son görünümde ikinci kişi doğrulanamadığında belirsizlik bildirir.
 - `"single_pull":{"x":0,"y":20,"mirror":false}` koşulunda 160 × 90 gri düzlemde 64 × 40 piksellik pencere incelenir. Solda aşağıda ve sağda yukarıda beş kare boyunca iki ayrı dikey parlama aranır. Ters açı için `mirror` kullanılır. Çıktı yalnızca olası ikinci tutamağın görsel incelemesine yönlendirir. Yansımalar da benzer izler bırakabilir.
+
+### Çekim koşulları ve bağımsız sınama
+
+- `"cast":{"minimum":3,"phase":"opening","min_height":0.3,"with_luggage":true}` örneği, ilk görünümde boyu görüntü yüksekliğinin en az yüzde 30’u olan kişileri arar. Kişi kutuları ile aynı çekime bağlı Vision boyun noktaları birlikte değerlendirilir. `opening` ve `end` uçlardaki dört örneğe, `wide` geniş plan adaylarına bakar. `with_luggage` ile birlikte belirgin eksiklik ipucu için aynı görünümde bagaj da saptanmamış olmalı. Ayrı bagaj kontrolü için `luggage` kullanılır.
+- `"cast":{"minimum":2,"phase":"end","min_height":0.12,"bay":[0.2,0.55]}` örneğinde ikinci kişinin görünmesi gereken yatay bölge soldan ölçülür. Belirsiz konum, kapalı alan ve yetersiz kanıt, eksiklik sonucunu engeller. Kişi sayısı kimliği, yapılan işi veya ekipmanı kanıtlamaz.
+- `roof_join` üst bölgede iki koyu desteğin arasındaki açık renkli kesintiyi üç örnekte arar. Şablon gerektirmez. Mimari açıklıklar benzer görünebilir. `stairs` için `descending_away` kameradan uzaklaşarak iniş, `descending_toward` kameraya yaklaşarak iniş anlamına gelir. Giderek genişleyen parlak basamak kenarları ve karanlık alınlar yalnızca ilk yönde inceleme ipucudur. Derinlik doğrulanmaz. `unbroken` açıkça kesintisiz olması gereken plandaki ilk görünüm değişimini işaretler.
+- `backend.take_overlap.ReferenceBank` adlandırılmış referansların 90 × 160 gri kare dizilerini alır. `match` her iki yatay yönde ayrıntılı tek kare veya birden fazla farklı karede kuvvetli benzerlik arar. Eşleşme varsa kaynağı ve iki kare numarasını verir. Önce içerik özetlerini denetleyin. Önceki kurgulara ve incelenen denemelere ek olarak yeni adayları kendi içinde de karşılaştırın. Yoğun kırpma ile ayrıntısız görüntü ayrıca incelenmeli.
+- İlk kez bulunan kaynaklar, yalnızca makine taramasından geçenler ve önceki hataları yeniden sınayanlar ayrı tutulur. Çekim koşullarını, dışlamaları, ölçüm sürümünü ve çıktıları bağımsız değerlendirmeyi açmadan sabitleyin. Aynı olay ve kare aralığına işaret etmeyen uyarıya isabet yazmayın. Belirsiz kayıtları ayrı verin. Aynı görüntü üzerinden yapılan düzeltmeler yalnızca geriye dönük sınamadır.

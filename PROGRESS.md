@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T15:00:07+08:00
+Son güncelleme • 2026-12-30T15:04:23+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -254,11 +254,18 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 - Kaynak dosyanın farklı olması görüntünün tümüyle yeni olduğunu kanıtlamaz. Geçmiş kurguyla ve önceki örneklerle benzer kare dizileri ayrı tutuldu. Bu ayrımdan sonra yeni kör sınamada kalan sorunlar otomatik olarak bulunamadı. Sonraki düzeltmelerin aynı görüntülerdeki başarısı bağımsız doğrulama değildir. Anlam, rol ve mekân değerlendirmesi açık inceleme gerektirir.
 
-## M3 · Bağımsız çekim karşılaştırması
+## M4 · Bağımsız çekim karşılaştırması
 
 - Tam kare parlaklık örüntülerini önceki değerlendirmeler, kurgular ve yeni grubun kendi içinde karşılaştıran çevrimdışı denetim eklendi. Yansıtma, parlaklık farkı ve farklı kare sıraları hesaba katılır.
 - Aday kümesi ve önceki sürümün tahminleri özel yerel alanda sabitlendi. Yeni kaynaklar ile yalnızca makine taramasından geçmiş çekimler ayrı izleniyor. Ayrıntısız yüzeyler ve ağır kırpmalar için benzerlik bulunmaması bağımsızlık kanıtı sayılmaz.
 - 13 sentetik sınama geçti. Yerel örneklemde dışlama kümesine karşı ve ikili taramada eşik üstü örtüşme bulunmadı. Bağımsız değerlendirme etiketleri henüz açılmadı. Canlı işlem yapılmadı.
+
+## M4 · Görüş alanına bağlı süreklilik ipuçları
+
+- Kadrajdaki insan sayısı, bagaj, arka planda beklenen kişi, kesintili tavan profili ve iniş yönüne göre basamak görünümü için yerel ölçümler eklendi. İngilizce ve Türkçe etiketler, salt okunur rapor ve ana makine komutları güncellendi.
+- Dört önceki kaçırma ilgili olayda inceleme ipucu verdi. Görüntüler ayar için kullanıldığından bağımsız başarı sayılmadı. Karşılaştırma çekimlerinde yeni yanlış uyarı görülmedi.
+- Kod, adaylar, beklenen olaylar ve tahminler sabitlendikten sonra ayrı görsel inceleme açıldı. Kalabalığın başka bölgede toplanması, zorunlu geniş açılışın yakın başlaması ve kenardan doğal çıkış için düzeltme gerekiyor.
+- 208 uygulama testi, 32 görüntü testi, 798 kural doğrulaması, 16 sözleşme, 15 QC ve 5 istemci testi geçti. Derleme ve Compose yapılandırmaları doğrulandı. Üretim, harcama ve onay yok.
 
 ## Mimari kararlar
 

@@ -13,6 +13,14 @@ from backend.semantic import Note, Record, Value
 
 class Signal(Record):
     kind: Literal[
+        "arrival_shortfall",
+        "cast_shortfall",
+        "cast_unverified",
+        "rail_gap",
+        "rail_unverified",
+        "riser_pattern",
+        "stairs_unverified",
+        "view_break",
         "entry",
         "exit",
         "local_jump",
@@ -46,7 +54,15 @@ class Signal(Record):
 
     @property
     def uncertain(self):
-        return self.kind in {"missing_prop", "blocked_view", "short_sample", "unverified_pair"}
+        return self.kind in {
+            "cast_unverified",
+            "rail_unverified",
+            "stairs_unverified",
+            "missing_prop",
+            "blocked_view",
+            "short_sample",
+            "unverified_pair",
+        }
 
 
 class Assessment(Record):

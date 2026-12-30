@@ -16,6 +16,7 @@ from backend.continuity import ReviewKey
 from backend.cut_review import picture
 from backend.semantic import Evidence, Record, Sample, Unit, evaluate
 from backend.semantic_scan import detector, digest, sample, sample_indexes, view_matches
+from backend.take_constraints import Cast, cast_cues, has_bag, rail_gap
 from backend.take_motion import Motion, PullArea, edge_reveal, paired_highlights, pose_cues, texture_cues
 from backend.take_review import Signal, TakeReport
 
@@ -62,6 +63,10 @@ class Staging(Record):
 
 
 class Brief(Record):
+    cast: Cast | None = None
+    roof_join: bool = False
+    stairs: Literal["descending_away", "descending_toward"] | None = None
+    unbroken: bool = False
     staging: Staging | None = None
     single_pull: PullArea | None = None
     establish_pair_at_end: bool = False
@@ -253,13 +258,7 @@ def track(rows, brief):
 
 def luggage_cues(rows, starts, length):
     """Do not infer missing luggage from cropped or occluded views."""
-    if (
-        sum(
-            any(d.label in {"suitcase", "handbag", "backpack"} and d.score >= 0.4 for d in s.detections)
-            for s in rows
-        )
-        >= 2
-    ):
+    if sum(has_bag(s) for s in rows) >= 2:
         return []
     # Point the reviewer to the longest view with repeated full figures.
     # A crop transition limits the observable interval.
@@ -316,6 +315,24 @@ def evaluate_take(raw, gray, brief):
     ]
     a = np.frombuffer(gray, np.uint8).reshape(length, 90, 160).astype(np.int16)
     found.extend(localized_jump(a, starts))
+    if brief.cast:
+        found.extend(cast_cues(raw, rows, a, brief.cast))
+    if brief.unbroken and len(starts) > 1:
+        cut = starts[1]
+        found.append(Signal(kind="view_break", before=cut - 1, after=cut, value=len(starts) - 1))
+    if brief.roof_join and length >= 2:
+        found.append(
+            rail_gap(a, starts) or Signal(kind="rail_unverified", before=0, after=length - 1, value=0)
+        )
+    if brief.stairs and length >= 2:
+        from backend.take_stairs import risers
+
+        pattern = risers(a, starts)
+        if pattern and brief.stairs == "descending_away":
+            start, end, steps = pattern
+            found.append(Signal(kind="riser_pattern", before=start, after=end, value=steps))
+        elif not pattern:
+            found.append(Signal(kind="stairs_unverified", before=0, after=length - 1, value=0))
     if brief.motion:
         found.extend(pose_cues(raw, brief.motion, starts))
     if brief.continuous_pullback:
@@ -421,7 +438,7 @@ def scan_take(spec):
         samples=samples,
         views=views,
     )
-    if brief.motion:
+    if brief.motion or brief.cast:
         raw["landmarks"] = spec["landmarks"]
     return evaluate_take(raw, gray, brief)
 

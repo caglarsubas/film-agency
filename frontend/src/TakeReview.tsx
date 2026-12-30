@@ -25,6 +25,14 @@ export function TakeReview({path,playback,fps,seek}:Props) {
   if (!data?.semantic) return null
   const {signals,assessment,samples} = data.semantic
   const labels:Record<string,string> = {
+    arrival_shortfall:t('Check the arriving group and luggage','Gelen grubu ve bagajı incele'),
+    cast_shortfall:t('Fewer figures than expected','Beklenenden az kişi görünüyor'),
+    cast_unverified:t('Group size unverified','Kişi sayısı doğrulanamadı'),
+    rail_gap:t('Possible gap in overhead trim','Tavan profilinde olası boşluk'),
+    rail_unverified:t('Overhead join unverified','Tavan birleşimi doğrulanamadı'),
+    riser_pattern:t('Check facing steps against descent','Basamakların yönünü inişle karşılaştır'),
+    stairs_unverified:t('Stair direction unverified','Merdiven yönü doğrulanamadı'),
+    view_break:t('View change during a continuous shot','Kesintisiz çekimde görüntü değişimi'),
     entry:t('Check the preceding view','Önceki görüntüyü kontrol et'),
     exit:t('Check the following view','Sonraki görüntüyü kontrol et'),
     local_jump:t('Abrupt local change','Bölgesel ani değişim'),

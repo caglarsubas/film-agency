@@ -15,8 +15,8 @@ from backend.take_scan import Brief
 
 def attach(spec):
     brief = Brief.model_validate(spec["brief"])
-    if not brief.motion or "landmarks" in spec:
-        raise ValueError("Expected one motion check without existing landmarks")
+    if not (brief.motion or brief.cast) or "landmarks" in spec:
+        raise ValueError("Expected motion or cast check without existing landmarks")
     catalog = library.Catalog.model_validate_json(Path(spec["catalog"]).read_bytes())
     project = library.select(catalog.projects, spec["project"])
     work = library.select(project.works, spec["work"])
@@ -25,13 +25,13 @@ def attach(spec):
     path = Path(spec["video"]).resolve(strict=True)
     if (
         clip.group != "take"
-        or clip.fps != 24
+        or (brief.motion and clip.fps != 24)
         or spec["take_key"] != key
         or path.suffix.lower() != ".mp4"
         or path.stat().st_size != clip.source.size
         or digest(path) != clip.source.sha256
     ):
-        raise ValueError("Expected the pinned 24 fps take")
+        raise ValueError("Expected the pinned take and supported frame rate")
     scale = 640 / max(clip.width, clip.height)
     width, height = round(clip.width * scale), round(clip.height * scale)
     helper = Path(__file__).resolve().parents[1] / "araclar" / "pose.swift"
@@ -90,4 +90,4 @@ if __name__ == "__main__":
         HTTPException,
         subprocess.SubprocessError,
     ):
-        sys.exit("No landmarks. Check the local source, 24 fps time base and macOS Vision tools.")
+        sys.exit("No landmarks. Check the local source, motion time base and macOS Vision tools.")
