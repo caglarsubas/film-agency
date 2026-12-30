@@ -169,6 +169,7 @@ function validCollection(data) {
   const notes = new Map([
     ['layer',['alternate','historical']], ['photo_insert',['alternate','historical']],
     ['derived',['historical']], ['discarded',['rehearsal','historical']],
+    ['failed_rehearsal',['rehearsal']],
     ['changes_requested',['rehearsal']], ['count_mismatch',['rehearsal']], ['action_mismatch',['project_only']]
   ])
   const audited = ['shared','edit_source','alternate']
@@ -181,7 +182,7 @@ function validCollection(data) {
     const historical = reason === 'historical'
     const outside = reason === 'archive_record'
     const rehearsal = outside || ['rehearsal','voice_test'].includes(reason)
-    if ((outside || archive_scope !== undefined) && (!rehearsal || !code(archive_scope))) return false
+    if ((outside || match_note === 'failed_rehearsal' || archive_scope !== undefined) && (!rehearsal || !code(archive_scope))) return false
     if (rehearsal && (!Array.isArray(archive_plans) || !archive_plans.length || archive_plans.length > 32 ||
         !archive_plans.every(code) || new Set(archive_plans).size !== archive_plans.length)) return false
     if ((historical || rehearsal) && ((outside ? project !== null : !project) || work !== null || clip !== null || plan !== null ||

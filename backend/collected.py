@@ -94,6 +94,7 @@ NOTE_KINDS = {
     "changes_requested": ("rehearsal",),
     "count_mismatch": ("rehearsal",),
     "action_mismatch": ("project_only",),
+    "failed_rehearsal": ("rehearsal",),
 }
 
 
@@ -127,6 +128,7 @@ class Resolution(library.Record):
                 or (self.window and (self.work or self.model == "unknown" or self.sha256 == self.window.sha256))
                 or bool(self.project) != (self.kind not in ("other_project", "archive_record"))
                 or (self.match_note and self.kind not in NOTE_KINDS.get(self.match_note, ()))
+                or (self.match_note == "failed_rehearsal" and not self.archive_scope)
                 or (self.archive_scope and not earlier)
                 or (self.kind == "archive_record" and not self.archive_scope)
                 or bool(self.work) != bool(self.revision) or (self.work and not self.project)

@@ -84,3 +84,8 @@ Yerel araç, yalnız sahibinin okuyabildiği `collection-input/resolutions.json`
 | `changes_requested` | `rehearsal` | Önceki incelemede değişiklik istendi |
 | `count_mismatch` | `rehearsal` | Hedef biliniyor, aksesuar sayısı farklı |
 | `action_mismatch` | `project_only` | Kayıttaki hareket ve aksesuar sayısı uyuşmuyor, plan ataması bekliyor |
+| `failed_rehearsal` | `rehearsal` | Yönetmen özgün hedefi doğruladı ve provayı başarısız olarak sınıflandırdı |
+
+Başarısız prova için özgün sürüm (`archive_scope`), plan kodu ve özel kanıt dosyasında
+`history.director_decision = "failed_rehearsal"` gerekir. Bu kararı hareket benzerliğinden
+türetmeyin. Bağlantı yalnızca hedefi gösterir ve çekimi onaylamaz.

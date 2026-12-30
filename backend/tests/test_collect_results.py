@@ -250,6 +250,26 @@ class CollectionTests(TestCase):
             with self.assertRaises(ValueError):
                 collector.collect(self.root)
 
+    def test_director_can_identify_a_failed_rehearsal_without_promoting_it(self):
+        collector.collect(self.root, pages(self.hg))
+        settings = dict(kind="rehearsal", plans=["A2"], work=None, revision=None,
+                        archive_scope="test", match_note="failed_rehearsal")
+        self.audit(**settings)
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        self.audit(**settings, evidence=dict(history={"director_decision": "failed_rehearsal"},
+                                             visual={"frames": [0, 59]}))
+        collector.collect(self.root)
+        row = self.report()["items"][0]
+        self.assertEqual((row["status"], row["match_note"], row["archive_plans"]),
+                         ("linked", "failed_rehearsal", ["A2"]))
+        self.assertTrue(all(row[k] is None for k in ("work", "plan", "clip", "take")))
+        self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+        for update in (dict(kind="voice_test"), dict(archive_scope=None), dict(kind="alternate")):
+            self.audit(**dict(settings, **update))
+            with self.assertRaises(ValueError):
+                collector.collect(self.root)
+
     def test_review_note_does_not_link_or_expose_unverified_details(self):
         collector.collect(self.root, pages(self.hg))
         args = dict(kind="project_only", plans=[], work=None, revision=None)

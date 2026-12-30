@@ -13,7 +13,7 @@ type Scan = {
 type Shot = {archive_scope?:string;archive_plans?:string[];window?:{edit:string;start:number;stop:number;fps:number};project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
 type Result = Shot & {
   id:string; provider:Provider; model:string; created:number; playable:boolean
-  match_note?:'layer'|'photo_insert'|'derived'|'discarded'|'changes_requested'|'count_mismatch'|'action_mismatch'
+  match_note?:'layer'|'photo_insert'|'derived'|'discarded'|'changes_requested'|'count_mismatch'|'action_mismatch'|'failed_rehearsal'
   status:'linked'|'review'; candidates:Shot[]; clip:string|null
   reason:'exact_job'|'catalog'|'reference'|'prompt_only'|'conflict'|'no_match'|'missing_shot'
     |'archive_record'|'historical'|'rehearsal'|'voice_test'|'shared'|'alternate'|'edit_source'|'visual_candidate'|'project_only'|'other_project'
@@ -127,6 +127,8 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
     changes_requested:t('The earlier review requested changes.', 'Önceki incelemede değişiklik istenmiş.'),
     count_mismatch:t('The intended action is clear. The number of props differs from the plan.',
       'Hedef hareket doğrulandı. Aksesuar sayısı plandan farklı.'),
+    failed_rehearsal:t('The director identified an unsuccessful rehearsal of this shot. Keep it out of the cut.',
+      'Yönetmen bu planın provasını başarısız olarak işaretledi. Kurguya almayın.'),
     action_mismatch:t('The recorded action and prop count differ from the plan. Confirm whether this was a separate test.',
       'Hareket ve aksesuar sayısı plandan farklı. Ayrı bir deneme olup olmadığını kontrol edin.')
   }
@@ -140,7 +142,8 @@ function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Cat
     visual_candidate:t('Visual match to review','Görsel eşleşme incelenecek'),
     project_only:t('Project only','Yalnızca yapım'), other_project:t('Outside catalog','Katalog dışı')
   }
-  const badge = (item:Result) => kind[item.reason] ?? status[item.status]
+  const badge = (item:Result) => item.match_note==='failed_rehearsal'
+    ? t('Unsuccessful rehearsal','Başarısız prova') : kind[item.reason] ?? status[item.status]
   const title = (item:Result)=>names[item.provider]+' · '+item.model
   // Search the whole report, even when the user filters the review queue by provider.
   const candidates = current.candidates.map(c=>{

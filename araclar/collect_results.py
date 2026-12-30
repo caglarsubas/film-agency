@@ -346,6 +346,9 @@ def _apply_reviews(root, entries):
                     or proof.get("resolution") != d.model_dump(exclude={"evidence_sha256"}, exclude_unset=True)
                     or any(not isinstance(proof.get(k), dict) or not proof[k] for k in ("history", "visual"))):
                 raise ValueError
+            if (d.match_note == "failed_rehearsal"
+                    and proof["history"].get("director_decision") != d.match_note):
+                raise ValueError
             if d.kind == "archive_record":
                 history, visual = proof["history"], proof["visual"]
                 # Outside the catalog there is no independent shot pin. Require
