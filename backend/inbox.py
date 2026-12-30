@@ -6,6 +6,7 @@ import os
 import re
 from stat import S_ISREG
 from time import monotonic, time
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
@@ -22,6 +23,48 @@ class LocalCheck(library.Record):
     verified: int = Field(ge=0)
     verified_bytes: int = Field(ge=0)
     errors: int = Field(ge=0)
+
+
+class ReviewGroup(library.Record):
+    basis: Literal["visual", "time", "single"]
+    clips: list[Annotated[str, Field(pattern=r"^draft-[a-f0-9]{24}$")]] = Field(min_length=1, max_length=12)
+
+
+class ReviewIndex(library.Record):
+    version: int = Field(ge=1, le=1)
+    groups: list[ReviewGroup]
+
+
+def _reviews(root, clips):
+    """Only project pending display IDs. The optional index cannot attach files."""
+    if root is None:
+        return {}
+    path = root / "reviews" / "groups.json"
+    try:
+        if not path.exists() and not path.is_symlink():
+            return {}
+        if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+            raise ValueError
+        index = ReviewIndex.model_validate_json(path.read_bytes())
+        pending = {clip.id for clip in clips}
+        seen = set()
+        groups = []
+        for number, group in enumerate(index.groups, 1):
+            if (len(group.clips) == 1) != (group.basis == "single"):
+                raise ValueError
+            current = []
+            for key in group.clips:
+                if key in seen:
+                    raise ValueError
+                seen.add(key)
+                if key in pending:
+                    current.append(key)
+            if current:
+                groups.append(dict(number=number, basis=group.basis if len(current) > 1 else "single",
+                                   clips=current))
+        return dict(review_groups=groups)
+    except (OSError, ValueError, RuntimeError):
+        return dict(review_groups_unavailable=True)
 
 
 def _report(root):
@@ -78,19 +121,24 @@ def _available(root, source):
         return False
 
 
+def display_id(row):
+    """Stable display key without exposing job IDs or content hashes."""
+    token = sha256(b"pictal-inbox-v1" + row.id.bytes + bytes.fromhex(row.sha256)).hexdigest()[:24]
+    return f"draft-{token}"
+
+
 def _clip(root, row):
     source = library.Source(path=f"incoming/{row.id}.mp4", size=row.bytes, sha256=row.sha256)
     if not _available(root, source):
         raise ValueError
-    # A local display key stays stable without exposing job IDs or content hashes.
-    token = sha256(b"pictal-inbox-v1" + row.id.bytes + bytes.fromhex(row.sha256)).hexdigest()[:24]
+    key = display_id(row)
     stamp = datetime.fromtimestamp(row.created, timezone.utc).strftime("%Y-%m-%d · %H:%M:%S UTC")
-    label = token[:6].upper()
+    label = key.removeprefix("draft-")[:6].upper()
     model_en, model_tr = "Video draft", "Video taslağı"
     if re.fullmatch(r"(?:[\w-]+/)?[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,63}", row.model):
         model_en = model_tr = row.model.rsplit("/", 1)[-1]
     return library.Clip(
-        id=f"draft-{token}", group="take", source=source,
+        id=key, group="take", source=source,
         title=library.Text(en=f"Draft {label} · {stamp}", tr=f"Taslak {label} · {stamp}"),
         description=library.Text(en=f"{model_en} · Awaiting assignment to a production and scene.",
                                  tr=f"{model_tr} · Yapım ve sahne eşleştirmesi bekleniyor."),
@@ -140,7 +188,8 @@ def _read():
 def listing(session: library.Session):
     _index.cache_clear()  # An explicit list refresh sees newly archived files immediately.
     root, linked, unavailable, clips = _read()
-    return dict(**_report(root), allowed=False, linked=linked, pending=len(clips), unavailable=unavailable,
+    return dict(**_report(root), **_reviews(root, clips), allowed=False, linked=linked,
+                pending=len(clips), unavailable=unavailable,
                 clips=[clip.model_dump() for clip in clips])
 
 

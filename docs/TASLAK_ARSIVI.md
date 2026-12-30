@@ -46,6 +46,34 @@ printf '[]' | .venv/bin/python -B -m araclar.draft_archive --daily --root "$HOME
 - Katalog biçimi `backend.library.Catalog` ile doğrulanır. Şema sürümü 1 için proje, çalışma ve klip kimliği kapsam içindedir. Yalnız dosya adı, üretim sırası veya saat, projeye otomatik atama gerekçesi olamaz. Arşivdeki bağsız kopyalar **Draft inbox** altında görünür. Yenileme yeni kayıtları okur. Dosya yolları, özetler ve sağlayıcı kimlikleri arayüze aktarılmaz.
 - Yerel kopya sağlayıcı saklama süresine bağımlılığı azaltır. Süresi taramadan önce dolmuş bir dosyanın kurtarılacağı garanti edilemez. Fiziksel disk arızasına karşı bağımsız yedek ve geri yükleme denemesi ayrıca gerekir. Eski asılları koruyun.
 
+## İnceleme grupları
+
+**Draft inbox → Review groups** içindeki filtreler ve oklar yerel taslaklar arasında geçiş sağlar. Gruplar proje, karakter veya sahne eşleşmesi kanıtı vermez. Dosya taşınmaz, makbuz güncellenmez. İsim ve istem analizi yapılmaz.
+
+- **Similar frames** aynı kadraj oranındaki kliplerin yaklaşık yüzde 10, 50 ve 90 konumlarını karşılaştırır. Her kare bellekte 12 × 8 RGB örneğine indirilir. Her çift için üç konumun her birinde kanal başına ortalama mutlak fark en fazla 16/255 olmalıdır. Benzer ışık ve renkler farklı içerikleri bir araya getirebilir.
+- **Close in time** kalan klipleri aynı kadraj oranı ve en fazla on dakikalık toplam oluşturma aralığıyla gruplar. Zaman bilgisi yalnızca bir ipucudur.
+- **Individual review** tek kalanları gösterir. Her grupta en fazla 12 taslak bulunur. **Not grouped yet** sonradan gelenleri ve dizinde yer almayanları gösterir.
+
+İlk yerel dizini hazırlamak için uygulamanın çalıştığı Mac’te şu komutları kullanın. Python ortamı ve FFmpeg gerekir. Komut yalnızca yerel gelen kutusundaki görünen taslak kimliklerini alır. Her istenen MP4 diskteki boyut ve özetle doğrulanır. Örnek kareler dosyaya yazılmaz.
+
+```bash
+set -eo pipefail
+umask 077
+mkdir -p "$HOME/FilmAgencyData/reviews"
+.venv/bin/python -B - <<'PY' | .venv/bin/python -B -m araclar.group_drafts --root "$HOME/FilmAgencyData/drafts" --output "$HOME/FilmAgencyData/reviews/groups.json"
+from http.client import HTTPConnection
+import json, uuid
+conn = HTTPConnection("127.0.0.1", 8777, timeout=30)
+conn.request("GET", "/api/inbox", headers={"X-Session-Id": str(uuid.uuid4())})
+reply = conn.getresponse()
+if reply.status != 200:
+    raise SystemExit(1)
+print(json.dumps([clip["id"] for clip in json.load(reply)["clips"]]))
+PY
+```
+
+Kod deposu ve arşiv dışında tutulan dizini sunucuda `PICTAL_LIBRARY/reviews` olarak salt okunur bağlayın. Yerel dosya yalnız grup türü ile görüntüleme kimliklerini içerir. Araç mevcut dosyanın üzerine yazmaz. Güncellerken yeni bir dizinde oluşturup doğrulayın ve eski sürümü saklayın. Gruplar günlük indirme görevinden bağımsızdır. Aynı klip iki gruba yazılmışsa veya dizin bozulmuşsa uygulama normal taslak listesini kullanır. Zaten eşlenmiş ve artık bulunmayan klipler inceleme gruplarından çıkarılır.
+
 ## Üç sağlayıcının hazır MP4 dosyaları
 
 Bu yol elle verilen yerel dosyalar içindir. Brioi ve Loopling hesaplarına bağlanmaz. Sağlayıcı ve model etiketini operatör beyan eder. Dosya doğrulaması sağlayıcının bu videoyu gerçekten üretmiş olduğunu kanıtlamaz.

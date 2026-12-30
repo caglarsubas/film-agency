@@ -84,6 +84,45 @@ class InboxTests(TestCase):
         self.add(b"third", created=300)
         self.assertEqual(self.listing()["clips"][1:], [first, second])
 
+    def test_suggestions_never_restore_hidden_or_missing_clips(self):
+        a, b = self.add(b"first"), self.add(b"second")
+        keys = [item["id"] for item in self.listing()["clips"]]
+        folder = self.root / "reviews"
+        folder.mkdir()
+        index = folder / "groups.json"
+        stale = "draft-" + "0" * 24
+        groups = [dict(basis="single", clips=[stale]), dict(basis="visual", clips=keys)]
+        index.write_text(json.dumps(dict(version=1, groups=groups)))
+        result = self.listing()
+        self.assertEqual(result["review_groups"], [dict(number=2, basis="visual", clips=keys)])
+        self.assertNotIn(stale, json.dumps(result))
+        a.unlink()
+        self.add(b"third")
+        result = self.listing()
+        available = [clip["id"] for clip in result["clips"] if clip["id"] in keys]
+        self.assertEqual(result["pending"], 2)
+        self.assertEqual(result["review_groups"], [dict(number=2, basis="single", clips=available)])
+        b.unlink()
+        self.assertEqual(self.listing()["review_groups"], [])
+
+    def test_invalid_group_index_fails_closed_without_blocking_playback(self):
+        self.add(b"first")
+        clip = self.listing()["clips"][0]
+        folder = self.root / "reviews"
+        folder.mkdir()
+        index = folder / "groups.json"
+        first = dict(basis="single", clips=[clip["id"]])
+        for groups in ([first, first], [first | dict(basis="time")], [first | dict(clips=["../outside"])],
+                       [first | dict(project="untrusted")], [first | dict(basis="approved")]):
+            index.write_text(json.dumps(dict(version=1, groups=groups)))
+            result = self.listing()
+            self.assertTrue(result["review_groups_unavailable"])
+            self.assertNotIn("review_groups", result)
+            self.assertEqual(result["clips"], [clip])
+        index.unlink()
+        index.symlink_to(self.root / "catalog.json")
+        self.assertTrue(self.listing()["review_groups_unavailable"])
+
     def test_broken_catalog_source_falls_back_only_to_available_incoming(self):
         incoming = self.add(b"linked")
         self.add(b"linked", present=False)

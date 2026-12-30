@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T10:03:58+08:00
+Son güncelleme • 2026-12-30T10:07:15+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -129,6 +129,12 @@ Son güncelleme • 2026-12-30T10:03:58+08:00
 - Altıncı şema geçişi gözlem ve durum geçmişini ayrı, değişmez kayıtlarla tutar. Kaynak ve işaret sürümü oynatmada ve kayıtta eşleşmelidir. Eşzamanlı yeniden inceleme, eski veriye yazma ve yinelenen istekler sınandı. Kuyruk veya izin kararı değişmez.
 - TypeScript, Vite ve 10 hedefli test geçti. Geçici veritabanında gözlem, tekrar inceleme ve yeniden açma zinciri yeniden başlatma ve geri yükleme sonrasında korundu. Chromium'da iki tema ve iki dilde 320–1480 piksel arası altı genişlik incelendi. Yerel engel yok.
 
+## Taslakları atama yapmadan gruplama
+
+- [İnceleme grupları](docs/TASLAK_ARSIVI.md#inceleme-grupları) aynı kadraj oranında üç kare örneğini, kalanlarda zaman yakınlığını kullanır. Doğrulanmış yerel dosyalardan ayrı bir dizin üretir. Örnek görüntüler kaydedilmez. Dizin yenilenene kadar yeni taslaklar ayrı kalır.
+- Gelen kutusunda gruba göre filtreleme, önceki ve sonraki gruba geçme, sessiz önizleme ve tekil inceleme çalışır. Bozuk dizin listeyi engellemez. Eşleşmiş bir klip eski dizin aracılığıyla yeniden eklenemez. Grup veya dosya adından otomatik atama yoktur.
+- 17 hedefli test, TypeScript ve Vite geçti. Sentetik kayıtlarda bozuk medya, okunamayan makbuz, yinelenen üyelik, kaynak değişikliği, iki dil ve dar ekran sınandı. Yerel engel yok.
+
 ## Son tam test turu
 
 Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC aracı vardı. Yerel API, arayüz ve kalıcı kuyruk bulunmadı. İlk paket doğrulaması geçti. Özgün kural dosyaları ve kardeş QC kaynakları korunuyor.
@@ -138,13 +144,13 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | Geçici PostgreSQL üzerinde 98 test geçti. Atlanan test yok. |
+| Uygulama | Geçici PostgreSQL üzerinde 118 test geçti. Atlanan test yok. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü ve kesme noktaları sınandı. |
 | Temiz Git kopyası | `e3d73c5` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 94 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam ve örnek ayarlarla doğrulandı. Çalışan hizmetler yeniden başlatılmadı. |
-| Gizlilik | 48 Git dışlama örneği, 113 Git yolu, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
+| Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 129 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 110 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Gerçek arşiv taranmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 149 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki tekrarlar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 Önceki denetimlerde PostgreSQL 16 üzerinde geri yükleme ve iki farklı Docker derlemesi geçmişti. Bu turda imaj oluşturulmadı ve özel kurulum güncellenmedi.
 

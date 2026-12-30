@@ -58,3 +58,16 @@
   .viewer, .project-notes { gap:34px; }
   .projects { padding:28px 22px; }
 }
+.draft-groups { margin-bottom: 1.5rem; }
+.draft-groups select { min-height: 44px; }
+.reel-list[data-previews=true] button { grid-template-columns: 30% 1fr; gap: 3px 12px; }
+.reel-list[data-previews=true] video {
+  width: 100%;
+  aspect-ratio: 16/10;
+  grid-row: span 2;
+  border-radius: 4px;
+  background: #070809;
+  pointer-events: none;
+}
+
+.draft-groups .reel-filters button { min-height: 44px; }

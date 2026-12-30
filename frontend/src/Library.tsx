@@ -26,7 +26,11 @@ type Production = {
   works:Work[]; has_poster:boolean
 }
 interface LocalCheck {checked_at:number; receipts:number; verified:number; verified_bytes:number; errors:number}
-interface Inbox {clips:Clip[]; pending:number; linked:number; unavailable:number; check?:LocalCheck}
+type ReviewGroup = {number:number; basis:'visual'|'time'|'single'; clips:string[]}
+interface Inbox {
+  clips:Clip[]; pending:number; linked:number; unavailable:number; check?:LocalCheck
+  review_groups?:ReviewGroup[]; review_groups_unavailable?:boolean
+}
 export interface Catalog {projects:Production[]}
 type Refresh = {onCatalog:(catalog:Catalog)=>void}
 const prefix = session + '/library/'
@@ -164,9 +168,81 @@ function Incoming({resource}:{resource:ReturnType<typeof useResource<Inbox>>}) {
           'Bu Mac’teki Higgsfield video taslakları. Proje ve sahne doğrulanana kadar eşleşmeyen klipler burada kalır.')}
       </p>
       <ArchiveCheck data={data}/>
-      {data.clips.length ? <Viewer clips={data.clips} path="/api/inbox/clips/"/> :
+      {data.review_groups_unavailable && <p role="status" className="my-3 text-accent">
+        {t('Review groups unavailable. All unassigned drafts are still listed.',
+          'İnceleme gruplarına erişilemiyor. Tüm eşleşmemiş taslaklar listeleniyor.')}
+      </p>}
+      {data.clips.length ? <DraftGroups data={data}/> :
         <p>{t('No unassigned clips.','Eşleşmemiş klip yok.')}</p>}
     </>}
+  </>
+}
+
+function DraftGroups({data}:{data:Inbox}) {
+  const {t} = useLanguage()
+  const [selected, choose] = useState('all')
+  const [filter, setFilter] = useState<ReviewGroup['basis']>()
+  const path = '/api/inbox/clips/'
+  if (!data.review_groups) return <Viewer clips={data.clips} path={path}/>
+  const names = {visual:t('Similar frames','Benzer kareler'), time:t('Close in time','Yakın zamanlı'),
+    single:t('Individual review','Tekil inceleme')}
+  const reasons = {
+    visual:t('Three sampled frames have similar colors and layout. Check the action in each draft.',
+      'Üç örnek karede renk ve yerleşim benzer. Her taslaktaki hareketi kontrol edin.'),
+    time:t('Same aspect ratio, created within ten minutes. The footage may be unrelated.',
+      'Kadraj oranı aynı, oluşturma zamanları en fazla on dakika aralıklı. Görüntüler ilgisiz olabilir.'),
+    single:t('Review this clip on its own.', 'Bu klibi tek başına inceleyin.')}
+  const lookup = new Map(data.clips.map(c=>[c.id,c]))
+  const groups = data.review_groups
+  const options = groups.filter(g=>!filter || g.basis===filter).map(g=>({
+    key:String(g.number), label:g.number+' · '+names[g.basis], reason:reasons[g.basis],
+    clips:g.clips.map(id=>lookup.get(id)!)
+  }))
+  const known = new Set(data.review_groups.flatMap(g=>g.clips))
+  const remaining = data.clips.filter(c=>!known.has(c.id))
+  if (!filter && remaining.length) options.push({key:'new', label:t('Not grouped yet','Henüz gruplandırılmadı'),
+    reason:t('These drafts are outside the current review groups.', 'Bu taslaklar mevcut inceleme gruplarında yok.'),
+    clips:remaining})
+  const select = (key:string) => {
+    if (key==='all') setFilter(undefined)
+    choose(key)
+  }
+  const index = options.findIndex(g=>g.key===selected)
+  const active = options[index]
+  return <>
+    <section className="draft-groups" aria-label={t('Review groups','İnceleme grupları')}>
+      <div className="row flex-wrap justify-between gap-y-1">
+        <label htmlFor="review-group" className="text-lg">{t('Review groups','İnceleme grupları')}</label>
+        <span className="numbers text-sm text-ink/70">{data.review_groups.length} {t('groups','grup')} · {known.size} {t('drafts','taslak')}</span>
+      </div>
+      <div className="reel-filters mt-2">
+        <button type="button" aria-pressed={!filter} onClick={()=>select('all')}>{t('All','Tümü')}</button>
+        {(['visual','time','single'] as const).map(basis=>{
+          const subset = groups.filter(g=>g.basis===basis)
+          return subset.length>0 && <button key={basis} type="button" data-group-basis={basis} aria-pressed={filter===basis}
+            onClick={()=>{setFilter(basis); choose(String(subset[0].number))}}>
+            {names[basis]} · {subset.length}
+          </button>
+        })}
+      </div>
+      <div className="row my-2">
+        <button type="button" className="secondary size-11 shrink-0 p-0" data-review-prev
+          aria-label={t('Previous group','Önceki grup')} disabled={index<0 || (!!filter && index===0)}
+          onClick={()=>select(options[index-1]?.key ?? 'all')}><CaretLeftIcon/></button>
+        <select id="review-group" data-review-group value={active?.key ?? 'all'} onChange={e=>select(e.target.value)}>
+          <option value="all">{t('All drafts','Tüm taslaklar')} ({data.clips.length})</option>
+          {options.map(g=><option key={g.key} value={g.key}>{g.label} ({g.clips.length})</option>)}
+        </select>
+        <button type="button" className="secondary size-11 shrink-0 p-0" data-review-next
+          aria-label={t('Next group','Sonraki grup')} disabled={index>=options.length-1}
+          onClick={()=>choose(options[index+1].key)}><CaretRightIcon/></button>
+      </div>
+      <p aria-live="polite" className="text-sm text-ink/75">{active?.reason ??
+        t('Browse by visual similarity or creation time. Choosing a group leaves projects unchanged.',
+          'Görüntü benzerliğine veya oluşturma zamanına göre inceleyin. Grup seçimi projeleri değiştirmez.')}</p>
+    </section>
+    <Viewer key={active?.key ?? 'all'} clips={active?.clips ?? data.clips} path={path}
+      previews={!!active && active.key!=='new'}/>
   </>
 }
 
@@ -230,7 +306,7 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
   </>
 }
 
-function Viewer({clips,path,poster}:{clips:Clip[]; path:string; poster?:string}) {
+function Viewer({clips,path,poster,previews}:{clips:Clip[]; path:string; poster?:string; previews?:boolean}) {
   const {t, language} = useLanguage()
   const [id,setId] = useState(recall(path))
   const clip = clips.find(c=>c.id===id) ?? clips[0]
@@ -262,10 +338,12 @@ function Viewer({clips,path,poster}:{clips:Clip[]; path:string; poster?:string})
         {(['',...groups] as const).map(g=><button key={g} aria-pressed={group===g}
           onClick={()=>filter(g)}>{g ? labels[g] : t('All','Tümü')}</button>)}
       </div>}
-      <div className="reel-list" ref={list}>
+      <div className="reel-list" ref={list} data-previews={previews}>
         {matches.map((item)=><button key={item.id} data-library-clip={item.id}
           aria-pressed={item.id===clip.id} onClick={()=>{setId(item.id);remember(path,item.id)}}>
-          {item.id===clip.id ? <PlayCircleIcon weight="fill" size={21}/> : <FolderSimpleIcon size={19}/>}
+          {previews ? <video src={path+item.id+'#t=0.1'} muted preload="metadata" playsInline
+            aria-hidden="true" disablePictureInPicture disableRemotePlayback/> :
+            item.id===clip.id ? <PlayCircleIcon weight="fill" size={21}/> : <FolderSimpleIcon size={19}/>}
           <span>{item.title[language]}</span>
           <span className="numbers text-xs text-ink/65">{time(item.frames/item.fps)}</span>
         </button>)}
