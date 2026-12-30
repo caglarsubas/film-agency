@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from backend import db, library
 from backend.cut_review import read_analysis
+from backend.semantic import read_semantic
 from backend.continuity import ReviewKey, current_findings
 
 router = APIRouter(prefix="/api/library/{project}/{work}/clips/{clip}/storyboard")
@@ -152,6 +153,7 @@ def read_checks(conn, scope, edit, reference, root):
                 candidates=len(origin["candidates"]), feedback_checks=len(origin["feedback"]),
                 signals=origin["signals"])
     return dict(review_key=scope[3], basis="marker_ranges", unmarked_frames=starts[0], shots=shots, guidance=GUIDANCE,
+                semantic=read_semantic(root, scope[3], edit),
                 analysis=read_analysis(root, scope, edit, reference),
                 edition=db.EDITION, panel="unchecked", allowed=False)
 
@@ -166,6 +168,7 @@ def history(project: str, work: str, clip: str, session: library.Session, review
     # Verify once per referenced take even when it appears in many versions.
     pins = {key: reference(key) for key in {r["payload"]["take_id"] for r in rows}}
     return dict(items=[_public(row, *pins[row["payload"]["take_id"]]) for row in rows], allowed=False,
+                semantic=read_semantic(root, scope[3], edit, private=True),
                 analysis=read_analysis(root, scope, edit, reference, private=True))
 
 

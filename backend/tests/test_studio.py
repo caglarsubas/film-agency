@@ -67,6 +67,23 @@ class ProductionChecks(TestCase):
         self.assertEqual((data["panel"], data["edition"]), ("unchecked", db.EDITION))
         return data["projects"]
 
+    def test_scoped_semantic_counts_and_private_text(self):
+        from backend.tests.test_semantic import example
+        path = self.root / "reviews" / "semantic" / (self.key + ".json")
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(example(self.key, [0,4,6,12], 100)))
+        work = self.report(**self.scope)[0]["works"][0]
+        self.assertEqual(work["edits"][0]["semantic"]["conflict"], 1)
+        self.assertNotIn("semantic",work["edits"][1])
+        self.assertNotIn("private note", json.dumps(work))
+        params = dict(review_key=self.key)
+        detail = self.client.get(self.path+"storyboard/preflight", params=params).json()
+        self.assertNotIn("private note",json.dumps(detail))
+        self.assertEqual(detail["semantic"]["cases"][0]["status"],"conflict")
+        private = self.client.get(self.path+"storyboard",params=params).json()
+        self.assertEqual(private["semantic"]["cases"][0]["source"],"private note")
+        self.assertFalse(private["allowed"])
+
     def test_timing_is_per_work_and_counts_exclude_unmarked_media(self):
         row = self.listing()
         self.assertEqual((row["unmarked_edits"], row["takes"], row["labelled_takes"]), (1, 2, 1))

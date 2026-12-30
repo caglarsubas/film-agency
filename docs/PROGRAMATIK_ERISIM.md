@@ -135,3 +135,23 @@ umask 077
 | `ramps` | Görülen `action_start, action_settled` ve kayıtlı otomasyonun `ramp_seconds` başlangıcı. Bitişten bir kareden daha geç başlangıç işaretlenir. Miksten otomasyon zamanı çıkarılmaz. |
 | `rehearsals` | Her satırda `take_id, take_key, frame, guide_frames` ve isteğe bağlı ham deneme kareleri `speech_in, speech_out, action_out`. Eşit kare hızı gerekir. Baştan kırpma riski ve hiçbir konumda sığmayan replik ayrıdır. Planlı ses köprüleri korunur. |
 | `comparisons` | Geçmiş geri bildirimle yapılan özel karşılaştırmalar için `frame, source, feedback, observed, status, next`. Durumlar `present`, `resolved`, `review`, `version_gap`. Kayıtlar uzman gözlemidir. Onay mekanizmasına aktarılmaz. |
+
+## Yönetmen notlarıyla süreklilik
+
+`shot-checks` içindeki kurguya bağlı `semantic` özeti ve `shot-detail` içindeki `semantic.summary` aynı sayıları verir. Yerel CLI, MCP ve API aynı okuma işlevini kullanır. Bir ek dosya yoksa ölçüm de yoktur. Bozuk dosya, eksik örnek, farklı işaret dizisi veya sürüm uyuşmazlığı `unavailable` döndürür. Metin, kişi adları ve gözlem değerleri yalnızca yerel çekim panosunda açılır. Bunlar başvuru, yaratıcı kabul veya çekim izni değildir.
+
+1. Operatörün çevrimdışı ortamında uygulama bağımlılıkları, FFmpeg, NumPy ve ONNX Runtime gerekir. Denenen ek sürümler 2.2.6 ve 1.22.0. Model ve video indirilmez. Uygulama imajına model kurulmaz.
+2. `python -B -m backend.semantic_scan` tek bir yerel JSON nesnesini standart girdiden alır. Önceki taramadaki `project`, `work`, `clip`, `review_key`, `catalog` ve `video` alanlarına `model` (yerel, ham çıkışlı 640 × 640 YOLOX-s ONNX) ve `model_sha256` ekleyin. İsteğe bağlı `analysis` aynı kurguya bağlı ikinci tarama dosyasının yoludur. `cases` ve `probes` bağımsız listelerdir. Komut çıktısını kod kökünün dışında, yalnızca sahibi okuyabilecek şekilde saklayın. Başarılı doğrulamadan sonra kitaplıktaki `reviews/semantic/<review_key>.json` dosyasını kullanın. Var olan dosyayı ezmeyin.
+3. Her `cases` kaydı `subject`, `kind`, `source`, `feedback`, `points`, `observed`, `next` içerir. Türler `presence`, `count`, `identity`, `wardrobe`, `position`, `direction`, `gaze`, `contact`, `ownership`, `action`. Kaynak ve beklenen durum, yönetmenin ilgili sürümde geçerli yönlendirmesine göre elle işaretlenir. Örneğin aşağıdaki yön değişimi bilinçli bir el değiştirmedir.
+
+```json
+[
+  {"frame":18,"expected":"courier","actual":"courier","visibility":"clear"},
+  {"frame":30,"expected":"guest","actual":"guest","visibility":"clear"}
+]
+```
+
+İki ile 24 gözlem sıralı, sıfır tabanlı ve aynı kurguya ait olmalıdır. Her noktada aynı anlam için aynı kısa değeri kullanın. `clear` doğrudan okunabilen değer ister. `offscreen`, `occluded`, `ambiguous` ve `version_gap` için `actual` daima `null` olmalıdır. Görüntüden anlaşılamayan bir kaydı yok saymayın. `version_gap` farklı sürüm, `conflict` beklenenden farklı gözlem, `review` eksik kanıt, `consistent` yalnız işaretli karelerde uyum demektir. Aynı sırayla öncelik uygulanır. Her noktanın bağımsız sonucu da korunur.
+
+- Nesne algılaması her aralıkta baştan ve sondan üçer kare ile orta kareyi örnekler. `samples` benzersiz kare sayısıdır. `boundaries` işaretler ile bildirilen görüntü değişimlerinin birleşimidir. `tested` her iki yanında en az on kare bulunan sınırlardır. `changes` iki taraftaki medyan görünür sayının farklı olduğu sınıfları sayar. `candidates` sabit görsel dayanak, yeterli ortak doku ve tekrarlı algılama aranan adaylar ile bölge uyarılarını içerir. Kişi kimliği, bakış, konuşma ve niyet bu algılayıcıdan çıkarılamaz.
+- `probes` içindeki her kayıt `kind`, `left` ve `right` alır. İki pencerenin de `x,y,w,h` değerleri özgün piksel koordinatlarıdır. `start` dahil, `stop` hariçtir. `bright_detail` parlak yüzey payını, `span_motion` parlak şeklin genişlik değişimini karşılaştırır. `anchor_shift` bitişik pencerelerin sınırındaki belirgin renk merkezini ölçer. İkisi aynı bölgeyi göstermeli, ayrıca `channel` (red, green, blue) ve çakışmayan bir sabit `background` bölgesi verilmelidir. Model dışındaki bu yerel ölçümler ışık, çekim açısı ve seçilen bölgeye duyarlıdır. Eşikler inceleme önerisidir.

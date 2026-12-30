@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:48:44+08:00
+Son güncelleme • 2026-12-30T13:56:34+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -180,6 +180,12 @@ Son güncelleme • 2026-12-30T12:48:44+08:00
 - 31 hedefli test geçti. İlk sentetik hareket örneği periyodik olarak başlangıç parlaklığına sıçrıyordu. Kesintisiz hareket sınaması için yönü kademeli değişen örnek kullanıldı. Çekim panosunda ikinci tarama görünümü ve özel karşılaştırmalar eklendi. Kurgu kareleri ile başka bir provaya ait gözlemler ayrı belirtilir. Arşivdeki ilk ölçümler korunur.
 - Eşleştirilmiş tüm dosyalarda ilk sonuçlar yeniden üretildi. İkinci taramanın dosya bazında tekrarında kareler, ölçümler ve tarihsel inceleme kayıtları aynı kaldı. İnsan yorumu, sürüm farkı, halen gözlenen ve örnekte giderilmiş bulgular ayrı etiketlendi. Tarayıcıda küçük ekran, kaynak filtresi ve komşu kareler denendi. Yerel kurulum denetimi tamamlandı.
 - Kurulu uygulamada tüm işaretli sürümlerin API, CLI ve MCP sonuçları eşleşti. Tarayıcıda kaynak yüksekliği, ses, prova zamanlaması ve görüntü değişimi filtreleri ile komşu kareler açıldı. Dış istek, yazma veya sayfa hatası gözlenmedi. Özel karşılaştırma raporu ve örnek kareler depo dışında kaldı. Otomatik kontroller insan onayı vermez.
+
+## Yönetmen notlarıyla süreklilik
+
+- [Çevrimdışı tarama ve veri sözleşmesi](docs/PROGRAMATIK_ERISIM.md#yönetmen-notlarıyla-süreklilik) yönetmen beklentisini kare bazında gözlemle karşılaştırır. Kasıtlı değişim, kadraj dışı durum, örtülme ve sürüm uyuşmazlığı ayrılır. Kimlik ve niyet için görsel inceleme gerekir.
+- Sınıf sayısı değişimleri iki taraftaki örnekler, ortak doku ve sabit konumla süzülür. İsteğe bağlı bölge ölçümleri belirgin renk konumu, parlak ayrıntı ve hareket değişimi içindir. Model çevrimdışı çalışır. Özel gözlemler ve görseller Git dışında tutulur.
+- API, CLI ve MCP için aynı kayıt üzerinden metinsiz sonuçlar sağlandı. 37 hedefli test geçti. Tam tarama, arayüz ve kurulum doğrulaması sürüyor. Otomatik bulgular karar veya izin oluşturmaz.
 
 ## Son tam test turu
 

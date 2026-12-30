@@ -78,6 +78,8 @@ def _work(root, project, work, clip_id, conn):
             else:
                 scope = (project, work.id, clip.id, key)
                 report = storyboard.read_checks(conn, scope, clip, reference, root)
+                if semantic := report["semantic"]:
+                    item["semantic"] = dict(state=semantic["state"], **semantic.get("summary", {}))
                 if analysis := report["analysis"]:
                     item["analysis"] = dict(state=analysis["state"])
                     if analysis["state"] == "measured":
