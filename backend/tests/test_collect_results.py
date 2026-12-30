@@ -89,7 +89,7 @@ class CollectionTests(TestCase):
         response = self.client.get("/api/collected")
         self.assertEqual(response.status_code, 200)
         for value in [self.hg["id"], "task_sample", "vgen_sample", "private test", "example.mp4", "sig=test",
-                      "sha256", "job_key", "source", "revision"]:
+                      "sha256", "job_key", '"source"', "revision", "evidence", "history"]:
             self.assertNotIn(value, response.text)
         return response.json()
 
@@ -142,6 +142,85 @@ class CollectionTests(TestCase):
         self.work["revision"] = "v2"
         self.assertEqual(self.report()["items"][0]["status"], "review")
         self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+
+    def audit(self, kind="shared", plans=("P1", "P2"), *, proof=None, **changes):
+        item = self.assignments[0]
+        decision = dict(provider=item["provider"], model=item["model"], sha256=item["sha256"],
+                        job_key=collected.job_key(item["provider"], item["id"]),
+                        prompt_sha256=digest(self.hg["params"]["prompt"].encode()),
+                        kind=kind, project="one", work="scene", revision="v1", plans=list(plans))
+        decision.update(changes)
+        raw = json.dumps(dict(resolution=decision, history={"record": 1}, visual={"frames": [2, 8]})
+                         if proof is None else proof).encode()
+        file = self.data / "evidence" / (digest(raw) + ".json")
+        file.parent.mkdir(exist_ok=True)
+        file.write_bytes(raw)
+        file.chmod(0o600)
+        inputs = self.data / "resolutions.json"
+        inputs.write_text(json.dumps([dict(decision, evidence_sha256=digest(raw))]))
+        inputs.chmod(0o600)
+        return file
+
+    def test_shared_use_requires_exact_assignment_set_and_bound_evidence(self):
+        row = dict(self.assignments[0], take=None)
+        rows = [row, dict(row, plan="P2")]
+        self.inputs(rows)
+        proof = self.audit()
+        collector.collect(self.root, pages(self.hg))
+        result = self.report()["items"][0]
+        self.assertEqual((result["status"],result["reason"],result["plans"]), ("linked","shared",["P1","P2"]))
+        self.assertIsNone(result["plan"])
+        self.assertIsNone(result["take"])
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 2)
+        proof.write_bytes(b"{}")
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+        for changes in ({"proof":{}}, {"model":"wrong"}, {"sha256":"a"*64}, {"prompt_sha256":None},
+                        {"revision":"v2"}, {"plans":["P1","P3"]}, {"kind":"alternate"}):
+            self.audit(**changes)
+            collector.collect(self.root)
+            self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+            self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+        self.audit()
+        for records in (rows[:1],rows+[dict(row,plan="P3")],rows+[self.assignments[0]],[]):
+            self.inputs(records)
+            collector.collect(self.root)
+            self.assertEqual(self.report()["items"][0]["reason"], "conflict")
+
+    def test_scoped_candidates_and_older_work_are_review_only(self):
+        collector.collect(self.root, pages(self.hg))
+        for kind, plans, scope in (("visual_candidate", ["P2","P1"], {}),
+                                   ("project_only", [], dict(work=None, revision=None)),
+                                   ("other_project", [], dict(project=None, work=None, revision=None))):
+            self.audit(kind, plans, **scope)
+            collector.collect(self.root)
+            row = self.report()["items"][0]
+            self.assertEqual((row["status"], row["reason"], row["plan"], row["clip"]), ("review",kind,None,None))
+            self.assertEqual([item["plan"] for item in row["candidates"]], plans)
+            self.assertNotIn("plans", row)
+            self.assertEqual(len(library.snapshot()[1][0].works[0].clips), 1)
+
+    def test_alternate_keeps_pins_and_never_supersedes_a_recorded_job(self):
+        collector.collect(self.root, pages(self.hg))
+        body = self.media["higgsfield"]
+        self.clip.update(group="take",provider="higgsfield",model="Seedance 2.5",
+                         source=dict(path=f"incoming/{self.hg['id']}.mp4",size=len(body),sha256=digest(body)))
+        self.mount()
+        old = library.base_catalog(self.local)[0].works[0]
+        pin = library.reference_key("one",old,old.clips[0])
+        for kind,plans in (("alternate",["P2"]), ("alternate",["P2","P3"]), ("edit_source",["P2"])):
+            self.audit(kind, plans)
+            collector.collect(self.root)
+            row = self.report()["items"][0]
+            self.assertEqual((row["reason"],row["plans"],row["clip"],row["take"]), (kind,plans,"existing",None))
+            work = library.snapshot()[1][0].works[0]
+            self.assertEqual(len(work.clips), 1)
+            self.assertEqual(library.reference_key("one",work,work.clips[0]),pin)
+            self.assertEqual(work.clips[0].display_plan, "P2" if len(plans)==1 else None)
+        self.inputs(self.assignments[:1])
+        collector.collect(self.root)
+        self.assertEqual(self.report()["items"][0]["reason"], "conflict")
 
     def test_same_length_corruption_blocks_link_and_playback(self):
         self.inputs(self.assignments[:1])

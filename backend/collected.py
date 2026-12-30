@@ -65,7 +65,48 @@ def job_key(provider, job):
     return sha256(f"pictal-result-v1/{provider}/{job}".encode()).hexdigest()
 
 
+class Resolution(library.Record):
+    """A private, versioned review of one immutable result. Never an approval."""
+    job_key: Digest
+    provider: library.Provider
+    model: library.ModelName
+    sha256: Digest
+    prompt_sha256: Digest | None
+    evidence_sha256: Digest
+    kind: Literal["shared", "edit_source", "alternate", "visual_candidate", "project_only", "other_project"]
+    project: library.Slug | None
+    work: library.Slug | None
+    revision: str | None
+    plans: list[library.ShotCode] = Field(max_length=32)
+
+    @property
+    def links(self):
+        return self.kind in ("shared", "edit_source", "alternate")
+
+    @model_validator(mode="after")
+    def scope(self):
+        scoped = self.kind in ("shared", "edit_source", "alternate", "visual_candidate")
+        if (bool(self.project) != (self.kind != "other_project")
+                or bool(self.work) != bool(self.revision) or (self.work and not self.project)
+                or (scoped and not self.work) or bool(self.plans) != scoped
+                or len(set(self.plans)) != len(self.plans)
+                or (self.kind == "shared" and len(self.plans) < 2)
+                or (self.links and self.model == "unknown")):
+            raise ValueError("Invalid review scope")
+        return self
+
+    def matches(self, entry):
+        return (self.job_key == entry.job_key and self.provider == entry.provider
+                and self.model == entry.model and self.sha256 == entry.source.sha256
+                and self.prompt_sha256 == entry.prompt_sha256)
+
+    def targets(self):
+        return [Shot(project=self.project, work=self.work, revision=self.revision, plan=p, take=None)
+                for p in self.plans]
+
+
 class Entry(Result):
+    resolution: Resolution | None = None
     shots: list[Shot]
     conflict: bool
     disputed: bool = False
@@ -107,12 +148,12 @@ def _display_model(model):
             "happywan": "HappyWan", "kling-4.5": "Kling 4.5"}.get(model, model)
 
 
-def _new_take(entry, shot):
-    title = " · ".join(x for x in (shot.plan, shot.take, entry.provider.capitalize(), entry.id[-6:]) if x)
+def _new_take(entry, plan, take, label):
+    title = " · ".join(x for x in (label, take, entry.provider.capitalize(), entry.id[-6:]) if x)
     return library.Clip(
         id=entry.id, group="take", title=library.Text(en=title, tr=title),
         description=library.Text(en="Linked from the local result archive.", tr="Yerel sonuç arşivinden eşlendi."),
-        provider=entry.provider, model=_display_model(entry.model), plan=shot.plan, take=shot.take,
+        provider=entry.provider, model=_display_model(entry.model), plan=plan, take=take,
         source=entry.source, width=entry.width, height=entry.height, fps=entry.fps, frames=entry.frames)
 
 
@@ -133,11 +174,35 @@ def _associate(entry, works, catalog, repeated, playable):
         if any((s.project, s.work) != (project, work.id) or (s.take and clip.take and s.take != clip.take)
                for s in shots):
             conflict = True
+    decision = entry.resolution
+    # A shared source needs the complete original, unnumbered set of assignments.
+    # An alternate cannot replace an explicit assignment, even in a later revision.
+    if decision:
+        targets = decision.targets()
+        scope = (decision.project, decision.work, decision.revision)
+        if (not decision.matches(entry) or entry.disputed
+                or (decision.work and scope not in works)
+                or (decision.project and not any(k[0] == decision.project for k in works))
+                or (original and (decision.project != project or
+                                  (decision.work and scope != (project, work.id, work.revision))))
+                or (decision.kind == "shared" and (len(entry.shots) != len(targets)
+                    or any(s not in entry.shots for s in targets) or (clip and (clip.plan or clip.take))))
+                or (decision.kind != "shared" and shots)):
+            conflict = True
+        elif decision.links:
+            shots = targets
+        elif not conflict:
+            project = decision.project
+            if decision.work:
+                work = works[scope]
+            reason = decision.kind
     scopes = {(s.project, s.work, s.revision, s.plan) for s in shots}
-    if (len(scopes) > 1 or len({s.take for s in shots if s.take}) > 1 or
-            any((s.project, s.work, s.revision) not in works for s in shots)):
+    if ((len(scopes) > 1 and not (decision and decision.links))
+            or len({s.take for s in shots if s.take}) > 1
+            or any((s.project, s.work, s.revision) not in works for s in shots)):
         conflict = True
     plan, take = None, None
+    extra = {}
     if conflict:
         reason = "conflict"
     elif shots:
@@ -146,27 +211,37 @@ def _associate(entry, works, catalog, repeated, playable):
         work = works[project, shot.work, shot.revision]
         plan, take = shot.plan, shot.take
         reason = "exact_job" if entry.shots else "catalog"
+        label = plan
+        if decision:
+            reason = decision.kind
+            extra["plans"] = decision.plans
+            label = " / ".join(decision.plans)
+            if len(decision.plans) > 1:
+                plan = take = None
         if clip is None:
             if any(c.id == entry.id for c in work.clips):
                 raise ValueError
-            clip = _new_take(entry, shot)
+            clip = _new_take(entry, plan, take, label)
             work.clips.append(clip)
         else:
-            # Present the new association separately from the data in existing review pins.
+            # Keep reference pins stable even if an unlabeled clip now has a target.
             clip._linked_plan, clip._linked_take = plan, take
             if not clip.plan:
-                clip.title = library.Text(en=f"{plan} · {clip.title.en}"[:2000], tr=f"{plan} · {clip.title.tr}"[:2000])
+                clip.title = library.Text(en=f"{label} · {clip.title.en}"[:2000],
+                                          tr=f"{label} · {clip.title.tr}"[:2000])
+    linked = bool(shots and not conflict)
     candidates = []
-    if plan is None:
-        for s in shots + entry.suggestions:
+    if not linked:
+        hints = decision.targets() if decision and not conflict else shots + entry.suggestions
+        for s in hints:
             if (s.project, s.work, s.revision) in works and s.suggestion() not in candidates:
                 candidates.append(s.suggestion())
-        if candidates and not conflict:
+        if candidates and not conflict and not decision:
             reason = "prompt_only"
     return dict(id=entry.id, provider=entry.provider, model=_display_model(entry.model), created=entry.created,
-                status="linked" if plan else "review", reason=reason, project=project,
+                status="linked" if linked else "review", reason=reason, project=project,
                 work=work.id if work else None, clip=clip.id if clip else None, plan=plan, take=take,
-                candidates=candidates, playable=playable)
+                candidates=candidates, playable=playable, **extra)
 
 
 def _playable(root, entry):
@@ -203,7 +278,8 @@ def project(root, projects, index, *, attach_only=False):
     archived = Counter()
     items = []
     for entry in index.items:
-        if attach_only and (not entry.shots or entry.conflict or entry.damaged):
+        has_target = entry.shots or (entry.resolution and entry.resolution.links)
+        if attach_only and (not has_target or entry.conflict or entry.damaged):
             continue
         playable = _playable(root, entry)
         if playable:

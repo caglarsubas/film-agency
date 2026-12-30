@@ -322,6 +322,35 @@ def _evidence(results, assignments, disputed, damaged):
     return sorted(entries, key=lambda e: (-e.created, e.id))
 
 
+def _apply_reviews(root, entries):
+    """Check private evidence before publishing only the scoped decision."""
+    decisions = _input(root, "resolutions.json", c.Resolution)
+    by_key = {d.job_key: d for d in decisions}
+    require(len(by_key) == len(decisions))
+    folder = root / "collection-input" / "evidence"
+    for entry in entries:
+        d = by_key.get(entry.job_key)
+        if d is None:
+            continue
+        path = folder / (d.evidence_sha256 + ".json")
+        try:
+            if (folder.is_symlink() or path.is_symlink() or not path.is_file()
+                    or path.stat().st_size > 1024 * 1024 or path.stat().st_uid != os.getuid()
+                    or path.stat().st_mode & 0o077):
+                raise ValueError
+            raw = path.read_bytes()
+            proof = json.loads(raw)
+            if (not d.matches(entry) or sha256(raw).hexdigest() != d.evidence_sha256
+                    or not isinstance(proof, dict)
+                    or proof.get("resolution") != d.model_dump(exclude={"evidence_sha256"})
+                    or any(not isinstance(proof.get(k), dict) or not proof[k] for k in ("history", "visual"))):
+                raise ValueError
+            entry.resolution = d
+        except (ValueError, OSError):
+            # One missing or changed proof must not suppress the rest of the archive.
+            entry.conflict = True
+
+
 def collect(root, pages=None):
     """Collect from read-only adapters, or recheck local receipts if pages is None."""
     prepare(root)
@@ -397,6 +426,7 @@ def _collect(root, pages):
                 results[entry.job_key] = c.Result(**entry.model_dump(include=set(c.Result.model_fields)))
     index = c.Index(version=1, providers=scans, checked_at=int(time.time()) if pages is not None or not previous
                     else previous.checked_at, items=_evidence(results, assignments, conflicts, damaged))
+    _apply_reviews(root, index.items)
     for entry in index.items:
         entry.daily_only = entry.job_key in daily
     require(len(index.model_dump_json().encode()) <= 32 * 1024 * 1024)

@@ -139,7 +139,7 @@ function Screen() {
   const {t} = useLanguage()
   const videos = hash === '#pilot-videos'
   const archive = hash === '#archived-takes'
-  const collected = /^#collected(\/(review|linked|conflicts))?$/.test(hash)
+  const collected = /^#collected(\/(review|linked|conflicts|shared|alternates|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
   const submission = hash === '#work=demo-D01-S04'
   if (!videos && !archive && !collected && !hash.startsWith('#work=')) return <Library><Studio/></Library>
   return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>

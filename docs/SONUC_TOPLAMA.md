@@ -38,7 +38,7 @@ Alternatif olarak sayfa dizisini `.venv/bin/python -B -m araclar.collect_results
 | `project`, `work`, `revision`, `plan`, `take` | Katalogdaki geçerli yapım, çalışma ve sürüm ile belgelenmiş plan ve varsa deneme kodu. Bilinmeyen deneme `null` kalır. |
 | `sha256`, `prompt_sha256` | Bağımsız kaynak kaydından video baytlarının veya o işe gönderilen tam UTF-8 istemin özeti. Eksik alan `null` olmalıdır. En az biri gerekir. İkisi de varsa ikisi de doğrulanır. |
 
-Yalnız benzersiz, çelişkisiz iş kanıtı veya birebir aynı videoyu etiketleyen tek bir katalog planı eşleşir. Aynı deneme koduna farklı dosyalar bağlanıyorsa, sürüm değişmişse veya birden çok plan varsa sonuç incelemede kalır. Aynı istem başka bir iş için tek başına öneri verir. Zaman, dosya adı, sıra, görüntü benzerliği ve sağlayıcı adıyla plan atanmaz. Yeni eşleşmeler özgün plan kayıtlarını, işaretleri, insan kararlarını ve referans kimliklerini değiştirmeden gösterilir.
+Ek inceleme olmadan yalnız benzersiz, çelişkisiz iş kanıtı veya birebir aynı videoyu etiketleyen tek bir katalog planı eşleşir. Aynı deneme koduna farklı dosyalar bağlanıyorsa, sürüm değişmişse veya birden çok plan varsa sonuç incelemede kalır. Aynı istem başka bir iş için tek başına öneri verir. Zaman, dosya adı, sıra, görüntü benzerliği ve sağlayıcı adıyla plan atanmaz. Yeni eşleşmeler özgün plan kayıtlarını, işaretleri, insan kararlarını ve referans kimliklerini değiştirmeden gösterilir.
 
 Belgelenmiş kaynak kaydı düzeltildiğinde aşağıdaki komut yalnız yerel arşivi kontrol eder. Yeni günlük taslakları da tanır. Uzak tarama zamanını ileri almaz. Sonra Studio'da **Refresh local report** seçin. Eksik veya bozuk makbuzlar incelenmelidir. Dosya içeriği değişirse oynatma engellenir. Geçmişi ve kontrol sonuçlarını [API, CLI ve MCP ile de okuyabilirsiniz](PROGRAMATIK_ERISIM.md#toplanan-videolar).
 
@@ -46,3 +46,13 @@ Belgelenmiş kaynak kaydı düzeltildiğinde aşağıdaki komut yalnız yerel ar
 umask 077
 .venv/bin/python -B -m araclar.collect_results --reconcile
 ```
+
+## Kurgu kanıtıyla yeniden eşleme
+
+Yerel inceleme asıl defterleri değiştirmez. [Ortak kaynaklar](http://127.0.0.1:8777/#collected/shared) için kurgu aralıkları, görüntü katmanları ve önceki sürümler kontrol edilir. Aynı çalışma ve sürümdeki numarasız denemelerin **tam plan kümesi** defterle uyuşmalıdır. Kaynağın birden çok kullanımı tek video olarak kalır. Bir planda görülen detay, videonun tüm kadrajının seçildiğini göstermez.
+
+[Kurgu kaynakları](http://127.0.0.1:8777/#collected/sources) bağımsız kurgu kayıtlarıyla, [alternatifler](http://127.0.0.1:8777/#collected/alternates) ise hedef plan kayıtları ve görüntülerle doğrulanır. Yeni bağlantılar için API, CLI ve MCP aynı `plans` listesini döndürür. Tek planda `plan` bu kodu gösterir. Birden çok planda `plan` ve `take` boş kalır.
+
+[Görsel adaylar](http://127.0.0.1:8777/#collected/candidates) içinde aynı çalışmanın kayıtlı planına ait bir video varsa **Compare** ile yan yana oynatın. [Yalnız yapımı bilinenler](http://127.0.0.1:8777/#collected/project-only), [katalog dışı işler](http://127.0.0.1:8777/#collected/other-project) ve [eşleşmeyenler](http://127.0.0.1:8777/#collected/unmatched) incelemede kalır.
+
+Yerel araç, yalnız sahibinin okuyabildiği `collection-input/resolutions.json` dizisini kabul eder. Her satır `backend.collected.Resolution` sözleşmesine uyar. Kanıt dosyası `collection-input/evidence/<evidence_sha256>.json` yolundadır. `resolution` anahtarında özet alanı hariç aynı karar, `history` içinde defter ve oturum bulguları, `visual` içinde kare karşılaştırmaları yer alır. Yalnızca denetlenmiş kanıt girin. Araç karar ile kanıtın bütünlüğünü ve video kimliğini denetler. Görüntü değerlendirmesini kendiliğinden tekrarlamaz. Geçersiz veya eksik kanıt bir sonraki yerel eşlemede çelişki olarak görünür. Ayrıntılı kanıtlar istemcilere verilmez.

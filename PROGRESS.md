@@ -1,8 +1,14 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T22:50:18+08:00
+Son güncelleme • 2026-12-30T23:04:17+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+
+## M3 • Geçmiş planları doğrulama
+
+- [Sonuç arşivi](docs/SONUC_TOPLAMA.md#kurgu-kanıtıyla-yeniden-eşleme) ortak kurgu kaynağını hedeflenen alternatiften ayırıyor. Birden çok plan tek videoya bağlanabiliyor. Eski inceleme kimlikleri korunuyor.
+- Özel defter, video, sürüm ve kanıt özetleri birlikte doğrulanıyor. Kararsız planlar iki dilde filtreleniyor. Aynı planın kayıtlı örneği varsa iki video karşılaştırılabiliyor.
+- 14 toplama testi, CLI şema denetimi, yerel tarayıcı testi ve arayüz derlemesi geçti. Özel kayıtların eşlenmesi ve eski kurgu sürümlerinin karşılaştırılması sürüyor. Üretim kapalı.
 
 ## Aşamalar
 

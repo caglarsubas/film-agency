@@ -40,8 +40,90 @@ def collection(root, codec):
     return entries
 
 
+def review_projection(report):
+    """Exercise extended result states without adding private evidence to a fixture."""
+    north, candidate, south = report["items"]
+    a = dict(project="p01", work="s04", plan="P03")
+    b = dict(project="p02", work="s04", plan="P04")
+    # Include tempting references from a different work, a different project,
+    # shared lineage and an alternate. None can stand in for a confirmed job.
+    candidate.update(reason="visual_candidate", candidates=[
+        a, b, dict(a, work="s06"), dict(a, project="p02"), dict(a, plan="P05"), dict(a, plan="P06"),
+    ])
+    south.update(**b, candidates=[], reason="catalog", status="linked")
+    for reason, plans in (("shared", ["P05", "P07"]), ("alternate", ["P06"]), ("edit_source", ["P08", "P09"])):
+        report["items"].append(dict(north, id="test-" + reason, reason=reason, plans=plans,
+                                    take=None, plan=plans[0] if len(plans) == 1 else None, playable=False))
+    for reason in ("project_only", "other_project"):
+        report["items"].append(dict(candidate, id="test-" + reason, reason=reason, candidates=[],
+                                    project="p01" if reason == "project_only" else None, work=None, playable=False))
+    return report
+
+
 @skipUnless(os.getenv("FILM_TEST_SOCKET"), "Use backend.local test with a disposable PostgreSQL cluster.")
 class CollectedBrowserTests(TestCase):
+    def check_comparisons(self, page, origin, report):
+        from playwright.sync_api import expect
+
+        # Only the expanded list response is simulated. Both players use the
+        # actual local media endpoint and the same read-only network guard.
+        projected = review_projection(report)
+        north, candidate, south = projected["items"][:3]
+        page.route(origin + "/api/collected", lambda r: r.fulfill(json=projected) if r.request.method == "GET"
+                   else r.fallback())
+        page.set_viewport_size({"width": 1360, "height": 900})
+        page.goto(origin + "/#collected/shared")
+        page.reload()
+        detail = page.locator("[data-collection-detail]")
+        select = page.locator("[data-collection-match]")
+        expect(select).to_have_value("shared")
+        expect(detail).to_contain_text("North · S04 · P05, P07")
+        expect(detail).to_contain_text("earlier version")
+        expect(page.locator('[data-collection-filter="linked"]')).to_have_attribute("aria-pressed", "true")
+        select.select_option("alternate")
+        expect(page).to_have_url(origin + "/#collected/alternates")
+        expect(detail).to_contain_text("North · S04 · P06")
+        expect(detail).to_contain_text("not selected")
+        select.select_option("edit_source")
+        expect(detail).to_contain_text("North · S04 · P08, P09")
+        expect(detail).to_contain_text("Documented edit source")
+        page.locator('[data-collection-filter="all"]').click()
+        select.select_option("visual_candidate")
+        expect(page).to_have_url(origin + "/#collected/candidates")
+        page.reload()
+        expect(select).to_have_value("visual_candidate")
+        expect(page.locator('[data-collection-filter="review"]')).to_have_attribute("aria-pressed", "true")
+        page.locator('[data-collection-provider="brioi"]').click()
+        buttons = page.locator("[data-collection-candidates] button")
+        expect(buttons).to_have_count(2)
+        videos = detail.locator("video")
+        expect(videos).to_have_count(1)
+        expect(videos.first).to_have_attribute("src", "/api/collected/clips/" + candidate["id"])
+        reference = detail.locator("[data-collection-reference] video")
+        for i, target in enumerate((north, south)):
+            buttons.nth(i).click()
+            expect(videos).to_have_count(2)
+            expect(reference).to_have_attribute("src", "/api/collected/clips/" + target["id"])
+            expect(reference).to_have_js_property("paused", True)
+            reference.evaluate("async v => { v.muted = true; await v.play(); v.pause() }")
+            expect(reference).to_have_js_property("error", None)
+            self.assertGreater(reference.bounding_box()["x"], videos.first.bounding_box()["x"])
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.get_by_role("button", name="TR", exact=True).click()
+        expect(detail).to_contain_text("Referans · South · P04")
+        expect(buttons.nth(1)).to_have_text("Karşılaştırmayı kapat")
+        self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        buttons.nth(1).click()
+        expect(videos).to_have_count(1)
+        select.select_option("project_only")
+        expect(detail).to_contain_text("North")
+        expect(detail).to_contain_text("Yapım biliniyor")
+        select.select_option("other_project")
+        expect(detail).to_contain_text("Katalog dışı")
+        select.select_option("conflict")
+        expect(page).to_have_url(origin + "/#collected/conflicts")
+        expect(page.locator("[data-collected]")).to_contain_text("Bu filtrelere uygun video yok.")
+
     def test_local_review_and_actual_video_per_provider(self):
         try:
             from playwright.sync_api import Error, expect, sync_playwright
@@ -148,6 +230,8 @@ class CollectedBrowserTests(TestCase):
             page.locator('[data-collection-filter="linked"]').click()
             expect(page.locator("[data-collected]")).to_contain_text("Bu filtrelere uygun video yok.")
             expect(player).to_have_count(0)
+            page.get_by_role("button", name="EN", exact=True).click()
+            self.check_comparisons(page, origin, reply.value.json())
             context.close()
         self.assertEqual(blocked, [])
         self.assertEqual(errors, [])

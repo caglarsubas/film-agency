@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowClockwiseIcon, CaretLeftIcon, CaretRightIcon, LinkIcon, FlagIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, CaretLeftIcon, CaretRightIcon, ColumnsIcon, LinkIcon, FlagIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { useResource } from './api'
 import { names, providers, type Provider } from './comparisonLabels'
 import { useLanguage } from './language'
@@ -10,11 +10,12 @@ type Scan = {
   provider:Provider; seen:number; archived:number; failed:number
   status:'complete'|'partial'|'known_only'|'not_configured'|'unauthorized'|'unavailable'|'unsupported'
 }
-type Shot = {project:string|null; work:string|null; plan:string|null; take?:string|null}
+type Shot = {project:string|null; work:string|null; plan:string|null; plans?:string[]; take?:string|null}
 type Result = Shot & {
   id:string; provider:Provider; model:string; created:number; playable:boolean
   status:'linked'|'review'; candidates:Shot[]; clip:string|null
   reason:'exact_job'|'catalog'|'reference'|'prompt_only'|'conflict'|'no_match'|'missing_shot'
+    |'shared'|'alternate'|'edit_source'|'visual_candidate'|'project_only'|'other_project'
 }
 type Report = {allowed:false; checked_at:number; providers:Scan[]; items:Result[]}
 
@@ -57,9 +58,11 @@ function Preview({item,label}:{item:Result; label:string}) {
     preload="metadata" src={'/api/collected/clips/'+encodeURIComponent(item.id)} onError={()=>setFailed(true)}/>
 }
 
-function Results({items,catalog}:{items:Result[]; catalog?:Catalog}) {
+function Results({items,all,catalog}:{items:Result[]; all:Result[]; catalog?:Catalog}) {
   const {t,language} = useLanguage()
   const [selection,choose] = useState('')
+  const [referenceId,compare] = useState('')
+  const select = (id:string) => { choose(id); compare('') }
   const list = useRef<HTMLDivElement>(null)
   const index = Math.max(items.findIndex(i=>i.id===selection),0)
   const current = items[index]
@@ -75,8 +78,10 @@ function Results({items,catalog}:{items:Result[]; catalog?:Catalog}) {
   const stamp = (item:Result)=>item.created ? date.format(item.created*1000) : t('Date unknown','Tarih bilinmiyor')
   const labels = new Map(catalog?.projects.flatMap(p=>p.works.map(w=>[p.id+'/'+w.id,
     p.title+(p.works.length>1 ? ' · '+w.title : '')] as const)))
-  const shot = ({project, work, plan, take}:Shot) => [
-    labels.get(project+'/'+work) ?? [project,work].filter(Boolean).join(' · '),plan,take
+  const projects = new Map(catalog?.projects.map(p=>[p.id,p.title]))
+  const shot = ({project, work, plan, plans, take}:Shot) => [
+    labels.get(project+'/'+work) ?? [project && (projects.get(project) ?? project),work].filter(Boolean).join(' · '),
+    plans?.length ? plans.join(', ') : plan,take
   ].filter(Boolean).join(' · ')
   const reasons = {
     exact_job:t('Matched the recorded provider job.','Kayıtlı sağlayıcı işiyle eşleşti.'),
@@ -85,45 +90,92 @@ function Results({items,catalog}:{items:Result[]; catalog?:Catalog}) {
     prompt_only:t('Only the prompt matches. Check the suggested shot.','Yalnızca istem eşleşiyor. Önerilen planı kontrol edin.'),
     conflict:t('Conflicting matches. Check the shot before linking.','Eşleşmeler çelişiyor. Bağlamadan önce planı kontrol edin.'),
     no_match:t('No reliable shot match.','Güvenilir plan eşleşmesi yok.'),
-    missing_shot:t('The shot is missing from the record.','Kayıtta plan bilgisi eksik.')
+    missing_shot:t('The shot is missing from the record.','Kayıtta plan bilgisi eksik.'),
+    shared:t('These shots share a documented source. It may have supplied only a layer or an earlier version.',
+      'Bu planların ortak kaynağı belgelenmiş. Yalnızca bir katmanda veya önceki bir sürümde kullanılmış olabilir.'),
+    edit_source:t('The edit records identify this video as a source for the listed shots. It may supply only one layer.',
+      'Kurgu kayıtlarında bu video, belirtilen planların kaynağı olarak geçiyor. Yalnızca bir katmanda kullanılmış olabilir.'),
+    alternate:t('The intended shots are verified. Selection for the cut is a separate decision.',
+      'Hedef planlar doğrulandı. Kurgu için seçim ayrı bir karardır.'),
+    visual_candidate:t('The images suggest a possible match. Check the suggested shots before linking.',
+      'Görüntüler olası bir eşleşmeye işaret ediyor. Bağlamadan önce önerilen planları kontrol edin.'),
+    project_only:t('The project is known. The shot still needs review.',
+      'Yapım biliniyor. Planın incelenmesi gerekiyor.'),
+    other_project:t('This video belongs to a project outside the current catalog.',
+      'Bu video mevcut katalogda bulunmayan bir yapıma ait.')
   }
   const status = {review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
+  const kind:Partial<Record<Result['reason'],string>> = {
+    shared:t('Shared source','Ortak kaynak'), alternate:t('Alternate','Alternatif'),
+    edit_source:t('Documented edit source','Belgelenmiş kurgu kaynağı'),
+    visual_candidate:t('Visual match to review','Görsel eşleşme incelenecek'),
+    project_only:t('Project only','Yalnızca yapım'), other_project:t('Outside catalog','Katalog dışı')
+  }
+  const badge = (item:Result) => kind[item.reason] ?? status[item.status]
   const title = (item:Result)=>names[item.provider]+' · '+item.model
+  // Search the whole report, even when the user filters the review queue by provider.
+  const candidates = current.candidates.map(c=>{
+    const reference = current.playable && c.project && c.work && c.plan ? all.find(r=>
+      r.status==='linked' && r.playable && (r.reason==='exact_job' || r.reason==='catalog') &&
+      r.project===c.project && r.work===c.work && r.plan===c.plan && r.id!==current.id) : undefined
+    return {candidate:c,reference}
+  })
+  const reference = candidates.find(c=>c.reference?.id===referenceId)?.reference
   return <section className="viewer mt-4 [overflow-wrap:anywhere]">
     <div data-collection-detail className="min-w-0">
-      <Preview key={current.id} item={current} label={title(current)+' · '+stamp(current)}/>
+      <div className={reference ? 'grid gap-3 sm:grid-cols-2' : undefined}>
+        <figure className="min-w-0">
+          <Preview key={current.id} item={current} label={title(current)+' · '+stamp(current)}/>
+          {reference && <figcaption className="mt-2 text-sm">{t('Under review','İncelenen video')} · {title(current)}</figcaption>}
+        </figure>
+        {reference && <figure data-collection-reference className="min-w-0">
+          <Preview key={reference.id} item={reference} label={t('Reference','Referans')+' · '+shot(reference)}/>
+          <figcaption className="mt-2 text-sm">
+            <span className="block font-medium text-accent">{t('Reference','Referans')} · {shot(reference)}</span>
+            {title(reference)}
+          </figcaption>
+        </figure>}
+      </div>
       <div className="row mt-3 flex-wrap justify-between">
         <h2>{title(current)}</h2>
         <div className="row shrink-0">
           <button className="secondary size-11 p-0" disabled={!index} aria-label={t('Previous video','Önceki video')}
-            onClick={()=>choose(items[index-1].id)}><CaretLeftIcon/></button>
+            onClick={()=>select(items[index-1].id)}><CaretLeftIcon/></button>
           <span className="numbers text-sm">{index+1} / {items.length}</span>
           <button className="secondary size-11 p-0" disabled={index===items.length-1} aria-label={t('Next video','Sonraki video')}
-            onClick={()=>choose(items[index+1].id)}><CaretRightIcon/></button>
+            onClick={()=>select(items[index+1].id)}><CaretRightIcon/></button>
         </div>
       </div>
       <p className="note numbers text-sm">{stamp(current)}</p>
       <div aria-live="polite" className="mt-4 space-y-1 border-t border-silver pt-3">
         <p className="row font-medium text-accent">
-          {current.status==='linked' ? <LinkIcon/> : <FlagIcon/>}{status[current.status]}
+          {current.status==='linked' ? <LinkIcon/> : <FlagIcon/>}{badge(current)}
         </p>
         {shot(current) && <p>{shot(current)}</p>}
         <p className="note" data-collection-reason={current.reason}>{reasons[current.reason]}</p>
         {current.candidates.length>0 && <div data-collection-candidates className="pt-2">
           <h3>{t('Suggested shots','Önerilen planlar')}</h3>
-          <ul className="list-inside list-disc">{current.candidates.map((c,i)=><li key={i}>{shot(c)}</li>)}</ul>
+          <ul className="divide-y divide-silver">{candidates.map(({candidate,reference:ref},i)=>
+            <li className="row flex-wrap justify-between py-2" key={i}>
+              <span>{shot(candidate)}</span>
+              {ref ? <button className="secondary text-sm" aria-pressed={ref.id===referenceId}
+                aria-label={t('Compare','Karşılaştır')+' · '+shot(candidate)}
+                onClick={()=>compare(ref.id===referenceId ? '' : ref.id)}>
+                <ColumnsIcon/>{ref.id===referenceId ? t('Close comparison','Karşılaştırmayı kapat') : t('Compare','Karşılaştır')}
+              </button> : <span className="note text-sm">{t('Comparison unavailable','Karşılaştırma yapılamıyor')}</span>}
+            </li>)}</ul>
         </div>}
       </div>
     </div>
     <div className="reels">
       <div className="reel-list" ref={list} role="group" aria-label={t('Videos','Videolar')}>
         {items.map((item,i)=><button key={item.id} data-collection-result={item.status} aria-pressed={item.id===current.id}
-          onClick={()=>choose(item.id)}>
+          onClick={()=>select(item.id)}>
           {item.status==='review' ? <FlagIcon size={19}/> : <LinkIcon size={19}/>}
           <span className="min-w-0">
             <span className="block">{shot(item) || title(item)}</span>
             <span className="block text-xs text-ink/75">{shot(item) ? names[item.provider]+' · ' : ''}{stamp(item)}</span>
-            <span className="block text-xs">{status[item.status]}{!item.playable && ' · '+t('Unavailable','Erişilemiyor')}</span>
+            <span className="block text-xs">{badge(item)}{!item.playable && ' · '+t('Unavailable','Erişilemiyor')}</span>
           </span>
           <span className="numbers text-xs">{i+1}</span>
         </button>)}
@@ -138,19 +190,29 @@ export default function Collected({route}:{route:string}) {
   const catalog = useResource<Catalog>('/api/library')
   const [provider,selectProvider] = useState<Provider|'all'>('all')
   const [project,selectProject] = useState('')
-  const filter = route==='#collected/linked' ? 'linked' : route==='#collected' ? 'all' : 'review'
-  const [reason,selectReason] = useState('')
-  useEffect(()=>{if (filter!=='review') selectReason('')},[filter])
+  const reasons:Record<Result['reason'],[Result['status'],string,string]> = {
+    conflict:['review','conflicts',t('Conflicting evidence','Çelişkili kanıtlar')],
+    visual_candidate:['review','candidates',t('Visual candidates','Görsel adaylar')],
+    project_only:['review','project-only',t('Project only','Yalnızca yapım')],
+    other_project:['review','other-project',t('Outside catalog','Katalog dışı')],
+    prompt_only:['review','prompt',t('Prompt only','Yalnızca istem')],
+    missing_shot:['review','unknown',t('Shot unknown','Plan belirsiz')],
+    no_match:['review','unmatched',t('No match','Eşleşme yok')],
+    shared:['linked','shared',t('Shared sources','Ortak kaynaklar')],
+    alternate:['linked','alternates',t('Alternates','Alternatifler')],
+    edit_source:['linked','sources',t('Edit sources','Kurgu kaynakları')],
+    exact_job:['linked','jobs',t('Recorded jobs','Kayıtlı işler')],
+    catalog:['linked','catalog',t('Catalog matches','Katalog eşleşmeleri')],
+    reference:['linked','references',t('Shot references','Plan referansları')]
+  }
+  const slug = route.split('/')[1]
+  const match = Object.entries(reasons).find(([,value])=>value[1]===slug)
+  const filter = match?.[1][0] ?? (slug==='linked' ? 'linked' : slug==='review' ? 'review' : 'all')
   const data = report.data
-  const selectedReason = route==='#collected/conflicts' ? 'conflict' : reason
+  const selectedReason = match?.[0] ?? ''
   const items = data?.items.filter(i=>(provider==='all' || i.provider===provider) && (!project ||
     (project==='-' ? !i.project : i.project===project || i.candidates.some(c=>c.project===project)))) ?? []
-  const visible = items.filter(i=>(filter==='all' || i.status===filter) &&
-    (filter!=='review' || !selectedReason || i.reason===selectedReason))
-  const reasons = {
-    conflict:t('Conflicting evidence','Çelişkili kanıtlar'), prompt_only:t('Prompt only','Yalnızca istem'),
-    missing_shot:t('Shot unknown','Plan belirsiz'), no_match:t('No match','Eşleşme yok')
-  }
+  const visible = items.filter(i=>(filter==='all' || i.status===filter) && (!selectedReason || i.reason===selectedReason))
   const filters = {all:t('All','Tümü'),review:t('Needs review','İnceleme bekliyor'),linked:t('Linked','Eşleşti')}
   return <article data-collected>
     <div className="row mt-6 flex-wrap justify-between gap-4">
@@ -178,34 +240,35 @@ export default function Collected({route}:{route:string}) {
           <div className="row flex-wrap justify-between gap-3">
           <div className="reel-filters" role="group" aria-label={t('Shot assignment','Plan ataması')}>
             {(['all','review','linked'] as const).map(key=><button key={key} className="min-h-11" data-collection-filter={key}
-              aria-pressed={filter===key} onClick={()=>{selectReason(''); window.location.hash=key==='all' ? 'collected' : 'collected/'+key}}>
+              aria-pressed={filter===key} onClick={()=>{window.location.hash=key==='all' ? 'collected' : 'collected/'+key}}>
               {filters[key]} <span className="numbers">{key==='all' ? items.length : items.filter(i=>i.status===key).length}</span>
             </button>)}
           </div>
-          <div className="row max-w-full flex-wrap gap-2">
+          <div className="grid w-full max-w-full gap-2 sm:w-auto sm:grid-cols-2">
             <select className="max-w-full sm:max-w-64" value={project} aria-label={t('Project','Yapım')}
               onChange={e=>selectProject(e.target.value)}>
               <option value="">{t('All projects','Tüm yapımlar')}</option>
               {catalog.data?.projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
               <option value="-">{t('Unassigned','Atanmamış')}</option>
             </select>
-            {filter==='review' && <select className="max-w-full" value={selectedReason}
-              aria-label={t('Review reason','İnceleme nedeni')} onChange={e=>{
-                const value=e.target.value
-                if (value==='conflict') {selectReason(''); window.location.hash='collected/conflicts'}
-                else {
-                  if (route==='#collected/conflicts') window.location.hash='collected/review'
-                  selectReason(value)
-                }
+            <select className="max-w-full sm:max-w-72" value={selectedReason} data-collection-match
+              aria-label={filter==='review' ? t('Review reason','İnceleme nedeni') : t('Match type','Eşleşme türü')}
+              onChange={e=>{
+                const value=e.target.value as Result['reason']|''
+                const next=value ? reasons[value][1] : filter
+                window.location.hash=next==='all' ? 'collected' : 'collected/'+next
               }}>
-              <option value="">{t('All reasons','Tüm nedenler')}</option>
-              {Object.entries(reasons).map(([key,label])=><option key={key} value={key}>
-                {label} · {items.filter(i=>i.reason===key).length}
-              </option>)}
-            </select>}
+              <option value="">{filter==='review' ? t('All reasons','Tüm nedenler') : t('All match types','Tüm eşleşme türleri')}</option>
+              {(['review','linked'] as const).map(group=>(filter==='all' || filter===group) &&
+                <optgroup key={group} label={filters[group]}>
+                  {Object.entries(reasons).map(([key,[status,,label]])=>status===group && <option key={key} value={key}>
+                    {label} · {items.filter(i=>i.reason===key).length}
+                  </option>)}
+                </optgroup>)}
+            </select>
           </div>
           </div>
-          <Results key={[provider,filter,project,selectedReason].join('/')} items={visible} catalog={catalog.data}/>
+          <Results key={[provider,filter,project,selectedReason].join('/')} items={visible} all={data.items} catalog={catalog.data}/>
         </>}
       </>}
   </article>

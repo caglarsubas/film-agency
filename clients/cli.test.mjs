@@ -101,7 +101,14 @@ test('collected validates local provider results, review candidates and the empt
     status:'review',reason:'missing_shot',plan:null,take:null,candidates:[shot],playable:false}
   const report={allowed:false,checked_at:1780001000,providers,items:[linked,pending]}
   const changed=fields=>({...report,items:[{...linked,...fields},pending]})
-  const invalid=[null,{...empty,items:[linked]},{...report,allowed:true},{...report,checked_at:-1},
+  const shared={reason:'shared',plans:['P01','P02'],plan:null,take:null}
+  const audited=[changed(shared), changed({...shared,reason:'alternate',plans:['P01'],plan:'P01'}),
+    changed({...shared,reason:'edit_source'}),changed({status:'review',reason:'visual_candidate',plan:null,take:null,candidates:[shot]})]
+  const invalid=[changed({...shared,plans:['P01']}),changed({...shared,plans:['P01','P01']}),
+    changed({...shared,plan:'P01'}),changed({...shared,plans:['P01','bad path']}),
+    changed({...shared,reason:'alternate',plans:['P02'],plan:'P01'}),changed({...shared,playable:false}),
+    changed({...shared,status:'review',reason:'other_project'}),changed({plans:['P01']}),
+    null,{...empty,items:[linked]},{...report,allowed:true},{...report,checked_at:-1},
     {...report,providers:providers.slice(1)},{...report,providers:[providers[0],providers[0],providers[2]]},
     {...report,providers:[{...providers[0],status:'other'},...providers.slice(1)]},
     {...report,providers:[{...providers[0],seen:'1'},...providers.slice(1)]},
@@ -109,7 +116,7 @@ test('collected validates local provider results, review candidates and the empt
     changed({id:'opaque-job'}),changed({plan:'../test'}),changed({plan:null}),changed({status:'review'}),
     changed({model:'private.invalid'}),changed({project:'https://example.invalid'}),changed({reason:'unknown'}),
     changed({candidates:[null]}),changed({candidates:[{...shot,plan:'not a code'}]}),changed({prompt:'private'})]
-  const replies=[empty,report,...invalid]
+  const replies=[empty,report,...audited,...invalid]
   const server=createServer((req,res)=>{
     assert.equal(req.method,'GET')
     assert.equal(req.url,'/api/collected')
@@ -120,7 +127,7 @@ test('collected validates local provider results, review candidates and the empt
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
   const read=()=>run(['collected'],server.address().port)
-  for(const data of [empty,report]) {
+  for(const data of [empty,report,...audited]) {
     const result=await read()
     assert.equal(result.status,0)
     assert.deepEqual(JSON.parse(result.out),data)
