@@ -12,6 +12,7 @@ import re
 # A credential can be attached to exactly one host and path per provider.
 _ENDPOINTS = {
     ("brioi", "/en/pricing/data.json", False): "brioi.com",
+    ("brioi", "/api/pricing", False): "vip.brioi.com",
     ("brioi", "/v1/models", True): "vip.brioi.com",
     ("loopling", "/v1/models/kling-4.5", False): "loopling.ai",
     ("loopling", "/v1/me", True): "loopling.ai",

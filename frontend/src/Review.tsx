@@ -45,7 +45,7 @@ interface AccessReport {
     access: 'verified' | 'authenticated' | 'unverified' | 'denied'
     catalog: 'listed' | 'unknown' | 'missing'
     price_usd: string | null
-    price_scope: 'public' | 'unknown'
+    price_scope: 'public' | 'account_rate' | 'unknown'
     reason: string
     allowed: false
   }>
@@ -70,8 +70,12 @@ function matchesPilot(report: AccessReport, pilot: Pilot) {
         (row.access === 'verified') !== (row.reason === 'unlimited_covered') ||
         (row.access === 'verified' && row.catalog !== 'listed'))) return false
     if (row.provider === 'loopling' && row.access === 'verified') return false
+    const accountRate = row.price_scope === 'account_rate'
+    if (accountRate !== (row.reason === 'account_rate')) return false
+    if (accountRate && !((row.provider === 'brioi' && row.access === 'verified') ||
+        (row.provider === 'loopling' && row.access === 'authenticated'))) return false
     return row.price_usd === null ? row.price_scope === 'unknown' :
-      row.price_scope === 'public' && row.catalog === 'listed' && typeof row.price_usd === 'string' &&
+      (row.price_scope === 'public' || accountRate) && row.catalog === 'listed' && typeof row.price_usd === 'string' &&
       /^(?:0|[1-9]\d{0,4})(?:\.\d{1,12})?$/.test(row.price_usd) && Number(row.price_usd) > 0
   })
 }
@@ -109,12 +113,17 @@ function AccessSummary({report}: {report: AccessReport}) {
             : access[row.access]} · {catalog[row.catalog]}</dd>
           {row.reason === 'pilot_unsupported' && <dd>{t('Pilot settings unsupported.', 'Pilot ayarları desteklenmiyor.')}</dd>}
           {row.reason === 'model_unavailable' && <dd>{t('Model unavailable.', 'Model kullanılamıyor.')}</dd>}
-          {row.price_usd && <dd className="numbers">{t('Public price for 5 s', '5 sn için genel fiyat')} · {
+          {row.price_usd && <dd className="numbers">{row.price_scope === 'account_rate'
+            ? t('Account rate for 5 s', '5 sn için hesap tarifesi')
+            : t('Public price for 5 s', '5 sn için genel fiyat')} · {
             t(row.price_usd, row.price_usd.replace('.', ','))} USD</dd>}
           {row.provider !== 'higgsfield' && !row.price_usd && <dd>{t('Public price unavailable.', 'Genel fiyat bilinmiyor.')}</dd>}
         </div>)}
       </dl>
-      {report.items.some(item => item.price_usd) && <p>{t('Account rates may differ.', 'Hesaba özel tarife farklı olabilir.')}</p>}
+      {report.items.some(item => item.price_scope === 'public') && <p>{t('Account rates may differ from public prices.',
+        'Hesap tarifesi genel fiyattan farklı olabilir.')}</p>}
+      {report.items.some(item => item.price_scope === 'account_rate') && <p>{t('A separate quote is still required.',
+        'Ayrıca fiyat teklifi gerekiyor.')}</p>}
     </>}
   </div>
 }
@@ -153,7 +162,7 @@ function PilotPreview({modes}: {modes: Record<string, string>}) {
   }
   const fresh = typeof access === 'object' && access.state === 'fresh' ? access.items : []
   const reasons: Record<string, string> = {
-    pilot_panel_binding_required: t('The pilot needs a panel record.', 'Pilotun panel kaydıyla eşleşmesi gerekiyor.'),
+    pilot_panel_binding_required: t('The pilot needs a current shooting release.', 'Pilot için güncel çekim kararı gerekiyor.'),
     live_status_and_preflight_required: t('A current decision and a preflight check are required.', 'Güncel karar ve işleme özel ön kontrol gerekiyor.'),
     live_transport_disabled: t('Live generation is disabled.', 'Canlı üretim kapalı.'),
     generation_not_authorized: t('Generation is not authorized.', 'Üretim izni yok.'),
@@ -171,7 +180,7 @@ function PilotPreview({modes}: {modes: Record<string, string>}) {
       if ((code === 'catalog_unverified' && row?.catalog === 'listed') ||
           (code === 'account_entitlement_unverified' && row?.access === 'verified') ||
           (code === 'unlimited_unverified' && row?.access === 'verified' && row.reason === 'unlimited_covered')) continue
-      const reason = code === 'pricing_unverified' && row?.price_scope === 'public' ? 'account_quote_required' : code
+      const reason = code === 'pricing_unverified' && row?.price_usd ? 'account_quote_required' : code
       blockers.set(reason, [...(blockers.get(reason) ?? []), provider(variant.provider)])
     }
   }
@@ -193,7 +202,7 @@ function PilotPreview({modes}: {modes: Record<string, string>}) {
     <details data-provider-access onToggle={e => { if (e.currentTarget.open) void readAccess() }}>
       <summary className="row min-h-11 font-medium hover:text-accent">
         <MagnifyingGlassIcon size={18} className="shrink-0"/>
-        {t('Provider access and public prices', 'Sağlayıcı erişimi ve genel fiyatlar')}
+        {t('Provider access and pricing', 'Sağlayıcı erişimi ve fiyatlar')}
         <CaretDownIcon size={16} className="caret ml-auto shrink-0"/>
       </summary>
       <div aria-live="polite" className="space-y-2 pb-3">

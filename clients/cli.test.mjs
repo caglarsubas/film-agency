@@ -44,7 +44,15 @@ test('access reads only the local report and refuses unexpected fields or permis
     checked_at:new Date().toISOString().slice(0,19)+'+00:00',network:false,allowed:false,
     max_live_spend_usd:'0',items:[row,publicRate,account]}
   const altered=fields=>({...report,items:[row,{...publicRate,...fields},account]})
-  const replies=[report,{...report,allowed:true},{...report,network:true},{...report,max_live_spend_usd:'1'},
+  const rate={price_scope:'account_rate',reason:'account_rate'}
+  const withRates={...report,items:[row,{...publicRate,...rate},{...account,...rate}]}
+  const replies=[report,withRates,altered({price_scope:'account_rate'}),altered({reason:'account_rate'}),
+    altered({...rate,price_usd:null}),altered({...rate,access:'unverified'}),altered({...rate,catalog:'unknown'}),
+    altered({...rate,allowed:true}),altered({...rate,access:'authenticated'}),altered({...rate,quote:'private'}),
+    {...report,items:[row,publicRate,{...account,...rate,access:'verified'}]},
+    {...report,items:[row,publicRate,{...account,...rate,access:'denied'}]},
+    {...report,items:[{...row,...rate,price_usd:'0.01'},publicRate,account]},
+    {...report,allowed:true},{...report,network:true},{...report,max_live_spend_usd:'1'},
     {...report,pilot_id:'invalid'},{...report,checked_at:null},{...report,extra:'private note'},
     {...report,items:[account,publicRate,row]},altered({model:'HappyWan Prime'}),altered({allowed:true}),
     altered({reason:'private note'}),altered({price_usd:'-1'}),altered({price_scope:'account'}),
@@ -60,10 +68,12 @@ test('access reads only the local report and refuses unexpected fields or permis
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
   const port=server.address().port
-  const result=await run(args,port)
-  assert.equal(result.status,0)
-  assert.deepEqual(JSON.parse(result.out),report)
-  assert.equal(result.err,'')
+  for (const valid of [report, withRates]) {
+    const result=await run(args,port)
+    assert.equal(result.status,0)
+    assert.deepEqual(JSON.parse(result.out),valid)
+    assert.equal(result.err,'')
+  }
   const count=replies.length
   for(let i=0;i<count;i++) {
     const response=await run(args,port)

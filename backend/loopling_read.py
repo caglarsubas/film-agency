@@ -25,13 +25,13 @@ def _read(get, path, *, authenticated):
 def _account(get):
     data, error = _read(get, "/v1/me", authenticated=True)
     if error:
-        return ("denied" if error == "unauthorized" else "unverified"), error
+        return ("denied" if error == "unauthorized" else "unverified"), error, None
     key = data.get("key")
     if (data.get("object") != "account" or type(key) is not dict
             or not all(type(v) is str and v.strip() for v in (data.get("user_id"), key.get("id")))):
-        return "unverified", "invalid_response"
+        return "unverified", "invalid_response", None
     # Bu uç yalnız hesabı ve anahtarı doğrular. Model yetkisini bildirmez.
-    return "authenticated", "account_only"
+    return "authenticated", "account_only", data.get("volume_tier")
 
 
 def _pilot_supported(card):
@@ -65,8 +65,7 @@ def _price(pricing):
     return f"{cents // 100}.{cents % 100:02d}"
 
 
-def _catalog(get):
-    card, error = _read(get, "/v1/models/kling-4.5", authenticated=False)
+def _catalog(card, error):
     if error == "not_found":
         return "missing", None, "model_missing"
     if error:
@@ -86,9 +85,35 @@ def _catalog(get):
     return "listed", price, None if price else "price_unverified"
 
 
+def _matches_tier(pricing, account_tier):
+    # Standart tek tarife için anahtarın güncel hesap kademesini karşılaştır.
+    # Katsayı zaten yayımlanan saniye ücretine yansıtılmıştır.
+    tiers = pricing.get("volume_tiers")
+    if (type(account_tier) is not dict or account_tier.get("tier") != "standard"
+            or type(tiers) is not list or len(tiers) != 1 or type(tiers[0]) is not dict):
+        return False
+    tier = tiers[0]
+    rates = tier.get("usd_payg_per_second")
+    if (tier.get("tier") != "standard" or type(tier.get("from_usd_topups_30d")) is not int
+            or tier["from_usd_topups_30d"] != 0 or type(rates) is not dict):
+        return False
+    def number(value):
+        if type(value) not in (Decimal, int, float):
+            return None
+        decimal = Decimal(str(value))
+        return decimal if decimal.is_normal() and decimal > 0 else None
+    multiplier = number(tier.get("list_multiplier"))
+    return (multiplier is not None and multiplier == number(account_tier.get("multiplier"))
+            and number(rates.get("480p")) == number(pricing["usd_payg_per_second"]["480p"]))
+
+
 def probe(get) -> dict:
     """Yalnız sabit GET yollarını kullanır. Hesap verisini ve üretim iznini taşımaz."""
-    catalog, price, reason = _catalog(get)
-    access, account_reason = _account(get)
+    card, error = _read(get, "/v1/models/kling-4.5", authenticated=False)
+    catalog, price, reason = _catalog(card, error)
+    access, account_reason, tier = _account(get)
+    if access == "authenticated" and price and not reason and _matches_tier(card["pricing"], tier):
+        return dict(access=access, catalog=catalog, price_usd=price, price_scope="account_rate",
+                    reason="account_rate", allowed=False)
     return dict(access=access, catalog=catalog, price_usd=price, price_scope="public" if price else "unknown",
                 reason=reason or account_reason, allowed=False)

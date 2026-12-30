@@ -67,3 +67,16 @@ class ReadTransportTests(TestCase):
         self.response.getheader.return_value = "text/html"
         with self.assertRaisesRegex(ValueError, "^invalid_response$"):
             get("/en/pricing/data.json", authenticated=False)
+
+    def test_group_price_is_public_even_on_the_authenticated_host(self):
+        get = http.reader("brioi", key="fixture")
+        get("/api/pricing", authenticated=False)
+        self.https.assert_called_once_with("vip.brioi.com", timeout=10)
+        request = self.conn.request.call_args
+        self.assertEqual(request.args, ("GET", "/api/pricing"))
+        self.assertNotIn("Authorization", request.kwargs["headers"])
+        self.https.reset_mock()
+        for provider, auth in [("brioi", True), ("loopling", False), ("loopling", True)]:
+            with self.assertRaisesRegex(ValueError, "unsupported_read"):
+                http.reader(provider, key="fixture")("/api/pricing", authenticated=auth)
+        self.https.assert_not_called()

@@ -54,7 +54,7 @@ export function validDraft(data) {
 }
 
 const accessReasons = new Set(['unavailable', 'not_configured', 'unauthorized', 'invalid_response',
-  'model_missing', 'model_unavailable', 'pilot_unsupported', 'public_price', 'account_only',
+  'model_missing', 'model_unavailable', 'pilot_unsupported', 'public_price', 'account_only', 'account_rate',
   'price_unverified', 'unlimited_covered', 'unlimited_unverified', 'unlimited_unavailable'])
 
 // A local read must not echo account details, arbitrary text or expired claims.
@@ -83,6 +83,12 @@ function validAccess(data) {
         !['listed','unknown','missing'].includes(catalog) || !accessReasons.has(reason)) return false
     if (price_usd !== null && (typeof price_usd !== 'string' || catalog !== 'listed' ||
         !/^(?:0|[1-9]\d{0,4})(?:\.\d{1,12})?$/.test(price_usd) || Number(price_usd) <= 0)) return false
+    if (reason === 'account_rate') {
+      const matches = (provider === 'brioi' && access === 'verified') ||
+        (provider === 'loopling' && access === 'authenticated')
+      return matches && price_usd !== null && isDeepStrictEqual(row, {
+        provider, model, access, catalog, price_usd, reason, price_scope:'account_rate', allowed:false})
+    }
     if (provider === 'higgsfield') {
       if (!['verified','unverified'].includes(access) || price_usd !== null || (access === 'verified') !== (reason === 'unlimited_covered') ||
           (access === 'verified' && catalog !== 'listed')) return false

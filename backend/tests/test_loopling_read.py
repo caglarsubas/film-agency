@@ -92,3 +92,42 @@ class LooplingReadTests(TestCase):
                     model = card()
                     model["pricing"][field] = value
                     self.check(model, account(), price=None, reason="price_unverified")
+
+
+def tiered_card():
+    model = card()
+    model["pricing"]["volume_tiers"] = [
+        dict(tier="standard", from_usd_topups_30d=0, list_multiplier=0.77,
+             usd_payg_per_second={"480p": Decimal("0.0295")}),
+    ]
+    return model
+
+
+class LooplingTierTests(TestCase):
+    def setUp(self):
+        self.me = dict(account(), volume_tier=dict(tier="standard", multiplier=Decimal("0.77")))
+
+    def test_account_tier_matches_and_multiplier_is_already_included(self):
+        result = probe(Mock(side_effect=[tiered_card(), self.me]))
+        self.assertEqual(result, dict(access="authenticated", catalog="listed", price_usd="0.15",
+                                      price_scope="account_rate", reason="account_rate", allowed=False))
+
+    def test_missing_changed_or_ambiguous_tier_keeps_public_rate(self):
+        for tier in [None, {}, [], dict(tier="another", multiplier=0.77),
+                     *(dict(tier="standard", multiplier=m) for m in [0.75, "0.77", True, Decimal("NaN")])]:
+            self.check(tiered_card(), dict(self.me, volume_tier=tier))
+        for changes in [dict(tier="another"), dict(from_usd_topups_30d=False), dict(from_usd_topups_30d=1),
+                        dict(list_multiplier=0.8), dict(usd_payg_per_second=None),
+                        dict(usd_payg_per_second={"480p": 0.0294})]:
+            model = tiered_card()
+            model["pricing"]["volume_tiers"][0].update(changes)
+            self.check(model, self.me)
+        model = tiered_card()
+        model["pricing"]["volume_tiers"] *= 2
+        self.check(model, self.me)
+        self.check(dict(tiered_card(), available=False), self.me, reason="model_unavailable")
+
+    def check(self, model, me, *, reason="account_only"):
+        self.assertEqual(probe(Mock(side_effect=[model, me])),
+                         dict(access="authenticated", catalog="listed", price_usd="0.15",
+                              price_scope="public", reason=reason, allowed=False))

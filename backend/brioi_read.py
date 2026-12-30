@@ -1,4 +1,4 @@
-"""T02 için iki ücretsiz GET. Hesap erişimi ve herkese açık fiyat bağımsızdır.
+"""T02 için salt okunur GET sorguları. Hesap erişimi ve herkese açık fiyat bağımsızdır.
 
 https://docs.brioi.com/english/2552252m0
 https://brioi.com/en/docs/happywan/
@@ -8,6 +8,8 @@ from decimal import Decimal, getcontext
 
 _MODEL = "happywan"
 _SECONDS = 5
+_BUDGET = "HappyWan"
+_GROUPS = (_BUDGET, "HappyWan | Official")
 
 
 def _find(body: dict, key: str) -> dict | None:
@@ -81,10 +83,56 @@ def _catalog(get) -> tuple[str, str | None]:
     return "listed", _price(model)
 
 
-def probe(get) -> dict:
+def _amount(value) -> Decimal:
+    if type(value) not in (Decimal, int, float):
+        raise ValueError
+    number = Decimal(str(value))
+    if (not number.is_finite() or not 0 < number <= 100
+            or number.as_tuple().exponent < -10):
+        raise ValueError
+    return number
+
+
+def _group_price(get, group: str, public: str) -> str | None:
+    # Grup anahtar oluşturulurken ayrı doğrulanır. Model listesi grubu bildirmez.
+    try:
+        body = get("/api/pricing", authenticated=False)
+        if (type(body) is not dict or body.get("success") is not True or "error" in body
+                or body.get("has_more", False) is not False or type(body.get("data")) is not list
+                or type(body.get("group_ratio")) is not dict):
+            return None
+        rows = [r for r in body["data"] if type(r) is dict and r.get("model_name") == _MODEL]
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        groups, protocols = row.get("enable_groups"), row.get("supported_endpoint_types")
+        if (type(groups) is not list or groups.count(group) != 1 or groups.count(_BUDGET) != 1
+                or type(protocols) is not list or "openai-video" not in protocols
+                or row.get("ordinary_pricing") is not True):
+            return None
+        # Güncel 480p taban tutarını ayrı genel katalogla çapraz doğrula.
+        # Sağlayıcıdan gelen fiyat ifadeleri hiçbir zaman çalıştırılmaz.
+        base = _amount(row["model_price"]) * _SECONDS
+        ratios = body["group_ratio"]
+        if base * _amount(ratios[_BUDGET]) != Decimal(public):
+            return None
+        total = (base * _amount(ratios[group])).normalize()
+        if total.as_tuple().exponent < -12:
+            return None
+        return format(total, "f")
+    except (ValueError, ArithmeticError, KeyError):
+        return None
+
+
+def probe(get, *, routing_group=None) -> dict:
     """Yalnız sabit sorguları kullan. Üretim ve harcama yetkisi verme."""
     access, reason = _access(get)
     catalog, price = _catalog(get)
+    if access == "verified" and price and type(routing_group) is str and routing_group in _GROUPS:
+        rate = _group_price(get, routing_group, price)
+        if rate:
+            return dict(access=access, catalog=catalog, price_usd=rate,
+                        price_scope="account_rate", reason="account_rate", allowed=False)
     return dict(access=access, catalog=catalog, price_usd=price,
                 price_scope="public" if price else "unknown",
                 reason=reason or ("public_price" if price else "price_unverified"),

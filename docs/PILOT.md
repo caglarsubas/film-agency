@@ -41,9 +41,26 @@ Bu işlem kuyruğa bağlı değildir. Varsayılan komut yalnızca bu Mac'teki so
   1. `models_get` için yalnız `{"model_id":"seedance_2_5"}`. Yanıtta `id`, `output_type`, `supports_unlim`, `aspect_ratios` ve `parameters` bulunur. Yalnız `mode`, `duration`, `resolution` satırlarının `name`, varsa `default`, `options`, `min`, `max` alanlarını iletin.
   2. Uyumlu model için `balance` ve boş nesne. Yalnız `free_trial` altındaki `unlim_available`, `unlim_remaining`, `unlim_expires_at` ile `unlimited_line` alanı olarak tek `Unlimited generations:` satırını iletin. Model, metin modu, süre, 16:9, çözünürlük, hesap kapsamı ve geçerlilik birlikte sınanır. Genel Unlimited bayrağı yeterli değildir.
 
-HTTPS okuması dört sabit GET ile sınırlıdır. Yönlendirme, otomatik tekrar ve özel girdi aktarımı yoktur. Denetleyici yalnız pilot kimliğine bağlı özeti `FILM_DATA_DIR/provider-checks/access.json` içinde 0600 izniyle saklar. Ham yanıt, kullanıcı, anahtar, bakiye ve istem saklanmaz. Zamanı ileride olan, bozuk veya başka pilota ait kayıt kullanılamaz. 15 dakika sonunda fiyatlar ve erişim bilgileri kaldırılır. Mac'teki dizin varsayılan Compose kurulumuyla paylaşılmaz.
+HTTPS okuması beş sabit GET ile sınırlıdır. Yönlendirme, otomatik tekrar ve özel girdi aktarımı yoktur. Denetleyici yalnız pilot kimliğine bağlı özeti `FILM_DATA_DIR/provider-checks/access.json` içinde 0600 izniyle saklar. Ham yanıt, kullanıcı, anahtar, bakiye ve istem saklanmaz. Zamanı ileride olan, bozuk veya başka pilota ait kayıt kullanılamaz. 15 dakika sonunda fiyatlar ve erişim bilgileri kaldırılır. Mac'teki dizin varsayılan Compose kurulumuyla paylaşılmaz.
 
-Çıkış kodu 0, iki genel tarife ile kapsamı yukarıda belirtilen üç okumanın doğrulandığını gösterir. 2 eksik veya geçersiz denetimdir. Her ikisinde de `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
+Çıkış kodu 0, iki tarife ile kapsamı yukarıda belirtilen üç okumanın doğrulandığını gösterir. Anahtar Zinciri seçeneğinde iki sağlayıcı için de hesap tarifesi gerekir. 2 eksik veya geçersiz denetimdir. Her ikisinde de `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
+
+### macOS Anahtar Zinciri ile hesap tarifesi
+
+İlk kurulumda `sh araclar/install_access.sh` ile yerel Swift kaynağından **Pictal Access** derlenir. Uygulama Mac'te FilmAgencyData içinde yer alır. Yüklüyse veya anahtar önceden varsa üzerine yazılmaz. Kurulu uygulamayı yeniden derlemek mevcut anahtarların erişim onayını etkileyebilir.
+
+Kurulum penceresinde yalnız bu pilot için ayrılmış, düşük limitli anahtarlar kullanılmalıdır. Brioi için tek grup **HappyWan | Budget** olmalıdır. Loopling'de yalnız hesap bilgisi okunur. Anahtarın iptali için sağlayıcı konsolunu, yerel kopyasının yönetimi için Anahtar Zinciri Erişimi'ni kullanın. API anahtarlarını Docker'a, ortama, kaynak dosyalarına veya sohbetlere taşımayın.
+
+Bağlı MCP istemcisi üzerinden üçlü denetim için aşağıdaki komutu kullanın. Brioi grubunu konsolda tekrar kontrol edin. Grup değişmişse veya otomatik yönlendirme açıksa `--brioi-budget-confirmed` seçeneğini kaldırın. `--account` ile `--keychain` birlikte kullanılamaz.
+
+```bash
+.venv/bin/python -B -m backend.provider_checks --refresh --keychain --brioi-budget-confirmed --higgsfield-stdio
+```
+
+- Yerel yardımcı program, giriş anahtar zincirinden yalnız seçilen hesabın kaydını alır ve o hesaba ait tek sabit HTTPS GET çağrısı yapar. Komut satırına anahtar döndürmez. Uygulama anahtarının limitiyle stüdyo harcama izni ayrı denetlenir.
+- Brioi için anahtarla erişilebilir model listesi ve elle doğrulanmış tek grup, [güncel grup katsayılarıyla](https://vip.brioi.com/api/pricing) ve [genel katalogla](https://brioi.com/en/pricing/data.json) karşılaştırılır. Grup bilgisi model listesinden türetilmez. Hesap tarifesi bu gruptaki standart metin girdisi içindir.
+- Loopling için [hesap kademesi](https://loopling.ai/developers/docs/get-account) ve katsayısı, [model kartındaki](https://loopling.ai/v1/models/kling-4.5) beş saniye ve saniye başı 480p değerleriyle çapraz doğrulanır. Katsayı ikinci kez uygulanmaz. Bu okuma hesap kimliğini ve tarifeyi doğrular. Tek başına modele iş gönderilebileceğini göstermez.
+- Doğrulanmamış grup veya kademede yalnız kamuya açık tarife gösterilebilir. Yeni teklif, yeterli limit ve işlem yetkisi olmadan üretim kapalıdır.
 
 ### Compose içinde güncel raporu okuma
 

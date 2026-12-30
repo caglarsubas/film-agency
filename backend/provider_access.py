@@ -11,7 +11,7 @@ from backend import db, draft_pilot
 
 LIFETIME = timedelta(minutes=15)
 REASONS = {"unavailable", "not_configured", "unauthorized", "invalid_response", "model_missing",
-           "model_unavailable", "pilot_unsupported", "public_price", "account_only", "price_unverified",
+           "model_unavailable", "pilot_unsupported", "public_price", "account_rate", "account_only", "price_unverified",
            "unlimited_covered", "unlimited_unverified", "unlimited_unavailable"}
 ITEM = {"access", "catalog", "price_usd", "price_scope", "reason", "allowed"}
 
@@ -42,7 +42,12 @@ def _row(variant, fields):
         raise ValueError("invalid_response")
     provider = variant["provider"]
     price = fields["price_usd"]
-    if fields["price_scope"] != ("unknown" if price is None else "public"):
+    if fields["price_scope"] == "account_rate" or fields["reason"] == "account_rate":
+        required = {"brioi": "verified", "loopling": "authenticated"}
+        if (not price or fields["access"] != required.get(provider)
+                or fields["reason"] != fields["price_scope"]):
+            raise ValueError("invalid_response")
+    elif fields["price_scope"] != ("unknown" if price is None else "public"):
         raise ValueError("invalid_response")
     if price is not None and (type(price) is not str or not re.fullmatch(r"(?:0|[1-9]\d{0,4})(?:\.\d{1,12})?", price, re.ASCII)
                               or not price.strip("0.") or fields["catalog"] != "listed"):
@@ -54,7 +59,7 @@ def _row(variant, fields):
             raise ValueError("invalid_response")
     elif fields["reason"].startswith("unlimited_") or (provider == "loopling" and fields["access"] == "verified"):
         raise ValueError("invalid_response")
-    elif provider == "brioi":
+    elif provider == "brioi" and fields["reason"] != "account_rate":
         expected = "public_price" if price else "price_unverified"
         if fields["access"] == "authenticated" or (fields["access"] == "verified") != (fields["reason"] == expected):
             raise ValueError("invalid_response")

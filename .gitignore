@@ -133,3 +133,12 @@ coverage/
 # Local, unassigned draft review indexes
 **/reviews/
 groups.json
+
+# Mac üzerinde kalan pilot kayıtları ve yardımcı uygulama
+**/provider-checks/
+**/record-prep/
+**/Pictal Access.app/
+**/Pictal-Access.*
+**/Pictal-Verified.*
+**/Pictal-Mapping.*
+**/Pictal-Pilot.*

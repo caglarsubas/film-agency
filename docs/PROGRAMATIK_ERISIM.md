@@ -44,10 +44,11 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 | CLI | `node clients/pictal.mjs routes --view access` |
 | MCP | `pictal_routes` ve `{"view":"access"}` |
 
-Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış bağlantı açmaz. [Yenileme](PILOT.md#salt-okunur-sağlayıcı-denetimi) aynı veri dizininde bağımsız bir komutla yapılır. Kullanıcı arayüzünde **Route test → Three-provider pilot preview → Provider access and public prices** seçeneğini açın. Güncel kaydı okumak için bölümü yeniden açabilirsiniz.
+Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış bağlantı açmaz. [Yenileme](PILOT.md#salt-okunur-sağlayıcı-denetimi) aynı veri dizininde bağımsız bir komutla yapılır. Kullanıcı arayüzünde **Route test → Three-provider pilot preview → Provider access and pricing** seçeneğini açın. Güncel kaydı okumak için bölümü yeniden açabilirsiniz.
 
 - `pilot_id` değerini taslakla karşılaştırın. `state=fresh` kaydın son 15 dakika içinde alındığını gösterir. Her sağlayıcının `access` ve `catalog` değerlerini ayrıca okuyun. `stale` ve `unavailable` durumunda fiyat ve yetki gösterilmez.
 - `verified` Higgsfield için tam pilotun Unlimited kapsamını, Brioi için hesabın model listesini belirtir. Loopling'de `authenticated` yalnız hesabı doğrular. `unverified` ve `denied` ayrı sonuçlardır.
+- `price_scope=account_rate` seçilen Brioi grubu veya doğrulanmış Loopling hesap kademesi için hesaplanan tutardır. Hesaba özel tarife bile işlem teklifi ve harcama izni sağlamaz.
 - `price_scope=public` yalnız beş saniyelik denemenin genel USD tarifesidir. `price_usd=null` ücretsiz demek değildir. Bu değerler taslaktaki sentetik tutarları, iş kuyruğunu ve kararları değiştirmez.
 
 ### Bağlı MCP istemcisinden okuma

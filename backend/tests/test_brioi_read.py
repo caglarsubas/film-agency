@@ -95,3 +95,59 @@ class BrioiReadTests(TestCase):
                 result = self.check(account("happywan"), catalog(**changes))
                 self.assertEqual((result["catalog"], result["price_scope"]), ("listed", "unknown"))
                 self.assertIsNone(result["price_usd"])
+
+
+def tariff():
+    return dict(success=True, group_ratio={"HappyWan": 0.49, "HappyWan | Official": 0.64}, data=[
+        dict(model_name="happywan-prime", model_price=8),
+        dict(model_name="happywan", model_price=Decimal("0.045"), ordinary_pricing=True,
+             enable_groups=["HappyWan", "HappyWan | Official"], supported_endpoint_types=["openai-video"]),
+    ])
+
+
+class BrioiGroupTests(TestCase):
+    def check(self, group, prices, *, expected=None):
+        get = Mock(side_effect=[account("happywan"), catalog(perSecondUsd={"480p": 0.02205}), prices])
+        result = probe(get, routing_group=group)
+        self.assertEqual(get.call_args_list, [
+            call("/v1/models", authenticated=True),
+            call("/en/pricing/data.json", authenticated=False),
+            call("/api/pricing", authenticated=False),
+        ])
+        self.assertEqual(result, dict(access="verified", catalog="listed", price_usd=expected or "0.11025",
+                                      price_scope="account_rate" if expected else "public",
+                                      reason="account_rate" if expected else "public_price", allowed=False))
+
+    def test_budget_and_official_routes_use_their_own_ratio(self):
+        self.check("HappyWan", tariff(), expected="0.11025")
+        self.check("HappyWan | Official", tariff(), expected="0.144")
+        rates = tariff()
+        rates["group_ratio"]["HappyWan | Official"] = Decimal("0.651")
+        self.check("HappyWan | Official", rates, expected="0.146475")
+
+    def test_no_group_lookup_for_automatic_routing_or_missing_access_or_price(self):
+        for group in ("auto", "HappyWan | Budget", " HappyWan", "HappyWan | Official ", [], True):
+            get = Mock(side_effect=[account("happywan"), catalog()])
+            self.assertEqual(probe(get, routing_group=group)["price_scope"], "public")
+            self.assertEqual(get.call_count, 2)
+        for models, prices in [(account(), catalog()), (ValueError("unauthorized"), catalog()),
+                               (account("happywan"), catalog(perSecondUsd=None))]:
+            get = Mock(side_effect=[models, prices])
+            self.assertNotEqual(probe(get, routing_group="HappyWan")["price_scope"], "account_rate")
+            self.assertEqual(get.call_count, 2)
+
+    def test_uncertain_data_keeps_public_tariff(self):
+        valid = tariff()
+        for value in [None, {}, ValueError("private"), dict(valid, success=False), dict(valid, error="private"),
+                      dict(valid, has_more=True), dict(valid, data=[valid["data"][0]]),
+                      dict(valid, data=valid["data"] * 2), dict(valid, group_ratio={})]:
+            self.check("HappyWan", value)
+        for changes in [dict(ordinary_pricing=False), dict(enable_groups=["HappyWan"]),
+                        dict(supported_endpoint_types="openai-video"), dict(model_price=0.05)]:
+            rates = tariff()
+            rates["data"][1].update(changes)
+            self.check("HappyWan | Official", rates)
+        for ratio in (0, True, "0.64", None, Decimal("NaN"), Decimal("1e-88"), Decimal("1e99")):
+            rates = tariff()
+            rates["group_ratio"]["HappyWan | Official"] = ratio
+            self.check("HappyWan | Official", rates)
