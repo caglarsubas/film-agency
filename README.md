@@ -8,6 +8,8 @@ Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler
 
 Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir videoyu taslağa bağlayabilirsiniz](docs/TASLAK_ARSIVI.md#üç-sağlayıcının-hazır-mp4-dosyaları). **Archive health** ile [katalog ve arşiv kopyalarını ayrı ayrı kontrol edebilirsiniz](docs/TASLAK_ARSIVI.md#kaynak-bazında-kontrol). Gerçek gönderim yapılmaz.
 
+[Yerel API, CLI ve MCP kullanımı](docs/PROGRAMATIK_ERISIM.md) · `node clients/pictal.mjs shot-checks --table` tüm projelerin özetini getirir. CLI ve MCP varsayılan olarak salt okunurdur.
+
 **Project checks** tüm çalışmaları kurgu ve miks sürümlerine göre listeler. Kaynak adına tıklamak o kurgunun çekim panosunu açar. Aynı kare aralıkları farklı çıktılarda tekrar edebilir. İşaretler bölüm veya inceleme noktası da olabilir.
 
 **Storyboard** ile [işaretli bir kurgunun planlarını ve sürümlü notlarını](docs/YAPIM_MODELI.md#çekim-panosu) açabilirsiniz. **Contact sheet** her planın orta karesini gösterir. **Shot checks** altında [Çekim Öncesi sorularını açabilir, kayıtlı notları karşılaştırabilir ve açık bulguları süzebilirsiniz](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri).
@@ -128,6 +130,7 @@ dump="$(.venv/bin/python -B -m backend.local backup)"
 Hazırlanmış bağımlılıklarla herkese açık kaynak kodu üzerinde şu denetimler çalışır. Tarayıcı için yerel Chromium ve Playwright gerekir. Gerekirse `FILM_CHROMIUM` değişkenine çalıştırılabilir dosyanın yolunu verin. Atlanan testleri sonuçta ayrıca kontrol edin.
 
 ```bash
+(cd clients && npm ci --offline --ignore-scripts --no-audit --no-fund && npm --offline test)
 (cd frontend && npm --offline test && npm --offline run build)
 python3 -B -m unittest -v m3.test_contract
 .venv/bin/python -B -m backend.local test backend.tests.test_api backend.tests.test_library backend.tests.test_library_browser backend.tests.test_boundary_review backend.tests.test_continuity backend.tests.test_continuity_browser backend.tests.test_storyboard backend.tests.test_storyboard_browser backend.tests.test_project_checks_browser backend.tests.test_studio backend.tests.test_draft_archive backend.tests.test_draft_snapshot backend.tests.test_take_archive backend.tests.test_inbox backend.tests.test_group_drafts backend.tests.test_review_groups_browser backend.tests.test_archive_health backend.tests.test_archive_health_browser backend.tests.test_comparisons backend.tests.test_comparison_browser backend.tests.test_comparison_import backend.tests.test_comparison_filters backend.tests.test_version_review backend.tests.test_readonly backend.tests.test_panel_rehearsal backend.tests.test_localization backend.tests.test_mapping backend.tests.test_browser backend.tests.test_inventory backend.tests.test_queue backend.tests.test_restart

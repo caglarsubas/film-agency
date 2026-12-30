@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util'
+import { callStudio } from './studio.mjs'
+
+const usage = `Pictal Studio · local commands
+  productions
+  shot-checks [--project ID [--work ID [--clip ID]]] [--table]
+  shot-detail --project ID --work ID --clip ID --review-key KEY
+  takes --project ID --work ID [--provider NAME] [--offset N] [--limit N]
+  comparisons --project ID --work ID
+  rules [--id NUMBER]
+  routes
+  save-brief --allow-local-writes < change.json
+  add-finding --allow-local-writes < change.json
+
+Output is JSON by default. The two write commands accept one JSON object
+on stdin including project, work, clip, review_key and request_id.
+PICTAL_PORT selects the port on 127.0.0.1 (default 8777).
+No generation, payments or approvals.`
+
+const invalid = () => { throw Object.assign(new Error(), {code:'INVALID_INPUT'}) }
+async function readChange() {
+  let size=0
+  const chunks=[]
+  for await (const chunk of process.stdin) {
+    size+=chunk.length
+    if (size>65536) invalid()
+    chunks.push(chunk)
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) }
+  catch { invalid() }
+}
+
+function table(data) {
+  const rows=[]
+  for (const project of data.projects) for (const work of project.works) {
+    for (const edit of work.edits) {
+      const c=edit.checks
+      rows.push({project:project.id,work:work.id,clip:edit.id,state:edit.state,
+        ranges:edit.shots,unmarked:edit.unmarked_frames,missing:c?.missing_briefs ?? '-',
+        partial:c?.partial_briefs ?? '-', gaps:c?.missing_handoffs ?? '-',
+        open:c?.open_findings ?? '-',blockers:c?.blockers ?? '-'})
+    }
+  }
+  if (rows.length) console.table(rows)
+  else console.log('No edits with two or more markers.')
+  console.log('Ranges use edit markers. Gaps count pairs with missing notes. Panel unchecked. No shooting permission.')
+}
+
+async function main(argv) {
+  if (!argv.length || (argv.length===1 && ['-h','--help'].includes(argv[0]))) {
+    console.log(usage)
+    return
+  }
+  const [name,...args]=argv
+  if (!/^[a-z]+(?:-[a-z]+)*$/.test(name)) invalid()
+  const operation=name.replaceAll('-','_')
+  const write=['save_brief','add_finding'].includes(operation)
+  const opts=Object.fromEntries(['project','work','clip','review-key','provider','offset','limit','id']
+    .map(k=>[k,{type:'string'}]))
+  opts['allow-local-writes']={type:'boolean'}
+  opts.table={type:'boolean'}
+  let values
+  try {
+    const parsed=parseArgs({args,options:opts,tokens:true,strict:true})
+    if (new Set(parsed.tokens.map(t=>t.name)).size!==parsed.tokens.length) invalid()
+    values=parsed.values
+  } catch { invalid() }
+  const {table:showTable,'allow-local-writes':allow,...input}=values
+  if (write!==!!allow || (write && Object.keys(input).length) || (showTable && operation!=='shot_checks')) invalid()
+  const params={}
+  for (const [k,v] of Object.entries(input)) {
+    const numeric=k==='offset' || k==='limit'
+    if (numeric && !/^\d+$/.test(v)) invalid()
+    params[k.replaceAll('-','_')]=numeric ? Number(v) : v
+  }
+  const result=await callStudio(operation,write ? await readChange() : params)
+  if (showTable) table(result)
+  else process.stdout.write(JSON.stringify(result)+'\n')
+}
+
+main(process.argv.slice(2)).catch(err=>{
+  const known=['INVALID_INPUT','CONFLICT','NOT_FOUND','INVALID_RESPONSE','OFFLINE','TIMEOUT']
+  const code=known.includes(err?.code) ? err.code : 'LOCAL_REQUEST_FAILED'
+  process.stderr.write(JSON.stringify({allowed:false,error:code})+'\n')
+  process.exitCode=code==='INVALID_INPUT'?2:1
+})

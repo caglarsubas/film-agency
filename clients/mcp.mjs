@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// The MCP process has no HTTP listener. All requests use the same local client as the CLI.
+import { Server } from '@modelcontextprotocol/sdk/server/index.js'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { z } from 'zod'
+import { callStudio } from './studio.mjs'
+
+const options = process.argv.slice(2)
+const writes = options.length === 1 && options[0] === '--allow-local-writes'
+if (options.length && !writes) {
+  process.stderr.write('Usage: node mcp.mjs [--allow-local-writes]\n')
+  process.exit(2)
+}
+
+const slug = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/)
+const key = z.string().regex(/^[a-f0-9]{64}$/)
+const work = {project: slug, work: slug}
+const edit = {...work, clip: slug, review_key: key}
+const tools = new Map()
+function register(operation, description, schema, readOnlyHint = true) {
+  const name = 'pictal_' + operation
+  const inputSchema = z.toJSONSchema(schema, {target: 'draft-7'})
+  const annotations = {readOnlyHint, destructiveHint: false, idempotentHint: true, openWorldHint: false}
+  tools.set(name, {operation, schema, definition: {name, description, inputSchema, annotations}})
+}
+
+register('productions', 'List local productions, works and edits with review keys for shot checks.', z.strictObject({}))
+register('shot_checks', 'Summarize saved evidence and continuity findings across edits. Narrow by project, then work, then clip. Missing findings do not establish approval.',
+  z.strictObject({project: slug.optional(), work: slug.optional(), clip: slug.optional()})
+    .refine(a => (!a.work || a.project) && (!a.clip || a.work)))
+register('shot_detail', 'Read the saved version, missing fields, reference state and incoming cut checks for each marked shot of one exact edit.',
+  z.strictObject(edit))
+register('rules', 'Read the local preproduction rulebook or one rule by number, for example 1.9.',
+  z.strictObject({id: z.string().regex(/^[1-9]\d*\.[1-9]\d*$/).optional()}))
+register('comparisons', 'Read archived provider comparison settings for one work. Prompts and notes stay private.',
+  z.strictObject(work))
+register('routes', 'List offline model configurations. No provider is contacted.', z.strictObject({}))
+register('takes', 'List local reference take IDs and keys for one work, optionally filtered by provider.',
+  z.strictObject({...work, provider: z.enum(['higgsfield', 'brioi', 'loopling']).optional(),
+    offset: z.int().nonnegative().optional(), limit: z.int().min(1).max(100).optional()}))
+
+if (writes) {
+  const change = {...edit, request_id: z.guid().describe('Use a new UUID per change. Reuse it only to retry that exact change.')}
+  const text = size => z.string().trim().max(size).regex(/^[^\u0000]*$/)
+  const note = text(1000)
+  register('save_brief', 'Save a new local brief version at a marked start frame. Supply all six fields, using empty strings for missing notes. Use base_version 0 for a first save. A reference requires both take_id and take_key.',
+    z.strictObject({...change, frame: z.int().nonnegative(), base_version: z.int().min(0).lt(2147483647),
+      intent: note, entry: note, exit: note, camera: note, lighting: note, continuity: note,
+      take_id: slug.nullish(), take_key: key.nullish()})
+      .refine(a => Boolean(a.take_id) === Boolean(a.take_key) &&
+        Boolean(a.take_id || a.intent || a.entry || a.exit || a.camera || a.lighting || a.continuity)), false)
+  register('add_finding', 'Record a local continuity observation at the first frame after a marked cut. No notifications or production requests are sent.',
+    z.strictObject({...change, cut_frame: z.int().positive(), severity: z.enum(['note', 'minor', 'major', 'blocker']),
+      owner: text(80).min(1), observation: text(1000).min(1)}), false)
+}
+
+// Only emit known diagnostic codes. Neither tool arguments nor upstream errors belong in error messages.
+const errors = new Set(['INVALID_INPUT', 'NOT_FOUND', 'CONFLICT', 'OFFLINE', 'INVALID_RESPONSE', 'TIMEOUT'])
+function result(data, isError = false) {
+  return {isError, structuredContent: data, content: [{type: 'text', text: JSON.stringify(data)}]}
+}
+function failure(error) {
+  return result({allowed: false, error}, true)
+}
+
+const server = new Server({name: 'pictal-studio', version: '1.0.0'}, {capabilities: {tools: {}}})
+server.setRequestHandler(ListToolsRequestSchema, () => ({tools: Array.from(tools.values(), t => t.definition)}))
+server.setRequestHandler(CallToolRequestSchema, async ({params}) => {
+  const tool = tools.get(params.name)
+  if (!tool) return failure('TOOL_UNAVAILABLE')
+  const input = tool.schema.safeParse(params.arguments ?? {})
+  if (!input.success) return failure('INVALID_INPUT')
+  try {
+    return result(await callStudio(tool.operation, input.data))
+  } catch (err) {
+    return failure(errors.has(err?.code) ? err.code : 'LOCAL_REQUEST_FAILED')
+  }
+})
+await server.connect(new StdioServerTransport())

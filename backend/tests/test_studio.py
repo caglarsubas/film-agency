@@ -3,6 +3,9 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import socket
+import subprocess
+from http.client import HTTPConnection
 from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
@@ -12,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from backend import db
 from backend.main import app
+from backend.tests.test_browser import server
 
 
 def uid():
@@ -40,7 +44,7 @@ class ProductionChecks(TestCase):
                                      dict(self.edit, id="short", markers=[]),
                                      dict(self.edit, id="other", fps=25), take,
                                      dict(take, id="unlabelled", provider="loopling", plan=None)])
-        self.project = uid()
+        self.project = uuid4().hex
         project = dict(id=self.project, title="Example", subtitle="Local", kind="film",
                        works=[work, dict(work, id="x")])
         (self.root / "catalog.json").write_text(json.dumps(dict(version=1, projects=[
@@ -142,3 +146,24 @@ class ProductionChecks(TestCase):
         self.assertNotIn("Private", json.dumps(report))
         self.assertEqual(report["items"][0]["variants"][0]["model"], "HappyWan")
         self.assertIs(report["allowed"], False)
+
+    def test_cli_mcp_retries_and_api_use_one_local_history(self):
+        def counts():
+            with db.connect() as conn:
+                return conn.execute("""SELECT (SELECT count(*) FROM queue_jobs) AS jobs,
+                    (SELECT count(*) FROM queue_trials) AS trials,
+                    (SELECT count(*) FROM applications) AS applications""").fetchone()
+
+        before = counts()
+        listener = self.enterContext(socket.create_server(("127.0.0.1", 0)))
+        port = listener.getsockname()[1]
+        with server(listener):
+            conn = HTTPConnection("127.0.0.1", port, timeout=8)
+            conn.request("GET", "/api/v1/productions", headers={"X-Session-Id":uid()})
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+            subprocess.run(["node", "clients/roundtrip.mjs"], cwd=db.ROOT, timeout=45, check=True,
+                           env=dict(PATH=os.environ["PATH"], FILM_TEST_SOCKET=os.environ["FILM_TEST_SOCKET"],
+                                    PICTAL_TEST_PROJECT=self.project, PICTAL_PORT=str(port)))
+        self.assertEqual(before, counts())
+        self.assertEqual(self.report(**self.scope)[0]["works"][0]["edits"][0]["checks"]["blockers"], 1)

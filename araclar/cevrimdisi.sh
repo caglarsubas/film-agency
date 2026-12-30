@@ -11,6 +11,7 @@ python3 -B -m unittest -v m3.test_contract
 if [[ -f ozel/envanter.json ]]; then python3 -B araclar/envanter.py; fi
 cmp kurallar/kabul.json ../film-agency-qc/kabul.json
 (cd ../film-agency-qc && bash BASLAT.command)
+(cd clients && npm --offline test)
 (cd frontend && npm --offline test && npm --offline run build)
 .venv/bin/python -B -m backend.local test
 docker compose config --quiet

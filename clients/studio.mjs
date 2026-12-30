@@ -1,0 +1,122 @@
+// No arbitrary URLs, redirects, browser state or credentials. Both adapters share this transport.
+import { randomUUID } from 'node:crypto'
+import { request } from 'node:http'
+
+const session = randomUUID()
+const slug = /^[a-z0-9][a-z0-9_-]{0,63}$/
+const key = /^[0-9a-f]{64}$/
+const scope = ['project', 'work', 'clip']
+const problem = code => Object.assign(new Error(code), {code})
+const requireInput = valid => { if (!valid) throw problem('INVALID_INPUT') }
+
+function exchange(path, body) {
+  const port = process.env.PICTAL_PORT ?? '8777'
+  requireInput(/^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535)
+  const payload = body ? Buffer.from(JSON.stringify(body)) : null
+  if (payload) requireInput(payload.length <= 65536)
+  return new Promise((resolve, reject) => {
+    const headers = {'X-Session-Id':session, Accept:'application/json'}
+    if (payload) Object.assign(headers, {'Content-Type':'application/json', 'Content-Length':payload.length})
+    const req = request({hostname:'127.0.0.1', port:Number(port), path, agent:false,
+      method:payload ? 'POST' : 'GET', headers, signal:AbortSignal.timeout(120000)}, res => {
+      const status = res.statusCode
+      const error = {404:'NOT_FOUND', 409:'CONFLICT', 422:'INVALID_INPUT', 503:'OFFLINE'}[status]
+      if (status !== 200 || !/^application\/json(?:;|$)/i.test(res.headers['content-type'] ?? '')) {
+        reject(problem(error ?? 'INVALID_RESPONSE'))
+        res.destroy()
+        return
+      }
+      const chunks = []
+      let bytes = 0
+      res.on('data', chunk => {
+        bytes += chunk.length
+        if (bytes > 8 * 1024 * 1024) {
+          reject(problem('INVALID_RESPONSE'))
+          res.destroy()
+        } else chunks.push(chunk)
+      })
+      res.on('error', () => reject(problem('OFFLINE')))
+      res.on('end', () => {
+        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))) }
+        catch { reject(problem('INVALID_RESPONSE')) }
+      })
+    })
+    req.on('error', err => reject(problem(err.name === 'AbortError' ? 'TIMEOUT' : 'OFFLINE')))
+    req.end(payload)
+  })
+}
+
+export async function callStudio(operation, args = {}) {
+  requireInput(args && typeof args === 'object' && !Array.isArray(args))
+  const {project, work, clip, review_key, ...fields} = args
+  const check = (allowed, required = allowed) => {
+    requireInput(Object.keys(args).every(k => allowed.includes(k)) && required.every(k => Object.hasOwn(args,k)))
+    for (const field of scope) {
+      if (Object.hasOwn(args, field)) requireInput(typeof args[field] === 'string' && slug.test(args[field]))
+    }
+    if (Object.hasOwn(args, 'review_key')) requireInput(typeof review_key === 'string' && key.test(review_key))
+  }
+  const query = () => Object.keys(args).length ? '?' + new URLSearchParams(args) : ''
+  const base = '/api/library/' + project + '/' + work + '/clips/' + clip
+  let data
+  switch (operation) {
+    case 'productions':
+      check([])
+      data = await exchange('/api/v1/productions')
+      break
+    case 'shot_checks':
+      check(scope, [])
+      requireInput((!work || project) && (!clip || work))
+      data = await exchange('/api/v1/shot-checks' + query())
+      break
+    case 'shot_detail':
+      check([...scope, 'review_key'])
+      data = await exchange(base + '/storyboard/preflight?review_key=' + review_key)
+      if (data?.review_key !== review_key || data.panel !== 'unchecked' || !Array.isArray(data.shots))
+        throw problem('INVALID_RESPONSE')
+      break
+    case 'comparisons':
+      check(['project','work'])
+      data = await exchange('/api/v1/comparisons' + query())
+      break
+    case 'takes':
+      check(['project','work','provider','offset','limit'], ['project','work'])
+      if ('provider' in args) requireInput(['higgsfield','brioi','loopling'].includes(args.provider))
+      if ('offset' in args) requireInput(Number.isSafeInteger(args.offset) && args.offset >= 0)
+      if ('limit' in args) requireInput(Number.isInteger(args.limit) && args.limit >= 1 && args.limit <= 100)
+      data = await exchange('/api/v1/takes' + query())
+      break
+    case 'rules':
+    case 'routes': {
+      check(operation === 'rules' ? ['id'] : [], [])
+      if ('id' in args) requireInput(typeof args.id === 'string' && /^[1-9]\d*\.[1-9]\d*$/.test(args.id))
+      const items = await exchange('/api/' + operation)
+      if (!Array.isArray(items) || (operation === 'routes' && items.some(r => r?.allowed !== false)))
+        throw problem('INVALID_RESPONSE')
+      const selected = args.id ? items.filter(r => r.id === args.id) : items
+      if (args.id && !selected.length) throw problem('NOT_FOUND')
+      return {allowed:false, items:selected}
+    }
+    case 'save_brief':
+    case 'add_finding': {
+      const brief = operation === 'save_brief'
+      const required = [...scope, 'review_key', 'request_id', ...(brief
+        ? ['frame','base_version','intent','entry','exit','camera','lighting','continuity']
+        : ['cut_frame','severity','owner','observation'])]
+      check(brief ? [...required,'take_id','take_key'] : required, required)
+      data = await exchange(base + (brief ? '/storyboard' : '/continuity'), {review_key, ...fields})
+      if (data?.allowed !== false || data.request_id !== fields.request_id ||
+          (brief ? data.review_key !== review_key || data.frame !== fields.frame || data.version !== fields.base_version + 1
+                 : data.cut_frame !== fields.cut_frame || data.status !== 'open')) throw problem('INVALID_RESPONSE')
+      return {allowed:false, request_id:data.request_id, ...(brief
+        ? {frame:data.frame, version:data.version} : {cut_frame:data.cut_frame, status:data.status})}
+    }
+    default: throw problem('INVALID_INPUT')
+  }
+  if (data?.allowed !== false) throw problem('INVALID_RESPONSE')
+  if (operation !== 'shot_detail') {
+    const collection = ['productions','shot_checks'].includes(operation) ? 'projects' : 'items'
+    if (data.version !== 1 || !Array.isArray(data[collection])) throw problem('INVALID_RESPONSE')
+  }
+  return data
+}

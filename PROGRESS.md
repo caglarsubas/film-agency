@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T12:08:47+08:00
+Son güncelleme • 2026-12-30T12:13:02+08:00
 
 **M0 yerel kabul koşulları karşılandı. Güncel aşama M1.** Uygulama [yerel çalışma masasında](http://127.0.0.1:8777) çalışır. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -156,7 +156,13 @@ Son güncelleme • 2026-12-30T12:08:47+08:00
 - **Project checks** her çalışmanın işaretli kurgularını ve mikslerini aynı ekranda gösterir. Kullanıcı eksik notları, açık bulguları, referans durumlarını ve işaretsiz başlangıçları ilgili sürüme geçerek inceleyebilir. Kaynak okunamazsa sonuç boş kalır. Değişen kurgu için eski panoya geçiş yapılmaz.
 - `/api/v1/productions`, `/api/v1/shot-checks`, `/api/v1/takes`, `/api/v1/comparisons` ve oturum başlığı isteyen `/api/v1/openapi.json` eklendi. GET ile HEAD kimlikleri ayrıldı. Uygulama ve API aynı plan kontrollerini kullanır. Özetler salt okunur işlemde üretilir. Dosya yolu, istem ve gözlem metni özetlere girmez.
 - İşaretler görüntüdeki gerçek kesmeyi kanıtlamaz. Aralıklar her kaynak için ayrı sayılır. Aynı çalışma içindeki eşit zamanlama grupları aynı kare hızı, kare sayısı ve işaret konumlarını belirtir. Görüntü eşitliği, etkin kural veya onay çıkarılmaz.
-- 47 hedefli test, TypeScript ve Vite geçti. Kapsam, doğrulanamayan medya, aynı işaretlere sahip ayrı kurgular, mobil görünüm ve iki dil denendi. Sırada CLI ve MCP istemcileriyle uçtan uca test ve yerel uygulama geçişi var.
+- 47 hedefli test, TypeScript ve Vite geçti. Kapsam, doğrulanamayan medya, aynı işaretlere sahip ayrı kurgular, mobil görünüm ve iki dil denendi.
+
+## CLI ve MCP
+
+- [Programatik erişim](docs/PROGRAMATIK_ERISIM.md) ile yerel yapımlar, işaretli kurgu raporları, plan ayrıntıları, sürüme bağlı denemeler, karşılaştırma ayarları, kurallar ve çevrimdışı rotalar okunur. CLI için ek paket gerekmez. MCP resmî SDK ile stdio kullanır.
+- Varsayılan durumda yedi okuma işlemi vardır. İki yerel yazma işlemi açık seçim ister. Aynı ortak istemci yalnız yerel hizmete erişir. Hassas notlar CLI argümanlarına yazılmaz. Makbuzlar kullanıcı metnini geri döndürmez. İnsan kabulü, panel, sağlayıcı ve kuyruk yetkileri korunur.
+- Geçici veritabanında CLI ve MCP aynı kurguya yazıp birbirinin sonucunu doğruladı. İlk denemede sentetik kimlik biçimi düzeltildi. Sürüm çakışması, tekrar gönderim, iletişim hatası ve yönlendirme denendi. Başvuru, kuyruk ve deneme sayıları değişmedi. Temiz kopya ve yerel çalışma masasında salt okunur tutarlılık denetimi sırada.
 
 ## Son tam test turu
 
@@ -167,13 +173,14 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 | Kural motoru | 85 ölçüt, iki arayüz ve komut satırında 798 doğrulama geçti |
 | M3 sözleşmesi | 16 test geçti |
 | Bağımsız QC | 15 test geçti |
-| Uygulama | Geçici PostgreSQL üzerinde 137 test geçti. Atlanan test yok. |
+| Uygulama | Geçici PostgreSQL üzerinde 144 test geçti. Atlanan test yok. |
+| CLI ve MCP | 5 istemci testi geçti. API, CLI ve MCP uçtan uca provası uygulama sayısına dahil. |
 | Arayüz | TypeScript ve Vite geçti. Chromium ile iki dil, iki tema, karşılaştırma taslağı, yerel içe aktarma, filtreler, sürüm farkları, arşiv kontrolü, çekim panosu, plan kontrolleri ve kesme noktaları sınandı. |
 | Temiz Git kopyası | `3e001ac` sürümünde çevrimdışı npm kurulumu, TypeScript, Vite, 133 uygulama ve 16 M3 testi geçti. README listesindeki tüm modüller çalıştı. Dört ek QC bağlantı testi tam pakette geçti. Kopya test sonunda temiz kaldı. |
 | Yapılandırma | Compose boş ortam, örnek ayarlar ve yerel salt okunur bağlamalarla doğrulandı. Yalnız uygulama yenilendi. |
 | Gizlilik | 48 Git dışlama örneği, geçmiş ve seçili değişiklikler denetlendi. Gitleaks bulgu bildirmedi. |
 
-**Tam pakette 168 test ve 798 kural doğrulaması geçti.** Temiz kopyadaki 149 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
+**Tam pakette 180 test ve 798 kural doğrulaması geçti.** Önceki temiz kopyadaki 149 tekrar bu toplama dahil edilmedi. Denetimler yerel bağımlılıklarla ve sentetik verilerle çalıştı. Özel envanter sayılmadı. Testler gerçek arşivi kullanmadı. Canlı üretim ve harcama yapılmadı. İnsan kabulü ve M1 için olumlu dış eşleme bekleniyor.
 
 ## Yerel kurulum doğrulaması
 

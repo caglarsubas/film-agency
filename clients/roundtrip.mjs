@@ -1,0 +1,63 @@
+// Started only by backend.tests.test_studio with a fresh synthetic catalog and loopback server.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+
+const project=process.env.PICTAL_TEST_PROJECT
+const port=process.env.PICTAL_PORT
+assert.match(project ?? '', /^[a-f0-9]{32}$/)
+assert.ok(process.env.FILM_TEST_SOCKET && Number(port)>1024 && port!=='8777')
+const env={PICTAL_PORT:port}
+const script=name=>fileURLToPath(new URL(name,import.meta.url))
+const scope={project,work:'w'}
+function cli(args,data,expected=0) {
+  const result=spawnSync(process.execPath,[script('pictal.mjs'),...args],{
+    env,input:data ? JSON.stringify(data) : '',encoding:'utf8',timeout:12000})
+  assert.equal(result.status,expected)
+  return JSON.parse(expected ? result.stderr : result.stdout)
+}
+const client=new Client({name:'fixture',version:'1.0.0'})
+const transport=new StdioClientTransport({command:process.execPath,args:[script('mcp.mjs'),'--allow-local-writes'],env})
+async function call(name,args={}) {
+  const result=await client.callTool({name:'pictal_'+name,arguments:args})
+  assert.equal(result.isError,false)
+  assert.equal(result.structuredContent.allowed,false)
+  return result.structuredContent
+}
+try {
+  await client.connect(transport)
+  const catalog=await call('productions')
+  assert.deepEqual(catalog,cli(['productions']))
+  const p=catalog.projects.find(p=>p.id===project)
+  assert.equal(p.title,'Example')
+  const edit=p.works[0].edits[0]
+  const pin={...scope,clip:edit.id,review_key:edit.review_key}
+  const params=['--project',project,'--work','w']
+  const takes=await call('takes',scope)
+  assert.deepEqual(takes,cli(['takes',...params]))
+  for (const name of ['rules','routes']) assert.deepEqual(await call(name),cli([name]))
+  assert.deepEqual(await call('comparisons',scope),cli(['comparisons',...params]))
+  const change={...pin,request_id:randomUUID(),frame:4,base_version:0,intent:'Hold position',
+    entry:'',exit:'Look left',camera:'',lighting:'',continuity:'',
+    take_id:takes.items[0].id,take_key:takes.items[0].take_key}
+  const v1=cli(['save-brief','--allow-local-writes'],change)
+  assert.equal(v1.version,1)
+  assert.deepEqual(await call('save_brief',change),v1)
+  assert.equal(cli(['save-brief','--allow-local-writes'],{...change,request_id:randomUUID()},1).error,'CONFLICT')
+  const note={...pin,request_id:randomUUID(),cut_frame:6,severity:'blocker',owner:'Editor',observation:'Eyeline'}
+  const finding=await call('add_finding',note)
+  assert.deepEqual(finding,cli(['add-finding','--allow-local-writes'],note))
+  const report=await call('shot_checks',scope)
+  assert.deepEqual(report,cli(['shot-checks',...params]))
+  const checks=report.projects[0].works[0].edits[0].checks
+  assert.equal(checks.blockers,1)
+  assert.equal(checks.verified_references,1)
+  const details=await call('shot_detail',pin)
+  assert.deepEqual(details,cli(['shot-detail',...params,'--clip',pin.clip,'--review-key',pin.review_key]))
+  assert.equal(details.shots[1].incoming.open,1)
+} finally {
+  await client.close()
+}
