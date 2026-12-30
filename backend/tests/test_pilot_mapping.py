@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from backend import db, panel, panel_check, panel_rehearsal, pilot_mapping
+from backend import db, draft_pilot, panel, panel_check, panel_rehearsal, pilot_mapping
 
 
 def encode(*rows):
@@ -34,7 +34,7 @@ class PilotMappingTests(TestCase):
         self.assertEqual(child.stderr, b"")
         messages = [json.loads(line) for line in child.stdout.splitlines()]
         final = messages.pop()
-        self.assertEqual(messages, [] if args else self.requests)
+        self.assertEqual(messages, self.requests if args in ((), ("--report",)) else [])
         self.assertIs(final["result"]["allowed"], False)
         return child.returncode, final
 
@@ -46,6 +46,24 @@ class PilotMappingTests(TestCase):
                 inbox = self.inbox if found else dict(works=[], next_works=None)
                 expected = dict(result=dict(state=state, missing=[], different=[], allowed=False))
                 self.assertEqual(self.run_cli(encode(row, inbox, row)), (code, expected))
+
+    def test_report_separates_expected_draft_from_observed_panel(self):
+        draft = draft_pilot.build_pilot()
+        row = dict(work="demo-D01-S04", project="film-agency", status="BLOCKED", reason="NO_RELEASE")
+        code, report = self.run_cli(encode(row, dict(works=[], next_works=None), row), "--report")
+        self.assertEqual((code, report["result"]["state"]), (2, "not_found"))
+        self.assertEqual(report["pilot_id"], draft["pilot_id"])
+        self.assertEqual(report["expected"]["plan"], "PILOT480")
+        self.assertEqual(report["expected"]["panel_code"], self.status["work"])
+        self.assertEqual([r["request_sha256"] for r in report["expected"]["takes"]],
+                         [r["request_sha256"] for r in draft["variants"]])
+        self.assertIs(report["allowed"], False)
+        self.assertEqual(report["max_live_spend_usd"], "0")
+        matched = pilot_mapping._report(self.check_exchange(encode(self.status, self.inbox, self.status)))
+        self.assertEqual(matched["result"]["state"], "matched")
+        for data in [report, matched]:
+            for private in ["release", "epoch", "prompt", self.status["release"], self.status["epoch"]]:
+                self.assertNotIn(private, str(data))
 
     def test_cli_has_no_scope_override(self):
         code, final = self.run_cli(b"", "D01-S06")

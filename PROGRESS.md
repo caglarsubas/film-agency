@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:50:20+08:00
+Son güncelleme • 2026-12-30T18:52:56+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 sağlayıcı denetimi salt okunur. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -414,6 +414,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - İngilizce ve Türkçe pilot önizlemesi, API, CLI ve MCP aynı yerel denetimi okur. Bölüm açılınca son kayıt gösterilir. On beş dakika sonunda açık ekranda da fiyatlar ve erişim sonuçları kaybolur. Hesap teklifi ve genel tarife ayrı gösterilir.
 - Yalıtılmış yerel oturumda üç sağlayıcının özetleri tarayıcıda görüntülendi. HTTP, CLI ve MCP yanıtları Mac'teki daraltılmış raporla aynıydı. Önizleme herhangi bir sağlayıcıyı çağırmadı. Kalıcı Docker hizmeti zaman aşımına uğradı.
 - İlk tam turda 798 kural doğrulaması, 287 uygulama, 16 sözleşme, 15 QC, 8 istemci ve 61 sayısal test geçti. Son eklenen olumsuz durumları da içeren 28 hedefli Python ve 8 istemci testi geçti. Geçici kuyrukta üç alma isteği reddedildi. Canlı gönderim yok.
+
+## M1 ve M3 · Aynı pilota bağlı iki salt okunur denetim
+
+- Yetkili MCP istemcisine iki ayrı okuyucu eklendi. Okuma sırası, araç, model ve çalışma kodu sabit. M1 raporunda beklenen yerel kapsam ile gözlenen sonuç ayrıldı. Üç istek özeti taslakla, pilot kimliği sağlayıcı raporuyla eşleşti.
+- İki okuyucu bağlı hizmetlerde denendi. Panelin iki durum sorgusu arasında filtreli listede pilot bulunmadı. Dış eşleme açık. Yeni kayıt oluşturulmadı. Ücretli hesapların programatik erişimi ve kesin teklifleri doğrulanmadı. Hesap bakiyeleri, tarayıcı görünümleri ve pilot sonuç dosyaları yalnız yerelde.
+- Son tam turda 798 kural doğrulaması, 290 uygulama, 13 istemci, 16 sözleşme, 15 QC ve 61 sayısal test geçti. Arayüz derlemesi ve Compose yapılandırmaları geçti. M1 provasında üç olumlu ve dokuz olumsuz durum beklenen sonucu verdi. Üç kuyruk denemesinde canlı iş alma engellendi. Üretim ve harcama sıfır.
 
 ## Mimari kararlar
 

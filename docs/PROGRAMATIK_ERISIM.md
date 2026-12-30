@@ -50,6 +50,21 @@ Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış
 - `verified` Higgsfield için tam pilotun Unlimited kapsamını, Brioi için hesabın model listesini belirtir. Loopling'de `authenticated` yalnız hesabı doğrular. `unverified` ve `denied` ayrı sonuçlardır.
 - `price_scope=public` yalnız beş saniyelik denemenin genel USD tarifesidir. `price_usd=null` ücretsiz demek değildir. Bu değerler taslaktaki sentetik tutarları, iş kuyruğunu ve kararları değiştirmez.
 
+### Bağlı MCP istemcisinden okuma
+
+Güvenilir yerel istemci her denetim için yeni bir [okuyucu](../clients/pilot-reads.mjs) oluşturur. Bu istemci, Studio'nun yerel MCP sunucusundan bağımsızdır. Mevcut yetkili bağlantılarını kullanır. Oturum açmaz, erişim bilgilerini taşımaz ve sağlayıcının ham yanıtını kaydetmez.
+
+```js
+import {createPilotReader} from './clients/pilot-reads.mjs'
+
+const panelRead = createPilotReader('panel', request => panelClient.callTool(request))
+const modelRead = createPilotReader('higgsfield', request => higgsfieldClient.callTool(request))
+```
+
+- `backend.pilot_mapping --report` sürecinin standart çıktısında `tool` içeren satırları sırayla ayrıştırıp `await panelRead(message)` çağrısına verin. Yalnız kapsamı sabit durum, çalışma listesi, durum dizisi kabul edilir.
+- `backend.provider_checks --refresh --account --higgsfield-stdio` için aynı şekilde `await modelRead(message)` kullanın. Yalnız ilgili modeli ve ardından hesap kapsamını okur. Brioi ve Loopling sabit GET okumalarını Python tarafı yapar.
+- Her dönüşü ilgili sürecin standart girdisine tek satır JSON olarak yazın. `tool` içermeyen son satır rapordur. Çıkış kodu 2 ise eksik denetimi koruyun. Yanıtları tekrar oynatmayın. İki raporun `pilot_id` değerlerini ve `expected.takes` özetlerini geçerli `draft` ile karşılaştırın. Bir eşleşme yeni yetki oluşturmaz.
+
 ## HTTP API
 
 Tüm örnekler çalışan yerel hizmeti kullanır. Her istemci geçerli bir UUID değerini `X-Session-Id` başlığıyla göndermelidir. Bu başlık kullanıcı kimlik doğrulaması sağlamaz. Hizmeti dış ağa açmayın.

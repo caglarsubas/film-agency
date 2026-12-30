@@ -92,6 +92,8 @@ Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, di�
 
 `.venv/bin/python -B -m backend.pilot_mapping` bağımsız geçici PostgreSQL üzerinde yalnız `D01 / E01 / D01-S04` örneğini denetler. Panel kodu `demo-D01-S04`, başvuru 2, senaryo `v2`, sahne `S04`, aranan plan `PILOT480`. Durum, tek çalışmanın listesi ve tekrar durum olmak üzere yukarıdaki üç okuma ile çalışır. Aracı yetkili bir istemciyle kullanın. Her yanıttan yalnızca [okuyucunun tanımladığı alanları](backend/pilot_mapping.py) seçin. Komut bir panel kaydı veya kuyruk işi açmaz.
 
+Aynı komutun `--report` seçeneği son satıra denetim zamanını, `pilot_id` değerini ve `expected` alanında sabit yerel kapsam ile üç denemenin istek özetlerini ekler. Panelde gözlenen sonuç yalnız `result` alanındadır. Ham karar, karar kimliği ve istem kaydedilmez. [Yetkili istemci örneği](docs/PROGRAMATIK_ERISIM.md#bağlı-mcp-istemcisinden-okuma) iki köprünün nasıl kullanılacağını gösterir.
+
 Boş liste ve `NO_RELEASE` için sonuç `not_found`. Aynı sayıda farklı plan, eski başvuru, farklı karar sürümü veya sayfalanmış liste de olumlu sonuç vermez. Yerel örneğin karar sürümü bir prova değeridir. Gerçek panel farklı bir karar sürümü atadığında bağımsız olarak doğrulanmış yerel bağ gerekir. İlk yanıttan sürüm kopyalayıp eşleşme üretmeyin. Her sonuçta üretim izni kapalıdır.
 
 ### Arşiv ve pilot eşlemesi

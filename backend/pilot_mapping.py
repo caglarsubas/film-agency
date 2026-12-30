@@ -1,13 +1,14 @@
 """M1 pilotunu yetkili istemcinin üç filtreli JSON satırıyla karşılaştırır.
 
-Parametre almaz. Geçici PostgreSQL kümesine yalnız yerel örnekler kurulur.
+Kapsam değiştirilemez. Geçici PostgreSQL kümesine yalnız yerel örnekler kurulur.
 Panel kayıtları saklanmaz, ağ bağlantısı kurulmaz ve eşleşme izin vermez.
 """
+from datetime import datetime, timezone
 import json
 import os
 import sys
 
-from backend import db, local, panel, panel_check
+from backend import db, draft_pilot, local, panel, panel_check
 
 
 PILOT = panel.Binding(project="D01", episode="E01", local_work="D01-S04",
@@ -59,9 +60,23 @@ def _verify(replies, output):
                                 status, works, expected=PILOT, required_plan=PLAN)
 
 
+def _report(result):
+    """Describe the expected synthetic scope separately from the actual panel finding."""
+    pilot = draft_pilot.build_pilot()
+    return dict(version=1, view="pilot_mapping", checked_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                pilot_id=pilot["pilot_id"], expected=dict(
+                    project=PILOT.project, episode=PILOT.episode, work=PILOT.local_work, panel_code=PILOT.remote_work,
+                    scene=PILOT.scene, plan=PLAN, attempt=PILOT.attempt, revision=PILOT.revision, edition=PILOT.edition,
+                    active=PILOT.active_count, excluded=len(db.RULES) - PILOT.active_count,
+                    takes=[dict(take=f"T{v['take']:02d}", provider=v["provider"], model=v["model_id"],
+                                request_sha256=v["request_sha256"]) for v in pilot["variants"]]),
+                result=result, allowed=False, max_live_spend_usd="0")
+
+
 def main():
     result = panel._result("invalid_arguments")
-    if len(sys.argv) == 1:
+    report = sys.argv[1:] == ["--report"]
+    if len(sys.argv) == 1 or report:
         try:
             with local.temporary_cluster():
                 os.environ["PGOPTIONS"] = "-c default_transaction_read_only=on"
@@ -69,7 +84,7 @@ def main():
         except Exception:
             # Kurulum veya kapatma hatasında yerel yolları ve kayıtları gösterme.
             result = panel._result("unavailable")
-    print(json.dumps({"result": result}), flush=True)
+    print(json.dumps(_report(result) if report else {"result": result}), flush=True)
     return 0 if result["state"] == "matched" else 2
 
 
