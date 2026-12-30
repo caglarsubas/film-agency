@@ -9,7 +9,7 @@ const usage = `Pictal Studio · local commands
   takes --project ID --work ID [--provider NAME] [--offset N] [--limit N]
   comparisons --project ID --work ID
   rules [--id NUMBER]
-  routes [--view pilot]
+  routes [--view pilot|draft]
   save-brief --allow-local-writes < change.json
   add-finding --allow-local-writes < change.json
 

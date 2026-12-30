@@ -1,6 +1,7 @@
 // No arbitrary URLs, redirects, browser state or credentials. Both adapters share this transport.
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { request } from 'node:http'
+import { isDeepStrictEqual } from 'node:util'
 
 const session = randomUUID()
 const slug = /^[a-z0-9][a-z0-9_-]{0,63}$/
@@ -8,6 +9,49 @@ const key = /^[0-9a-f]{64}$/
 const scope = ['project', 'work', 'clip']
 const problem = code => Object.assign(new Error(code), {code})
 const requireInput = valid => { if (!valid) throw problem('INVALID_INPUT') }
+
+// Match draft_pilot.request_bytes for the text fixture, preserving array order.
+function digest(data) {
+  const json = JSON.stringify(data, (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]))
+      : value)
+  return createHash('sha256').update(json).digest('hex')
+}
+
+const draftTargets = [
+  ['higgsfield', 'Seedance 2.5', 'unlimited', 'seedance_2_5', 'generate_video'],
+  ['brioi', 'HappyWan', 'standard', 'happywan', 'POST /v1/videos'],
+  ['loopling', 'Kling 4.5', 'text_or_frames', 'kling-4.5', 'POST /v1/video/generations'],
+]
+
+// Only the common synthetic text may vary in v1. Exact comparisons reject extra
+// fields at every depth, including credentials, media URLs and paid fallbacks.
+export function validDraft(data) {
+  const prompt = data?.prompt
+  if (typeof prompt !== 'string' || prompt.length > 40000 || !prompt.trim() || [...prompt].length > 20000 ||
+      /[\u0000\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(prompt)) return false
+  const variants = draftTargets.map(([provider, model, mode, model_id, operation], index) => {
+    const unlimited = provider === 'higgsfield'
+    const route = {provider, model, mode, height:480}
+    const body = {model:model_id, prompt, duration:5, resolution:'480p', aspect_ratio:'16:9'}
+    const payload = unlimited ? {params:{...body, count:1, use_unlim:true, use_credits:false,
+      continue_usage_limit:false}} : body
+    const request = {...route, transport:unlimited ? 'mcp' : 'rest', operation, payload}
+    return {...route, take:index+1, model_id, model_id_source:unlimited ? 'historical' : 'local',
+      request, request_sha256:digest(request), payload_sha256:digest(payload), allowed:false,
+      estimate:unlimited ? '0' : '0.05', unit:unlimited ? 'included' : 'second',
+      quote_version:'fixture-text-v1', live_estimate_usd:null, max_parallel:1, reference_kind:'text',
+      blockers:['catalog_unverified', 'account_entitlement_unverified',
+        unlimited ? 'unlimited_unverified' : 'pricing_unverified', 'spend_not_authorized']}
+  })
+  const expected = {view:'draft', version:1, synthetic:true, allowed:false, network:false,
+    max_live_spend_usd:'0', auto_fallback:false, auto_retry:false, reference_kind:'text',
+    prompt, seconds:5, aspect:'16:9', height:480, variants, live_estimate_usd:null, submissions:0,
+    blockers:['pilot_panel_binding_required', 'live_status_and_preflight_required',
+      'live_transport_disabled', 'generation_not_authorized']}
+  return isDeepStrictEqual(data, {...expected, pilot_id:digest(expected)})
+}
 
 function exchange(path, body) {
   const port = process.env.PICTAL_PORT ?? '8777'
@@ -88,8 +132,12 @@ export async function callStudio(operation, args = {}) {
       break
     case 'routes': {
       check(['view'], [])
-      if ('view' in args) requireInput(args.view === 'pilot')
+      if ('view' in args) requireInput(['pilot','draft'].includes(args.view))
       const result = await exchange('/api/routes' + query())
+      if (args.view === 'draft') {
+        if (!validDraft(result)) throw problem('INVALID_RESPONSE')
+        return result
+      }
       const items = args.view ? result?.items : result
       if (!Array.isArray(items) || items.some(r => r?.allowed !== false)) throw problem('INVALID_RESPONSE')
       if (!args.view) return {allowed:false, items}

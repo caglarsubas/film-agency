@@ -1,4 +1,31 @@
-# Pilot değerlendirmesi • Doldurulacak kayıt
+# İlk taslak pilotu
+
+## Tek plan, üç bağımsız deneme
+
+Aynı beş saniyelik İngilizce istem 480p ve 16:9 için üç ayrı gövdeye dönüştürülür. Yalnızca metin kullanılır. Dışarıdan dosya, kullanıcı istemi, anahtar veya adres kabul edilmez. Provanın kendi sentetik yapım ve bölüm kaydı vardır. Çalışma `D01-S04`, başvuru 2, plan `PILOT480`. Hesap başına kapasite doğrulanmadığından her sağlayıcı için en fazla bir iş planlanır.
+
+| Çekim | Hedef | Yerel bağdaştırıcı | Canlı denemeden önce doğrulanacak |
+| --- | --- | --- | --- |
+| T01 | Higgsfield · Seedance 2.5 | MCP `generate_video` parametreleri. Geçmişte gözlenen `seedance_2_5`. `use_unlim=true`, `use_credits=false` | Güncel model, metin modu ve bu hesapta tam ayarların Unlimited kapsamında olması. Ücretli geçiş yok |
+| T02 | Brioi · HappyWan | [İstek](https://docs.brioi.com/english/2556109m0) ve [durum](https://docs.brioi.com/english/2552252m0) için `happywan` | Hesabın erişimi, fiyat teklifi ve harcama izni. Zaman aşımında otomatik tekrar yok |
+| T03 | Loopling · Kling 4.5 | [İstek](https://loopling.ai/developers/docs/create-video-generation), [durum](https://loopling.ai/developers/docs/get-video-generation) ve [tekrar anahtarı](https://loopling.ai/developers/docs/idempotency) için `kling-4.5` | Hesabın erişimi, fiyat teklifi ve harcama izni. Tekrar anahtarı aynı hesap ve denemeyle sınırlı |
+
+Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp indirir. İki ayakkabı görünür kalmalı, yolcu sarı çizginin gerisinde durmalı, vapur soldan sağa ilerlemeli ve kamera sabit kalmalı. Sonradan izinli görüntü edinilirse bunları ayrı ayrı ilk, orta ve son karelerde ve hareket boyunca inceleyin. Kimlik, el teması, ayak kayması, nesne sürekliliği ve kamera hareketini zaman damgasıyla kaydedin. Görüntüsü olmayan denemelerde kalite sonucu bilinmiyor. Modeller farklı olduğu için gözlenen farklar tek başına sağlayıcıya yüklenemez.
+
+### Çevrimdışı çalıştırma
+
+```bash
+.venv/bin/python -B -m backend.panel_rehearsal
+.venv/bin/python -B -m backend.pilot_queue
+```
+
+İki komut da geçici PostgreSQL kümesi kullanır. İkinci komut başvuru, kural, karar, panel kodu ve planı sentetik kaynakla karşılaştırır. Bir karşılaştırma, üç iş, üç deneme, üç reddedilen alma işlemi, `idempotent=true` ve `failed=0` beklenir. Geçici küme kapanınca prova kayıtları kaldırılır. Kullanıcının kalıcı kuyruğunda iş açılmaz. İş parmak izi ile gönderim gövdesinin SHA-256 özeti ayrıdır. İkisi de canlı işlem doğrulaması yerine geçmez.
+
+Çalışan yerel hizmette `node clients/pictal.mjs routes --view draft` istekleri JSON olarak döndürür. [API ve MCP](PROGRAMATIK_ERISIM.md) aynı çıktıyı sağlar. `estimate` alanları yalnızca `fixture-text-v1` test tarifesindendir. Gerçek fiyat `live_estimate_usd=null` kalır. Harcama tavanı 0 USD. Hesaplara bağlanan taşıma katmanı kapalıdır. Çalışan bir gönderim komutu yoktur.
+
+Bağlı panelde henüz sentetik pilotun eşleşen kaydı yok. İlk dış adım, test panelinde tam eşleşen kaydı yalnızca okumak. Arşiv çalışmaları ayrı kapsamda kalır. Önce hesap, katalog ve teklif kontrol edilir. Her gerçek üretim işlemi ayrıca güncel karar, o isteğe özel ön kontrol ve açık yetki gerektirir. Bunlardan biri eksikse deneme başlamaz.
+
+## Her sağlayıcı için değerlendirme şablonu
 
 Bir raporda bir sağlayıcı, model, rota, çözünürlük ve paralellik düzeyi kullan. Aday iki sağlayıcıda aynı model ve referans modu yoksa deneyleri ayrı raporla. Kişisel veya özel yapım verisi kullanarak bağlantı testi yapma.
 
@@ -13,7 +40,7 @@ Bir raporda bir sağlayıcı, model, rota, çözünürlük ve paralellik düzeyi
 
 ## Üç sağlayıcının çevrimdışı hazırlık durumu
 
-Yerel hizmet çalışırken depo kökünde şu komutu kullanın.
+Bu görünüm beş rota seçeneğinin eski örnek girdilerini gösterir. Üçlü metin provasını görmek için `--view draft` kullanın. Beş seçeneği karşılaştırmak için yerel hizmet çalışırken şu komutu çalıştırın.
 
 ```bash
 node clients/pictal.mjs routes --view pilot
@@ -31,7 +58,7 @@ Aynı rapor MCP'de `pictal_routes` aracına `{"view":"pilot"}` verilerek veya ge
 
 `offline_fixture` yerel prova ayarının bulunduğunu, `reference_kind` örnek girdinin türünü gösterir. `reference_source=mock` olan satırlarda gerçek medya kullanılmaz. Aynı görsel referansların bütün modellerde kullanıldığı kanıtlanmadığı için `aligned_references_verified=false` kalır. `unavailable` durumunda `reason` alanı eksik, belirsiz veya prova sözleşmesine uymayan rotayı açıklar. Bir sağlayıcıdaki kayıt diğerine taşınmaz.
 
-Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sınırı 0 USD'dir. Ortak `blockers` alanı M1 dış eşlemesini, karşılaştırma sürümüne bağlı ayrı işleri, canlı bağdaştırıcıyı ve her işlem için güncel karar, ön kontrol ve üretim iznini kapsar. Satır engelleri katalog, hesap erişimi, Unlimited kapsamı veya fiyat ve harcama yetkisi için hangi kanıtların eksik olduğunu gösterir.
+Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sınırı 0 USD'dir. Ortak `blockers` alanı pilotun dış eşlemesini, gerçek deneme onaylarını, canlı bağlantıyı ve her işlem için güncel karar, ön kontrol ve üretim iznini kapsar. Satır engelleri katalog, hesap erişimi, Unlimited kapsamı veya fiyat ve harcama yetkisi için hangi kanıtların eksik olduğunu gösterir.
 
 ## Daha sonraki ölçüm planı
 

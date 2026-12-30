@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
-from backend import providers, studio
+from backend import draft_pilot, providers, studio
 from m3 import contract as m
 
 app = FastAPI(title="Pictal Studio", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
@@ -79,8 +79,12 @@ def rules(session: Session):
 
 
 @app.get("/api/routes")
-def routes(session: Session, view: Literal["pilot"] | None = None):
+def routes(request: Request, session: Session, view: Literal["pilot", "draft"] | None = None):
+    if "draft" in request.query_params.getlist("view") and len(request.query_params.multi_items()) != 1:
+        raise HTTPException(422, "Taslak görünümü ek girdi kabul etmez.")
     try:
+        if view == "draft":
+            return draft_pilot.build_pilot()
         if view == "pilot":
             return providers.pilot_readiness()
         return [m.choose(r["model"], r["height"], r["mode"]) for r in m.ROUTES]

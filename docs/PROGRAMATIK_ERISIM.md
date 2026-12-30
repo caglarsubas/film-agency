@@ -12,6 +12,7 @@ node clients/pictal.mjs shot-checks --table
 node clients/pictal.mjs shot-checks --project demo --work scene --clip cut
 node clients/pictal.mjs rules --id 1.9
 node clients/pictal.mjs routes
+node clients/pictal.mjs routes --view draft
 node clients/pictal.mjs takes --project demo --work scene --provider brioi --limit 10
 node clients/pictal.mjs comparisons --project demo --work scene
 ```
@@ -23,6 +24,16 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 ```
 
 Çıktılar özel yapım başlıkları ve kimlikler içerebilir. Bu Mac’te ve depo dışında tutun. Eksik veya hatalı girdi çıkış kodu 2, hizmet, sürüm ve erişim hatası 1 döndürür. Hata kodu standart hata akışına yazılır. Zaman aşımından sonra önce geçmişi kontrol edin. Yeniden denemede aynı istek kimliğini ve içeriği kullanın.
+
+## Üç sağlayıcı için sentetik önizleme
+
+| İstemci | Salt okunur çağrı |
+| --- | --- |
+| HTTP | Geçerli oturum başlığıyla `GET /api/routes?view=draft` |
+| CLI | `node clients/pictal.mjs routes --view draft` |
+| MCP | `pictal_routes` ve `{"view":"draft"}` |
+
+[İlk pilotun](PILOT.md) üç istek gövdesi, özetleri ve canlı üretim engelleri birlikte döner. Kimlik alanı `pilot_id` aynı sentetik ayarlar için kararlıdır. Sağlayıcı işi açılmaz. `view=pilot` beş adayın yapılandırma durumunu, parametresiz çağrı yerel kataloğu verir. Taslak görünümüne proje, metin, yetki veya canlı seçenek eklenemez.
 
 ## HTTP API
 

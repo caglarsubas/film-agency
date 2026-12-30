@@ -104,6 +104,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['shot_checks', {clip: 'a'}], ['shot_checks', {work: 'a'}], ['productions', {unexpected: synthetic}],
     ['shot_detail', {...scope, review_key: 'incomplete'}], ['takes', {project: 'demo', work: 's1', limit: 101}],
     ['routes', {view: 'live'}], ['routes', {view: 'pilot', allowed: true}],
+    ['routes', {view: 'draft', prompt: synthetic}], ['routes', {view: 'draft', use_credits: true}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)
   assert.equal(calls.length, 0)
@@ -111,6 +112,9 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
   assert.equal(conflict.allowed, false)
   assert.equal(calls.length, 1)
   assert.deepEqual(await call('productions'), report)
+  const invalid = await call('routes', {view: 'draft'}, true)
+  assert.equal(calls.at(-1).url, '/api/routes?view=draft')
+  assert.deepEqual(invalid, {allowed:false, error:'INVALID_RESPONSE'})
 })
 
 test('explicit local writes require exact scope and valid payloads and return receipts', async t => {

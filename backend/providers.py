@@ -83,7 +83,7 @@ def pilot_readiness():
     m.check_policy(m.POLICY)
     return dict(version=1, view='pilot', allowed=False, network=False,
                 max_live_spend_usd=m.POLICY['max_live_spend_usd'], aligned_references_verified=False,
-                blockers=['m1_mapping_unverified', 'live_adapter_missing', 'variant_jobs_missing',
+                blockers=['pilot_panel_binding_required', 'live_transport_disabled', 'production_variant_approval_required',
                           'live_status_and_preflight_required', 'generation_not_authorized'],
                 items=[_pilot_item(*target) for target in _PILOT])
 

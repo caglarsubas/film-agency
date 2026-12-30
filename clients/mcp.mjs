@@ -35,8 +35,8 @@ register('rules', 'Read the local preproduction rulebook or one rule by number, 
   z.strictObject({id: z.string().regex(/^[1-9]\d*\.[1-9]\d*$/).optional()}))
 register('comparisons', 'Read archived provider comparison settings for one work. Prompts and notes stay private.',
   z.strictObject(work))
-register('routes', 'List offline model configurations. Use view=pilot for the five requested combinations, mock inputs and live blockers. No provider is contacted.',
-  z.strictObject({view: z.literal('pilot').optional()}))
+register('routes', 'List offline model configurations. Use view=pilot for five combinations and blockers or view=draft for three synthetic text request previews. No provider is contacted.',
+  z.strictObject({view: z.enum(['pilot', 'draft']).optional()}))
 register('takes', 'List local reference take IDs and keys for one work, optionally filtered by provider.',
   z.strictObject({...work, provider: z.enum(['higgsfield', 'brioi', 'loopling']).optional(),
     offset: z.int().nonnegative().optional(), limit: z.int().min(1).max(100).optional()}))

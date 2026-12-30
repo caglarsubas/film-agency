@@ -28,7 +28,7 @@ class PilotReadiness(TestCase):
         self.assertIs(report["allowed"], False)
         self.assertIs(report["aligned_references_verified"], False)
         self.assertEqual(report["max_live_spend_usd"], "0")
-        self.assertTrue({"m1_mapping_unverified", "live_adapter_missing", "variant_jobs_missing",
+        self.assertTrue({"pilot_panel_binding_required", "live_transport_disabled", "production_variant_approval_required",
                          "generation_not_authorized", "live_status_and_preflight_required"}
                         <= set(report["blockers"]))
         self.assertEqual(len(report["items"]), 5)

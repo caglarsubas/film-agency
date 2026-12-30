@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { validDraft } from './studio.mjs'
 
 const project=process.env.PICTAL_TEST_PROJECT
 const port=process.env.PICTAL_PORT
@@ -45,6 +46,23 @@ try {
   assert.equal(pilot.items.filter(item=>item.status==='offline_fixture').length,4)
   assert.equal(pilot.aligned_references_verified,false)
   assert.ok(pilot.items.every(item=>item.allowed===false))
+  const draft=await call('routes',{view:'draft'})
+  assert.deepEqual(draft,cli(['routes','--view','draft']))
+  assert.deepEqual(draft.variants.map(v=>v.provider),['higgsfield','brioi','loopling'])
+  assert.ok(draft.variants.every(v=>v.live_estimate_usd===null && v.allowed===false))
+  assert.equal(validDraft(draft),true)
+  for (const change of [
+    d=>{d.variants.pop()}, d=>{d.variants[1].provider='loopling'}, d=>{d.variants[0].mode='paid'},
+    d=>{d.variants[0].request.payload.params.use_credits=true},
+    d=>{d.variants[0].request.payload.params.continue_usage_limit=true},
+    d=>{d.variants[1].request.payload.ref=[]}, d=>{d.variants[2].request.operation='https://example.invalid'},
+    d=>{d.variants[2].live_estimate_usd='0'}, d=>{d.variants[1].request_sha256='a'.repeat(64)},
+    d=>{d.auto_retry=true}, d=>{d.allowed=true}, d=>{d.blockers=[]}, d=>{d.pilot_id='e'.repeat(64)},
+  ]) {
+    const invalid=structuredClone(draft)
+    change(invalid)
+    assert.equal(validDraft(invalid),false)
+  }
   assert.deepEqual(await call('comparisons',scope),cli(['comparisons',...params]))
   const change={...pin,request_id:randomUUID(),frame:4,base_version:0,intent:'Hold position',
     entry:'',exit:'Look left',camera:'',lighting:'',continuity:'',

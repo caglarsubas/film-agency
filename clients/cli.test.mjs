@@ -21,6 +21,7 @@ test('invalid options and unrequested writes fail before any connection', async 
     ['shot-checks','--project','p','--project','p2'],['shot-checks','--clip','../x'],
     ['takes','--project','p','--work','w','--limit','101'],['rules','--id','secret'],
     ['routes','--view','live'],['routes','--view','pilot','--view','pilot'],['rules','--view','pilot'],
+    ['routes','--view','draft','--view','pilot'],['routes','--view','draft','--provider','brioi'],
     ['productions','--allow-local-writes'],['save-brief','--allow-local-writes']]) {
     const result=await run(args,1,'private data')
     assert.equal(result.status,2)
@@ -33,7 +34,7 @@ test('invalid options and unrequested writes fail before any connection', async 
 test('pilot rejects outdated catalogs and permission-bearing responses', async t=>{
   const row={allowed:false,status:'offline_fixture',reference_source:'mock'}
   const report={version:1,view:'pilot',allowed:false,network:false,max_live_spend_usd:'0',
-    aligned_references_verified:false,blockers:['m1_mapping_unverified'],items:Array(5).fill(row)}
+    aligned_references_verified:false,blockers:['pilot_panel_binding_required'],items:Array(5).fill(row)}
   const invalid=[[row],{...report,allowed:true},{...report,network:true},{...report,max_live_spend_usd:'1'},
     {...report,items:[{...row,allowed:true},...report.items.slice(1)]}]
   const server=createServer((req,res)=>{
@@ -65,6 +66,7 @@ test('local JSON and table modes preserve gaps, never follow redirects or echo e
       res.writeHead(301,{Location:'/unexpected'})
       return res.end('Private error')
     }
+    if(req.url==='/api/routes?view=draft') return res.end(JSON.stringify({allowed:false,view:'draft',variants:[]}))
     if(req.url==='/api/v1/productions') return res.end(JSON.stringify({allowed:true,projects:[]}))
     assert.equal(req.url,'/api/v1/shot-checks?project=sample')
     res.end(JSON.stringify({version:1,allowed:false,panel:'unchecked',projects:[{id:'sample',works:[{id:'part',edits:[
@@ -80,11 +82,11 @@ test('local JSON and table modes preserve gaps, never follow redirects or echo e
   const table=await run([...args,'--table'],port)
   assert.equal(table.status,0)
   assert.match(table.out,/unavailable/)
-  for(const name of ['routes','productions']){
-    const response=await run([name],port)
+  for(const args of [['routes'],['routes','--view','draft'],['productions']]){
+    const response=await run(args,port)
     assert.equal(response.status,1)
     assert.equal(response.out,'')
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
   }
-  assert.equal(calls,4)
+  assert.equal(calls,5)
 })
