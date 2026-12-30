@@ -34,6 +34,11 @@ export function TakeReview({path,playback,fps,seek}:Props) {
     floor_crossing:t('Floor boundary crossed','Zemindeki sınır aşıldı'),
     missing_prop:t('Luggage unverified','Bagaj doğrulanamadı'),
     set_detail:t('Recurring set detail','Tekrarlanan dekor ayrıntısı'),
+    head_lift:t('Rapid head lift','Başın hızla kalkması'),
+    high_step:t('Sustained ankle height difference','Uzun süren ayak bileği yükseklik farkı'),
+    interrupted_pullback:t('Cut during continuous pullback','Kesintisiz geri çekilme sırasında kesme'),
+    texture_loss:t('Local loss of image detail','Bölgesel ayrıntı kaybı'),
+    approach_stop:t('Approach ends in a pause','Yaklaşmanın sonunda duraksama'),
     blocked_view:t('Insufficient visibility','Görünürlük yetersiz'),
     short_sample:t('Short sample','Kısa örnek')
   }

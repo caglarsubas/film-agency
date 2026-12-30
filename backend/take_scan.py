@@ -1,4 +1,4 @@
-"""Offline pre-cut screening on an unmarked take. No inference from titles or notes."""
+"""Offline continuity screening on an unmarked take. No inference from titles or notes."""
 
 import json
 from pathlib import Path
@@ -15,6 +15,7 @@ from backend.continuity import ReviewKey
 from backend.cut_review import picture
 from backend.semantic import Evidence, Record, Sample, Unit, evaluate
 from backend.semantic_scan import detector, digest, sample, sample_indexes, view_matches
+from backend.take_motion import Motion, pose_cues, texture_cues
 from backend.take_review import Signal, TakeReport
 
 
@@ -53,6 +54,10 @@ class Detail(Record):
 
 
 class Brief(Record):
+    continuous_pullback: bool = False
+    passing_greeting: bool = False
+    background_plate: bool = False
+    motion: Motion | None = None
     seated_reveal: bool = False
     track_passage: bool = False
     luggage: bool = False
@@ -176,6 +181,16 @@ def track(rows, brief):
                         )
                     )
                     break
+    if brief.passing_greeting and len(rows) >= 6:
+        # Two visible figures draw closer, then stay in place through the last samples.
+        pairs = [sorted((x + r) / 2 for x, y, r, b in group if y > 0.01 and b < 0.98) for group in subjects]
+        ends = pairs[-4:]
+        if all(len(pair) == 2 for pair in [pairs[0], *ends]) and last - rows[-4].frame >= 9:
+            distance = pairs[0][1] - pairs[0][0] - (ends[-1][1] - ends[-1][0])
+            if distance > 0.12 and all(max(xs) - min(xs) < 0.025 for xs in zip(*ends)):
+                signals.append(
+                    Signal(kind="approach_stop", before=rows[-4].frame, after=last, value=round(distance, 3))
+                )
     if brief.whole_vehicle:
 
         def margin(s):
@@ -197,6 +212,40 @@ def track(rows, brief):
         elif sum(v is not None for v in edges[:3]) < 2:
             signals.append(Signal(kind="blocked_view", before=first, after=last, value=0))
     return signals
+
+
+def luggage_cues(rows, starts, length):
+    """Do not infer missing luggage from cropped or occluded views."""
+    if (
+        sum(
+            any(d.label in {"suitcase", "handbag", "backpack"} and d.score >= 0.4 for d in s.detections)
+            for s in rows
+        )
+        >= 2
+    ):
+        return []
+    # Point the reviewer to the longest view with repeated full figures.
+    # A crop transition limits the observable interval.
+    windows = []
+    for lo, hi in zip(starts, starts[1:] + [length], strict=True):
+        wide = [
+            s.frame
+            for s in rows
+            if lo <= s.frame < hi and any(y > 0.03 and b < 0.96 and b - y > 0.4 for x, y, r, b in people(s))
+        ]
+        if len(wide) >= 3:
+            windows.append((wide[-1] - wide[0], wide[0], wide[-1]))
+    if not windows:
+        return [Signal(kind="blocked_view", before=0, after=length - 1, value=0)]
+    duration, a, b = max(windows)
+    return [
+        Signal(
+            kind="blocked_view" if duration < length * 0.45 else "missing_prop",
+            before=a,
+            after=b,
+            value=duration,
+        )
+    ]
 
 
 def evaluate_take(raw, gray, brief):
@@ -230,18 +279,39 @@ def evaluate_take(raw, gray, brief):
     ]
     a = np.frombuffer(gray, np.uint8).reshape(length, 90, 160).astype(np.int16)
     found.extend(localized_jump(a, starts))
+    if brief.motion:
+        found.extend(pose_cues(raw, brief.motion, starts))
+    if brief.continuous_pullback:
+        # A general view change only conflicts with an explicit continuous move.
+        by_frame = {s.frame: people(s) for s in rows}
+        for start, cut, end in zip(starts, starts[1:], starts[2:] + [length]):
+            if min(cut - start, end - cut) < 10:
+                continue
+            before = [by_frame[cut - d] for d in (10, 5, 1)]
+            after = [by_frame[cut + d] for d in (0, 4, 9)]
+            if all(len(g) == 1 and g[0][2] - g[0][0] > 0.55 for g in before) and all(
+                len(g) >= 2 and max(b[2] - b[0] for b in g) < 0.5 for g in after
+            ):
+                found.append(
+                    Signal(
+                        kind="interrupted_pullback",
+                        before=cut - 1,
+                        after=cut,
+                        value=round(
+                            max(b[2] - b[0] for b in after[0]) / (before[-1][0][2] - before[-1][0][0]), 3
+                        ),
+                    )
+                )
     for lo, hi in zip(starts, starts[1:] + [length], strict=True):
         if hi - lo >= 10:
-            found.extend(track([s for s in rows if lo <= s.frame < hi], brief))
+            window = [s for s in rows if lo <= s.frame < hi]
+            found.extend(track(window, brief))
+            if brief.background_plate and raw["fps"] == 24 and not any(people(s) for s in window):
+                found.extend(texture_cues(a[lo:hi], lo))
         elif hi - lo > 1:
             found.append(Signal(kind="short_sample", before=lo, after=hi - 1, value=hi - lo))
     if brief.luggage and length >= 2:
-        seen = sum(
-            any(d.label in {"suitcase", "handbag", "backpack"} and d.score >= 0.4 for d in s.detections)
-            for s in rows
-        )
-        if seen < 2:
-            found.append(Signal(kind="missing_prop", before=0, after=length - 1, value=seen))
+        found.extend(luggage_cues(rows, starts, length))
     if (d := brief.detail) and length >= 2:
         if d.reference == raw["key"]:
             raise ValueError("A reference cannot validate itself")
@@ -289,8 +359,16 @@ def scan_take(spec):
     samples = sample(path, clip, indexes(starts, clip.frames), detector(model))
     views = view_matches(path, clip, starts) if len(starts) > 1 else []
     raw = dict(
-        key=key, model=spec["model_sha256"], frames=clip.frames, starts=starts, samples=samples, views=views
+        key=key,
+        fps=clip.fps,
+        model=spec["model_sha256"],
+        frames=clip.frames,
+        starts=starts,
+        samples=samples,
+        views=views,
     )
+    if brief.motion:
+        raw["landmarks"] = spec["landmarks"]
     return evaluate_take(raw, gray, brief)
 
 

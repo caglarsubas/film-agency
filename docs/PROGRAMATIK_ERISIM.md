@@ -161,3 +161,27 @@ umask 077
 Bir kontrolün isteğe bağlı `target` alanı, işaretlenmiş rolü ve algılayıcı sınıfını ayırır. Örneğin `{"mode":"establish","label":"person","minimum":2}` ilk ve son gözlemi içeren ayrı planların ilk üç örneğini karşılaştırır. İlk gözlem plan sınırında olmalıdır. Sayı eşikten düşükse `unverified_count` gösterilir. Çok uzaktaki bir kişinin görüntüde olmadığı çıkarılamaz.
 
 `{"mode":"full_width","label":"car"}` tek plandaki baskın bir nesnenin ilk üç örnekte yatay kenara iki kez yaklaşıp yaklaşmadığını sınar. Algılama birden çok nesne arasında belirsizse veya yeterli örnek yoksa ölçüm açık kalır. `edge_crop` gerçek kadrajı tekrar incelemek için kullanılır. Başka sürüme ait bir yönlendirmeden yeni bir algılayıcı uyarısı türetilmez. Bu hedefler görsel gözlemlerin sonucunu değiştirmez. `semantic.cues` içindeki `rule`, aynı yanıttaki sıfır tabanlı kontrol sırasıdır.
+
+## Alternatif deneme incelemesi
+
+`GET /api/v1/takes`, `takes` ve `pictal_takes` aynı sayfalı listeyi sunar. Denemede rapor yoksa `semantic` alanı yoktur. Geçersiz veride `state=unavailable`, geçerli raporda `state=measured` döner. `samples` nesne ölçümü yapılan kare sayısıdır. `cues` inceleme ipuçlarını, `uncertain` yetersiz gözlemleri sayar. `assessment` bağımsız gözlem durumudur. Boş değer karşılaştırma yapılmadığını gösterir. Ayrıntılar yerel oturumda `GET /api/library/{project}/{work}/clips/{clip}/take-review?take_key=…` ile açılır. Özel metinleri ve kareleri yalnızca yerel incelemede kullanın.
+
+Ana makinede aynı FFmpeg, NumPy ve ONNX Runtime ortamını kullanın. Özel girdi nesnesinde `project`, `work`, `clip`, `take_key`, `catalog`, `video`, `model`, `model_sha256` gerekir. Varsayılan tarama kesmeler ile bölgesel ani değişimleri inceler. `brief` ile önceden belirlenmiş koşullar eklenebilir. Örnek bir koşul aşağıdadır.
+
+```json
+{"seated_reveal":true,"continuous_pullback":true}
+```
+
+- `whole_vehicle` açılış kadrajını, `track_passage` geçişteki ölçek değişimini, `passing_greeting` yaklaşma sonrası duraksamayı, `luggage` bagajın doğrulanabildiği aralığı inceler. `floor` için sabit açıya özgü 0–1 arası `left`, `right`, `limit` sınırlarını verin. `detail` yalnız aynı açıdaki bilinen bir sorunun tekrarı içindir. Farklı denemenin `reference` anahtarı ve 160 × 90 gri düzlemdeki `x,y,width,height,pixels` gereklidir. Özel pikseller depoya girmez.
+- `background_plate` 24 fps sabit ve boş arka planda geçici ayrıntı kaybını arar. `motion` için 24 fps, macOS Vision ve yerel Swift araçları gerekir. Örneğin `{"motion":{"action":"walk","left":0.2,"right":0.6}}` ile gövde merkezi bu yatay aralıkta kalan tek kişide iki bileğin yükseklik farkı ölçülür. `head` boyna göre hızlı baş kalkışını inceler. Her üç karede bir örnek alınır. Kesişen kişiler ve eksik noktalar hareket kanıtı sayılmaz.
+- Aşağıdaki komutlarda `REQUEST` özel dosyayı, `REPORT` yeni yerel çıktı yolunu gösterir. Hareket koşulunda ikinci komutu kullanın. Çıktıyı ancak tüm komutlar başarıyla bittiğinde ve `TakeReport` doğrulaması geçtiğinde arşivdeki `reviews/takes/<take_key>.json` konumuna yerleştirin. Ana bilgisayarda görüntü testi `python3 -B -m unittest araclar.test_take_pixels` komutudur.
+
+```bash
+umask 077
+set -o pipefail
+python3 -B -m backend.take_scan < "$REQUEST" > "$REPORT"
+# Yalnızca motion koşulu varsa
+python3 -B -m backend.take_pose < "$REQUEST" | python3 -B -m backend.take_scan > "$REPORT"
+```
+
+Her iki uç kare sıfır tabanlı ve dahildir. Her denemede nesne örnekleri kesmelerin iki yanını, orta kareyi ve her 15. kareyi kapsar. Karşılaştırma için ölçümleri önce sabitleyin. Ardından `assessment` içinde bağımsız `status` (`issue`, `clear`, `uncertain`), `kind`, sıralı `frames`, `feedback`, `source`, `observed`, `next` alanlarını ekleyebilirsiniz. Otomatik ipucunu aynı olayın kareleriyle karşılaştırın. Şüpheli kaynak eşleşmelerini ve örtüşen görüntüleri puanlamadan ayırın. Düzeltme sonrası aynı görüntüdeki başarı yeni bir kör sınama sayılmaz. İpucu yokluğu kabul veya yayın izni vermez.
