@@ -89,6 +89,11 @@ def _store(conn, job, route, request_id, fixture, *, pilot_comparison_id=None):
     m.require(isinstance(request_id, str) and request_id.strip() and len(request_id) <= 128,
               'İstek kimliği.')
     t = fixture.trial
+    # _job holds FOR UPDATE on this job until all variant rows are committed.
+    mixed = conn.execute("""SELECT 1 FROM queue_trials WHERE job_id=%s
+                            AND pilot_comparison_id IS DISTINCT FROM %s::uuid LIMIT 1""",
+                         (job.uid, pilot_comparison_id)).fetchone()
+    m.require(not mixed and t.job == job, 'Pilot ve olağan denemeler ayrı iş gerektirir.')
     conn.execute("""
         INSERT INTO queue_trials (trial_id, job_id, request_id, provider, model, model_id,
             mode, height, reference_kind, unit, quote_version, estimate, tool, account_alias,

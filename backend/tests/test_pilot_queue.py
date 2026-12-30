@@ -71,6 +71,21 @@ class PilotQueueTests(unittest.TestCase):
             self.assertIsNone(row["preflight_id"])
             self.assertEqual(row["replay_key"], row["trial_id"] if row["provider"] == "loopling" else None)
 
+    def test_pilot_cannot_join_an_existing_ordinary_trial(self):
+        scope = db.scope_for(self.conn, "D01", "D01-S04", 2, pilot_queue.PLAN, "T03")
+        ordinary = queue.simulate_route(self.conn, scope, m.choose("HappyWan", 480, "standard"), str(uuid4()))
+        with self.assertRaisesRegex(ValueError, "ayrı iş"):
+            pilot_queue.rehearse_pilot(self.conn, self.pilot)
+        self.assertIn(ordinary, queue.list_trials(self.conn, scope))
+        self.assertFalse(self.conn.execute(
+            "SELECT 1 FROM queue_trials WHERE pilot_comparison_id IS NOT NULL").fetchone())
+
+    def test_ordinary_trial_cannot_join_pilot_even_if_it_has_a_new_request_id(self):
+        pilot_queue.rehearse_pilot(self.conn, self.pilot)
+        scope = db.scope_for(self.conn, "D01", "D01-S04", 2, pilot_queue.PLAN, "T01")
+        with self.assertRaisesRegex(ValueError, "ayrı iş"):
+            queue.simulate_route(self.conn, scope, m.choose("HappyWan", 480, "standard"), str(uuid4()))
+
     def test_incomplete_preview_rolls_back_all_variants(self):
         preview = draft_pilot.preview
 

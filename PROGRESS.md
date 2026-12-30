@@ -1,6 +1,6 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-30T18:29:10+08:00
+Son güncelleme • 2026-12-30T18:30:51+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv eşlemesi doğrulandı. M3 taslak pilotu çevrimdışı.** [Yerel çalışma masası](http://127.0.0.1:8777) son kontrolde yanıt vermedi. Güncel kod yalıtılmış yerel oturumda doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
@@ -367,6 +367,12 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - Yerel yapım, bölüm, sahne ve çekim kayıtları ayrı kaynaklardan doğrulandı. Bağlı paneldeki iki arşiv çalışması için durum, tek çalışmaya göre filtreli liste ve yeniden durum okundu. İlk turun özetleri Mac’te tutuldu. İkinci turda iki çalışma da eşleşti. Tarihli kaynakta eksik karar sürümü geçmişe dönük doğrulanmış sayılmadı.
 - Bağlı paneldeki üç sentetik sorgu `not_found` döndürdü. Yerel üç olumlu prova ile dokuz beklenen ret geçti. Pilot işlerini oluşturmadan önce ilgili sentetik başvuru, panel kodu, kural sürümü ve plan da karşılaştırılıyor. Bu eşleme uzak pilot kaydının bulunduğunu göstermez.
 - Panel ve kuyruk için 30 test geçti. Karar, plan listesi, bölüm veya okuma sırasında yerel bağ değişirse eşleşme geçersiz. Ham panel yanıtı kaydedilmedi. Panelde yazma, işleme özgü ön kontrol, canlı üretim ve harcama yok.
+
+## M3 · Prova işleri ile olağan işleri ayırma
+
+- İlk tam uygulama taramasında iki geri alma testi aynı yapımın daha önce açılmış olağan planını buldu. Yeni sentetik pilot kodu panel örneğinde bağımsız tanımlandı. Plan, başvuru ve çekim denemesi eşleşse bile farklı karşılaştırmanın veya olağan işlemin aynı işe eklenmesi her iki yönde reddediliyor.
+- Üç sağlayıcıda da beklenen işlem ve tam gövde denetleniyor. Ek medya, kredi kullanımı, farklı çözünürlük veya başka işlem isteği engelliyor. Sentetik pilot dışındaki bir kapsamdan önizleme alınamıyor.
+- API, panel ve kuyruk için 50 hedefli test ve tek karşılaştırmalı prova geçti. Tam taramanın tekrarı sürüyor. Gerçek gönderim veya harcama yok.
 
 ## Mimari kararlar
 

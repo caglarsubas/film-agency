@@ -12,7 +12,7 @@ from psycopg.types.json import Jsonb
 from backend import db, draft_pilot, local, panel_rehearsal, providers, queue_service as queue
 from m3 import contract as m
 
-PLAN = "P01"
+PLAN = "PILOT480"
 
 
 def _temporary_only(conn):

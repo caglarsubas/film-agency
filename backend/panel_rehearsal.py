@@ -33,10 +33,13 @@ def _script(work, case):
     counts = dict(total=85, active=active, excluded=85-active)
     fields = dict(work="demo-" + work, attempt=attempt, revision=f"v{attempt}", edition=EDITION)
     release = f"synthetic-{work}-{attempt}"
+    plans = [dict(scene=scene, plan="P01")]
+    if work == "D01-S04":
+        plans.append(dict(scene=scene, plan="PILOT480"))
     before = dict(**fields, **counts, project="film-agency", production=production,
                   epoch=f"demo-{work}-{attempt}", status="AVAILABLE_FOR_CHECK", release=release,
-                  scene=scene, plans=[dict(scene=scene, plan="P01")])
-    record = dict(**fields, counts=counts, active_release=release, scenes=[scene], plans=1)
+                  scene=scene, plans=plans)
+    record = dict(**fields, counts=counts, active_release=release, scenes=[scene], plans=len(plans))
     after = dict(before, epoch="changed") if case == "changed_decision_refused" else before
     return [(status, before), (inbox, dict(works=[record], next_works=None)), (status, after)]
 

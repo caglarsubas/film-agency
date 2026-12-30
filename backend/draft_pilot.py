@@ -88,10 +88,13 @@ def build_pilot() -> dict:
         wire = (_higgsfield(model_id, PROMPT, pilot["seconds"]) if higgs
                 else draft_wire.encode(provider, PROMPT, pilot["seconds"]))
         payload = wire["payload"]
-        body = payload["params"] if higgs else payload
-        m.require(body["model"] == model_id and body["prompt"] == PROMPT and body["duration"] == 5
-                  and body["resolution"] == "480p" and body["aspect_ratio"] == pilot["aspect"],
-                  "Pilot girdileri eşleşmiyor.")
+        body = dict(model=model_id, prompt=PROMPT, duration=5, resolution="480p", aspect_ratio="16:9")
+        if higgs:
+            body = dict(params=dict(body, count=1, use_unlim=True, use_credits=False, continue_usage_limit=False))
+        operation = {"higgsfield": "generate_video", "brioi": "POST /v1/videos",
+                     "loopling": "POST /v1/video/generations"}[provider]
+        expected = dict(transport="mcp" if higgs else "rest", operation=operation, payload=body)
+        m.require(request_bytes(wire) == request_bytes(expected), "Pilot girdileri eşleşmiyor.")
         selection = {k: route[k] for k in ("provider", "model", "mode", "height")}
         request = dict(**selection, **wire)
         unit, rate = ("included", None) if higgs else ("second", "0.01")
@@ -110,6 +113,11 @@ def build_pilot() -> dict:
 def _variant(trial: m.Trial) -> dict:
     pilot = build_pilot()
     trial.job.scope.validate()
+    scope = trial.job.scope
+    m.require((scope.project, scope.episode, scope.work, scope.scene, scope.attempt, scope.plan,
+               scope.revision, scope.epoch) ==
+              ("D01", "E01", "D01-S04", "S04", 2, "PILOT480", "v2", "demo-D01-S04-2"),
+              "Deneme sentetik pilot kapsamı dışında.")
     variants = [v for v in pilot["variants"] if v["provider"] == trial.provider]
     m.require(len(variants) == 1 and trial.trial_id and trial.job.uid, "Pilot denemesi bulunamadı.")
     v = variants[0]

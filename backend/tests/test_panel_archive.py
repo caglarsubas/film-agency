@@ -17,7 +17,7 @@ class ArchiveSyncTests(TestCase):
             self.responses[status["work"]] = (status, inbox)
             self.links.append(archive.ArchiveLink(
                 work[:3], "E01", work, status["work"], status["production"], status["scene"],
-                status["attempt"], status["revision"], status["edition"], status["active"], 1, ("P01",)))
+                status["attempt"], status["revision"], status["edition"], status["active"], len(status["plans"]), ("P01",)))
         self.pin = self.sync()[1]
 
     def sync(self, pin=None, *, links=None, status=None):
@@ -32,7 +32,7 @@ class ArchiveSyncTests(TestCase):
         self.assertNotIn("synthetic-", json.dumps(pin))
         seen = []
         result, verified = self.sync(pin, status=lambda c: seen.append(c) or self.responses[c][0])
-        self.assertEqual(result, dict(state="archive_matched", allowed=False, matched=3, plans=3))
+        self.assertEqual(result, dict(state="archive_matched", allowed=False, matched=3, plans=4))
         self.assertEqual(pin, verified)
         self.assertEqual(seen, [x.remote_work for x in self.links for _ in range(2)])
 
@@ -88,7 +88,7 @@ class ArchiveSyncTests(TestCase):
     def test_work_identity_and_counts_come_from_independent_sources(self):
         first = self.links[0]
         for patch in [dict(production="elsewhere"), dict(revision="another"), dict(active_count=1),
-                      dict(attempt=99), dict(scene="other"), dict(plan_count=2)]:
+                      dict(attempt=99), dict(scene="other"), dict(plan_count=3)]:
             result, pin = self.sync(links=lambda: [replace(first, **patch)])
             self.assertIn(result["state"], {"mismatch", "plan_mismatch"})
             self.assertIsNone(pin)
