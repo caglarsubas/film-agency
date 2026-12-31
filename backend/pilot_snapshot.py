@@ -70,6 +70,13 @@ def _project(data):
                 active=70, excluded=15, issues=0, prompt=data["prompt"], decisions=decisions)
 
 
+def pattern_fixture():
+    """Only for the three local timing patterns. Never derive this from a real panel."""
+    checks = {row["id"]: dict(answer="Synthetic offline rehearsal", ref=f"PILOT480 v2 · {i}", ok=False)
+              for i, row in enumerate(db.RULES) if row["when"] == "*" or row["when"] in pilot_record.FLAGS}
+    return dict(mapping=_mapping(), checks=checks, prompt=draft_pilot.PROMPT, sent="2026-01-01T00:00:00.000Z")
+
+
 def export():
     """Only the explicit offline export reads the three source files."""
     root = db.data_root() / "pilot" / "record-prep"

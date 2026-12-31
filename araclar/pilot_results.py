@@ -1,13 +1,17 @@
 """Consume local pilot evidence. No transport, download, dispatch, claim or release."""
+from contextlib import contextmanager
 import fcntl
 import json
 import os
+from pathlib import Path
+import shutil
 import sys
 from types import SimpleNamespace
 from uuid import UUID
 
 from araclar import pilot_video
-from araclar.draft_archive import Failure, publish, require, temporary
+from araclar.draft_archive import Failure, fingerprint, probe, publish, require, temporary
+from araclar.take_archive import _source as check_path
 from backend import db, draft_pilot, pilot_queue, pilot_snapshot, pilot_videos, receipts, result_events
 from backend import result_links as links
 
@@ -52,7 +56,7 @@ def _source(bound, archive):
     return video
 
 
-def _observation(root, event, submission):
+def _observation(root, event, submission, *, staged=False):
     # The adapter supplies its local account alias, never a guessed provider,
     # plan, prompt, take, file path or candidate selected from the archive.
     kind = event["kind"]
@@ -87,7 +91,8 @@ def _observation(root, event, submission):
                     require(other_data["sha256"] != event["sha256"], "duplicate")
     if kind == "archive":
         item.update(bytes=event["bytes"], sha256=event["sha256"])
-        _source(bound, item)
+        if not staged:
+            _source(bound, item)
     return variant, item
 
 
@@ -115,17 +120,77 @@ def ingest(event):
     root, submission = _context()
     kind = event["kind"]
     ack = _assignment(event, submission) if kind == "request" else None
-    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        require(os.path.samestat(root.lstat(), os.fstat(fd)) and pilot_snapshot.report() == submission, "changed")
+    with _locked(root, submission):
         variant, data = ack or _observation(root, event, submission)
         provider = variant["provider"]
         manual, _ = pilot_videos.paths(root, provider)
         require(not os.path.lexists(manual), "manual_conflict")
         _save(links.path(root, provider, kind), data)
+    return _finish(root, submission, variant)
+
+
+@contextmanager
+def _locked(root, submission):
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        require(os.path.samestat(root.lstat(), os.fstat(fd)) and pilot_snapshot.report() == submission, "changed")
+        yield
     finally:
         os.close(fd)
+
+
+def _archive_file(bound, manifest, source):
+    """Store only independently identified local MP4 bytes. Never fetch the result URL."""
+    identity = dict(bytes=manifest["bytes"], sha256=links.pin(manifest["sha256"]))
+    require(type(identity["bytes"]) is int and fingerprint(source) == identity, "mismatch")
+    folder = db.data_root() / "projects" / bound["project"] / "media" / identity["sha256"]
+    require(folder.resolve() == folder, "directory")
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    require(folder.resolve(strict=True) == folder and folder.stat().st_uid == os.getuid(), "directory")
+    target = folder / "source.mp4"
+    if os.path.lexists(target):
+        require(fingerprint(target) == identity, "conflict")
+        pilot_videos.Media(size=identity["bytes"], sha256=identity["sha256"], **probe(target))
+    else:
+        with temporary(folder) as stage:
+            shutil.copyfile(source, stage)
+            require(fingerprint(stage) == identity, "changed")
+            pilot_videos.Media(size=identity["bytes"], sha256=identity["sha256"], **probe(stage))
+            with stage.open("rb") as stream:
+                os.fsync(stream.fileno())
+            publish(stage, target)
+    _source(bound, manifest)
+
+
+def accept_file(completion, archive, source: Path):
+    """Join a completed response, independent receipt and local file to a prior request.
+
+    The host supplies the file separately. A response cannot supply a path or
+    select a project. Replaying the same input repairs a partial publication.
+    """
+    require(isinstance(source, Path) and type(completion) is dict and type(archive) is dict
+            and completion.get("kind") == "completion" and archive.get("kind") == "archive", "input")
+    check_path(source)
+    root, submission = _context()
+    with _locked(root, submission):
+        variant, observed = _observation(root, completion, submission)
+        other, manifest = _observation(root, archive, submission, staged=True)
+        require(variant == other and all(manifest[k] == v for k, v in observed.items()), "output")
+        provider = variant["provider"]
+        bound = links.request(root, submission, variant)
+        manual, destination = pilot_videos.paths(root, provider)
+        require(not os.path.lexists(manual), "manual_conflict")
+        if os.path.lexists(destination):
+            require(fingerprint(destination) == {k: manifest[k] for k in ("bytes", "sha256")}, "conflict")
+        events = (("completion", observed), ("archive", manifest))
+        for phase, item in events:
+            path = links.path(root, provider, phase)
+            if os.path.lexists(path):
+                require(links.digest(links.load(root, provider, phase)) == links.digest(item), "conflict")
+        _archive_file(bound, manifest, source)
+        for phase, item in events:
+            _save(links.path(root, provider, phase), item)
     return _finish(root, submission, variant)
 
 
@@ -143,10 +208,15 @@ def main(args):
                     result.append("unmatched")
             ok = "unmatched" not in result
         else:
-            require(not args, "input")
+            require(not args or args == ["--accept-file"], "input")
             raw = sys.stdin.buffer.read(65537)
             require(len(raw) <= 65536, "input")
-            result = ingest(json.loads(raw.decode("utf-8"), object_pairs_hook=pilot_snapshot._unique))
+            data = json.loads(raw.decode("utf-8"), object_pairs_hook=pilot_snapshot._unique)
+            if args:
+                require(type(data) is dict and set(data) == {"completion", "archive", "file"}, "input")
+                result = accept_file(data["completion"], data["archive"], Path(data["file"]))
+            else:
+                result = ingest(data)
             ok = True
     except Failure as exc:
         result, ok = str(exc), False

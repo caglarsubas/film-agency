@@ -18,6 +18,14 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 [Archived takes](http://127.0.0.1:8777/#archived-takes) geçmiş projelerin sağlayıcısı bilinen denemelerini ayrı gösterir. Sağlayıcıyı ve yapımı seçin. İki sahnesi olan bir yapımda sahne seçimi de aynı listededir. Arama için model, plan veya deneme adını kullanabilirsiniz. Kimliği doğrulanmamış gelen kutusu kayıtları ve eski çekimler pilot sonuçlarına eklenmez.
 
+### Üç sağlayıcıyı birlikte prova etme
+
+Mac üzerinde `.venv/bin/python -B -m araclar.pilot_rehearsal` çalıştırın. Mevcut kurulumdaki yerel PostgreSQL, FFmpeg ve Python bağımlılıklarını kullanır. Geçici veritabanı ve medya alanı çıkışta temizlenir. Yalnızca sentetik PILOT480 kullanılır.
+
+- Tek planda üç deneme açılır. Her sağlayıcıya özgü istek gövdesi ve durum sorgusu hazırlanır. Canlı kuyruğa geçişlerin üçü de reddedilmelidir.
+- Bağdaştırıcılar sentetik iş kabulünü, sürmekte olan işi ve biten işi okur. Yanıtlar farklı sırada gelir. Üç ayrı zamanlama videosu yerel makbuzla arşivlenir ve özgün isteğine eşlenir.
+- İlk turda `linked=3`, tekrarda `verified=3`, ayrıca `blocked_claims=3`, `failed=0`, `submissions=0` ve `network=false` beklenir. Hesap erişimi, fiyatlar, model kalitesi veya gerçek hizmet yanıtları bu denemede sınanmaz.
+
 ### Sonuçları otomatik eşleme
 
 **PILOT480 için çevrimdışı akış.** Ana bilgisayardaki bağdaştırıcı bir istek kabulü, bir tamamlanma olayı ve bir arşiv makbuzu iletir. Her teslimde eşleştirici kendiliğinden çalışır. Sağlayıcı seçimi, dosya adı, sıra, çekim zamanı veya metin benzerliği ile eşleme yapılmaz.
