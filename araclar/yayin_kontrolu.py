@@ -15,7 +15,7 @@ SAMPLES = [
     "pilot/videos/label.json", "manual-pilot-sample.json",
     "pilot-link-sample-archive.json", "result-pilot-sample.json", "compose.private.yaml", "compose.override.yml",
     "takes/file.json", "import.json", "drafts/tmp", "incoming/tmp", "existing.json", "initial-locations.json", "sample-takes.json",
-    "provider-checks/access.json", "record-prep/pilot-v2.json", "Pictal Access.app/Contents/Info.plist",
+    "provider-checks/access.json", "provider-checks/quotes.json", "record-prep/pilot-v2.json", "Pictal Access.app/Contents/Info.plist",
     "Pictal-Access.html", "Pictal-Verified.png", "Pictal-Mapping.json", "Pictal-Pilot.json",
     "Deneme_Defteri.json", "receipts/test.json", "sample-drafts.jsonl", "library/local.note",
     "collection-input/shot", "collected/view/result", "collection.json", "assignments.json",

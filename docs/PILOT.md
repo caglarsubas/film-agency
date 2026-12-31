@@ -153,6 +153,25 @@ set -o pipefail
 
 İki süreç de güncel pilot ve şemayı doğrular. Uygulamada yalnız 0700 izinli geçici bellekteki 0600 dosyası kullanılır. Yeniden başlatılırsa aktarım tekrarlanmalıdır. Daha eski sonuç güncel olanın yerini alamaz. Kontrolün özgün 15 dakikalık süresi aktarımda değişmez. Hesap bilgilerini veya Mac veri kökünü konteynere bağlamayın.
 
+### Pilot teklifleri ve insan incelemesi
+
+**Pre-production Review**, Çekim Öncesi başvurusunun İngilizce adıdır. Başvuru 2, v2, plan PILOT480 için paneldeki çalışma, gönderim zamanı, kural sürümü, istem, 70 öneri ve 15 kapsam dışı kararı yerel makbuzla karşılaştırın. Yetkili kişi beyanı, kararları ve kaynakları ayrı inceler. Belgenin geçmesi, insan incelemesi, etkin çekim kararı ve her işlem için güncel ön kontrol ayrı koşullardır. Kullanıcıdan ayrıca açık üretim ve bütçe izni gerekir. Bu görünüm izin vermez.
+
+1. Önce konsoldaki anahtar gruplarını ve kalan limitleri kontrol edip erişim raporunu yenileyin. Güvenilir yerel istemci, Mac'te `backend.pilot_quotes --scope` çıktısını ve Studio'nun doğrulanmış `draft` yanıtını [readPilotEstimates](../clients/pilot-estimates.mjs) işlevine verir. Son iki argüman, bağlı Higgsfield ve [Brioi genel MCP](https://brioi.com/en/mcp/) istemcilerinin salt okunur araç çağrılarıdır. Sadece sentetik pilotun parametreleri Higgsfield'a gider. Brioi'ye istem veya medya gitmez.
+2. Higgsfield için sıfır kredilik `estimate_video_cost` yanıtı, değişmeyen ayarlar ve güncel Unlimited kapsamı gerekir. Teklif kimliği tutulmaz. Brioi için `estimate_cost` yalnız genel tahmin verir. Birim ve toplam tutarın ikisi de seçilen hesap tarifesiyle eşleşmelidir. Budget grubunda kaynak doğrulaması varsayılmaz.
+3. [Loopling erişim kuralı](https://loopling.ai/developers/guides/kling-4.5-api-access) uyarınca geçerli anahtarı desteklenen ve erişilebilir model kartıyla birlikte değerlendirin. Bu kanıt güncel kapasiteyi garanti etmez. [Model kartı](https://loopling.ai/developers/models/kling-4.5?tab=api) ve hesap kademesi bir hesap tarifesi sağlar. Başka bir aracın fiyatını REST işlemi için kullanmayın. Teklif almak için iş oluşturmayın. Kling sesi açık üretir. Görüntüyü sessiz inceleyin, ses izini kaydedin ve ayrıca izin verilmeden kullanmayın veya teslim etmeyin.
+4. İşlevin süzülmüş JSON sonucunu standart girdiden Mac'teki `.venv/bin/python -B -m backend.pilot_quotes --record` komutuna verin. Ham yanıtı, anahtarı veya teklif kimliğini iletmeyin. Süre ilk gözlemden itibaren 15 dakikadır. Tarife, pilot, istek özeti veya erişim kaydı değişirse eşleşme geçersiz olur. Geçerli bir teklif kontrolü olmadan da hesap tarifeleri ayrı görülebilir.
+
+```bash
+set -o pipefail
+.venv/bin/python -B -m backend.pilot_quotes --scope
+# Erişim raporunu ve süzülmüş teklif denetimini ayrı aktarmak için
+.venv/bin/python -B -m backend.provider_projection --export | docker compose exec -T app python -B -m backend.provider_projection
+.venv/bin/python -B -m backend.pilot_quotes --export | docker compose exec -T app python -B -m backend.pilot_quotes --import
+```
+
+Her ücretli anahtar için tek denemenin hesap tarifesi yukarıya tam sente yuvarlanır. Önerilen tutar anahtarda **kalan** gerekli tutardır. Mevcut limite eklenecek tutar, toplam bütçe veya ödeme izni değildir. [Loopling toplam sınırında](https://loopling.ai/developers/docs/billing) önceki harcamalar ve açık blokeler ayrıca hesaba katılır. Anahtar limitleri değişmez. Kesin işlem teklifi doğrulanmadıkça, gerçek taşıma ve izin koşulları sağlanmadıkça çekim kapalı kalır. Otomatik tekrar ve ücretli geçiş yoktur.
+
 ### Yanıt kesilirse
 
 Sağlayıcı kimliği kayıtlı bir sentetik deneme için `preview_status` yalnız durum sorgusunun biçimini üretir. Higgsfield için tek kimlikli `jobs_wait`, Brioi ve Loopling için kimlikle sınırlı GET hazırlanır. Metin, başvuru gövdesi ve tekrar anahtarı durum sorgusuna girmez. Bu sorgular da sağlayıcıya gönderilmez.
