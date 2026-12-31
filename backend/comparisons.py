@@ -4,11 +4,11 @@ import json
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from backend import db, library, providers
+from backend import db, draft_pilot, library, providers
 from m3 import contract as m
 
 router = APIRouter(prefix="/api/comparisons")
@@ -116,13 +116,86 @@ def _public(root, work, row):
     return dict(result, version=row["version"], created_at=row["created_at"].isoformat(), allowed=False)
 
 
-@router.get(SCOPE)
-def history(project_id: str, work_id: str, session: library.Session):
+def read_history(project_id, work_id, *, include_checks=False):
     root, work = _scope(project_id, work_id)
     with db.connect() as conn:
         rows = conn.execute("""SELECT * FROM comparison_plans WHERE project_id=%s AND work_id=%s
                                ORDER BY created_at DESC, version DESC""", (project_id, work_id)).fetchall()
-    return dict(items=[_public(root, work, row) for row in rows], allowed=False)
+    items = []
+    for row in rows:
+        item = _public(root, work, row)
+        if include_checks and len(item["variants"]) == 3 and item["seconds"] == 5 and item["aspect"] == "16:9":
+            try:
+                checked = _checked_preview(root, project_id, work, row)
+            except HTTPException as exc:
+                if exc.status_code != 409:
+                    raise
+            else:
+                # Only a successful recheck can expose the safe request summaries.
+                fields = ("provider", "model", "model_id", "transport", "operation", "request_sha256", "override")
+                item["text_draft"] = dict(allowed=False, network=False, submissions=0,
+                                          variants=[{k: v[k] for k in fields} for v in checked["variants"]])
+        items.append(item)
+    return dict(items=items, allowed=False)
+
+
+@router.get(SCOPE)
+def history(project_id: str, work_id: str, session: library.Session):
+    return read_history(project_id, work_id)
+
+
+def _fingerprint(project_id, work_id, data):
+    encoded = json.dumps([project_id, work_id, data], sort_keys=True, separators=(",", ":")).encode()
+    return sha256(encoded).hexdigest()
+
+
+def _text_variants(plan):
+    by_provider = {item.provider: item for item in plan.variants}
+    m.require(plan.aspect == "16:9" and plan.seconds == 5 and
+              len(by_provider) == len(draft_pilot.TARGETS), "Unsupported format.")
+    variants = []
+    for target in draft_pilot.build_pilot()["variants"]:
+        provider = target["provider"]
+        item = by_provider.get(provider)
+        m.require(item is not None and item.seed is None, "Unsupported variant.")
+        selection = item.model_dump(include={"provider", "model", "height", "mode"})
+        m.require(all(v == target[k] for k, v in selection.items()), "Unsupported route.")
+        override = bool(item.override.strip())
+        request = draft_pilot.text_request(selection, target["model_id"], item.override if override else plan.prompt)
+        variants.append(dict(provider=provider, model=item.model, model_id=target["model_id"], override=override,
+                             request_sha256=sha256(draft_pilot.request_bytes(request)).hexdigest(),
+                             transport=request["transport"], operation=request["operation"], payload=request["payload"]))
+    return variants
+
+
+@router.get(SCOPE + "/{request_id}/draft")
+def preview(project_id: str, work_id: str, request_id: UUID, session: library.Session, request: Request):
+    """Rebuild only the selected version. No reference uploads, approvals or queue operations."""
+    if (request.query_params or "transfer-encoding" in request.headers
+            or request.headers.get("content-length", "0") != "0"):
+        raise HTTPException(422, "A saved version takes no extra inputs.")
+    root, work = _scope(project_id, work_id)
+    with db.connect() as conn:
+        row = conn.execute("""SELECT * FROM comparison_plans
+                              WHERE project_id=%s AND work_id=%s AND request_id=%s""",
+                           (project_id, work_id, request_id)).fetchone()
+    if not row:
+        raise HTTPException(404, "Comparison unavailable.")
+    return _checked_preview(root, project_id, work, row)
+
+
+def _checked_preview(root, project_id, work, row):
+    work_id, request_id = work.id, row["request_id"]
+    try:
+        m.require(_fingerprint(project_id, work_id, row["payload"]) == row["fingerprint"], "Changed plan.")
+        plan = Plan(request_id=request_id, **row["payload"])
+        m.require(plan.revision == work.revision, "Changed revision.")
+        m.require(_rehearse(root, project_id, work, plan, row["version"]) == row["simulations"], "Stale plan.")
+        variants = _text_variants(plan)
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(409, "A current three-provider text plan is required.") from None
+    return dict(version=1, comparison_version=row["version"], request_id=str(request_id), plan=plan.plan,
+                take=plan.take, allowed=False, network=False, submissions=0, variants=variants)
 
 
 @router.post(SCOPE)
@@ -131,8 +204,7 @@ def compare(project_id: str, work_id: str, session: library.Session, body: Plan)
     if body.revision != work.revision:
         raise HTTPException(409, "The local revision has changed.")
     data = body.model_dump(mode="json", exclude={"request_id"})
-    encoded = json.dumps([project_id, work_id, data], sort_keys=True, separators=(",", ":")).encode()
-    fingerprint = sha256(encoded).hexdigest()
+    fingerprint = _fingerprint(project_id, work_id, data)
     with db.connect() as conn:
         # Serialize retries first, then version assignment for this shot and take.
         conn.execute("SELECT pg_advisory_xact_lock(501, hashtext(%s))", (str(body.request_id),))

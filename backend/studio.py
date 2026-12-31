@@ -155,10 +155,12 @@ def takes(session: library.Session, filters: Annotated[TakeQuery, Query()]):
 @router.get("/comparisons")
 def comparison_settings(session: library.Session, filters: Annotated[Scope, Query()]):
     """Project offline settings only. Leave prompts, overrides and observations in Studio."""
-    history = comparisons.history(filters.project, filters.work, session)
+    history = comparisons.read_history(filters.project, filters.work, include_checks=True)
     items = []
     for row in history["items"]:
         item = {k: row[k] for k in ("plan", "take", "version", "revision", "aspect", "seconds", "created_at")}
+        if "text_draft" in row:
+            item["text_draft"] = row["text_draft"]
         item["variants"] = [{k: v[k] for k in ("provider", "mode", "model", "height", "seed", "clip_id", "simulated")}
                             for v in row["variants"]]
         items.append(item)

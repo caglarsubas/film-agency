@@ -71,6 +71,25 @@ def decode(provider: str, response: dict) -> dict:
     return dict(result, status=event, ambiguous=False)
 
 
+def text_request(selection, model_id, prompt):
+    """Build the same local 5s/480p envelope for a pilot or a saved shot preview."""
+    provider = selection["provider"]
+    higgs = provider == "higgsfield"
+    m.require(selection["height"] == 480 and prompt.strip() and "\x00" not in prompt
+              and any((provider, selection["model"], selection["mode"], model_id) == t[:4]
+                      for t in TARGETS), "Unknown text draft route.")
+    wire = (_higgsfield(model_id, prompt, 5) if higgs
+            else draft_wire.encode(provider, prompt, 5))
+    body = dict(model=model_id, prompt=prompt, duration=5, resolution="480p", aspect_ratio="16:9")
+    if higgs:
+        body = dict(params=dict(body, count=1, use_unlim=True, use_credits=False, continue_usage_limit=False))
+    operation = {"higgsfield": "generate_video", "brioi": "POST /v1/videos",
+                 "loopling": "POST /v1/video/generations"}[provider]
+    expected = dict(transport="mcp" if higgs else "rest", operation=operation, payload=body)
+    m.require(request_bytes(wire) == request_bytes(expected), "Pilot girdileri eşleşmiyor.")
+    return dict(**selection, **wire)
+
+
 def build_pilot() -> dict:
     m.check_policy(m.POLICY)
     pilot = dict(view="draft", version=1, synthetic=True, allowed=False, network=False,
@@ -85,18 +104,9 @@ def build_pilot() -> dict:
         m.require(route["provider"] == provider and route["origin"] == "M3"
                   and route["pricing"] == pricing and type(route["height"]) is int
                   and route["model_id"] == (None if higgs else model_id), "Pilot rotası değişti.")
-        wire = (_higgsfield(model_id, PROMPT, pilot["seconds"]) if higgs
-                else draft_wire.encode(provider, PROMPT, pilot["seconds"]))
-        payload = wire["payload"]
-        body = dict(model=model_id, prompt=PROMPT, duration=5, resolution="480p", aspect_ratio="16:9")
-        if higgs:
-            body = dict(params=dict(body, count=1, use_unlim=True, use_credits=False, continue_usage_limit=False))
-        operation = {"higgsfield": "generate_video", "brioi": "POST /v1/videos",
-                     "loopling": "POST /v1/video/generations"}[provider]
-        expected = dict(transport="mcp" if higgs else "rest", operation=operation, payload=body)
-        m.require(request_bytes(wire) == request_bytes(expected), "Pilot girdileri eşleşmiyor.")
         selection = {k: route[k] for k in ("provider", "model", "mode", "height")}
-        request = dict(**selection, **wire)
+        request = text_request(selection, model_id, PROMPT)
+        payload = request["payload"]
         unit, rate = ("included", None) if higgs else ("second", "0.01")
         estimate = m.fixture_cost(route, pilot["seconds"], unit=unit, price=rate)
         pilot["variants"].append(dict(

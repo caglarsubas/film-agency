@@ -199,3 +199,64 @@ class Comparisons(TestCase):
         for change in (dict(prompt="New action."), dict(seed=42), dict(aspect="1:1"), dict(seconds=3)):
             changed = providers.simulate(*call.args, **(call.kwargs | change))
             self.assertNotEqual(original.trial.fingerprint, changed.trial.fingerprint)
+
+    def pilot_plan(self):
+        plan = deepcopy(self.payload)
+        plan.update(aspect="16:9", seconds=5, prompt="Güneş doğuyor.  ")
+        plan["variants"][1].update(seed=None, override="  Hold still.  ")
+        return plan
+
+    def test_three_provider_preview_matches_saved_version_and_prompt(self):
+        before = self.counts()
+        data = self.pilot_plan()
+        item = self.post(data)
+        url = self.url + "/" + item["request_id"] + "/draft"
+        self.assertNotEqual(self.client.get(url).status_code, 200)
+        response = self.client.get(url, headers=session())
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Local sample", response.text)
+        self.assertNotIn("example.mp4", response.text)
+        result = response.json()
+        self.assertEqual([result[k] for k in ("comparison_version", "plan", "take", "request_id")],
+                         [item[k] for k in ("version", "plan", "take", "request_id")])
+        self.assertEqual([result[k] for k in ("network", "allowed", "submissions")], [False, False, 0])
+        a, b, c = result["variants"]
+        self.assertEqual([r["provider"] for r in (a, b, c)], ["higgsfield", "brioi", "loopling"])
+        self.assertEqual([r["override"] for r in (a, b, c)], [False, False, True])
+        self.assertTrue(a["payload"]["params"]["use_unlim"])
+        self.assertFalse(a["payload"]["params"]["use_credits"])
+        self.assertEqual(a["payload"]["params"]["prompt"], data["prompt"])
+        self.assertEqual(b["payload"]["prompt"], data["prompt"])
+        self.assertEqual(c["payload"]["prompt"], "  Hold still.  ")
+        for row in result["variants"]:
+            config = next(v for v in data["variants"] if v["provider"] == row["provider"])
+            body = {k: row[k] for k in ("provider", "model", "transport", "operation", "payload")}
+            body.update(height=480, mode=config["mode"])
+            encoded = json.dumps(body, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode()
+            self.assertEqual(row["request_sha256"], sha256(encoded).hexdigest())
+        next_item = self.post(dict(data, prompt="Later", request_id=str(uuid4())))
+        other = self.client.get(url.replace(item["request_id"], next_item["request_id"]), headers=session()).json()
+        self.assertNotEqual(other["variants"][1]["request_sha256"], b["request_sha256"])
+        self.assertEqual(other["variants"][2], c)
+        self.assertEqual(self.client.get(url, headers=session()).json(), result)
+        for bad in [url.replace(self.project, self.peer), url.replace("s04", "s06")]:
+            self.assertEqual(self.client.get(bad, headers=session()).status_code, 404)
+        self.assertEqual(self.client.get(url + "?live=1", headers=session()).status_code, 422)
+        self.file.write_bytes(b"corrupted")
+        self.assertEqual(self.client.get(url, headers=session()).status_code, 409)
+        self.assertEqual(self.counts(), before)
+
+    def test_preview_never_silently_changes_unsupported_parameters(self):
+        plan = self.pilot_plan()
+        seeded = deepcopy(plan["variants"])
+        seeded[0].update(seed=0)
+        for options in (dict(seconds=6), dict(aspect="9:16"), dict(variants=seeded),
+                        dict(variants=plan["variants"][:2])):
+            item = self.post(dict(plan, request_id=str(uuid4()), **options))
+            url = self.url + "/" + item["request_id"] + "/draft"
+            self.assertEqual(self.client.get(url, headers=session()).status_code, 409)
+        item = self.post(plan)
+        url = self.url + "/" + item["request_id"] + "/draft"
+        self.catalog["projects"][0]["works"][0]["revision"] = "v3"
+        self.save_catalog()
+        self.assertEqual(self.client.get(url, headers=session()).status_code, 409)

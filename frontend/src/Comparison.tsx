@@ -6,6 +6,7 @@ import { Loading } from './shared'
 import type { Clip, Catalog } from './Library'
 import { LocalTake } from './LocalTake'
 import { ComparisonHistory } from './ComparisonHistory'
+import { ComparisonDraft, pilotRoutes } from './ComparisonDraft'
 import { names, providers, type Provider, useRouteLabels } from './comparisonLabels'
 import { Screen, Transport } from './ComparePlayback'
 
@@ -130,9 +131,15 @@ function Board({projectId, workId, revision, clips, initialClip, shotScope, hist
   const active = view ? setup(clips, routes, fromStoryboard, initialClip, view) : draft
   const selected = active.variants.filter(v => v.enabled)
   const trackKeys = selected.map(v => [v.provider, v.clip_id, clips.find(c => c.id === v.clip_id)?.take_key])
-  const matches = (v: Variant) => routes.some(r => r.provider === v.provider && routeId(r) === routeId(v))
+  const matches = (v: Choice & {provider: Provider}) => routes.some(r => r.provider === v.provider && routeId(r) === routeId(v))
   const linked = (v: Variant) => v.clip_id === null || clips.some(c => c.provider === v.provider && c.id === v.clip_id)
   const valid = selected.length > 0 && selected.every(v => matches(v) && linked(v))
+  const available = providers.every(provider => matches({provider, ...pilotRoutes[provider]}))
+  const seeds = active.variants.filter(v => v.seed !== null).map(v => names[v.provider])
+  const preset = available && !seeds.length && active.seconds === 5 && active.aspect === '16:9' &&
+    selected.length === providers.length && selected.every(v => routeId(v) === routeId(pilotRoutes[v.provider]))
+  const canPreview = view && preset && valid && view.revision === revision && view.allowed === false &&
+    /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(view.request_id) && view.variants.length === providers.length
   function keep(next?: TabDraft, submitted?: TabDraft) {
     // Write during the edit, including the retry ID before POST. A late response
     // from a previous visit must not clear a newer edit to the same scene.
@@ -244,6 +251,25 @@ function Board({projectId, workId, revision, clips, initialClip, shotScope, hist
         : error === 422 ? t('Check the shot, take and prompt fields.', 'Plan, deneme ve komut alanlarını kontrol edin.')
         : t('Could not save locally. Check the connection and retry.', 'Yerel kayıt başarısız. Bağlantıyı kontrol edip tekrar deneyin.')}
     </p>}
+    {!view && <div className="row mt-4 flex-wrap gap-x-4 text-sm">
+      <button type="button" className="secondary" data-compare-preset disabled={pending || !available || !!seeds.length}
+        onClick={() => {
+          if (!preset) change({seconds:5, aspect:'16:9',
+            variants:draft.variants.map(v => ({...v, ...pilotRoutes[v.provider], enabled:true}))})
+        }}>
+        {preset && <CheckCircleIcon size={18} weight="fill" className="text-accent"/>}
+        {t('Three-provider pilot preset','Üç sağlayıcılı pilot ayarı')}
+      </button>
+      <span className="note" data-compare-preset-note>
+        {!available ? t('A required route is unavailable.','Gerekli rotalardan biri kullanılamıyor.') :
+          seeds.length ? t('Clear the seed first for ','Önce şu sağlayıcıların tohum değerini temizleyin · ') + seeds.join(', ') :
+          <>5 {t('s','sn')} · 16:9 · 480p · Seedance 2.5 Unlimited / HappyWan / Kling 4.5
+            {preset && <span className="block text-accent">{t('Preset active. Save this version to check request previews.',
+              'Pilot ayarı etkin. İstekleri önizlemek için bu sürümü kaydedin.')}</span>}
+          </>}
+      </span>
+    </div>}
+    {canPreview && <ComparisonDraft key={view.request_id + '/' + view.version} view={view} endpoint={endpoint}/>}
     <div className="cmp-shared">
       <label>{t('Shared prompt','Ortak komut')}
         <textarea data-compare-prompt required maxLength={4000} rows={3} value={active.prompt}

@@ -18,6 +18,15 @@ Ortak metinde iskelede bekleyen yolcu sağ elindeki kırmızı bileti kaldırıp
 
 [Archived takes](http://127.0.0.1:8777/#archived-takes) geçmiş projelerin sağlayıcısı bilinen denemelerini ayrı gösterir. Sağlayıcıyı ve yapımı seçin. İki sahnesi olan bir yapımda sahne seçimi de aynı listededir. Arama için model, plan veya deneme adını kullanabilirsiniz. Kimliği doğrulanmamış gelen kutusu kayıtları ve eski çekimler pilot sonuçlarına eklenmez.
 
+### Kendi planınız için taslak isteklerini kontrol etme
+
+1. Studio arşivinden veya sahne panosundan karşılaştırmayı açın. Plan ve denemeyi seçin. Ortak istemi yazın. Gerekirse bir sağlayıcıya özel istem girin.
+2. **Three-provider pilot preset** düğmesi 5 saniye, 16:9 ve 480p için Higgsfield Seedance 2.5 Unlimited, Brioi HappyWan ve Loopling Kling 4.5 rotalarını birlikte seçer. Plan, deneme, notlar, istemler ve seçili referanslar korunur. Bir rota eksikse veya bir tohum değeri kaldıysa ayar uygulanmaz.
+3. Yerel sürümü kaydedip **Check request previews** ile açın. Üç satırın her birinde etkin istemi, işlem adını, gövdeyi ve SHA-256 özetini inceleyin. Arşiv videosu ve notlar yalnız karşılaştırma içindir. Metin isteklerine eklenmez. Eski maliyet provası örnek referanslar kullanır. Ücret veya üyelik doğrulaması sağlamaz.
+4. Farklı ayarları yeni sürüme kaydedin. Sürüm değişirse açık önizlemeler kapanır. Kaynak veya revizyon değişmişse önce güncel sürümü denetleyin.
+
+Bu inceleme sağlayıcılara, iş kuyruğuna veya sonuç galerisine veri göndermez. Sonuç eşleme ve teslim provası aşağıdaki sentetik PILOT480 planına ayrılmıştır.
+
 ### Üç sağlayıcıyı birlikte prova etme
 
 Mac üzerinde `.venv/bin/python -B -m araclar.pilot_rehearsal` çalıştırın. Mevcut kurulumdaki yerel PostgreSQL, FFmpeg ve Python bağımlılıklarını kullanır. Geçici veritabanı ve medya alanı çıkışta temizlenir. Yalnızca sentetik PILOT480 kullanılır.

@@ -164,6 +164,30 @@ class ProductionChecks(TestCase):
         self.assertEqual(report["items"][0]["variants"][0]["model"], "HappyWan")
         self.assertIs(report["allowed"], False)
 
+    def test_saved_draft_summary_excludes_payload_and_stale_claims(self):
+        rows = [dict(provider=p, model=model, mode=mode, height=480, seed=None,
+                     clip_id=None, override="Hidden text" if i == 2 else "", note="Hidden note")
+                for i, (p, model, mode) in enumerate([("brioi", "HappyWan", "standard"),
+                                                     ("higgsfield", "Seedance 2.5", "unlimited"),
+                                                     ("loopling", "Kling 4.5", "text_or_frames")])]
+        path = f"/api/comparisons/{self.project}/w"
+        data = dict(request_id=uid(), revision="v1", prompt="Hidden prompt", seconds=5, aspect="16:9",
+                    plan="P01", take="T01", variants=rows)
+        self.assertEqual(self.client.post(path, json=data).status_code, 200)
+        full = self.client.get(path + "/" + data["request_id"] + "/draft").json()
+        def summary():
+            return self.client.get("/api/v1/comparisons", params=self.scope).json()["items"][0]
+        report = summary()
+        for secret in ("Hidden", "payload", "prompt", data["request_id"]):
+            self.assertNotIn(secret, json.dumps(report))
+        check = report["text_draft"]
+        self.assertFalse(check["allowed"] or check["network"] or check["submissions"])
+        self.assertEqual(check["variants"], [{k: v for k, v in item.items() if k != "payload"}
+                                            for item in full["variants"]])
+        rows[1].update(seed=0)
+        self.assertEqual(self.client.post(path, json=dict(data, request_id=uid())).status_code, 200)
+        self.assertNotIn("text_draft", summary())
+
     def test_cli_mcp_retries_and_api_use_one_local_history(self):
         self.enterContext(patch.dict(os.environ, FILM_DATA_DIR=str(self.root)))
 

@@ -52,6 +52,12 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 - `GET /api/collected/clips/{id}/guide` doğrulanmış geçmiş kurgu dosyasını yerel olarak oynatır. İstemci başlangıç ve bitiş saniyelerini kare numaralarını `fps` değerine bölerek bulur.
 - `GET /api/collected/clips/{id}` yerel oynatma için rapordaki görüntüleme kimliğini alır. Tek aralık ve HEAD desteklenir. İçerik özeti sunucuda doğrulanır.
 
+## Kayıtlı planın üç metin isteği
+
+`GET /api/v1/comparisons?project=demo&work=scene`, `node clients/pictal.mjs comparisons --project demo --work scene` ve `pictal_comparisons` içindeki `text_draft` alanı yalnız doğrulanabilen [üçlü ayar](PILOT.md#kendi-planınız-için-taslak-isteklerini-kontrol-etme) sürümlerinde bulunur. Üç sağlayıcı için model, işlem, istek özeti ve özel istem kullanılıp kullanılmadığı görülebilir. İstemler, gövdeler, notlar ve dosya yolları bu yanıtta yer almaz. Alan yoksa bu sürüm için doğrulanmış bir üçlü önizleme yoktur. Hiçbir sürüm gönderim yetkisi vermez.
+
+Yerel Studio arayüzü, seçilen sürümün tam gövdelerini `GET /api/comparisons/{project}/{work}/{request_id}/draft` ile oturum başlığı kullanarak okur. Ek girdi kabul edilmez. Başka projedeki veya çalışmadaki sürümler için 404, değişmiş referans, revizyon veya desteklenmeyen ayar için 409 döner. Ham istemler içeren bu yerel görünümü günlük veya paylaşım için kullanmayın.
+
 ## Pilot videolarını bulma
 
 [Studio'daki pilot videoları](http://127.0.0.1:8777/#pilot-videos) sayfası `demo-D01-S04` çalışmasının `PILOT480` planına ait üç yerel denemeyi gösterir. CLI ve MCP dosya indirmeden aynı durumu okur.
