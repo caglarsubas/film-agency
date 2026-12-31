@@ -47,6 +47,7 @@ async function fixture(t, write = false) {
       ['/api/v1/comparisons', {version: 1, allowed: false, items: []}],
       ['/api/v1/takes', {version: 1, allowed: false, items: [], next_offset: null}],
       ['/api/collected', pathname === '/api/collected' && collections.length ? collections.shift() : emptyCollection],
+      ['/api/pilot/rehearsal', pathname === '/api/pilot/rehearsal' && videoReports.length ? videoReports.shift() : videos],
       ['/api/pilot/videos', pathname === '/api/pilot/videos' && videoReports.length ? videoReports.shift() : videos],
       ['/api/routes', []],
       ['/api/rules', [{id: '1.9', title: 'Cut review'}]],
@@ -87,7 +88,7 @@ async function fixture(t, write = false) {
 
 test('stdio lists only nine bounded reads by default and forwards them to the local service', async t => {
   const {tools, calls, call} = await fixture(t)
-  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos', 'collected']
+  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos', 'pilot_rehearsal', 'collected']
   assert.deepEqual(tools.map(tool => tool.name).sort(), names.map(name => 'pictal_'+name).sort())
   for (const tool of tools) {
     assert.equal(tool.inputSchema.additionalProperties, false)
@@ -113,6 +114,8 @@ test('stdio lists only nine bounded reads by default and forwards them to the lo
   assert.deepEqual(await call('pilot_videos'), videos)
   assert.equal(calls.at(-1).url, '/api/pilot/videos')
   assert.deepEqual(calls.at(-1).body, {})
+  assert.deepEqual(await call('pilot_rehearsal', {}, true), {allowed:false,error:'INVALID_RESPONSE'})
+  assert.equal(calls.at(-1).url, '/api/pilot/rehearsal')
   assert.deepEqual(await call('collected'), emptyCollection)
   assert.equal(calls.at(-1).url, '/api/collected')
   assert.deepEqual(calls.at(-1).body, {})
@@ -170,6 +173,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['routes', {view: 'access', refresh: true}], ['routes', {view: 'access', provider: 'brioi'}],
     ['routes', {view: 'access', allowed: true}], ['routes', {view: 'access', prompt: synthetic}],
     ['collected', {refresh:true}], ['collected', {provider:'brioi'}],
+    ['pilot_rehearsal', {live:true}], ['pilot_rehearsal', {provider:'brioi'}],
     ['pilot_videos', {provider: 'brioi'}], ['pilot_videos', {file: synthetic}],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)

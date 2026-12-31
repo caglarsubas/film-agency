@@ -1,0 +1,98 @@
+.pilot-playback, .pilot-modes, .pilot-actions, .pilot-time, .pilot-playback button {
+  display: flex;
+  align-items: center;
+}
+.pilot-playback {
+  flex-wrap: wrap;
+  gap: .55rem 1.25rem;
+  margin: 0 0 1.25rem;
+  padding: .6rem;
+  background: rgb(var(--panel));
+  border: 1px solid var(--cmp-line);
+  border-radius: .55rem;
+  font-size: .875rem;
+}
+.pilot-playback button {
+  justify-content: center;
+  gap: .4rem;
+  min-height: 2.6rem;
+  padding-inline: .65rem;
+  font-weight: 500;
+  border-radius: .3rem;
+}
+.pilot-modes {
+  padding: .18rem;
+  background: rgb(var(--paper));
+  border-radius: .4rem;
+  color: var(--cmp-dim);
+}
+.pilot-modes button { min-height: 2.25rem; }
+.pilot-modes [aria-pressed=true] { background: rgb(var(--silver) / .4); color: rgb(var(--ink)); }
+.pilot-playback button:enabled:hover { background: rgb(var(--silver) / .35); }
+.pilot-playback :disabled { opacity: .45; }
+.pilot-actions { gap: .15rem; }
+.pilot-actions button { min-width: 2.6rem; }
+.pilot-actions svg { width: 1.15rem; height: 1.15rem; }
+.pilot-actions [data-compare-play] { min-width: 7rem; color: var(--cmp-active); }
+.pilot-time { flex: 1 1 17rem; gap: 1rem; min-width: 0; padding-right: .4rem; }
+.pilot-time span { white-space: nowrap; }
+.pilot-time input[type=range] {
+  flex: 1 1 4rem;
+  accent-color: var(--cmp-active);
+  height: 2.5rem;
+  cursor: pointer;
+  padding: 0;
+}
+.pilot-warning { flex-basis: 100%; padding-inline: .5rem; }
+.pilot-warning button { display: inline-flex; text-decoration: underline; color: var(--cmp-active); }
+@container comparison (max-width: 820px) {
+  .pilot-playback { justify-content: space-between; gap: .3rem .5rem; }
+  .pilot-time { flex-basis: 100%; padding-inline: .4rem; }
+}
+@container comparison (max-width: 720px) {
+  .pilot-playback { position: sticky; top: 0; z-index: 2; }
+}
+@container comparison (max-width: 530px) {
+  .pilot-actions [data-compare-play] { min-width: 2.6rem; }
+  .pilot-actions [data-compare-play] span { display: none; }
+  .pilot-modes button { padding-inline: .45rem; }
+}
+@container comparison (max-width: 366px) {
+  .pilot-modes, .pilot-actions { flex: 1 1 100%; }
+  .pilot-modes button, .pilot-actions button { flex: 1; }
+  .pilot-actions [data-compare-play] span { display: inline; white-space: nowrap; }
+  .pilot-time { font-size: .8rem; gap: .45rem; }
+}
+/* Keep all three linked previews visible on a portrait phone. Switching to
+   individual playback restores the large native players and full metadata. */
+@container comparison (max-width: 720px) {
+  .pilot-playback[data-linked=true] + .cmp-columns {
+    gap: .65rem;
+  }
+  .pilot-playback[data-linked=true] + .cmp-columns .cmp-column {
+    display: grid;
+    grid-template-columns: minmax(7.1rem, .45fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+    column-gap: .5rem;
+    align-items: center;
+    padding-top: .65rem;
+  }
+  .pilot-playback[data-linked=true] + .cmp-columns .cmp-column > .row {
+    display: block;
+    align-self: end;
+    margin: 0 0 .25rem;
+    line-height: 1.3;
+  }
+  .pilot-playback[data-linked=true] + .cmp-columns :is(.cmp-screen,.pilot-slate) {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    max-width: 36svh;
+    justify-self: end;
+  }
+  .pilot-playback[data-linked=true] + .cmp-columns .pilot-slate { width: 100%; gap: .2rem; }
+  .pilot-playback[data-linked=true] + .cmp-columns .pilot-slate span:first-child { font-size: 2rem; }
+  .pilot-playback[data-linked=true] + .cmp-columns h2 { font-size: 1rem; }
+  .pilot-playback[data-linked=true] + .cmp-columns p { font-size: .75rem; margin: 0; }
+  .pilot-playback[data-linked=true] + .cmp-columns p:last-child { align-self: start; margin-top: .25rem; }
+  .pilot-playback[data-linked=true] + .cmp-columns :is(.pilot-length,.pilot-size) { display: none; }
+}

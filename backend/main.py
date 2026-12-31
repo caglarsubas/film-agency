@@ -217,6 +217,7 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
 app.include_router(collected.router)
 app.include_router(director.router)
 app.include_router(pilot_videos.router)
+app.include_router(pilot_videos.rehearsal_router)
 app.include_router(library.router)
 app.include_router(inbox.router)
 app.include_router(archive_health.router)

@@ -99,15 +99,19 @@ def _read(root, pilot, submission, variant):
 
 
 def _catalog():
-    pilot = draft_pilot.build_pilot()
     submission = pilot_snapshot.report()
-    result = dict(view="videos", version=1, pilot_id=pilot["pilot_id"], allowed=False,
-                  work=PILOT.remote_work, plan=PLAN, revision="v2", seconds=pilot["seconds"],
-                  height=pilot["height"], aspect=pilot["aspect"], submission=submission["state"], items=[])
     try:
         root = storage() if submission["state"] == "available" else None
     except (OSError, ValueError, RuntimeError):
         root = None
+    return _project(root, submission)
+
+
+def _project(root, submission):
+    pilot = draft_pilot.build_pilot()
+    result = dict(view="videos", version=1, pilot_id=pilot["pilot_id"], allowed=False,
+                  work=PILOT.remote_work, plan=PLAN, revision="v2", seconds=pilot["seconds"],
+                  height=pilot["height"], aspect=pilot["aspect"], submission=submission["state"], items=[])
     sources = {}
     for variant in pilot["variants"]:
         provider = variant["provider"]
@@ -150,8 +154,59 @@ def videos(session: library.Session):
 def play(request: Request, provider: str, key: str):
     # Browser players cannot set a session header. Only a current opaque key
     # can select a verified file, and neither URL segment becomes a file path.
-    catalog, root, sources = _catalog()
+    return _play(_catalog(), request, provider, key)
+
+
+def _play(bundle, request, provider, key):
+    catalog, root, sources = bundle
     for item in catalog["items"]:
         if item["provider"] == provider and item["state"] == "ready" and item["media"]["key"] == key:
             return library.serve(root.parent, sources[provider], request)
     raise HTTPException(404, "Pilot görüntüsü bulunamadı.")
+
+
+# Keep test patterns outside manual and collected slots, including on every range read.
+rehearsal_router = APIRouter(prefix="/api/pilot/rehearsal", dependencies=[Depends(no_input)])
+
+
+def rehearsal_path(root):
+    return root / ("rehearsal-v1-" + draft_pilot.build_pilot()["pilot_id"])
+
+
+def pattern_catalog(root):
+    info = root.lstat()
+    if (root.resolve(strict=True) != root or not stat.S_ISDIR(info.st_mode)
+            or info.st_mode & 0o077 or info.st_uid != os.getuid()):
+        raise ValueError("Invalid rehearsal directory")
+    submission = pilot_snapshot._project(pilot_snapshot.pattern_fixture())
+    report, _, sources = _project(root, submission)
+    identities = []
+    for item in report["items"]:
+        provider, media = item["provider"], item["media"]
+        if (item["state"] != "ready" or not media.get("link")
+                or (media["width"], media["height"], media["frames"], media["fps"]) != (854, 480, 120, 24)):
+            raise ValueError("Incomplete rehearsal")
+        identities.append((provider, media["key"]))
+    marker = pilot_snapshot._read(root / "patterns.json")
+    if marker != dict(version=1, digest=digest(identities), source="synthetic_patterns"):
+        raise ValueError("Unverified rehearsal")
+    report.update(view="rehearsal", synthetic=True, network=False, submissions=0)
+    return report, root, sources
+
+
+def _rehearsal():
+    try:
+        return pattern_catalog(rehearsal_path(storage()))
+    except (*pilot_snapshot.INVALID, RuntimeError, HTTPException):
+        raise HTTPException(404, "Offline rehearsal unavailable.") from None
+
+
+@rehearsal_router.get("")
+def patterns(session: library.Session):
+    return _rehearsal()[0]
+
+
+@rehearsal_router.get("/{provider}/{key}")
+@rehearsal_router.head("/{provider}/{key}")
+def pattern_video(request: Request, provider: str, key: str):
+    return _play(_rehearsal(), request, provider, key)

@@ -94,6 +94,8 @@ Diğer örnekler `D01-S06` ve `D02-S04`. Araç kendi başına ağa çıkmaz. Her
 
 Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, diğer karşılaştırma sonuçlarında 2 olur. Boş liste ve engelli durum `not_found`, boş liste ve etkin durum `inconsistent` döndürür. `allowed` tüm durumlarda `false` kalır. Bu geçici okuma işleminde kalıcı eşleme, eşitleme veya çekim izni oluşturulmaz. [Çevrimdışı testler](#çevrimdışı-testler) bu akışı kayıt eklemeden sentetik yanıtlarla sınar.
 
+[Offline rehearsal](http://127.0.0.1:8777/#pilot-rehearsal) üç sentetik zamanlama videosunu ayrı bir galeride gösterir. [Çevrimdışı provayı çalıştırma ve yerel kurulum](docs/PILOT.md#üç-sağlayıcıyı-birlikte-prova-etme)
+
 ### Studio'da pilot başvurusunu açma
 
 [Pilot başvurusu](http://127.0.0.1:8777/#work=demo-D01-S04) bu Mac'teki Studio'da açılır. [Ana sayfadaki](http://127.0.0.1:8777/) **Pilot submission** bağlantısı da aynı görünüme gider. D01-S04 örnek çalışma alanındaki bağlantı taslağı korumak için ayrı sekmede açılır.

@@ -4,7 +4,8 @@ import { api, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 import { names, providers, type Provider } from './comparisonLabels'
-import { Screen, Transport } from './ComparePlayback'
+import { Screen } from './ComparePlayback'
+import { PilotVideosTransport } from './PilotVideosTransport'
 
 type ResultLink = {source:'offline_result'; prompt_sha256:string; request_sha256:string}
 type Media = {key:string; width:number; height:number; fps:number; frames:number; link?:ResultLink}
@@ -13,17 +14,20 @@ type Slot = {
   state:'empty'|'pending'|'ready'|'invalid'|'unavailable'; media:Media|null
 }
 type Report = {
-  view:'videos'; version:1; pilot_id:string; allowed:false
+  version:1; pilot_id:string; allowed:false
   work:string; plan:string; revision:string; seconds:number; height:number; aspect:string
   submission:'available'|'unavailable'; items:Slot[]
-}
-const endpoint = '/api/pilot/videos'
+} & ({view:'videos'} | {view:'rehearsal'; synthetic:true; network:false; submissions:0})
+const endpoints = {videos:'/api/pilot/videos', rehearsal:'/api/pilot/rehearsal'}
 const models = {higgsfield:'Seedance 2.5', brioi:'HappyWan', loopling:'Kling 4.5'}
 const key = (s:string) => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s)
 
 // Only construct playback URLs for the three fixed slots. Never accept a URL in a reply.
-function valid(r:Report) {
-  if (r.view !== 'videos' || r.version !== 1 || r.allowed !== false || !key(r.pilot_id) ||
+function valid(r:Report, rehearsal:boolean) {
+  if (rehearsal ? r.view !== 'rehearsal' || r.synthetic !== true || r.network !== false ||
+      r.submissions !== 0 || r.submission !== 'available' :
+      r.view !== 'videos' || 'synthetic' in r || 'network' in r || 'submissions' in r) return false
+  if (r.version !== 1 || r.allowed !== false || !key(r.pilot_id) ||
       r.work !== 'demo-D01-S04' || r.plan !== 'PILOT480' || r.revision !== 'v2' ||
       r.seconds !== 5 || r.height !== 480 || r.aspect !== '16:9' ||
       !['available', 'unavailable'].includes(r.submission) ||
@@ -34,8 +38,9 @@ function valid(r:Report) {
     if (slot?.provider !== providers[i] || slot.model !== models[slot.provider] || slot.take !== 'T0'+(i+1) ||
         (unavailable && slot.state !== 'unavailable')) return false
     const m = slot.media
+    if (rehearsal && (slot.state !== 'ready' || !m?.link)) return false
     if (slot.state !== 'ready') return ['empty','pending','invalid','unavailable'].includes(slot.state) && m === null
-    if (!m || !key(m.key) || keys.has(m.key)) return false
+    if (!m || typeof m !== 'object' || !key(m.key) || keys.has(m.key)) return false
     keys.add(m.key)
     if ('link' in m) {
       const link = m.link
@@ -48,15 +53,31 @@ function valid(r:Report) {
   })
 }
 
-export default function PilotVideos() {
+function PilotError({message, retry}:{message:string; retry:()=>void}) {
   const {t} = useLanguage()
-  const resource = useResource<Report>(endpoint)
+  return <div className="my-6 space-y-4">
+    <p className="row" role="alert"><WarningCircleIcon className="shrink-0" size={20}/>{message}</p>
+    <button className="secondary" onClick={retry}>{t('Try again', 'Yeniden dene')}</button>
+  </div>
+}
+
+export default function PilotVideos({rehearsal = false}:{rehearsal?:boolean}) {
+  const {t} = useLanguage()
+  const resource = useResource<Report>(rehearsal ? endpoints.rehearsal : endpoints.videos)
   const data = resource.data
-  if (!data) return <Loading {...resource}/>
-  if (!valid(data)) return <Loading error={t('Could not verify the pilot video list.', 'Pilot video listesi doğrulanamadı.')} reload={resource.reload}/>
-  return data.items.some(s => s.media?.link)
-    ? <LinkedGallery data={data} refresh={resource.reload}/>
-    : <Gallery data={data} refresh={resource.reload}/>
+  return <>
+    {rehearsal && <div data-pilot-rehearsal className="flex flex-wrap items-center justify-between gap-3 border-y border-accent py-3 text-accent">
+      <p className="font-medium">{t('Synthetic test clips · No provider submissions','Sentetik test klipleri · Sağlayıcılara istek gönderilmedi')}</p>
+      <a className="row underline underline-offset-4" href="#pilot-videos">{t('Back to pilot videos','Pilot videolarına dön')}<ArrowRightIcon/></a>
+    </div>}
+    {rehearsal && resource.error ?
+      <PilotError message={t('Offline rehearsal unavailable. Check the local test clips.',
+        'Çevrimdışı prova açılamadı. Yerel test kliplerini kontrol edin.')} retry={resource.reload}/> :
+      !data ? <Loading {...resource}/> : !valid(data, rehearsal) ?
+      <PilotError message={t('Could not verify the pilot video list.', 'Pilot video listesi doğrulanamadı.')} retry={resource.reload}/> :
+      data.items.some(s => s.media?.link) ? <LinkedGallery data={data} refresh={resource.reload}/> :
+      <Gallery data={data} refresh={resource.reload}/>}
+  </>
 }
 
 type GalleryProps = {data:Report; refresh:()=>void}
@@ -115,15 +136,17 @@ function LinkedGallery({data, refresh}:GalleryProps) {
     return () => controller.abort()
   }, [data])
   if (checked?.report !== data) return <Loading reload={refresh}/>
-  if (!checked.prompt) return <Loading error={t('Could not match these videos to the pilot request.',
-    'Videolar pilot çekim isteğiyle eşleştirilemedi.')} reload={refresh}/>
+  if (!checked.prompt) return <PilotError message={t('Could not match these videos to the pilot request.',
+    'Videolar pilot çekim isteğiyle eşleştirilemedi.')} retry={refresh}/>
   return <Gallery data={data} refresh={refresh} prompt={checked.prompt}/>
 }
 
 function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
   const {t} = useLanguage()
   const columns = useRef<HTMLDivElement>(null)
-  const count = data.items.filter(s => s.media).length
+  const rehearsal = data.view === 'rehearsal'
+  const rates = data.items.flatMap(s => s.media ? [s.media.fps] : [])
+  const count = rates.length
   const empty = data.items.filter(s => s.state === 'empty')
   const hasInvalid = data.items.some(s => s.state === 'invalid')
   const missing = data.items.some(s => s.state === 'unavailable')
@@ -131,9 +154,13 @@ function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
     <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b border-silver pb-5">
       <div>
         <p className="numbers text-sm text-ink/75">{t('Waiting at the pier','İskelede bekleyiş')} · {data.plan} · {data.revision}</p>
-        <h1 className="mt-2 font-display text-[clamp(2.6rem,5vw,4.2rem)] leading-none">{t('Pilot videos','Pilot videoları')}</h1>
+        <h1 className="mt-2 font-display text-[clamp(2.6rem,5vw,4.2rem)] leading-none">{rehearsal ?
+          t('Offline rehearsal','Çevrimdışı prova') : t('Pilot videos','Pilot videoları')}</h1>
       </div>
       <div className="row flex-wrap gap-5">
+        {!rehearsal && <a className="row font-medium text-accent hover:underline" href="#pilot-rehearsal">
+          {t('Offline rehearsal','Çevrimdışı prova')}<ArrowRightIcon/>
+        </a>}
         <span className="numbers text-sm">{data.seconds} {t('s','sn')} · {data.height}p · {data.aspect}</span>
         <button className="secondary" onClick={refresh} data-pilot-refresh>
           <ArrowClockwiseIcon size={18}/>{t('Check local files','Yerel dosyaları kontrol et')}
@@ -141,14 +168,19 @@ function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
       </div>
     </div>
     <div className="row my-4 min-h-11 flex-wrap justify-between gap-x-5">
-      <p className="numbers text-sm" role="status">{count} / 3 {t('local videos','yerel video')}</p>
-      {count > 1 ? <Transport columns={columns}/> :
+      <p className="numbers text-sm" role="status">{count} / 3 {rehearsal ? t('test clips','test klibi') : t('local videos','yerel video')}</p>
+      {count > 1 ? <p className="note text-sm">
+        {t('Frame step','Kare adımı')} · {Number(Math.max(...rates).toFixed(3))} fps
+      </p> :
         <a className="row font-medium text-accent hover:underline" href="#archived-takes">
           {t('Watch archived takes','Arşiv denemelerini izle')}<ArrowRightIcon/>
         </a>}
     </div>
-    <div className="cmp-columns" ref={columns}>
-      {data.items.map(slot => <VideoSlot key={slot.provider} slot={slot}/>)}
+    <div className="pilot-deck">
+      {count > 1 && <PilotVideosTransport columns={columns} fps={Math.max(...rates)} refresh={refresh}/>}
+      <div className="cmp-columns" ref={columns}>
+        {data.items.map(slot => <VideoSlot key={slot.provider} slot={slot} endpoint={endpoints[data.view]}/>)}
+      </div>
     </div>
     {prompt && <section className="mt-6 max-w-[82ch] space-y-2 border-l-2 border-accent pl-4">
       <h2>{t('Matched prompt','Eşleşen istem')} · {data.work} · {data.plan} · {data.revision}</h2>
@@ -156,7 +188,11 @@ function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
       <p className="note text-sm">{t('Only videos marked “Matched offline” share this request text.',
         'Bu istem yalnızca “Çevrimdışı eşleşti” etiketli videolar için doğrulandı.')}</p>
     </section>}
-    <div className="mt-6 space-y-2 border-t border-silver py-5">
+    {rehearsal ?
+      <p className="note mt-6 border-t border-silver py-5">{t(
+        'Use these local patterns to check timing and provider labels. They do not show model quality.',
+        'Zamanlamayı ve sağlayıcı etiketlerini bu yerel test desenleriyle kontrol edin. Desenler model kalitesini göstermez.')}</p> :
+      <div className="mt-6 space-y-2 border-t border-silver py-5">
       {data.submission === 'unavailable' ?
         <p role="alert">{t('The verified submission is unavailable on this Mac.', 'Bu Mac’te doğrulanmış başvuru bulunamadı.')}</p> :
         <p>{t('The submission is awaiting human review. Production stays locked.',
@@ -174,9 +210,9 @@ function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
       {empty.length === data.items.length && <p className="note">
         {t('No videos have been added for this shot. Earlier project takes are in the archive.',
            'Bu plan için henüz video eklenmedi. Önceki yapımların denemeleri arşivde.')}</p>}
-    </div>
+    </div>}
     {empty.length > 0 && <ImportHelp empty={empty}/>}
-    {count > 0 && <section className="mt-4 space-y-2">
+    {!rehearsal && count > 0 && <section className="mt-4 space-y-2">
       <h2>{t('What to check','İnceleme ölçütleri')}</h2>
       <p className="note">{t('Check both shoes stay behind the yellow line, the red ticket stays in the right hand, and the ferry moves left to right. Watch for camera drift.',
         'İki ayakkabının da sarı çizginin gerisinde kaldığını, kırmızı biletin sağ elde olduğunu ve vapurun soldan sağa ilerlediğini kontrol edin. Kameranın kayıp kaymadığına bakın.')}</p>
@@ -184,7 +220,7 @@ function Gallery({data, refresh, prompt}:GalleryProps & {prompt?:string}) {
   </article>
 }
 
-function VideoSlot({slot}:{slot:Slot}) {
+function VideoSlot({slot, endpoint}:{slot:Slot; endpoint:string}) {
   const {t} = useLanguage()
   const m = slot.media
   return <section className="cmp-column" data-pilot-slot={slot.provider} aria-label={names[slot.provider]}>
@@ -194,7 +230,8 @@ function VideoSlot({slot}:{slot:Slot}) {
     {m ? <>
       <Screen title={slot.take + ' · ' + slot.model} provider={slot.provider}
         src={endpoint + '/' + slot.provider + '/' + m.key}/>
-      <p className="numbers mt-2 text-sm text-ink/75">{slot.take} · {m.width} × {m.height} · {Number(m.fps.toFixed(3))} fps · {m.frames} {t('frames','kare')}</p>
+      <p className="numbers mt-2 text-sm text-ink/75">{slot.take} · <span className="pilot-size">{m.width} × {m.height} · </span>
+        {Number(m.fps.toFixed(3))} fps <span className="pilot-length">· {m.frames} {t('frames','kare')}</span></p>
       {m.link ?
         <p data-result-link={slot.provider} className="mt-1 text-sm font-medium text-accent">{t('Matched offline','Çevrimdışı eşleşti')}</p> :
         <p data-manual-label={slot.provider} className="note mt-1 text-sm">{t('Manual import','Elle eklendi')}</p>}

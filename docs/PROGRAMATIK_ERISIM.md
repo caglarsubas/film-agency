@@ -15,6 +15,7 @@ node clients/pictal.mjs routes
 node clients/pictal.mjs routes --view draft
 node clients/pictal.mjs routes --view access
 node clients/pictal.mjs pilot-videos
+node clients/pictal.mjs pilot-rehearsal
 node clients/pictal.mjs collected
 node clients/pictal.mjs takes --project demo --work scene --provider brioi --limit 10
 node clients/pictal.mjs comparisons --project demo --work scene
@@ -60,6 +61,8 @@ node clients/pictal.mjs shot-detail --project demo --work scene --clip cut --rev
 | HTTP | Geçerli oturum başlığıyla `GET /api/pilot/videos` |
 | CLI | `node clients/pictal.mjs pilot-videos` |
 | MCP | `pictal_pilot_videos` ve `{}` |
+
+Prova galerisinin ayrı [kurulum adımından](PILOT.md#üç-sağlayıcıyı-birlikte-prova-etme) sonra `GET /api/pilot/rehearsal`, `node clients/pictal.mjs pilot-rehearsal` ve `pictal_pilot_rehearsal` aynı üç sentetik test kaydını okur. İstemciler `view=rehearsal`, `synthetic=true`, `network=false`, `submissions=0` ve her denemedeki istem ve istek özetlerini doğrular. Eksik veya değişmiş prova setinde normal galeriye geçilmez.
 
 İstek parametre almaz. `pilot_id` değerini `routes --view draft` ile karşılaştırın. `submission` alanı yerel v2 başvuru kopyasının okunabilirliğini belirtir. `items` sırasıyla T01 Higgsfield, T02 Brioi ve T03 Loopling denemelerini döndürür.
 
@@ -138,6 +141,7 @@ curl --noproxy '*' -fsS -H "X-Session-Id: $session_id" "$base/api/v1/openapi.jso
 | `routes` | `pictal_routes` | GET `/api/routes`. Yalnız çevrimdışı seçenekler |
 | `collected` | `pictal_collected` | GET `/api/collected` |
 | `pilot-videos` | `pictal_pilot_videos` | GET `/api/pilot/videos` |
+| `pilot-rehearsal` | `pictal_pilot_rehearsal` | GET `/api/pilot/rehearsal` |
 | `save-brief` | `pictal_save_brief` | POST `/api/library/{project}/{work}/clips/{clip}/storyboard` |
 | `add-finding` | `pictal_add_finding` | POST `/api/library/{project}/{work}/clips/{clip}/continuity` |
 
@@ -172,7 +176,7 @@ node clients/mcp.mjs
 }
 ```
 
-Varsayılan dokuz araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
+Varsayılan on araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
 
 ## İsteğe bağlı yerel kayıt
 

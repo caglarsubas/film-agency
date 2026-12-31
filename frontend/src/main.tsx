@@ -138,7 +138,8 @@ function onHashChange(notify: () => void) {
 function Screen() {
   const hash = useSyncExternalStore(onHashChange, currentHash)
   const {t} = useLanguage()
-  const videos = hash === '#pilot-videos'
+  const rehearsal = hash === '#pilot-rehearsal'
+  const videos = rehearsal || hash === '#pilot-videos'
   const archive = hash === '#archived-takes'
   const director = /^#collected\/director(\/[1-9]\d{0,5})?$/.test(hash)
   const collected = director || /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|decisions|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
@@ -155,7 +156,7 @@ function Screen() {
       </div>
     </nav>
     <Suspense fallback={<p role="status">{t('Loading…','Açılıyor…')}</p>}>
-      {videos ? <PilotVideos/> : archive ? <ArchivedTakes/> : director ? <DirectorReview route={hash}/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
+      {videos ? <PilotVideos key={hash} rehearsal={rehearsal}/> : archive ? <ArchivedTakes/> : director ? <DirectorReview route={hash}/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
         <p role="alert">{t('Unknown local submission.', 'Yerel başvuru bulunamadı.')}</p>}
     </Suspense>
   </main>

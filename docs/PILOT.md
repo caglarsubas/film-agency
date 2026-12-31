@@ -26,6 +26,10 @@ Mac üzerinde `.venv/bin/python -B -m araclar.pilot_rehearsal` çalıştırın. 
 - Bağdaştırıcılar sentetik iş kabulünü, sürmekte olan işi ve biten işi okur. Yanıtlar farklı sırada gelir. Üç ayrı zamanlama videosu yerel makbuzla arşivlenir ve özgün isteğine eşlenir.
 - İlk turda `linked=3`, tekrarda `verified=3`, ayrıca `blocked_claims=3`, `failed=0`, `submissions=0` ve `network=false` beklenir. Hesap erişimi, fiyatlar, model kalitesi veya gerçek hizmet yanıtları bu denemede sınanmaz.
 
+Örnekleri Studio'da saklamak için mevcut pilot video klasörüyle Mac üzerinde `.venv/bin/python -B -m araclar.publish_rehearsal` çalıştırın. Bu komut üç yerel zamanlama videosunu ve doğrulama kayıtlarını özel bir alt dizine ekler. Ağ bağlantısı veya sağlayıcı gönderimi yoktur. Tekrar çalıştırma mevcut seti doğrular. Değişmiş bir setin üzerine yazmaz. Docker uygulaması aynı dizini salt okunur bağlar.
+
+[Offline rehearsal](http://127.0.0.1:8777/#pilot-rehearsal) ekranında bir, iki ve üç beyaz çubuk sırasıyla Higgsfield, Brioi ve Loopling yuvalarını gösterir. **Together** ile ortak çizgide oynatın, duraklatın veya bir kare ilerleyin. **Individual** ile ayrı denetimlere geçin. Bu hareketli desenler zamanlamayı sınar. [Pilot videos](http://127.0.0.1:8777/#pilot-videos) ekranında gerçek sonuç yuvaları ayrı kalır.
+
 ### Sonuçları otomatik eşleme
 
 **PILOT480 için çevrimdışı akış.** Ana bilgisayardaki bağdaştırıcı bir istek kabulü, bir tamamlanma olayı ve bir arşiv makbuzu iletir. Her teslimde eşleştirici kendiliğinden çalışır. Sağlayıcı seçimi, dosya adı, sıra, çekim zamanı veya metin benzerliği ile eşleme yapılmaz.

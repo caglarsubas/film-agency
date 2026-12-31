@@ -110,12 +110,14 @@ function validAccess(data) {
 
 // A playback entry is bound to a single local copy. Never forward file paths,
 // media URLs, receipt contents or an unrecognized provider slot to a client.
-function validPilotVideos(data) {
+function validPilotVideos(data, rehearsal = false) {
   const {pilot_id, submission, items} = data ?? {}
   if (typeof pilot_id !== 'string' || !key.test(pilot_id) ||
       !['available','unavailable'].includes(submission) ||
       !Array.isArray(items) || items.length !== draftTargets.length ||
-      !isDeepStrictEqual(data, {view:'videos', version:1, pilot_id, allowed:false,
+      !isDeepStrictEqual(data, {view:rehearsal ? 'rehearsal' : 'videos',
+        ...(rehearsal ? {synthetic:true, network:false, submissions:0} : {}),
+        version:1, pilot_id, allowed:false,
         work:'demo-D01-S04', plan:'PILOT480', revision:'v2', seconds:5, height:480,
         aspect:'16:9', submission, items})) return false
   const unavailable = submission === 'unavailable' || items.some(row => row?.state === 'unavailable')
@@ -124,6 +126,8 @@ function validPilotVideos(data) {
     const [provider, model] = draftTargets[i]
     const {state, media} = row ?? {}
     if (!isDeepStrictEqual(row, {provider, model, take:'T0'+(i+1), state, media})) return false
+    if (rehearsal && (unavailable || state !== 'ready' || !media?.link ||
+        media.width !== 854 || media.height !== 480 || media.frames !== 120 || media.fps !== 24)) return false
     if (unavailable) return state === 'unavailable' && media === null
     if (state !== 'ready') return ['empty','pending','invalid'].includes(state) && media === null
     const {key:pin, width, height, frames, fps} = media ?? {}
@@ -339,10 +343,12 @@ export async function callStudio(operation, args = {}) {
       data = await exchange('/api/collected')
       if (!validCollection(data)) throw problem('INVALID_RESPONSE')
       return data
-    case 'pilot_videos':
+    case 'pilot_rehearsal':
+    case 'pilot_videos': {
+      const rehearsal = operation === 'pilot_rehearsal'
       check([])
-      data = await exchange('/api/pilot/videos')
-      if (!validPilotVideos(data)) throw problem('INVALID_RESPONSE')
+      data = await exchange(rehearsal ? '/api/pilot/rehearsal' : '/api/pilot/videos')
+      if (!validPilotVideos(data, rehearsal)) throw problem('INVALID_RESPONSE')
       if (data.items.some(row => row.media?.link)) {
         const draft = await exchange('/api/routes?view=draft')
         if (!validDraft(draft) || draft.pilot_id !== data.pilot_id) throw problem('INVALID_RESPONSE')
@@ -355,6 +361,7 @@ export async function callStudio(operation, args = {}) {
         }
       }
       return data
+    }
     case 'routes': {
       check(['view'], [])
       if ('view' in args) requireInput(['pilot','draft','access'].includes(args.view))

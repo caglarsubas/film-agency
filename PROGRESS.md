@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T13:51:01+08:00
+Son güncelleme • 2026-12-31T13:52:53+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Ayrı çevrimdışı prova galerisinde üç sentetik zamanlama klibi kuruldu. Tarayıcıda bağlı oynatma, kare ilerletme ve ortak konum doğrulandı. API, CLI ve MCP aynı üç eşlemeyi okudu. 18 istemci testi ve iki oynatma tarayıcı testi geçti. Normal pilot görünümü değişmedi. Docker üzerinde yalnız uygulama ve veritabanı sağlıklı, kalıcı deneme sayısı sıfır.
 - Arşiv kaydı ile oynatma kopyası arasındaki kesintilerde dosya kimliği korunuyor. Aynı baytların başka bir sağlayıcıya elle veya otomatik bağlanması engellendi. Kesintiden dönüş, yinelenen veya eşzamanlı işlem ve başka bir bozuk kayıttan bağımsız kurtarma dahil 29 yerel test geçti.
 - Üç sağlayıcı için sentetik PILOT480 provası tek karşılaştırmayı geçici kuyruktan yerel arşiv ve oynatmaya taşıdı. Bağımsız makbuzla MP4 alma ve aynı sonucu yeniden doğrulama eklendi. 15 çevrimdışı test geçti. Üç gönderim denemesi engellendi, üç dosya eşlendi, üç tekrar doğrulandı. Canlı gönderim ve harcama sıfır.
 - Docker Desktop yeniden başlatıldı. Yalnızca mevcut uygulama ve veritabanı konteynerleri açıldı. Her iki hizmet sağlıklı, yerel HTTP yanıtı 200 ve üretim kuyruğu boş. Yeniden başlama ilkesi Compose dosyasına eklendi. Diğer projelerin ayarları değiştirilmedi.
