@@ -386,6 +386,21 @@ export async function callStudio(operation, args = {}) {
       if (data?.review_key !== review_key || data.panel !== 'unchecked' || !Array.isArray(data.shots))
         throw problem('INVALID_RESPONSE')
       break
+    case 'repair_plans': {
+      const {repairQuery,validRepairs} = await import('./repairs.mjs')
+      requireInput(repairQuery.safeParse(args).success)
+      data = await exchange('/api/v1/repair-plans' + query())
+      if (!validRepairs(data,args)) throw problem('INVALID_RESPONSE')
+      return data
+    }
+    case 'record_repair': {
+      const {repairInput,validRepairReceipt} = await import('./repairs.mjs')
+      const request = repairInput.safeParse(args)
+      requireInput(request.success)
+      data = await exchange('/api/v1/repair-plans', request.data)
+      if (!validRepairReceipt(data,request.data)) throw problem('INVALID_RESPONSE')
+      return data
+    }
     case 'comparisons':
       check(['project','work'])
       data = await exchange('/api/v1/comparisons' + query())

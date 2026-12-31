@@ -137,6 +137,8 @@ coverage/
 
 # Local, unassigned draft review indexes
 **/reviews/
+**/repair-lessons.json
+**/repair-event*.json
 groups.json
 
 # Mac üzerinde kalan pilot kayıtları ve yardımcı uygulama

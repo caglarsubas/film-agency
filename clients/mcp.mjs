@@ -5,6 +5,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import { callStudio } from './studio.mjs'
+import { repairQuery, repairInput } from './repairs.mjs'
 
 const options = process.argv.slice(2)
 const writes = options.length === 1 && options[0] === '--allow-local-writes'
@@ -31,6 +32,8 @@ register('shot_checks', 'Summarize saved evidence and continuity findings across
     .refine(a => (!a.work || a.project) && (!a.clip || a.work)))
 register('shot_detail', 'Read the saved version, missing fields, reference state and incoming cut checks for each marked shot of one exact edit.',
   z.strictObject(edit))
+register('repair_plans', 'List local works with repair plans. Supply both project and work to read private feedback, correction options, proposed prompt changes and archived takes for that work. No provider calls or approvals.',
+  repairQuery)
 register('rules', 'Read the local preproduction rulebook or one rule by number, for example 1.9.',
   z.strictObject({id: z.string().regex(/^[1-9]\d*\.[1-9]\d*$/).optional()}))
 register('comparisons', 'Read archived provider comparison settings for one work. Prompts and notes stay private.',
@@ -57,6 +60,8 @@ if (writes) {
       take_id: slug.nullish(), take_key: key.nullish()})
       .refine(a => Boolean(a.take_id) === Boolean(a.take_key) &&
         Boolean(a.take_id || a.intent || a.entry || a.exit || a.camera || a.lighting || a.continuity)), false)
+  register('record_repair', 'Record local feedback or a recheck for one plan key and base_version. Use a new request_id for each change, frame in the edit, and note. Feedback needs route only. Recheck needs outcome, take_id, take_key, take_frame, adjacent and preserved. Improved requires both checks. No generation or approval.',
+    repairInput, false)
   register('add_finding', 'Record a local continuity observation at the first frame after a marked cut. No notifications or production requests are sent.',
     z.strictObject({...change, cut_frame: z.int().positive(), severity: z.enum(['note', 'minor', 'major', 'blocker']),
       owner: text(80).min(1), observation: text(1000).min(1)}), false)

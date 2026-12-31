@@ -19,7 +19,8 @@ async function run(args, port, input='') {
 }
 
 test('invalid options and unrequested writes fail before any connection', async ()=>{
-  for (const args of [['save-brief'],['add-finding'],['shot-checks','--work','x'],
+  for (const args of [['save-brief'],['add-finding'],['record-repair'],
+    ['record-repair','--allow-local-writes','--project','demo'],['repair-plans','--allow-local-writes'],['shot-checks','--work','x'],
     ['shot-checks','--project','p','--project','p2'],['shot-checks','--clip','../x'],
     ['takes','--project','p','--work','w','--limit','101'],['rules','--id','secret'],
     ['routes','--view','live'],['routes','--view','pilot','--view','pilot'],['rules','--view','pilot'],
@@ -396,4 +397,60 @@ test('local JSON and table modes preserve gaps, never follow redirects or echo e
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
   }
   assert.equal(calls,5)
+})
+
+test('repair CLI reads a single local work and records offline feedback or rechecks from stdin only',async t=>{
+  const scope={project:'demo',work:'s2'}
+  const works=[{...scope,title:'Dialogue',clip:'cut',review_key:'a'.repeat(64),fps:24,frames:48,revision:'v4'}]
+  const index={version:1,allowed:false,network:false,submissions:0,works}
+  const detail={...index,lessons:[],plans:[],takes:[]}
+  const base={...scope,plan:'p2',key:'b'.repeat(64),frame:3,note:'Check line order.'}
+  const feedback={...base,kind:'feedback',request_id:'16d04c65-efda-4301-abb6-35efe3c0106d',
+    base_version:0,route:'regenerate'}
+  const recheck={...base,kind:'recheck',request_id:'8c13bb30-5bb9-473b-9e7e-1544ad4fbc12',base_version:1,
+    outcome:'regressed',take_id:'alternate',take_key:'c'.repeat(64),take_frame:5,adjacent:true,preserved:false}
+  const calls=[]
+  const path='/api/v1/repair-plans'
+  const server=createServer(async(req,res)=>{
+    let payload=''
+    for await(const chunk of req) payload+=chunk
+    const body=payload && JSON.parse(payload)
+    calls.push([req.method,req.url,body])
+    assert.ok(req.headers['x-session-id'])
+    res.setHeader('content-type','application/json')
+    if(body && body.base_version===2) {
+      res.statusCode=409
+      return res.end(JSON.stringify({detail:'Private feedback'}))
+    }
+    return res.end(JSON.stringify(body ? {version:body.base_version+1,request_id:body.request_id,allowed:false}
+      : req.url===path ? index : detail))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  const port=server.address().port
+  const read=['repair-plans']
+  const write=['record-repair','--allow-local-writes']
+  const post=input=>run(write,port,JSON.stringify(input))
+  for (const args of [['--project','demo'],['--work','s2'],['--project','..','--work','s2']]) {
+    assert.equal((await run([...read,...args],port)).status,2)
+  }
+  assert.equal((await run(['record-repair'],port,JSON.stringify(feedback))).status,2)
+  for (const bad of [{...feedback,key:'unknown'},{...feedback,route:'send'},{...feedback,extra:true},
+    {...feedback,base_version:-1},{...recheck,route:'regenerate'},{...recheck,outcome:'improved'},
+    {...recheck,take_key:null},{...recheck,adjacent:'true'}]) {
+    assert.equal((await post(bad)).status,2)
+  }
+  assert.equal(calls.length,0)
+  assert.deepEqual(JSON.parse((await run(read,port)).out),index)
+  assert.deepEqual(JSON.parse((await run([...read,'--project','demo','--work','s2'],port)).out),detail)
+  for (const event of [feedback,recheck]) {
+    const result=await post(event)
+    assert.equal(result.status,0)
+    assert.equal(result.err,'')
+    assert.deepEqual(JSON.parse(result.out),{version:event.base_version+1,request_id:event.request_id,allowed:false})
+  }
+  assert.deepEqual(calls,[['GET',path,''],['GET',path+'?project=demo&work=s2',''],
+    ['POST',path,feedback],['POST',path,recheck]])
+  const conflict=await post({...feedback,base_version:2})
+  assert.deepEqual(conflict,{status:1,out:'',err:'{"allowed":false,"error":"CONFLICT"}\n'})
 })

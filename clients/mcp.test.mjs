@@ -12,6 +12,15 @@ const scope = {project: 'demo', work: 's1', clip: 'v1', review_key}
 const base = '/api/library/demo/s1/clips/v1/'
 const synthetic = 'Synthetic private note'
 const report = {version: 1, allowed: false, projects: []}
+const repairPath = '/api/v1/repair-plans'
+const repairScope = {project:'demo',work:'s1'}
+const edit = {...repairScope,title:'Sample edit',revision:'v1',clip:'v1',review_key,fps:24,frames:30}
+const repairIndex = {version:1,allowed:false,network:false,submissions:0,works:[edit]}
+const feedback = {...repairScope,plan:'p1',key:'b'.repeat(64),request_id:randomUUID(),base_version:0,kind:'feedback',
+  frame:9,note:'Reaction precedes the speaker',route:'alternate'}
+const recheck = {...repairScope,plan:feedback.plan,key:feedback.key,request_id:randomUUID(),base_version:1,
+  kind:'recheck',frame:9,note:'Reaction now follows the speaker',take_id:'alt',take_key:'c'.repeat(64),
+  take_frame:7,outcome:'improved',adjacent:true,preserved:true}
 const emptyCollection = {allowed:false, checked_at:0, providers:[], items:[]}
 const videos = {view:'videos', version:1, pilot_id:'a'.repeat(64), allowed:false,
   work:'demo-D01-S04', plan:'PILOT480', revision:'v2', seconds:5, height:480, aspect:'16:9',
@@ -29,7 +38,7 @@ const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'm
 // Start a real MCP client and stdio subprocess against a disposable loopback HTTP fixture.
 async function fixture(t, write = false) {
   const calls = []
-  const accessReports = [], preparationReports = []
+  const accessReports = [], preparationReports = [], repairs = []
   const videoReports = [], drafts = [], collections = []
   const server = createServer(async (req, res) => {
     let payload = ''
@@ -41,6 +50,7 @@ async function fixture(t, write = false) {
     if (req.url === '/api/routes?view=preparation') return res.end(JSON.stringify(preparationReports.shift()))
     if (req.url === '/api/routes?view=draft' && drafts.length) return res.end(JSON.stringify(drafts.shift()))
     const pathname = req.url.split('?')[0]
+    if (pathname===repairPath) return res.end(JSON.stringify(repairs.shift() ?? repairIndex))
     const data = new Map([
       ['/api/v1/productions', report],
       ['/api/v1/shot-checks', report],
@@ -84,12 +94,12 @@ async function fixture(t, write = false) {
     assert.ok(!JSON.stringify(response).includes(synthetic))
     return response.structuredContent
   }
-  return {tools: (await client.listTools()).tools, calls, call, accessReports, preparationReports, videoReports, drafts, collections}
+  return {tools: (await client.listTools()).tools, calls, call, accessReports, preparationReports, repairs, videoReports, drafts, collections}
 }
 
-test('stdio lists only nine bounded reads by default and forwards them to the local service', async t => {
+test('stdio lists only bounded reads by default and forwards them to the local service', async t => {
   const {tools, calls, call} = await fixture(t)
-  const names = ['productions', 'shot_checks', 'shot_detail', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos', 'pilot_rehearsal', 'collected']
+  const names = ['productions', 'shot_checks', 'shot_detail', 'repair_plans', 'rules', 'comparisons', 'routes', 'takes', 'pilot_videos', 'pilot_rehearsal', 'collected']
   assert.deepEqual(tools.map(tool => tool.name).sort(), names.map(name => 'pictal_'+name).sort())
   for (const tool of tools) {
     assert.equal(tool.inputSchema.additionalProperties, false)
@@ -104,6 +114,8 @@ test('stdio lists only nine bounded reads by default and forwards them to the lo
   assert.deepEqual(Object.fromEntries(filters), {project, work, clip})
   assert.equal((await call('shot_detail', scope)).review_key, review_key)
   assert.equal(calls.at(-1).url, base+'storyboard/preflight?review_key='+review_key)
+  assert.deepEqual(await call('repair_plans'),repairIndex)
+  assert.equal(calls.at(-1).url,repairPath)
   await call('rules', {id: '1.9'})
   await call('comparisons', {project, work})
   await call('routes')
@@ -177,6 +189,8 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['collected', {refresh:true}], ['collected', {provider:'brioi'}],
     ['pilot_rehearsal', {live:true}], ['pilot_rehearsal', {provider:'brioi'}],
     ['pilot_videos', {provider: 'brioi'}], ['pilot_videos', {file: synthetic}],
+    ['repair_plans',{work:'s1'}],['repair_plans',{project:'demo'}],['repair_plans',scope],
+    ['record_repair', feedback],['record_repair', recheck],
     ['save_brief', brief], ['add_finding', finding], ['unknown', {}],
   ]) await call(name, args, true)
   assert.equal(calls.length, 0)
@@ -282,7 +296,7 @@ test('access keeps unavailable and stale results closed without sending a refres
 test('explicit local writes require exact scope and valid payloads and return receipts', async t => {
   const {tools, calls, call} = await fixture(t, true)
   const mutations = tools.filter(tool => !tool.annotations.readOnlyHint)
-  assert.deepEqual(mutations.map(tool => tool.name).sort(), ['pictal_add_finding', 'pictal_save_brief'])
+  assert.deepEqual(mutations.map(tool => tool.name).sort(), ['pictal_add_finding', 'pictal_record_repair', 'pictal_save_brief'])
   assert.ok(mutations.every(tool => tool.annotations.idempotentHint && !tool.annotations.destructiveHint))
   await call('save_brief', {...brief, intent: '  '}, true)
   await call('save_brief', {...brief, take_id: 'take'}, true)
@@ -303,4 +317,58 @@ test('explicit local writes require exact scope and valid payloads and return re
     assert.equal(calls[i].body.review_key, review_key)
     assert.equal(calls[i].body.project, undefined)
   }
+})
+
+test('private repair lessons require an exact work and a consistent frame history',async t=>{
+  const {call, calls, repairs}=await fixture(t)
+  const lesson={id:'timing',title:'Reaction',source:'Prior cut',feedback:'Smile too early',
+    fix:'Retimed',outcome:'Rechecked',rule:'Check order',number:null}
+  const take={id:recheck.take_id,title:'Reaction B',take_key:recheck.take_key,frames:18,fps:24}
+  const first={version:1,kind:'feedback',frame:9,note:feedback.note,route:feedback.route,outcome:null,
+    take_id:null,take_frame:null,adjacent:null,preserved:null}
+  const second={version:2,kind:'recheck',frame:9,note:recheck.note,route:null,outcome:'improved',
+    take_id:take.id,take_frame:7,adjacent:true,preserved:true}
+  const plan={id:feedback.plan,key:feedback.key,title:'Reaction A',start:8,end_exclusive:15,marker:8,
+    reference:null,focus:'Eyes',route:'alternate',reason:'Early cue',preserve:'Blocking',
+    change:'Delay reaction',check:'Compare both cuts',lesson_ids:[lesson.id],candidate_ids:[],
+    state:'improved',version:2,events:[first,second],prompt_delta:null}
+  const report={...repairIndex,lessons:[lesson],plans:[plan],takes:[take]}
+  const invalid=[
+    {...report,network:true},{...report,allowed:true},{...report,submissions:1},
+    {...report,works:[{...edit,work:'s2'}]},{...report,works:[edit,edit]},
+    {...report,lessons:[{...lesson,url:synthetic}]},{...report,takes:[{...take,provider_key:synthetic}]},
+    ...[{state:'approved'},{version:3},{key:'wrong'},{end_exclusive:31},{lesson_ids:['other']},
+      {candidate_ids:['other']},{candidate_ids:[take.id]},{reference:take.id},{events:[{...first,frame:15},second]},
+      {events:[first,{...second,take_frame:18}]},{events:[first,{...second,adjacent:false}]},
+      {events:[first,{...second,preserved:false}]},{events:[second,first]},{events:[first,{...second,extra:synthetic}]}]
+      .map(patch=>({...report,plans:[{...plan,...patch}]})),
+  ]
+  repairs.push(report,report,...invalid)
+  assert.deepEqual(await call('repair_plans',{},true),{allowed:false,error:'INVALID_RESPONSE'})
+  assert.deepEqual(await call('repair_plans',repairScope),report)
+  for (const _ of invalid) assert.deepEqual(await call('repair_plans',repairScope,true),
+    {allowed:false,error:'INVALID_RESPONSE'})
+  assert.equal(calls.length,invalid.length+2)
+  assert.ok(calls.slice(1).every(c=>c.url===repairPath+'?project=demo&work=s1' && c.method==='GET' && c.session))
+})
+
+test('repair feedback and rechecks have disjoint fields and require matching receipts',async t=>{
+  const {call,calls,repairs}=await fixture(t,true)
+  for (const body of [
+    {...feedback,note:' '},{...feedback,note:'x'.repeat(601)},{...feedback,frame:-1},
+    {...feedback,route:'submit'},{...feedback,kind:'approved'},{...feedback,request_id:'bad'},
+    {...feedback,base_version:100},{...feedback,take_id:'alt'},{...feedback,allowed:true},
+    {...recheck,route:'regenerate'},{...recheck,take_frame:1.1},{...recheck,take_key:'x'},
+    {...recheck,outcome:'accepted'},{...recheck,adjacent:false},{...recheck,preserved:false},
+  ]) assert.equal((await call('record_repair',body,true)).error,'INVALID_INPUT')
+  assert.equal(calls.length,0)
+  for (const input of [feedback,recheck,{...recheck,request_id:randomUUID(),adjacent:false,outcome:'inconclusive'}]) {
+    const receipt={allowed:false,request_id:input.request_id,version:input.base_version+1}
+    repairs.push(receipt,{...receipt,allowed:true},{...receipt,version:input.base_version},
+      {...receipt,request_id:randomUUID()},{...receipt,private:synthetic})
+    assert.deepEqual(await call('record_repair',input),receipt)
+    assert.deepEqual(calls.at(-1).body,input)
+    while (repairs.length) assert.deepEqual(await call('record_repair',input,true),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.ok(calls.every(c=>c.url===repairPath && c.method==='POST' && c.session))
 })

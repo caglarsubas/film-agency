@@ -4,7 +4,7 @@
 
 ## İlk okuma
 
-Depo kökünde Node.js 20 veya üstüyle çalıştırın. CLI ek paket gerektirmez. Varsayılan çıktı JSON’dur.
+Depo kökünde Node.js 20 veya üstüyle çalıştırın. Düzeltme komutları ve MCP için `clients` paketindeki bağımlılıklar gerekir. Varsayılan çıktı JSON’dur.
 
 ```bash
 node clients/pictal.mjs productions
@@ -94,6 +94,25 @@ Yerel bağdaştırıcı, her olay için bir kez `araclar.pilot_results.ingest(ev
 - Ayrı arşiv olayı yolunda kaynak dosya `FILM_DATA_DIR/projects/<project>/media/<sha256>/source.mp4` altında bulunmalıdır. Sunucuya dosya yolu verilmez. Bağlar ve oynatma kopyası `FILM_DATA_DIR/pilot/videos/` içinde kalır. Aynı sonuç ikinci kez gelirse dosyanın üzerine yazılmaz. Eski bir elle ekleme ile otomatik sonuç aynı alanı paylaşamaz.
 - Yanıtın `result` değeri eksik kayıtlar için `pending`, yeni eşleme için `linked`, doğrulanmış tekrar için `verified` olur. Ret durumunda çıkış kodu sıfırdan farklıdır. Kesinti sonrasında `.venv/bin/python -B -m araclar.pilot_results --reconcile` yerel kayıtları T01, T02, T03 sırasıyla tekrar denetler. Bir denemedeki hata diğerlerinin kurtarılmasını engellemez.
 - Eşleşen videonun `media.link` nesnesi `source=offline_result`, `prompt_sha256` ve `request_sha256` içerir. Elle eklenen videoda bu alan yoktur. Studio, CLI ve MCP eşleşmiş bir kayıt bulduğunda aynı yerel uygulamanın `GET /api/routes?view=draft` yanıtıyla karşılaştırır. Ham istemin UTF-8 özeti, model, deneme ve istek özeti uyuşmazsa sonuç kullanılmaz. Dosyalar, iş kimlikleri, hesap bilgileri ve çıktı adresleri istemci raporuna eklenmez.
+
+## Geri bildirim ve düzeltme geçmişi
+
+| Amaç | API | CLI | MCP |
+| --- | --- | --- | --- |
+| Yerel sahne listesi | GET `/api/v1/repair-plans` | `repair-plans` | `pictal_repair_plans` |
+| Bir sahnenin aralıkları, düzeltmeleri ve kaynak dersleri | GET ile `?project=demo&work=scene` | `repair-plans --project demo --work scene` | Aynı araç, `project` ve `work` birlikte |
+| Geri bildirim veya karşılaştırma sonucu | POST `/api/v1/repair-plans` | `record-repair --allow-local-writes` ve standart girdide JSON | Yazma seçeneğiyle `pictal_record_repair` |
+
+HTTP oturum başlığı gerekir. Özel sahne ve karar metinlerini yalnız güvenilir yerel istemcilerde açın. Detay görünümünde `lesson_ids` geçmişteki gözlemi, düzeltmeyi, sonucu ve genellenen kuralı bağlar. Hedefteki işaretli aralık gerektiğinde daha kısa parçalara ayrılır. `start` dahildir, `end_exclusive` hariçtir. Eski kurgunun kareleri ile adayın kare numaraları birbirinden bağımsızdır.
+
+Her değişiklikte `project`, `work`, `plan` (satırın `id` değeri), `key`, `base_version`, yeni UUID biçiminde `request_id`, kılavuz karesi `frame` ve 1–600 karakter `note` gönderilir. Aynı işlemin tekrarında bütün alanlar ve kimlik korunur. Çakışmada güncel raporu tekrar okuyun.
+
+1. `kind=feedback` için `route` değerini seçin. Belirsizlikte `inspect`, kurgu müdahalesinde `edit`, eldeki alternatifte `alternate` kullanın. `regenerate` yalnız düzeltme önerisi hazırlar. Kılavuzda sürüm farkı veya açık senaryo kararı varsa `review_only` bu yolu kapatır.
+2. `prompt_delta` yalnız yeni deneme önerisinde hedefe ait korunacak öğeleri, dar değişikliği, gözlemi, genel kuralları ve yeniden kontrol edilecekleri derler. Önceki başarısız karşılaştırmanın bulgusu sonraki öneride yeniden sınanır. Geçmiş yapımın ham istemi, dosyası ve oyuncu bilgisi şablona taşınmaz. Herhangi bir dış çağrı yapılmaz.
+3. `kind=recheck` için açık geri bildirim ve `candidate_ids` içinden farklı bir aday gerekir. `take_id`, `take_key`, `take_frame`, `outcome`, `adjacent` ve `preserved` gönderin. `improved` yalnız komşu kesmeler ve korunan ayrıntılar açıkça doğrulanırsa kaydedilir. `regressed` ve `inconclusive` durumlarında önce yeni gözlem girilir. Sonucun iyileşmesi kabul değildir.
+4. Aynı dosyanın takma adları, ses örnekleri ve önceki incelemeler yeni aday sayılamaz. Dosya, ders, karar, aralık veya kayıt sürümü değişirse eski doğrulamayı devralmayın. Yerel geçmiş PostgreSQL içinde yalnız eklemeli saklanır. İş kuyruğu ve izin kayıtları değişmez.
+
+Özel kayıt `PICTAL_LIBRARY/reviews/repair-lessons.json` konumunda, yalnız sahibi tarafından okunabilir olmalıdır. Şema [repairs.py](../backend/repairs.py) içindeki `Pack` modelidir. Her ders belirli bir kaynak kurgu ve kareye bağlanır. Karşılaştırma numarası kullanılıyorsa kayıtlı kabul, öneri ve kanıt kareleri doğrulanır. Etiketler yalnız ilgili kuralları hedef aralığa taşır. Yerel örnek için [yalıtılmış testi](../backend/tests/test_repairs.py) inceleyin. Özel dosya yoksa liste boştur.
 
 ## Pilot onay listesi
 
@@ -202,7 +221,7 @@ node clients/mcp.mjs
 }
 ```
 
-Varsayılan on araç salt okunurdur. İki ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
+Varsayılan on bir araç salt okunurdur. Üç ek aracı açmak için MCP sürecine açıkça `--allow-local-writes` ekleyin. CLI bu seçeneği her yazma komutunda ayrıca ister. Sunucu gerçek medya taşımaya veya çekim başlatmaya izin vermez.
 
 ## İsteğe bağlı yerel kayıt
 

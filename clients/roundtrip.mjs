@@ -37,6 +37,10 @@ try {
   const edit=p.works[0].edits[0]
   const pin={...scope,clip:edit.id,review_key:edit.review_key}
   const params=['--project',project,'--work','w']
+  const repairs=await call('repair_plans')
+  assert.deepEqual(repairs,cli(['repair-plans']))
+  assert.equal(repairs.submissions,0)
+  assert.equal(repairs.network,false)
   const takes=await call('takes',scope)
   assert.deepEqual(takes,cli(['takes',...params]))
   for (const name of ['rules','routes']) assert.deepEqual(await call(name),cli([name]))

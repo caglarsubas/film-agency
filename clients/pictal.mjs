@@ -6,6 +6,7 @@ const usage = `Pictal Studio · local commands
   productions
   shot-checks [--project ID [--work ID [--clip ID]]] [--table]
   shot-detail --project ID --work ID --clip ID --review-key KEY
+  repair-plans [--project ID --work ID]
   takes --project ID --work ID [--provider NAME] [--offset N] [--limit N]
   comparisons --project ID --work ID
   rules [--id NUMBER]
@@ -15,9 +16,13 @@ const usage = `Pictal Studio · local commands
   collected
   save-brief --allow-local-writes < change.json
   add-finding --allow-local-writes < change.json
+  record-repair --allow-local-writes < change.json
 
-Output is JSON by default. The two write commands accept one JSON object
-on stdin including project, work, clip, review_key and request_id.
+Output is JSON by default. The write commands accept one JSON object
+on stdin including project, work and request_id. Briefs and findings also
+require clip and review_key. Repairs require plan, key, base_version, kind,
+frame and note. Use route for feedback, or outcome, take_id, take_key,
+take_frame, adjacent and preserved for a recheck.
 PICTAL_PORT selects the port on 127.0.0.1 (default 8777).
 No generation, payments or approvals.`
 
@@ -61,7 +66,7 @@ async function main(argv) {
   const [name,...args]=argv
   if (!/^[a-z]+(?:-[a-z]+)*$/.test(name)) invalid()
   const operation=name.replaceAll('-','_')
-  const write=['save_brief','add_finding'].includes(operation)
+  const write=['save_brief','add_finding','record_repair'].includes(operation)
   const opts=Object.fromEntries(['project','work','clip','review-key','provider','offset','limit','id','view']
     .map(k=>[k,{type:'string'}]))
   opts['allow-local-writes']={type:'boolean'}
