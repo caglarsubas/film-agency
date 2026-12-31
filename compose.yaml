@@ -1,5 +1,6 @@
 services:
   db:
+    restart: unless-stopped
     image: postgres:16
     network_mode: none
     read_only: true
@@ -23,6 +24,7 @@ services:
       retries: 30
 
   app:
+    restart: unless-stopped
     build: .
     read_only: true
     cap_drop: [ALL]

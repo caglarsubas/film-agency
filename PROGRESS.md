@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T02:54:15+08:00
+Son güncelleme • 2026-12-31T13:45:23+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Docker Desktop yeniden başlatıldı. Yalnızca mevcut uygulama ve veritabanı konteynerleri açıldı. Her iki hizmet sağlıklı, yerel HTTP yanıtı 200 ve üretim kuyruğu boş. Yeniden başlama ilkesi Compose dosyasına eklendi. Diğer projelerin ayarları değiştirilmedi.
 - Kör tarama sonrasında aynı görüntülerle yapılan tekrar denetiminde önceden kaçan hareket anları işaretlendi. Ek adaylar doğrulanmış kusurlardan ayrı tutuluyor. Kısmi baş kaldırma, kesme sınırları ve takip kaybı inceleme aralıkları eklendi. Değişiklikler için yeni ve bağımsız kusurlu çekimler hâlâ gerekli.
 - Son çevrimdışı çalıştırmada 798 kural doğrulaması ve 546 test geçti. Kapsam 16 sözleşme, 15 bağımsız kalite, 18 istemci, 385 uygulama, 105 sayısal ve 7 birleşik tarama testidir. Yerel arayüz, API, CLI, MCP, özel rapor ve karar defteri doğrulandı. Kalıcı veritabanı hizmeti korundu. Üretim kuyruğu boş.
 - [Yerel devamlılık denetimi](docs/SONUC_TOPLAMA.md#hareket-ve-etkileşim-taraması) hareket duraklaması, yön, baş kaldırma, el ve nesne hareketi ile çekilme zamanını ayrı inceliyor. Kamera kesmesi veya takip kaybı zamanlamayı belirsiz bırakabiliyor. Kurgu hedefi kusur veya çekim yetkisi sayılmıyor.
