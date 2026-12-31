@@ -203,7 +203,9 @@ class BrowserTests(unittest.TestCase):
                 expect(takes.nth(i)).to_contain_text(f"T0{i + 1}")
                 expect(takes.nth(i)).to_contain_text(model)
                 expect(takes.nth(i)).to_contain_text(alias)
-            pilot.get_by_text("Why live generation is blocked").click()
+            access_url = origin + "/api/routes?view=access"
+            with page.expect_response(lambda r: r.url == access_url):
+                pilot.get_by_text("Why live generation is blocked").click()
             expect(pilot).to_contain_text("Higgsfield · Unlimited coverage is unverified.")
             expect(pilot).to_contain_text("Brioi, Loopling · Pricing is unverified.")
             expect(pilot).not_to_contain_text("USD")
@@ -215,10 +217,9 @@ class BrowserTests(unittest.TestCase):
             expect(pilot).to_contain_text("Harcama izni yok.")
             expect(pilot).to_contain_text("Güncel karar ve işleme özel ön kontrol gerekiyor.")
             language("en")
-            self.assertEqual(reads, [("GET", pilot_url)])
+            self.assertEqual(reads, [("GET", pilot_url), ("GET", access_url)])
 
             from backend.tests.test_provider_view import access_fixture
-            access_url = origin + "/api/routes?view=access"
             access = pilot.locator("[data-provider-access]")
             summary = access.locator("summary")
             page.route(access_url, lambda route: route.fulfill(json=access_fixture()), times=1)
@@ -236,7 +237,8 @@ class BrowserTests(unittest.TestCase):
             expect(pilot).to_contain_text("Harcama izni yok.")
             language("en")
             page.remove_listener("request", record_read)
-            self.assertEqual(reads, [("GET", pilot_url), ("GET", access_url)])
+            self.assertEqual(reads, [("GET", pilot_url), ("GET", access_url), ("GET", access_url)])
+            expect(pilot).to_contain_text("Brioi, Loopling · Account pricing is unverified.")
 
             def rates_fixture():
                 report = access_fixture()
@@ -251,6 +253,8 @@ class BrowserTests(unittest.TestCase):
             expect(access).to_contain_text("Account rate for 5 s · 0.5678 USD")
             expect(access).not_to_contain_text("Public price for")
             expect(access).to_contain_text("A separate quote is still required.")
+            expect(pilot).not_to_contain_text("Account pricing is unverified.")
+            expect(pilot).to_contain_text("Available generation capacity needs a fresh check.")
             expect(pilot).to_contain_text("Brioi, Loopling · An account-specific quote is required.")
             expect(pilot).to_contain_text("Loopling · Model access for this account is unverified.")
             expect(pilot).to_contain_text("Spending is not authorized.")
@@ -260,7 +264,12 @@ class BrowserTests(unittest.TestCase):
             expect(access).to_contain_text("Ayrıca fiyat teklifi gerekiyor.")
             language("en")
             for i, changes in [(1, dict(access="unverified")), (2, dict(access="verified")),
-                               (1, dict(reason="public_price")), (2, dict(price_scope="public"))]:
+                               (1, dict(reason="public_price")), (2, dict(price_scope="public")),
+                               (0, dict(access="authenticated", reason="unlimited_unverified")),
+                               (1, dict(price_scope="public", reason="unauthorized")),
+                               (1, dict(price_scope="public", reason="unknown")),
+                               (2, dict(price_scope="public", reason="not_configured")),
+                               (1, dict(unexpected=True))]:
                 summary.click()
                 bad = rates_fixture()
                 bad["items"][i].update(changes)
@@ -274,6 +283,18 @@ class BrowserTests(unittest.TestCase):
             expect(access.get_by_role("alert")).to_be_visible()
             expect(access).not_to_contain_text("USD")
             expect(pilot).to_contain_text("Higgsfield · Unlimited coverage is unverified.")
+            summary.click()
+            for caps in [[], "brioi", ["higgsfield"], ["brioi", "brioi"], ["loopling", "brioi"], None]:
+                bad = dict(rates_fixture(), cap_blocked=caps)
+                page.route(access_url, lambda route: route.fulfill(json=bad), times=1)
+                summary.click()
+                expect(access.get_by_role("alert")).to_be_visible()
+                expect(access).not_to_contain_text("USD")
+                summary.click()
+            bad = dict(access_fixture(), cap_blocked=["brioi"])
+            page.route(access_url, lambda route: route.fulfill(json=bad), times=1)
+            summary.click()
+            expect(access.get_by_role("alert")).to_be_visible()
             summary.click()
             # Even an inconsistent stale response cannot revive historical claims.
             stale = dict(access_fixture(), state="stale", checked_at="2020-01-01T00:00:00+00:00")
@@ -322,7 +343,8 @@ class BrowserTests(unittest.TestCase):
             expect(mobile.locator("#route")).to_be_enabled()
             compact.get_by_role("button", name="Yeniden dene").click()
             expect(compact.locator("blockquote")).to_have_text(PROMPT)
-            compact.get_by_text("Canlı üretim neden kapalı?").click()
+            with mobile.expect_response(lambda r: r.url == access_url):
+                compact.get_by_text("Canlı üretim neden kapalı?").click()
             expect(compact).to_contain_text("Brioi, Loopling · Tarife doğrulanmadı.")
             compact_access = compact.locator("[data-provider-access]")
             mobile.route(access_url, lambda route: route.fulfill(status=503, json={}), times=1)
@@ -330,16 +352,15 @@ class BrowserTests(unittest.TestCase):
             expect(compact_access.get_by_role("alert")).to_be_visible()
             compact_access.locator("summary").click()
             mobile.clock.install()
-            mobile.route(access_url, lambda route: route.fulfill(json=rates_fixture()), times=1)
+            limited = dict(rates_fixture(), cap_blocked=["brioi", "loopling"])
+            mobile.route(access_url, lambda route: route.fulfill(json=limited), times=1)
             compact_access.locator("summary").click()
             expect(compact_access).to_contain_text("Bu pilot Unlimited kapsamında")
             expect(compact_access).to_contain_text("5 sn için hesap tarifesi · 0,5678 USD")
             expect(compact_access).to_contain_text("Üretim ve harcama kapalı.")
             self.assertFalse(mobile.evaluate("document.body.scrollWidth > innerWidth"))
-            mobile.clock.fast_forward(16 * 60 * 1000)
-            expect(compact_access).to_contain_text("Kontrolün süresi doldu.")
-            expect(compact_access).not_to_contain_text("USD")
-            expect(compact).to_contain_text("Brioi, Loopling · Tarife doğrulanmadı.")
+            expect(compact_access.get_by_text("API anahtarının kalan kotası bu 5 saniyelik")).to_have_count(2)
+            expect(compact).to_contain_text("Brioi, Loopling · Bu deneme için API anahtarının kalan kotası yetersiz.")
             # A direct work link must never show the editable rehearsal instead.
             from backend import db, pilot_record
 
@@ -361,6 +382,31 @@ class BrowserTests(unittest.TestCase):
             expect(rows).to_have_count(70)
             expect(review.locator("#draft")).to_have_count(0)
             expect(review.get_by_text("Awaiting human review")).to_be_visible()
+            # Open blockers first on the matched submission and check this read is local only.
+            review.on("request", record_read)
+            reads.clear()
+            reasons = review.locator("[data-provider-blockers]")
+            single_limit = dict(rates_fixture(), cap_blocked=["loopling"])
+            review.route(access_url, lambda route: route.fulfill(json=single_limit), times=1)
+            reasons.locator("summary").click()
+            expect(reasons).to_contain_text("An account-specific quote is required.")
+            expect(reasons).to_contain_text("Loopling · Model access for this account is unverified.")
+            expect(reasons).not_to_contain_text("Unlimited coverage is unverified.")
+            expect(reasons).to_contain_text("Loopling · The remaining API key quota is too low for this take.")
+            expect(reasons).to_contain_text("The pilot needs a current shooting release.")
+            expect(reasons).to_contain_text("Spending is not authorized.")
+            self.assertEqual(reads, [("GET", access_url)])
+            unavailable = access_fixture()
+            unavailable["items"][2]["reason"] = "model_unavailable"
+            review.route(access_url, lambda route: route.fulfill(json=unavailable), times=1)
+            prices = review.locator("[data-provider-access]")
+            prices.locator("summary").click()
+            expect(prices).to_contain_text("Public price for 5 s · 0.5678 USD")
+            expect(reasons).to_contain_text("Loopling · Model unavailable.")
+            expect(reasons).not_to_contain_text("API key quota")
+            expect(reasons).to_contain_text("Loopling · Model access for this account is unverified.")
+            self.assertEqual(reads, [("GET", access_url), ("GET", access_url)])
+            review.remove_listener("request", record_read)
             review.get_by_role("searchbox").fill(decisions[-1]["answer"].replace("Ö", "o"))
             expect(rows).to_have_count(1)
             rows.locator("summary").click()
@@ -370,6 +416,10 @@ class BrowserTests(unittest.TestCase):
             expect(rows).to_have_count(70)
             review.get_by_title("Türkçe").click()
             expect(review.get_by_text("Çekim izni yok", exact=True)).to_be_visible()
+            review.route(endpoint, lambda route: route.fulfill(json=dict(snapshot, prompt="Different shot.")), times=1)
+            review.reload()
+            expect(review.get_by_role("alert")).to_contain_text("Çevrimdışı pilot doğrulanamadı.")
+            expect(review.locator("[data-provider-access]")).to_have_count(0)
             review.goto(origin + "/#work=unknown")
             expect(review.get_by_role("alert")).to_contain_text("Yerel başvuru bulunamadı")
             expect(rows).to_have_count(0)
@@ -380,6 +430,12 @@ class BrowserTests(unittest.TestCase):
             review.get_by_role("link", name="Stüdyoya dön").click()
             expect(review).to_have_url(origin + "/")
             expect(review.get_by_role("link", name="Pilot başvurusu")).to_have_attribute("href", "#work=demo-D01-S04")
+            # Virtual time is shared by this context. Run expiry after the checks on the other tab.
+            mobile.clock.fast_forward(16 * 60 * 1000)
+            expect(compact_access).to_contain_text("Kontrolün süresi doldu.")
+            expect(compact_access).not_to_contain_text("USD")
+            expect(compact).not_to_contain_text("kalan kotası")
+            expect(compact).to_contain_text("Brioi, Loopling · Tarife doğrulanmadı.")
             self.assertEqual(external, [])
             self.assertEqual(errors, [])
             context.close()

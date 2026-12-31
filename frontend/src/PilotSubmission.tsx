@@ -5,6 +5,7 @@ import { useLanguage } from './language'
 import { Loading } from './shared'
 import harbour from './art/harbour.svg'
 import englishRules from './rules.en.json'
+import { PilotPreview } from './Review'
 
 interface Decision {id: string; title: string; answer: string; ref: string}
 interface Submission {
@@ -34,7 +35,7 @@ export default function PilotSubmission() {
   if (data.state !== 'available' || data.work !== 'demo-D01-S04' || data.revision !== 'v2' ||
       data.plan !== 'PILOT480' || data.allowed !== false || data.release_state !== 'no_release' ||
       data.stage !== 'AWAITING_HUMAN_REVIEW' || data.verdict !== 'GEÇER' || data.issues !== 0 ||
-      data.active !== 70 || data.excluded !== 15 || !Array.isArray(data.decisions) ||
+      typeof data.prompt !== 'string' || !data.prompt.trim() || data.active !== 70 || data.excluded !== 15 || !Array.isArray(data.decisions) ||
       data.decisions.length !== data.active || !Number.isFinite(Date.parse(data.submitted_at))) {
     return <p role="alert">{t('No verified local copy of this submission is available.',
       'Bu başvurunun doğrulanmış yerel kopyası bulunamadı.')}</p>
@@ -66,6 +67,9 @@ export default function PilotSubmission() {
         <p className="row"><LockKeyIcon size={18}/>{t('No shooting release','Çekim izni yok')}</p>
       </section>
     </div>
+    <section className="mt-7" aria-label={t('Pilot readiness', 'Pilot hazırlığı')}>
+      <PilotPreview submittedPrompt={data.prompt}/>
+    </section>
     <section className="mt-7 border-t border-silver pt-5">
       <div className="row flex-wrap justify-between gap-4">
         <div>

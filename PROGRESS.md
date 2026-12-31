@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T14:20:59+08:00
+Son güncelleme • 2026-12-31T14:22:44+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Eşleşen pilot başvurusundan sağlayıcı denetimi ve üretim engelleri ayrı ayrı okunabiliyor. Süresi dolan erişim, fiyat ve limit kayıtları ekrandan kaldırılıyor. Güncel panel kontrolünde belge geçti, açık madde yok, insan incelemesi bekleniyor ve çekim izni yok. Hesap ve limit ayrıntıları yerelde kaldı. Docker üzerinde API, CLI, MCP, İngilizce masaüstü ve Türkçe mobil görünüm doğrulandı. 798 kural kontrolü ile 16 sözleşme, 15 QC, 19 istemci, 405 arka uç ve tarayıcı, 105 arşiv ve 7 süreklilik testi geçti. Üretim öncesi gerçek teklif, kapasite, limit, erişim, izin ve ön kontrol koşulları korunuyor.
 - Sağlayıcı denetimi yalnızca tam Unlimited kapsamı ve iki hesap tarifesi doğrulanırsa tamamlanabiliyor. Anahtarın kalan limitini hesap tarifesiyle karşılaştıran isteğe bağlı salt okunur kontrol eklendi. Yalnızca engellenen sağlayıcılar tutuluyor. Yanlış pilota ait, eski veya tutarsız raporlar reddediliyor. 39 hedefli Python ve 19 istemci testi geçti. Üretim, harcama ve limit değişikliği yapılmadı.
 - Docker Desktop yeniden başlatıldığında yalnız iki Studio hizmeti ayağa kalktı. Daha sonra bağımsız olarak başlatılan diğer işlerin çalışması korundu. Son denetimde çalışan konteynerler arasında yalnız Studio uygulaması ve veritabanı otomatik yeniden başlatmaya ayarlıydı. Yeni veya yeniden oluşturulan harici hizmetlerin başlatma ilkeleri ayrıca değişebilir.
 - Son çevrimdışı doğrulamada 798 kural kontrolü, 16 sözleşme, 15 QC, 18 istemci, 402 arka uç ve tarayıcı, 105 arşiv ve 7 süreklilik testi geçti. İlk turda sahne panosu açma adımı zaman aşımına uğradı. Tam tekrar ve üç ek tarayıcı çalıştırması geçti. TypeScript, Vite, Compose ve ağsız Docker derlemesi başarılı. Yerel uygulamada üç desen birlikte oynatıldı, ortak kare ve konum doğrulandı. Kalıcı iş, deneme ve çıktı makbuzu sayıları sıfır. Canlı model yanıtları, güncel hesap kapsamları ve ücretler sınanmadı.
