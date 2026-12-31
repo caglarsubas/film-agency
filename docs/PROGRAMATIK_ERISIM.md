@@ -112,6 +112,15 @@ Her değişiklikte `project`, `work`, `plan` (satırın `id` değeri), `key`, `b
 3. `kind=recheck` için açık geri bildirim ve `candidate_ids` içinden farklı bir aday gerekir. `take_id`, `take_key`, `take_frame`, `outcome`, `adjacent` ve `preserved` gönderin. `improved` yalnız komşu kesmeler ve korunan ayrıntılar açıkça doğrulanırsa kaydedilir. `regressed` ve `inconclusive` durumlarında önce yeni gözlem girilir. Sonucun iyileşmesi kabul değildir.
 4. Aynı dosyanın takma adları, ses örnekleri ve önceki incelemeler yeni aday sayılamaz. Dosya, ders, karar, aralık veya kayıt sürümü değişirse eski doğrulamayı devralmayın. Yerel geçmiş PostgreSQL içinde yalnız eklemeli saklanır. İş kuyruğu ve izin kayıtları değişmez.
 
+### Ajanlar düzeltmeyi nasıl seçer?
+
+1. **Sahneyi doğrula.** Çalışma sürümünü, kılavuz kurgu kimliğini ve işaretli aralığı ayrı oku. Kılavuzda görülen bir kusuru başka bir sürüme taşımadan önce aynı eylemi bul. Kayıt eskiyse kaydetme. Belirsiz eşlemeyi incelemede bırak.
+2. **Gözlemi sınırla.** Tam karede ne değiştiğini, hangi ayrıntının iyi çalıştığını ve neyin görünmediğini ayır. Ajanın gözlemini kendi adıyla yaz. Yönetmenin tercihi ile ölçülebilir devamlılık hatasını ayrı kaydet. Önceki örnekten yalnız ilgili kuralı kullan.
+3. **En küçük düzeltmeyi dene.** Önce kesme noktasını, ardından arşivdeki başka açı ve denemeleri değerlendir. Örneğin bir nesnenin konumu sıçradığında sabit bir kenarı izle. Oyuncu hareketi doğruysa onu koru. Yeni deneme gerekiyorsa değişecek eylemi ve kontrol edilecek gölge, yansıma, ses ve geçişleri belirt. Öneriyi bir sağlayıcıya gönderme.
+4. **Sonucu yeniden karşılaştır.** İkinci kaynağın kendi kare numarasını kullan. Giriş, sorunlu an, çıkış ve komşu kesmeleri kontrol et. İlk kusur düzelip bir başkası oluştuysa yeni kusuru sonraki gözleme ekle. Karar için görüntü yetmiyorsa sonucu belirsiz bırak. Onay ve teslim kararı yönetmene aittir.
+
+[Studio](http://127.0.0.1:8777/#repairs) içinde sahne ve plan seçilince adres `#repairs/<project>/<work>/<plan>` biçimini alır. Son kayıt bir karşılaştırmaysa iki oynatıcı kendi kaydedilen karelerinde açılır. Bu adresler yerel inceleme içindir. Arşiv medya ve inceleme dizinlerini Compose uygulamasına salt okunur bağlayın. Veritabanı geçmişi ayrı saklanır.
+
 Özel kayıt `PICTAL_LIBRARY/reviews/repair-lessons.json` konumunda, yalnız sahibi tarafından okunabilir olmalıdır. Şema [repairs.py](../backend/repairs.py) içindeki `Pack` modelidir. Her ders belirli bir kaynak kurgu ve kareye bağlanır. Karşılaştırma numarası kullanılıyorsa kayıtlı kabul, öneri ve kanıt kareleri doğrulanır. Etiketler yalnız ilgili kuralları hedef aralığa taşır. Yerel örnek için [yalıtılmış testi](../backend/tests/test_repairs.py) inceleyin. Özel dosya yoksa liste boştur.
 
 ## Pilot onay listesi

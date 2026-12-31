@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { FilmReelIcon, ColumnsIcon, ListChecksIcon, ArchiveIcon, HardDrivesIcon, CaretLeftIcon, CaretRightIcon, FilmSlateIcon, FilmStripIcon, FolderSimpleIcon, MagnifyingGlassIcon,
-  ArrowClockwiseIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
+  ArrowClockwiseIcon, ChatCircleTextIcon, TrayIcon, WarningCircleIcon, PlayCircleIcon } from '@phosphor-icons/react'
 import { session, useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
@@ -107,6 +107,9 @@ function Projects({projects, samples, onCatalog}:Catalog & Refresh & {samples:()
         </a>
         <a className="row py-2 hover:text-accent" href="#collected">
           <FilmReelIcon size={20}/>{t('Collected videos','Toplanan videolar')}
+        </a>
+        <a className="row py-2 hover:text-accent" href="#repairs">
+          <ChatCircleTextIcon size={20}/>{t('Feedback & fixes','Geri bildirim ve düzeltmeler')}
         </a>
         <button className="row py-2 aria-pressed:text-accent" aria-pressed={selected} onClick={()=>select('#inbox')}>
           <TrayIcon size={20}/>{t('Draft inbox','Taslak kutusu')}
@@ -370,7 +373,11 @@ function Project({project:p,kind,onCatalog}:Refresh & {project:Production;kind:s
           </ul>
         </details>}
       </div>
-      <div><h2>{t('Next review','Sıradaki inceleme')}</h2><p>{work.next[language]}</p></div>
+      <div><h2>{t('Next review','Sıradaki inceleme')}</h2><p>{work.next[language]}</p>
+        <a className="row mt-2 min-h-11 font-medium text-accent hover:underline" href={'#repairs/'+p.id+'/'+work.id}>
+          <ChatCircleTextIcon size={19}/>{t('Review fixes for this scene','Bu sahnenin düzeltmelerini incele')}
+        </a>
+      </div>
     </section>
     </>}
   </>

@@ -128,6 +128,7 @@ const PilotSubmission = lazy(() => import('./PilotSubmission'))
 const PilotVideos = lazy(() => import('./PilotVideos'))
 const ArchivedTakes = lazy(() => import('./ArchivedTakes'))
 const DirectorReview = lazy(() => import('./DirectorReview'))
+const Repairs = lazy(() => import('./Repairs'))
 const Collected = lazy(() => import('./Collected'))
 const currentHash = () => window.location.hash
 function onHashChange(notify: () => void) {
@@ -143,9 +144,10 @@ function Screen() {
   const archive = hash === '#archived-takes'
   const director = /^#collected\/director(\/[1-9]\d{0,5})?$/.test(hash)
   const collected = director || /^#collected(\/(review|linked|conflicts|shared|alternates|history|rehearsals|archive-records|notes|issues|uncertain|decisions|voice-tests|sources|candidates|project-only|other-project|prompt|unknown|unmatched|jobs|catalog|references))?$/.test(hash)
+  const repairs = hash === '#repairs' || hash.startsWith('#repairs/')
   const submission = hash === '#work=demo-D01-S04'
-  if (!videos && !archive && !collected && !hash.startsWith('#work=')) return <Library><Studio/></Library>
-  return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>
+  if (!videos && !archive && !collected && !repairs && !hash.startsWith('#work=')) return <Library><Studio/></Library>
+  return <main className={`mx-auto px-4 pb-12 sm:px-7 ${videos || archive || collected || repairs ? 'max-w-[1350px]' : 'max-w-[1100px]'}`}>
     <nav className="row my-4 flex-wrap justify-between gap-x-6 text-sm font-medium text-accent sm:text-base">
       <a href="/" className="row py-1 hover:underline"><CaretLeftIcon/>{t('Back to Studio','Stüdyoya dön')}</a>
       <div className="row flex-wrap gap-x-6">
@@ -156,7 +158,7 @@ function Screen() {
       </div>
     </nav>
     <Suspense fallback={<p role="status">{t('Loading…','Açılıyor…')}</p>}>
-      {videos ? <PilotVideos key={hash} rehearsal={rehearsal}/> : archive ? <ArchivedTakes/> : director ? <DirectorReview route={hash}/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
+      {repairs ? <Repairs route={hash}/> : videos ? <PilotVideos key={hash} rehearsal={rehearsal}/> : archive ? <ArchivedTakes/> : director ? <DirectorReview route={hash}/> : collected ? <Collected route={hash}/> : submission ? <PilotSubmission/> :
         <p role="alert">{t('Unknown local submission.', 'Yerel başvuru bulunamadı.')}</p>}
     </Suspense>
   </main>
