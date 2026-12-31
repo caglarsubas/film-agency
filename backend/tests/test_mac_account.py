@@ -1,5 +1,6 @@
 """Offline tests. No real Keychain, provider or app."""
 from decimal import Decimal
+from datetime import timedelta
 from io import StringIO
 import json
 import os
@@ -56,15 +57,51 @@ class MacCheckTests(TestCase):
             with self.assertRaisesRegex(ValueError, "^" + error + "$"):
                 mac.reader("brioi")("/v1/models", authenticated=True)
 
-    def test_authenticated_rates_require_tier_and_explicit_group(self):
-        def get(path, *, authenticated):
-            self.assertEqual(authenticated, path in ("/v1/models", "/v1/me"))
-            return {"/v1/models": brioi.account("happywan"), "/v1/me": dict(loopling.account(),
-                    volume_tier={"tier": "standard", "multiplier": Decimal("0.77")}),
-                    "/api/pricing": brioi.tariff(), "/en/pricing/data.json": brioi.catalog(perSecondUsd={"480p": 0.02205}),
-                    "/v1/models/kling-4.5": loopling.tiered_card()}[path]
+    def get(self, path, *, authenticated):
+        self.assertEqual(authenticated, path in ("/v1/models", "/v1/me"))
+        return {"/v1/models": brioi.account("happywan"), "/v1/me": dict(loopling.account(),
+                volume_tier={"tier": "standard", "multiplier": Decimal("0.77")}),
+                "/api/pricing": brioi.tariff(), "/en/pricing/data.json": brioi.catalog(perSecondUsd={"480p": 0.02205}),
+                "/v1/models/kling-4.5": loopling.tiered_card()}[path]
 
-        with patch.object(mac, "reader", return_value=get):
+    def test_quota_check_only_persists_negative_evidence(self):
+        observed = provider_access._now() - timedelta(seconds=42)
+        with patch.object(mac, "reader", return_value=self.get):
+            for a, b, blocked in [("0.100999", "0", ["brioi", "loopling"]),
+                                  ("1", "0.149", ["loopling"]), ("0", "0.15", ["brioi"]),
+                                  ("0.11025", "0.15", None)]:
+                inputs = feed(dict(pilot_id=checks.draft_pilot.build_pilot()["pilot_id"],
+                                   observed_at=observed.isoformat(), brioi=a, loopling=b), model(), balance())
+                result = checks.refresh(keychain=True, budget_confirmed=True, caps=inputs, replies=inputs,
+                                        output=StringIO())
+                self.assertEqual(result["checked_at"], observed.isoformat())
+                self.assertEqual(result.get("cap_blocked"), blocked)
+                self.assertFalse(result["allowed"])
+                self.assertNotIn("0.100999", provider_access._file().read_text())
+                with patch.object(provider_access, "_now", return_value=observed + provider_access.LIFETIME):
+                    stale = provider_access.report()
+                    self.assertEqual(stale["state"], "stale")
+                    self.assertNotIn("cap_blocked", stale)
+            public = checks.refresh(keychain=True, caps=feed(dict(pilot_id=result["pilot_id"],
+                                    observed_at=observed.isoformat(), brioi="0", loopling="0")))
+            self.assertEqual(public["cap_blocked"], ["loopling"])
+
+    def test_invalid_quota_evidence_rejected_before_any_provider_read(self):
+        now = provider_access._now()
+        sample = dict(pilot_id=checks.draft_pilot.build_pilot()["pilot_id"], observed_at=now.isoformat(),
+                      brioi="0.123", loopling="0.321")
+        with patch.object(mac, "reader", side_effect=AssertionError("unexpected account read")):
+            for bad in [dict(pilot_id="0"*64), dict(brioi=0), dict(loopling=False), dict(brioi="-1"),
+                        dict(loopling="1e2"), dict(brioi="NaN"), dict(extra=1),
+                        dict(observed_at=(now - provider_access.LIFETIME).isoformat()),
+                        dict(observed_at=(now + timedelta(minutes=1)).isoformat())]:
+                with self.assertRaises(ValueError):
+                    checks.refresh(keychain=True, caps=feed(dict(sample, **bad)))
+            with self.assertRaises(ValueError):
+                checks.refresh(caps=feed(sample))
+
+    def test_authenticated_rates_require_tier_and_explicit_group(self):
+        with patch.object(mac, "reader", return_value=self.get):
             for confirmed in (True, False):
                 report = checks.refresh(keychain=True, budget_confirmed=confirmed,
                                         replies=feed(model(), balance()), output=StringIO())

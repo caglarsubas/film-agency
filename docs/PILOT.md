@@ -108,7 +108,7 @@ Bu işlem kuyruğa bağlı değildir. Varsayılan komut yalnızca bu Mac'teki so
 
 HTTPS okuması beş sabit GET ile sınırlıdır. Yönlendirme, otomatik tekrar ve özel girdi aktarımı yoktur. Denetleyici yalnız pilot kimliğine bağlı özeti `FILM_DATA_DIR/provider-checks/access.json` içinde 0600 izniyle saklar. Ham yanıt, kullanıcı, anahtar, bakiye ve istem saklanmaz. Zamanı ileride olan, bozuk veya başka pilota ait kayıt kullanılamaz. 15 dakika sonunda fiyatlar ve erişim bilgileri kaldırılır. Mac'teki dizin varsayılan Compose kurulumuyla paylaşılmaz.
 
-Çıkış kodu 0, iki tarife ile kapsamı yukarıda belirtilen üç okumanın doğrulandığını gösterir. Anahtar Zinciri seçeneğinde iki sağlayıcı için de hesap tarifesi gerekir. 2 eksik veya geçersiz denetimdir. Her ikisinde de `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
+Çıkış kodu 0 için üç okuma, tam Unlimited kapsamı ve iki hesap tarifesi gerekir. Kayıtlı raporu okurken de salt genel fiyat yeterli sayılmaz. 2 eksik veya geçersiz denetim, 3 en az bir yetersiz anahtar limiti demektir. 3 döndüğünde diğer kontroller de eksik olabilir. 0 dönmesi yeterli bakiye, işlem teklifi, model kapasitesi veya çekim onayı sağlamaz. Her durumda `allowed=false`, harcama sınırı 0 USD. Kayıtta `network=false` yerel raporu okuma davranışıdır. Yenileme ağa çıkar. Test fiyatları, genel tarifeler ve hesaba özel teklifler ayrı tutulur.
 
 ### macOS Anahtar Zinciri ile hesap tarifesi
 
@@ -126,6 +126,21 @@ Bağlı MCP istemcisi üzerinden üçlü denetim için aşağıdaki komutu kulla
 - Brioi için anahtarla erişilebilir model listesi ve elle doğrulanmış tek grup, [güncel grup katsayılarıyla](https://vip.brioi.com/api/pricing) ve [genel katalogla](https://brioi.com/en/pricing/data.json) karşılaştırılır. Grup bilgisi model listesinden türetilmez. Hesap tarifesi bu gruptaki standart metin girdisi içindir.
 - Loopling için [hesap kademesi](https://loopling.ai/developers/docs/get-account) ve katsayısı, [model kartındaki](https://loopling.ai/v1/models/kling-4.5) beş saniye ve saniye başı 480p değerleriyle çapraz doğrulanır. Katsayı ikinci kez uygulanmaz. Bu okuma hesap kimliğini ve tarifeyi doğrular. Tek başına modele iş gönderilebileceğini göstermez.
 - Doğrulanmamış grup veya kademede yalnız kamuya açık tarife gösterilebilir. Yeni teklif, yeterli limit ve işlem yetkisi olmadan üretim kapalıdır.
+
+### Anahtar limitlerini ücretle karşılaştırma
+
+İki sağlayıcıda da pilota ayrılmış anahtarın kalan harcama limitini salt okunur konsolda kontrol edin. Hesap bakiyesi veya planın toplam kredisi bu alanın yerine geçmez. İki tutar ve tahsis edilen grup güncel değilse bu adımı doğrulanmış saymayın. Özel değerleri komut satırına veya depoya eklemeyin.
+
+Güvenilir bağlantı istemcisi `--refresh --keychain` ile birlikte `--caps-stdin` kullanabilir. Bu durumda Higgsfield köprüsünden önce standart girdiye en fazla 512 baytlık tek satır JSON gönderir. Aşağıdaki dört alan zorunludur.
+
+| Alan | Anlamı |
+| --- | --- |
+| `pilot_id` | Yerel `routes --view draft` yanıtındaki değişmeyen kimlik |
+| `observed_at` | İki konsol gözleminin en erken zamanı, UTC saniye duyarlığında ve `+00:00` ile |
+| `brioi` | Anahtarda kalan USD, negatif olmayan ondalık metin |
+| `loopling` | Anahtarda kalan USD, negatif olmayan ondalık metin |
+
+İşlem yalnızca doğrulanmış hesap tarifeleriyle karşılaştırır. Kalan tutarlar kalıcı rapora veya Docker'a girmez. Yalnız limiti yetersiz sağlayıcıların adları `cap_blocked` dizisinde görünür. Dizi yoksa yeterlilik varsaymayın. 15 dakikalık süre ilk gözlemden başlar. Bu kontrol hiçbir limiti değiştirmez. Süre dolunca engelin kalktığını varsaymak yerine hesapları yeniden kontrol edin.
 
 ### Compose içinde güncel raporu okuma
 

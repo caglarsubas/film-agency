@@ -187,6 +187,23 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
   assert.deepEqual(invalid, {allowed:false, error:'INVALID_RESPONSE'})
 })
 
+test('access checks the pilot binding and retains only verified quota blockers', async t => {
+  const {call, calls, accessReports, drafts}=await fixture(t)
+  const draft=canonicalDraft(synthetic)
+  const now=new Date().toISOString().slice(0,19)+'+00:00'
+  const items=videos.items.map(({provider,model},i)=>({provider,model,allowed:false,catalog:'listed',
+    access:i===2?'authenticated':'verified',price_usd:i?'0.20':null,
+    price_scope:i?'account_rate':'unknown',reason:i?'account_rate':'unlimited_covered'}))
+  const report={view:'access',version:1,allowed:false,network:false,max_live_spend_usd:'0',
+    state:'fresh',checked_at:now,pilot_id:draft.pilot_id,items,cap_blocked:['loopling']}
+  accessReports.push(report,report)
+  drafts.push(draft,canonicalDraft('Another plan.'))
+  assert.deepEqual(await call('routes',{view:'access'}),report)
+  assert.deepEqual(await call('routes',{view:'access'},true),{allowed:false,error:'INVALID_RESPONSE'})
+  assert.deepEqual(calls.map(c=>c.url),['/api/routes?view=access','/api/routes?view=draft',
+                                       '/api/routes?view=access','/api/routes?view=draft'])
+})
+
 test('access keeps unavailable and stale results closed without sending a refresh', async t => {
   const {tools, calls, call, accessReports} = await fixture(t)
   const routes = tools.find(tool => tool.name === 'pictal_routes')

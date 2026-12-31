@@ -45,13 +45,18 @@ test('access reads only the local report and refuses unexpected fields or permis
   const publicRate={...row,provider:'brioi',model:'HappyWan',price_usd:'0.0789',
     price_scope:'public',reason:'public_price'}
   const account={...publicRate,provider:'loopling',model:'Kling 4.5',access:'authenticated',reason:'account_only'}
-  const report={version:1,view:'access',pilot_id:'b'.repeat(64),state:'fresh',
+  const pilot=canonicalDraft('Offline example.')
+  const report={version:1,view:'access',pilot_id:pilot.pilot_id,state:'fresh',
     checked_at:new Date().toISOString().slice(0,19)+'+00:00',network:false,allowed:false,
     max_live_spend_usd:'0',items:[row,publicRate,account]}
   const altered=fields=>({...report,items:[row,{...publicRate,...fields},account]})
   const rate={price_scope:'account_rate',reason:'account_rate'}
   const withRates={...report,items:[row,{...publicRate,...rate},{...account,...rate}]}
-  const replies=[report,withRates,altered({price_scope:'account_rate'}),altered({reason:'account_rate'}),
+  const blocked={...withRates,cap_blocked:['brioi','loopling']}
+  const replies=[report,withRates,blocked,{...withRates,pilot_id:'b'.repeat(64)},
+    {...report,cap_blocked:['brioi']},...[
+      ['loopling','brioi'],['loopling','loopling'],['higgsfield'],[],null,'private',{}
+    ].map(cap_blocked=>({...withRates,cap_blocked})),altered({price_scope:'account_rate'}),altered({reason:'account_rate'}),
     altered({...rate,price_usd:null}),altered({...rate,access:'unverified'}),altered({...rate,catalog:'unknown'}),
     altered({...rate,allowed:true}),altered({...rate,access:'authenticated'}),altered({...rate,quote:'private'}),
     {...report,items:[row,publicRate,{...account,...rate,access:'verified'}]},
@@ -65,6 +70,10 @@ test('access reads only the local report and refuses unexpected fields or permis
     altered({prompt:'private note'})]
   const server=createServer((req,res)=>{
     assert.equal(req.method,'GET')
+    if(req.url==='/api/routes?view=draft'){
+      res.setHeader('Content-Type','application/json')
+      return res.end(JSON.stringify(pilot))
+    }
     assert.equal(req.url,'/api/routes?view=access')
     assert.ok(req.headers['x-session-id'])
     res.setHeader('Content-Type','application/json')
@@ -73,7 +82,7 @@ test('access reads only the local report and refuses unexpected fields or permis
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(()=>server.close())
   const port=server.address().port
-  for (const valid of [report, withRates]) {
+  for (const valid of [report, withRates, blocked]) {
     const result=await run(args,port)
     assert.equal(result.status,0)
     assert.deepEqual(JSON.parse(result.out),valid)

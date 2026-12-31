@@ -121,7 +121,13 @@ class ProviderSnapshotTests(TestCase):
         report = self.refresh(True)
         with patch("sys.argv", ["checker"]), patch("sys.stdout", new_callable=StringIO), \
                 patch.object(checks.provider_access, "report", return_value=report):
+            # Authentication with public prices cannot satisfy the account check.
+            self.assertEqual(checks.main(), 2)
+            for row in report["items"][1:]:
+                row.update(price_scope="account_rate", reason="account_rate")
             self.assertEqual(checks.main(), 0)
+            with patch.dict(report, cap_blocked=["loopling"]):
+                self.assertEqual(checks.main(), 3)
             for i, change in [(1, dict(price_usd=None)), (2, dict(reason="model_unavailable")),
                               (2, dict(catalog="missing")), (0, dict(reason="unlimited_unverified"))]:
                 with patch.dict(report["items"][i], change):

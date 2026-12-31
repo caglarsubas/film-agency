@@ -102,9 +102,11 @@ Yerel bağdaştırıcı, her olay için bir kez `araclar.pilot_results.ingest(ev
 | CLI | `node clients/pictal.mjs routes --view access` |
 | MCP | `pictal_routes` ve `{"view":"access"}` |
 
-Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış bağlantı açmaz. [Yenileme](PILOT.md#salt-okunur-sağlayıcı-denetimi) aynı veri dizininde bağımsız bir komutla yapılır. Kullanıcı arayüzünde **Route test → Three-provider pilot preview → Provider access and pricing** seçeneğini açın. Güncel kaydı okumak için bölümü yeniden açabilirsiniz.
+Gövdede, sorguda veya araç girdisinde ek alan kabul edilmez. Bu çağrı dış bağlantı açmaz. [Yenileme](PILOT.md#salt-okunur-sağlayıcı-denetimi) aynı veri dizininde bağımsız bir komutla yapılır. Studio içindeki [pilot başvurusunda](http://127.0.0.1:8777/#work=demo-D01-S04) **Provider access and pricing** ve **Why live generation is blocked** bölümlerini açın. Güncel kaydı okumak için bölümü yeniden açabilirsiniz.
 
 - `pilot_id` değerini taslakla karşılaştırın. `state=fresh` kaydın son 15 dakika içinde alındığını gösterir. Her sağlayıcının `access` ve `catalog` değerlerini ayrıca okuyun. `stale` ve `unavailable` durumunda fiyat ve yetki gösterilmez.
+- CLI ve MCP, güncel kaydın kimliğini aynı Studio sunucusundan okudukları doğrulanmış taslakla karşılaştırır. Eşleşmeyen güncel rapor reddedilir.
+- İsteğe bağlı `cap_blocked` alanı yalnız [limit karşılaştırmasında](PILOT.md#anahtar-limitlerini-ücretle-karşılaştırma) ücreti karşılayamadığı saptanan sağlayıcıları listeler. Alanın eksik olması yeterli limit veya izin anlamına gelmez. Kayıt süresi dolunca bu liste de kaldırılır.
 - `verified` Higgsfield için tam pilotun Unlimited kapsamını, Brioi için hesabın model listesini belirtir. Loopling'de `authenticated` yalnız hesabı doğrular. `unverified` ve `denied` ayrı sonuçlardır.
 - `price_scope=account_rate` seçilen Brioi grubu veya doğrulanmış Loopling hesap kademesi için hesaplanan tutardır. Hesaba özel tarife bile işlem teklifi ve harcama izni sağlamaz.
 - `price_scope=public` yalnız beş saniyelik denemenin genel USD tarifesidir. `price_usd=null` ücretsiz demek değildir. Bu değerler taslaktaki sentetik tutarları, iş kuyruğunu ve kararları değiştirmez.
@@ -122,7 +124,7 @@ const modelRead = createPilotReader('higgsfield', request => higgsfieldClient.ca
 
 - `backend.pilot_mapping --report` sürecinin standart çıktısında `tool` içeren satırları sırayla ayrıştırıp `await panelRead(message)` çağrısına verin. Yalnız kapsamı sabit durum, çalışma listesi, durum dizisi kabul edilir.
 - `backend.provider_checks --refresh --account --higgsfield-stdio` için aynı şekilde `await modelRead(message)` kullanın. Yalnız ilgili modeli ve ardından hesap kapsamını okur. Brioi ve Loopling sabit GET okumalarını Python tarafı yapar.
-- Her dönüşü ilgili sürecin standart girdisine tek satır JSON olarak yazın. `tool` içermeyen son satır rapordur. Çıkış kodu 2 ise eksik denetimi koruyun. Yanıtları tekrar oynatmayın. İki raporun `pilot_id` değerlerini ve `expected.takes` özetlerini geçerli `draft` ile karşılaştırın. Bir eşleşme yeni yetki oluşturmaz.
+- Her dönüşü ilgili sürecin standart girdisine tek satır JSON olarak yazın. `tool` içermeyen son satır rapordur. Çıkış kodu 2 ise eksik denetimi koruyun. Kod 3 ise yetersiz limit engelini koruyun. Yanıtları tekrar oynatmayın. İki raporun `pilot_id` değerlerini ve `expected.takes` özetlerini geçerli `draft` ile karşılaştırın. Bir eşleşme yeni yetki oluşturmaz.
 
 ## HTTP API
 

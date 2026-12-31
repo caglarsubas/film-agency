@@ -38,6 +38,22 @@ class ProviderProjectionTests(TestCase):
         self.assertEqual(projection.main([], BytesIO(raw), out), expected)
         self.assertEqual(out.getvalue(), b"")
 
+    def test_limits_are_bound_to_the_matching_rate_and_expire_together(self):
+        self.data["cap_blocked"] = ["brioi", "loopling"]
+        access._store(self.source, self.data)
+        self.assertEqual(access.report()["state"], "unavailable")
+        for item in self.data["items"][1:]:
+            item.update(reason="account_rate", price_scope="account_rate")
+        access._store(self.source, self.data)
+        raw = self.export()
+        os.environ["PICTAL_PROVIDER_PROJECTION"] = "1"
+        for bad in [None, True, [], ["brioi", "brioi"], ["loopling", "brioi"], ["higgsfield"], ["other"]]:
+            self.receive(json.dumps(dict(self.data, cap_blocked=bad)).encode(), 2)
+        self.receive(raw, 0)
+        self.assertEqual(access.report(), self.data)
+        with patch.object(access, "_now", return_value=self.stamp + access.LIFETIME):
+            self.assertNotIn("cap_blocked", access.report())
+
     def test_same_report_same_expiry_across_the_pipe(self):
         original = self.source.read_bytes()
         raw = self.export()

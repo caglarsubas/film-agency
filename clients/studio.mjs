@@ -65,8 +65,15 @@ const accessReasons = new Set(['unavailable', 'not_configured', 'unauthorized', 
 function validAccess(data) {
   if (typeof data?.pilot_id !== 'string' || !key.test(data.pilot_id) ||
       !Array.isArray(data.items) || data.items.length !== draftTargets.length) return false
-  const {pilot_id, checked_at, state, items} = data
-  if (!isDeepStrictEqual(data, {view:'access', version:1, pilot_id, checked_at, state,
+  const {pilot_id, checked_at, state, items, cap_blocked} = data
+  const limits = {}
+  if (Object.hasOwn(data, 'cap_blocked')) {
+    if (state !== 'fresh' || !Array.isArray(cap_blocked) || !cap_blocked.length ||
+        !isDeepStrictEqual(cap_blocked, items.filter(row=>row?.price_scope === 'account_rate' &&
+          cap_blocked.includes(row.provider)).map(row=>row.provider))) return false
+    limits.cap_blocked = cap_blocked
+  }
+  if (!isDeepStrictEqual(data, {view:'access', version:1, pilot_id, checked_at, state, ...limits,
       allowed:false, network:false, max_live_spend_usd:'0', items})) return false
   if (state === 'unavailable') {
     if (checked_at !== null) return false
@@ -368,6 +375,12 @@ export async function callStudio(operation, args = {}) {
       const result = await exchange('/api/routes' + query())
       if (args.view === 'access') {
         if (!validAccess(result)) throw problem('INVALID_RESPONSE')
+        // Verify any current account claims against the exact local draft, including its prompt.
+        if (result.state === 'fresh') {
+          const pilot = await exchange('/api/routes?view=draft')
+          if (!validDraft(pilot) || result.pilot_id !== pilot.pilot_id || !validAccess(result))
+            throw problem('INVALID_RESPONSE')
+        }
         return result
       }
       if (args.view === 'draft') {

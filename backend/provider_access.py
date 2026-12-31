@@ -69,18 +69,27 @@ def _row(variant, fields):
     return dict(provider=provider, model=variant["model"], **fields)
 
 
-def _view(pilot, *, state="unavailable", stamp=None, rows=None):
-    return dict(view="access", version=1, pilot_id=pilot["pilot_id"], checked_at=stamp, state=state,
-                allowed=False, network=False, max_live_spend_usd="0",
-                items=[_row(v, empty() if rows is None else rows[v["provider"]]) for v in pilot["variants"]])
+def _view(pilot, *, state="unavailable", stamp=None, rows=None, cap_blocked=None):
+    items = [_row(v, empty() if rows is None else rows[v["provider"]]) for v in pilot["variants"]]
+    report = dict(view="access", version=1, pilot_id=pilot["pilot_id"], checked_at=stamp, state=state,
+                  allowed=False, network=False, max_live_spend_usd="0", items=items)
+    if cap_blocked is not None:
+        # A limit is evidence against dispatch only. Never encode an approval or balance.
+        if (state != "fresh" or type(cap_blocked) is not list or not cap_blocked or
+                cap_blocked != [v["provider"] for v in items if v["price_scope"] == "account_rate"
+                                and v["provider"] in cap_blocked]):
+            raise ValueError("invalid_caps")
+        report["cap_blocked"] = cap_blocked
+    return report
 
 
-def save(pilot_id, rows, *, checked_at):
+def save(pilot_id, rows, *, checked_at, cap_blocked=None):
     """Only the standalone checker writes here. Persist no raw replies or balances."""
     pilot = draft_pilot.build_pilot()
     if pilot_id != pilot["pilot_id"] or checked_at.tzinfo != timezone.utc:
         raise ValueError("scope_changed")
-    value = _view(pilot, state="fresh", stamp=checked_at.isoformat(timespec="seconds"), rows=rows)
+    value = _view(pilot, state="fresh", stamp=checked_at.isoformat(timespec="seconds"), rows=rows,
+                  cap_blocked=cap_blocked)
     if os.getenv("PICTAL_PROVIDER_PROJECTION") == "1":
         raise ValueError("host_only")
     path = _file()
@@ -119,7 +128,7 @@ def decode_report(raw, pilot):
         if checked.tzinfo != timezone.utc or checked.isoformat(timespec="seconds") != stamp:
             return _view(pilot)
         rows = {item["provider"]: {k: item[k] for k in ITEM} for item in value["items"]}
-        clean = _view(pilot, state="fresh", stamp=stamp, rows=rows)
+        clean = _view(pilot, state="fresh", stamp=stamp, rows=rows, cap_blocked=value.get("cap_blocked"))
         if draft_pilot.request_bytes(value) != draft_pilot.request_bytes(clean):
             return _view(pilot)
         age = _now() - checked
