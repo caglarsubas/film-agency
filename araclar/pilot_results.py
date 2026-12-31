@@ -83,6 +83,12 @@ def _observation(root, event, submission, *, staged=False):
     for alternate in draft_pilot.TARGETS:
         if alternate[0] == provider:
             continue
+        if kind == "archive":
+            # A manually labelled slot has no event trail. Reject its bytes
+            # before publishing anything that could prevent a corrected retry.
+            _, video = pilot_videos.paths(root, alternate[0])
+            if os.path.lexists(video):
+                require(fingerprint(video)["sha256"] != event["sha256"], "duplicate")
         for phase in ("archive", "completion"):
             if os.path.lexists(links.path(root, alternate[0], phase)):
                 other_data = links.load(root, alternate[0], phase)
@@ -183,7 +189,8 @@ def accept_file(completion, archive, source: Path):
         require(not os.path.lexists(manual), "manual_conflict")
         if os.path.lexists(destination):
             require(fingerprint(destination) == {k: manifest[k] for k in ("bytes", "sha256")}, "conflict")
-        events = (("completion", observed), ("archive", manifest))
+        # Pin the bytes with the output in the first recoverable event.
+        events = (("archive", manifest), ("completion", observed))
         for phase, item in events:
             path = links.path(root, provider, phase)
             if os.path.lexists(path):

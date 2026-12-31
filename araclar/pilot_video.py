@@ -52,8 +52,15 @@ def register(provider, source, *, evidence=None):
             else:
                 require(not os.path.lexists(result_links.path(root, provider, "request")), "conflict")
             for item in pilot["variants"]:
-                _, other = pilot_videos.paths(root, item["provider"])
-                if other != video and os.path.lexists(other):
+                alternate = item["provider"]
+                if alternate == provider:
+                    continue
+                # An automated import reserves its bytes before the gallery copy
+                # exists. A manual import must leave that slot recoverable.
+                if evidence is None and os.path.lexists(result_links.path(root, alternate, "archive")):
+                    require(result_links.load(root, alternate, "archive")["sha256"] != identity["sha256"], "duplicate")
+                _, other = pilot_videos.paths(root, alternate)
+                if os.path.lexists(other):
                     require(fingerprint(other) != identity, "duplicate")
             if os.path.lexists(receipt):
                 require(draft_pilot.request_bytes(pilot_snapshot._read(receipt)) == draft_pilot.request_bytes(row),
