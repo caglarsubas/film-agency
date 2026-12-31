@@ -1,11 +1,13 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T13:55:45+08:00
+Son güncelleme • 2026-12-31T13:57:07+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- Docker Desktop yeniden başlatıldığında yalnız iki Studio hizmeti ayağa kalktı. Daha sonra bağımsız olarak başlatılan diğer işlerin çalışması korundu. Son denetimde çalışan konteynerler arasında yalnız Studio uygulaması ve veritabanı otomatik yeniden başlatmaya ayarlıydı. Yeni veya yeniden oluşturulan harici hizmetlerin başlatma ilkeleri ayrıca değişebilir.
+- Son çevrimdışı doğrulamada 798 kural kontrolü, 16 sözleşme, 15 QC, 18 istemci, 402 arka uç ve tarayıcı, 105 arşiv ve 7 süreklilik testi geçti. İlk turda sahne panosu açma adımı zaman aşımına uğradı. Tam tekrar ve üç ek tarayıcı çalıştırması geçti. TypeScript, Vite, Compose ve ağsız Docker derlemesi başarılı. Yerel uygulamada üç desen birlikte oynatıldı, ortak kare ve konum doğrulandı. Kalıcı iş, deneme ve çıktı makbuzu sayıları sıfır. Canlı model yanıtları, güncel hesap kapsamları ve ücretler sınanmadı.
 - Arşiv ve sahne panosuna üç sağlayıcılı ayar ile sürüme bağlı metin isteği önizlemesi eklendi. Ortak ve özel istemler ayrı doğrulanıyor. Eski revizyon, değişen referans, eksik rota veya tohum değeri varsa istek denetimi kapalı. 19 hedefli test geçti. İki sürümlü örnekte API, CLI ve MCP aynı üç istek özetini okudu. Özel metin ve notlar bu raporda yer almadı. Kayıtlı planlar kuyruğa eklenmez.
 - Ayrı çevrimdışı prova galerisinde üç sentetik zamanlama klibi kuruldu. Tarayıcıda bağlı oynatma, kare ilerletme ve ortak konum doğrulandı. API, CLI ve MCP aynı üç eşlemeyi okudu. 18 istemci testi ve iki oynatma tarayıcı testi geçti. Normal pilot görünümü değişmedi. Docker üzerinde yalnız uygulama ve veritabanı sağlıklı, kalıcı deneme sayısı sıfır.
 - Arşiv kaydı ile oynatma kopyası arasındaki kesintilerde dosya kimliği korunuyor. Aynı baytların başka bir sağlayıcıya elle veya otomatik bağlanması engellendi. Kesintiden dönüş, yinelenen veya eşzamanlı işlem ve başka bir bozuk kayıttan bağımsız kurtarma dahil 29 yerel test geçti.
