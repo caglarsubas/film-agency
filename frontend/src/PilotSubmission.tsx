@@ -50,7 +50,7 @@ export default function PilotSubmission() {
         <div className="numbers text-sm">{data.work} · {data.plan} · {data.revision}</div>
         <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.5rem)] leading-none">
           {t('Waiting at the pier', 'İskelede bekleyiş')}</h1>
-        <p>{t('Pre-shoot review · Local copy', 'Çekim Öncesi · Yerel kopya')}</p>
+        <p>{t('Pre-production Review · Local copy', 'Çekim Öncesi · Yerel kopya')}</p>
       </div>
       <div className="relative order-first h-28 md:order-last md:h-auto"><img alt="" src={harbour}/></div>
     </div>

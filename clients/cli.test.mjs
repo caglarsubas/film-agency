@@ -26,6 +26,7 @@ test('invalid options and unrequested writes fail before any connection', async 
     ['routes','--view','draft','--view','pilot'],['routes','--view','draft','--provider','brioi'],
     ['routes','--view','access','--provider','brioi'],['routes','--view','access','--allow-local-writes'],
     ['routes','--view','access','--view','pilot'],['routes','--view','access','--refresh'],
+    ['routes','--view','preparation','--allow-local-writes'],['routes','--view','preparation','--refresh'],
     ['collected','--allow-local-writes'],['collected','--refresh'],['collected','--provider','loopling'],
     ['pilot-videos','--provider','brioi'],['pilot-videos','--view','draft'],
     ['pilot-videos','--allow-local-writes'],['pilot-videos','--table'],
@@ -96,6 +97,66 @@ test('access reads only the local report and refuses unexpected fields or permis
     assert.deepEqual(JSON.parse(response.err),{allowed:false,error:'INVALID_RESPONSE'})
   }
   assert.equal(replies.length,0)
+})
+
+test('preparation binds the exact draft, keeps fractional cents and rounds each key up independently', async t=>{
+  const draft=canonicalDraft('Private synthetic pilot text.')
+  const items=draft.variants.map(({provider,model,request_sha256},i)=>({
+    provider,model,request_sha256,access:['unlimited','model_list','catalog_key'][i],
+    quote:['zero_credit_quote','public_estimate','account_rate'][i],
+    price_usd:[null,'90000.000000000001','0.00125'][i],
+    required_headroom_usd:[null,'90000.01','0.01'][i],
+    limit:['not_applicable','insufficient','unverified'][i],
+  }))
+  const report={version:1,view:'preparation',pilot_id:draft.pilot_id,state:'fresh',
+    work:'demo-D01-S04',plan:'PILOT480',revision:'v2',allowed:false,network:false,submissions:0,
+    checked_at:new Date().toISOString().slice(0,19)+'+00:00',max_live_spend_usd:'0',
+    review:'awaiting_human_review',release:'unverified',items,total_usd:'90000.001250000001',headroom_usd:'90000.02'}
+  let current, planned
+  const calls=[]
+  const server=createServer((req,res)=>{
+    assert.equal(req.method,'GET')
+    assert.ok(req.headers['x-session-id'])
+    calls.push(req.url)
+    res.setHeader('Content-Type','application/json')
+    res.end(JSON.stringify(req.url==='/api/routes?view=draft' ? planned : current))
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  t.after(()=>server.close())
+  async function check(data,valid=false,pilot=draft) {
+    current=data
+    planned=pilot
+    const result=await run(['routes','--view','preparation'],server.address().port)
+    assert.deepEqual(calls.splice(0),['/api/routes?view=preparation','/api/routes?view=draft'])
+    if (valid) {
+      assert.equal(result.status,0)
+      assert.equal(result.err,'')
+      assert.deepEqual(JSON.parse(result.out),data)
+    } else {
+      assert.equal(result.status,1)
+      assert.equal(result.out,'')
+      assert.deepEqual(JSON.parse(result.err),{allowed:false,error:'INVALID_RESPONSE'})
+    }
+  }
+  const row=(i,fields)=>({...report,items:items.map((r,j)=>i===j ? {...r,...fields} : r)})
+  await check(report,true)
+  await check(row(1,{quote:'account_rate'}),true)
+  const pending=row(0,{quote:'unverified'})
+  await check({...pending,total_usd:null,headroom_usd:null},true)
+  await check(report,false,canonicalDraft('Different pilot.'))
+  await check(report,false,{...draft,auto_retry:true})
+  for (const change of [{pilot_id:'f'.repeat(64)},{revision:'v3'},{work:'other'},{plan:'other'},
+      {review:'approved'},{release:'verified'},{allowed:true},{network:true},{submissions:1},{max_live_spend_usd:'1'},
+      {items:items.toReversed()},{prompt:draft.prompt},{total_usd:'90000.00125'},{headroom_usd:'90000.01'},
+      {total_usd:null,headroom_usd:null},{headroom_usd:'90000.020'},{total_usd:90000.00125}])
+    await check({...report,...change})
+  for (const invalid of [pending,row(0,{access:'unverified'}),row(0,{price_usd:'0'}),row(0,{limit:'unverified'}),
+      row(1,{limit:'sufficient'}),row(1,{access:'catalog_key'}),row(1,{required_headroom_usd:'90000.00'}),
+      row(1,{request_sha256:items[2].request_sha256}),row(2,{access:'unverified'}),row(2,{quote:'public_estimate'}),
+      row(2,{model:'other'}),row(2,{balance:'private'}),row(2,{required_headroom_usd:'0.010'})])
+    await check(invalid)
+  for (const price_usd of [0.00125,null,'0','-1','00.00125','1.25e-3','0.0012500000000','0.00125 '])
+    await check(row(2,{price_usd}))
 })
 
 test('collected validates local provider results, review candidates and the empty report', async t=>{

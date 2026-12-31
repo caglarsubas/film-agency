@@ -14,6 +14,7 @@ node clients/pictal.mjs rules --id 1.9
 node clients/pictal.mjs routes
 node clients/pictal.mjs routes --view draft
 node clients/pictal.mjs routes --view access
+node clients/pictal.mjs routes --view preparation
 node clients/pictal.mjs pilot-videos
 node clients/pictal.mjs pilot-rehearsal
 node clients/pictal.mjs collected
@@ -93,6 +94,23 @@ Yerel bağdaştırıcı, her olay için bir kez `araclar.pilot_results.ingest(ev
 - Ayrı arşiv olayı yolunda kaynak dosya `FILM_DATA_DIR/projects/<project>/media/<sha256>/source.mp4` altında bulunmalıdır. Sunucuya dosya yolu verilmez. Bağlar ve oynatma kopyası `FILM_DATA_DIR/pilot/videos/` içinde kalır. Aynı sonuç ikinci kez gelirse dosyanın üzerine yazılmaz. Eski bir elle ekleme ile otomatik sonuç aynı alanı paylaşamaz.
 - Yanıtın `result` değeri eksik kayıtlar için `pending`, yeni eşleme için `linked`, doğrulanmış tekrar için `verified` olur. Ret durumunda çıkış kodu sıfırdan farklıdır. Kesinti sonrasında `.venv/bin/python -B -m araclar.pilot_results --reconcile` yerel kayıtları T01, T02, T03 sırasıyla tekrar denetler. Bir denemedeki hata diğerlerinin kurtarılmasını engellemez.
 - Eşleşen videonun `media.link` nesnesi `source=offline_result`, `prompt_sha256` ve `request_sha256` içerir. Elle eklenen videoda bu alan yoktur. Studio, CLI ve MCP eşleşmiş bir kayıt bulduğunda aynı yerel uygulamanın `GET /api/routes?view=draft` yanıtıyla karşılaştırır. Ham istemin UTF-8 özeti, model, deneme ve istek özeti uyuşmazsa sonuç kullanılmaz. Dosyalar, iş kimlikleri, hesap bilgileri ve çıktı adresleri istemci raporuna eklenmez.
+
+## Pilot onay listesi
+
+| Arayüz | Yerel okuma |
+| --- | --- |
+| Studio | [Pre-production Review](http://127.0.0.1:8777/#work=demo-D01-S04) → **Pilot approval checklist** |
+| HTTP | Geçerli oturum başlığıyla `GET /api/routes?view=preparation` |
+| CLI | `node clients/pictal.mjs routes --view preparation` |
+| MCP | `pictal_routes` ve `{"view":"preparation"}` |
+
+İstemciler, PILOT480 v2 kimliğini ve sıralı istek özetlerini Studio'dan okunan aynı taslakla karşılaştırır. Teklif, anahtar limiti, bütçe veya onay alanlarını dışarıdan giremezsiniz. Yenileme ayrı bir [yerel denetimdir](PILOT.md#pilot-teklifleri-ve-insan-incelemesi).
+
+- `review=awaiting_human_review` yalnız eşleşen yerel v2 kopyasının durumudur. 13.2 kapsamında etkin üretim ve harcama sıfırdır. 16.5 uyarınca bütçe değişirse yeni inceleme gerekir. `release=unverified` her zaman ayrı kalır. Rapor paneli sorgulamaz.
+- `access` değeri `unlimited`, `model_list` veya `catalog_key` olabilir. Sonuncusu Loopling'in tüm modelleri kapsayan anahtar kuralı, doğrulanmış hesap ve erişilebilir model kartına dayanır. Kapasite ve limit ayrıca doğrulanmalıdır.
+- `zero_credit_quote` tam istek için sıfır kredilik okumadır. `public_estimate` Brioi genel tahminiyle hesap tarifesinin eşleştiğini gösterir. `account_rate` yalnız hesap tarifesidir. Ücretli satırlar bağlayıcı bir işlem teklifi vermez.
+- `required_headroom_usd` her anahtarda bulunması gereken tutarı ayrı ayrı yukarı tam sente yuvarlar. `limit=insufficient` son kontrolde kalan tutarın tarifeyi karşılamadığını gösterir. `unverified` yeterli limit anlamına gelmez. Limitler değişmez.
+- `total_usd` ve `headroom_usd` yalnız ilk denemede sıfır kredi teklifi ve diğer iki denemede hesap tarifesi varsa döner. İlk toplam hesap tarifelerini, ikincisi anahtar bazında yuvarlanmış limit gereksinimlerini toplar. Güncel olmayan raporda tüm erişim ve fiyat iddiaları kaldırılır. Sayfa açıkken de süre dolunca bu bilgiler gizlenir.
 
 ## Pilotun son bağlantı denetimi
 

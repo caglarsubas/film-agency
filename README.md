@@ -98,6 +98,8 @@ Son satırdaki `result.state` değeri `matched` olduğunda çıkış kodu 0, di�
 
 ### Studio'da pilot başvurusunu açma
 
+[Pre-production Review](http://127.0.0.1:8777/#work=demo-D01-S04) sayfasında **Pilot approval checklist** bölümünü açın. [Yerel onay listesi](docs/PROGRAMATIK_ERISIM.md#pilot-onay-listesi) aynı beş saniyelik deneme için hangi fiyatın teklif, hangisinin hesap tarifesi veya tahmin olduğunu ve her anahtarda ne kadar kullanılabilir limit gerektiğini gösterir. Güncel kayıt yoksa tutarlar gizlenir. v2 eşleme testi sıfır üretim ve sıfır harcama kapsamındadır. Bütçe değişikliği yeni inceleme gerektirir.
+
 [Pilot başvurusu](http://127.0.0.1:8777/#work=demo-D01-S04) içindeki **Provider access and pricing** bölümünde son denetimin zamanını, Unlimited kapsamını ve beş saniyelik hesap tarifelerini kontrol edin. **Why live generation is blocked** bölümünde limit, model erişimi, kapasite, teklif ve izin engellerini inceleyin. Her iki görünüm de [yerel raporu](docs/PROGRAMATIK_ERISIM.md#pilotun-son-bağlantı-denetimi) okur. Sayfayı açmak sağlayıcılara istek göndermez.
 
 [Pilot başvurusu](http://127.0.0.1:8777/#work=demo-D01-S04) bu Mac'teki Studio'da açılır. [Ana sayfadaki](http://127.0.0.1:8777/) **Pilot submission** bağlantısı da aynı görünüme gider. D01-S04 örnek çalışma alanındaki bağlantı taslağı korumak için ayrı sekmede açılır.

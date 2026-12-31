@@ -61,6 +61,16 @@ const accessReasons = new Set(['unavailable', 'not_configured', 'unauthorized', 
   'model_missing', 'model_unavailable', 'pilot_unsupported', 'public_price', 'account_only', 'account_rate',
   'price_unverified', 'unlimited_covered', 'unlimited_unverified', 'unlimited_unavailable'])
 
+function validCheckTime(state, stamp) {
+  if (state === 'unavailable') return stamp === null
+  if (typeof stamp !== 'string' || stamp.length !== 25 || stamp.startsWith('0000')) return false
+  const time = Date.parse(stamp)
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0,19) + '+00:00' !== stamp)
+    return false
+  const age = Date.now() - time
+  return age >= 0 && state === (age >= 900000 ? 'stale' : 'fresh')
+}
+
 // A local read must not echo account details, arbitrary text or expired claims.
 function validAccess(data) {
   if (typeof data?.pilot_id !== 'string' || !key.test(data.pilot_id) ||
@@ -75,16 +85,7 @@ function validAccess(data) {
   }
   if (!isDeepStrictEqual(data, {view:'access', version:1, pilot_id, checked_at, state, ...limits,
       allowed:false, network:false, max_live_spend_usd:'0', items})) return false
-  if (state === 'unavailable') {
-    if (checked_at !== null) return false
-  } else {
-    if (typeof checked_at !== 'string') return false
-    const time = Date.parse(checked_at)
-    if (!Number.isFinite(time) || new Date(time).toISOString().replace('.000Z', '+00:00') !== checked_at)
-      return false
-    const age = Math.floor((Date.now() - time) / 1000)
-    if (age < 0 || state !== (age >= 900 ? 'stale' : 'fresh')) return false
-  }
+  if (!validCheckTime(state, checked_at)) return false
   return items.every((row, i) => {
     const [provider, model] = draftTargets[i]
     if (state !== 'fresh') return isDeepStrictEqual(row, {provider, model, allowed:false,
@@ -113,6 +114,57 @@ function validAccess(data) {
     return isDeepStrictEqual(row, {provider, model, access, catalog, price_usd, reason,
       price_scope:price_usd === null ? 'unknown' : 'public', allowed:false})
   })
+}
+
+// Preserve all 12 decimal places. Round each key's minimum up separately before summing cents.
+const unitsPerCent = 10n ** 10n
+function usdUnits(value) {
+  if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,5})(?:\.\d{1,12})?$/.test(value)) return null
+  const [whole, fraction = ''] = value.split('.')
+  return BigInt(whole + fraction.padEnd(12, '0'))
+}
+function centsText(cents) {
+  return String(cents / 100n) + '.' + String(cents % 100n).padStart(2, '0')
+}
+
+function validPreparation(data, draft) {
+  const {state, checked_at, review, items, total_usd, headroom_usd} = data ?? {}
+  if (!validDraft(draft) || !validCheckTime(state, checked_at) ||
+      !['awaiting_human_review','unverified'].includes(review) ||
+      !Array.isArray(items) || items.length !== draft.variants.length ||
+      !isDeepStrictEqual(data, {view:'preparation', version:1, pilot_id:draft.pilot_id,
+        work:'demo-D01-S04', plan:'PILOT480', revision:'v2', allowed:false, network:false,
+        submissions:0, max_live_spend_usd:'0', state, checked_at, review, release:'unverified',
+        items, total_usd, headroom_usd})) return false
+
+  let total = 0n, headroom = 0n
+  for (const [index, {provider, model, request_sha256}] of draft.variants.entries()) {
+    const row = items[index]
+    const {access, quote, price_usd, limit} = row ?? {}
+    const expected = {provider, model, request_sha256, access:'unverified', quote:'unverified',
+      price_usd:null, required_headroom_usd:null, limit:provider === 'higgsfield' ? 'not_applicable' : 'unverified'}
+    if (state === 'fresh' && provider === 'higgsfield' && access === 'unlimited') {
+      expected.access = access
+      if (quote === 'zero_credit_quote') expected.quote = quote
+    } else if (state === 'fresh' && provider !== 'higgsfield' &&
+        access === (provider === 'brioi' ? 'model_list' : 'catalog_key')) {
+      expected.access = access
+      if (quote === 'account_rate' || (provider === 'brioi' && quote === 'public_estimate')) {
+        const amount = usdUnits(price_usd)
+        if (!amount || amount >= 100000n * 100n * unitsPerCent) return false
+        const cents = (amount + unitsPerCent - 1n) / unitsPerCent
+        total += amount
+        headroom += cents
+        expected.quote = quote
+        expected.price_usd = price_usd
+        expected.required_headroom_usd = centsText(cents)
+        if (limit === 'insufficient') expected.limit = limit
+      }
+    }
+    if (!isDeepStrictEqual(row, expected)) return false
+  }
+  if (items.some(row => row.quote === 'unverified')) return total_usd === null && headroom_usd === null
+  return usdUnits(total_usd) === total && headroom_usd === centsText(headroom)
 }
 
 // A playback entry is bound to a single local copy. Never forward file paths,
@@ -371,8 +423,13 @@ export async function callStudio(operation, args = {}) {
     }
     case 'routes': {
       check(['view'], [])
-      if ('view' in args) requireInput(['pilot','draft','access'].includes(args.view))
+      if ('view' in args) requireInput(['pilot','draft','access','preparation'].includes(args.view))
       const result = await exchange('/api/routes' + query())
+      if (args.view === 'preparation') {
+        const draft = await exchange('/api/routes?view=draft')
+        if (!validPreparation(result, draft)) throw problem('INVALID_RESPONSE')
+        return result
+      }
       if (args.view === 'access') {
         if (!validAccess(result)) throw problem('INVALID_RESPONSE')
         // Verify any current account claims against the exact local draft, including its prompt.

@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2026-12-31T14:32:14+08:00
+Son güncelleme • 2026-12-31T14:41:38+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Pre-production Review ve pilot onay listesi](docs/PROGRAMATIK_ERISIM.md#pilot-onay-listesi) Studio, API, CLI ve MCP üzerinden açılıyor. Üç deneme ve anahtar bazında yuvarlama doğrulandı. v2 yalnız belge testidir. Değişen bütçe için imzasız yerel inceleme taslağı hazırlandı. Panel değiştirilmedi. İnsan kararı, etkin çekim izni ve kesin ücretli işlem teklifleri bekleniyor. Çevrimdışı pakette 798 kural denetimi, 16 sözleşme, 15 QC, 24 istemci, 411 arka uç ve tarayıcı, 105 arşiv ve 7 süreklilik testi geçti. Bütçe uyarısı eklendikten sonra yalıtılmış kümede 8 hedefli test yeniden geçti. Üretim ve harcama sıfır.
 - [Pilot hazırlığı](docs/PILOT.md#pilot-teklifleri-ve-insan-incelemesi) için yerel API, erişim, sıfır kredilik teklif, genel tahmin ve hesap tarifesini ayrı gösteriyor. İki anahtarın gerekli kalan tutarı ayrı hesaplanıyor. İstek ve erişim özeti değişince veya süre dolunca teklif eşleşmesi kalkıyor. 22 arka uç ve 3 istemci denetimi geçti. Panelde v2 insan incelemesini bekliyor. Kesin ücretli işlem teklifleri, anahtar limitleri ve etkin çekim izni açık. Üretim, ayar değişikliği ve harcama yapılmadı.
 - Eşleşen pilot başvurusundan sağlayıcı denetimi ve üretim engelleri ayrı ayrı okunabiliyor. Süresi dolan erişim, fiyat ve limit kayıtları ekrandan kaldırılıyor. Güncel panel kontrolünde belge geçti, açık madde yok, insan incelemesi bekleniyor ve çekim izni yok. Hesap ve limit ayrıntıları yerelde kaldı. Docker üzerinde API, CLI, MCP, İngilizce masaüstü ve Türkçe mobil görünüm doğrulandı. 798 kural kontrolü ile 16 sözleşme, 15 QC, 19 istemci, 405 arka uç ve tarayıcı, 105 arşiv ve 7 süreklilik testi geçti. Üretim öncesi gerçek teklif, kapasite, limit, erişim, izin ve ön kontrol koşulları korunuyor.
 - Sağlayıcı denetimi yalnızca tam Unlimited kapsamı ve iki hesap tarifesi doğrulanırsa tamamlanabiliyor. Anahtarın kalan limitini hesap tarifesiyle karşılaştıran isteğe bağlı salt okunur kontrol eklendi. Yalnızca engellenen sağlayıcılar tutuluyor. Yanlış pilota ait, eski veya tutarsız raporlar reddediliyor. 39 hedefli Python ve 19 istemci testi geçti. Üretim, harcama ve limit değişikliği yapılmadı.

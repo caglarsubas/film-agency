@@ -29,7 +29,7 @@ const finding = {...scope, request_id: randomUUID(), cut_frame: 14, severity: 'm
 // Start a real MCP client and stdio subprocess against a disposable loopback HTTP fixture.
 async function fixture(t, write = false) {
   const calls = []
-  const accessReports = []
+  const accessReports = [], preparationReports = []
   const videoReports = [], drafts = [], collections = []
   const server = createServer(async (req, res) => {
     let payload = ''
@@ -38,6 +38,7 @@ async function fixture(t, write = false) {
     calls.push({method: req.method, url: req.url, body, session: req.headers['x-session-id']})
     res.setHeader('content-type', 'application/json')
     if (req.url === '/api/routes?view=access') return res.end(JSON.stringify(accessReports.shift()))
+    if (req.url === '/api/routes?view=preparation') return res.end(JSON.stringify(preparationReports.shift()))
     if (req.url === '/api/routes?view=draft' && drafts.length) return res.end(JSON.stringify(drafts.shift()))
     const pathname = req.url.split('?')[0]
     const data = new Map([
@@ -83,7 +84,7 @@ async function fixture(t, write = false) {
     assert.ok(!JSON.stringify(response).includes(synthetic))
     return response.structuredContent
   }
-  return {tools: (await client.listTools()).tools, calls, call, accessReports, videoReports, drafts, collections}
+  return {tools: (await client.listTools()).tools, calls, call, accessReports, preparationReports, videoReports, drafts, collections}
 }
 
 test('stdio lists only nine bounded reads by default and forwards them to the local service', async t => {
@@ -172,6 +173,7 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
     ['routes', {view: 'draft', prompt: synthetic}], ['routes', {view: 'draft', use_credits: true}],
     ['routes', {view: 'access', refresh: true}], ['routes', {view: 'access', provider: 'brioi'}],
     ['routes', {view: 'access', allowed: true}], ['routes', {view: 'access', prompt: synthetic}],
+    ['routes', {view: 'preparation', refresh: true}], ['routes', {view: 'preparation', approve: true}],
     ['collected', {refresh:true}], ['collected', {provider:'brioi'}],
     ['pilot_rehearsal', {live:true}], ['pilot_rehearsal', {provider:'brioi'}],
     ['pilot_videos', {provider: 'brioi'}], ['pilot_videos', {file: synthetic}],
@@ -185,6 +187,47 @@ test('invalid scope, unknown fields, and disabled writes stay off the wire', asy
   const invalid = await call('routes', {view: 'draft'}, true)
   assert.equal(calls.at(-1).url, '/api/routes?view=draft')
   assert.deepEqual(invalid, {allowed:false, error:'INVALID_RESPONSE'})
+})
+
+test('preparation keeps human review separate and drops expired claims on read-only MCP', async t => {
+  const {tools, call, calls, preparationReports, drafts}=await fixture(t)
+  const routes=tools.find(tool=>tool.name==='pictal_routes')
+  assert.ok(routes.inputSchema.properties.view.enum.includes('preparation'))
+  const draft=canonicalDraft(synthetic)
+  const items=draft.variants.map(({provider,model,request_sha256},i)=>({
+    provider,model,request_sha256,access:'unverified',quote:'unverified',price_usd:null,
+    required_headroom_usd:null,limit:i?'unverified':'not_applicable'}))
+  const empty={version:1,view:'preparation',pilot_id:draft.pilot_id,state:'unavailable',
+    work:'demo-D01-S04',plan:'PILOT480',revision:'v2',allowed:false,network:false,submissions:0,
+    checked_at:null,max_live_spend_usd:'0',review:'unverified',release:'unverified',
+    items,total_usd:null,headroom_usd:null}
+  const stamp=offset=>new Date(Date.now()+offset).toISOString().slice(0,19)+'+00:00'
+  const stale={...empty,state:'stale',checked_at:stamp(-900000),review:'awaiting_human_review'}
+  const partial={...empty,state:'fresh',checked_at:stamp(0),items:[
+    {...items[0],access:'unlimited',quote:'zero_credit_quote'}, {...items[1],access:'model_list'},
+    {...items[2],access:'catalog_key',quote:'account_rate',price_usd:'0.1475',required_headroom_usd:'0.15'}]}
+  const complete={...partial,items:[partial.items[0],{...partial.items[1],quote:'public_estimate',
+    price_usd:'0.08325',required_headroom_usd:'0.09',limit:'insufficient'},partial.items[2]],
+    total_usd:'0.23075',headroom_usd:'0.24'}
+  const args={view:'preparation'}
+  for (const data of [empty,stale,partial,complete]) {
+    preparationReports.push(data)
+    drafts.push(draft)
+    assert.deepEqual(await call('routes',args),data)
+  }
+  for (const data of [{...empty,items:partial.items},{...stale,items:partial.items},
+      {...empty,checked_at:partial.checked_at},{...stale,checked_at:partial.checked_at},
+      {...complete,checked_at:stale.checked_at},{...complete,checked_at:stamp(60000)},
+      {...complete,checked_at:new Date().toISOString()},{...partial,total_usd:'0.1475',headroom_usd:'0.15'},
+      {...partial,details:synthetic},{...complete,items:[...complete.items,items[2]]},
+      {...stale,pilot_id:'a'.repeat(64)}]) {
+    preparationReports.push(data)
+    drafts.push(draft)
+    assert.deepEqual(await call('routes',args,true),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.ok(calls.every((c,i)=>c.session && c.method==='GET' &&
+    c.url===(i%2 ? '/api/routes?view=draft' : '/api/routes?view=preparation')))
+  assert.equal(drafts.length+preparationReports.length,0)
 })
 
 test('access checks the pilot binding and retains only verified quota blockers', async t => {

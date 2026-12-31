@@ -226,10 +226,10 @@ class BrowserTests(unittest.TestCase):
             summary.press("Enter")
             expect(access).to_contain_text("Unlimited covers this pilot")
             expect(access).to_contain_text("Public price for 5 s · 0.1234 USD")
-            expect(access).to_contain_text("Account verified, model access pending")
+            expect(access).to_contain_text("Covered by API key")
             expect(pilot).not_to_contain_text("Unlimited coverage is unverified.")
             expect(pilot).not_to_contain_text("The model catalog is unverified.")
-            expect(pilot).to_contain_text("Loopling · Model access for this account is unverified.")
+            expect(pilot).not_to_contain_text("Model access for this account is unverified.")
             expect(pilot).to_contain_text("Brioi, Loopling · An account-specific quote is required.")
             expect(pilot).to_contain_text("Live generation is disabled.")
             language("tr")
@@ -253,15 +253,17 @@ class BrowserTests(unittest.TestCase):
             expect(access).to_contain_text("Account rate for 5 s · 0.5678 USD")
             expect(access).not_to_contain_text("Public price for")
             expect(access).to_contain_text("A separate quote is still required.")
+            expect(access).to_contain_text("Covered by API key")
             expect(pilot).not_to_contain_text("Account pricing is unverified.")
             expect(pilot).to_contain_text("Available generation capacity needs a fresh check.")
             expect(pilot).to_contain_text("Brioi, Loopling · An account-specific quote is required.")
-            expect(pilot).to_contain_text("Loopling · Model access for this account is unverified.")
+            expect(pilot).not_to_contain_text("Model access for this account is unverified.")
             expect(pilot).to_contain_text("Spending is not authorized.")
             language("tr")
             expect(access).to_contain_text("5 sn için hesap tarifesi · 0,1234 USD")
             expect(access).to_contain_text("5 sn için hesap tarifesi · 0,5678 USD")
             expect(access).to_contain_text("Ayrıca fiyat teklifi gerekiyor.")
+            expect(access).to_contain_text("API anahtarı kapsamında")
             language("en")
             for i, changes in [(1, dict(access="unverified")), (2, dict(access="verified")),
                                (1, dict(reason="public_price")), (2, dict(price_scope="public")),
@@ -382,6 +384,7 @@ class BrowserTests(unittest.TestCase):
             expect(rows).to_have_count(70)
             expect(review.locator("#draft")).to_have_count(0)
             expect(review.get_by_text("Awaiting human review")).to_be_visible()
+            expect(review.get_by_text("Pre-production Review · Local copy")).to_be_visible()
             # Open blockers first on the matched submission and check this read is local only.
             review.on("request", record_read)
             reads.clear()
@@ -390,7 +393,7 @@ class BrowserTests(unittest.TestCase):
             review.route(access_url, lambda route: route.fulfill(json=single_limit), times=1)
             reasons.locator("summary").click()
             expect(reasons).to_contain_text("An account-specific quote is required.")
-            expect(reasons).to_contain_text("Loopling · Model access for this account is unverified.")
+            expect(reasons).not_to_contain_text("Model access for this account is unverified.")
             expect(reasons).not_to_contain_text("Unlimited coverage is unverified.")
             expect(reasons).to_contain_text("Loopling · The remaining API key quota is too low for this take.")
             expect(reasons).to_contain_text("The pilot needs a current shooting release.")
@@ -403,10 +406,85 @@ class BrowserTests(unittest.TestCase):
             prices.locator("summary").click()
             expect(prices).to_contain_text("Public price for 5 s · 0.5678 USD")
             expect(reasons).to_contain_text("Loopling · Model unavailable.")
+            expect(prices).not_to_contain_text("Covered by API key")
             expect(reasons).not_to_contain_text("API key quota")
             expect(reasons).to_contain_text("Loopling · Model access for this account is unverified.")
             self.assertEqual(reads, [("GET", access_url), ("GET", access_url)])
             review.remove_listener("request", record_read)
+            preparation_url = origin + "/api/routes?view=preparation"
+            checklist = review.locator("[data-pilot-checklist]")
+            heading = checklist.locator("summary")
+            self.assertEqual(pilot.locator("[data-pilot-checklist]").count(), 0)
+            expect(heading).to_have_text("Pilot approval checklist")
+
+            from backend import draft_pilot
+            draft = draft_pilot.build_pilot()
+
+            def preparation():
+                checks = [
+                    ("unlimited", "zero_credit_quote", None, None, "not_applicable"),
+                    ("model_list", "public_estimate", "0.12001", "0.13", "insufficient"),
+                    ("catalog_key", "account_rate", "0.301", "0.31", "unverified"),
+                ]
+                items = [dict(provider=target["provider"], model=target["model"],
+                              request_sha256=target["request_sha256"], access=access, quote=quote, price_usd=usd,
+                              required_headroom_usd=headroom, limit=limit)
+                         for target, (access, quote, usd, headroom, limit) in zip(draft["variants"], checks, strict=True)]
+                return dict(version=1, view="preparation", pilot_id=draft["pilot_id"], work=snapshot["work"],
+                            plan=snapshot["plan"], revision=snapshot["revision"], allowed=False, network=False,
+                            submissions=0, max_live_spend_usd="0", state="fresh",
+                            checked_at=access_fixture()["checked_at"], review="awaiting_human_review",
+                            release="unverified", items=items, total_usd="0.42101", headroom_usd="0.44")
+
+            def open_checklist(payload):
+                if checklist.get_attribute("open") is not None:
+                    heading.click()
+                    expect(checklist.locator("button")).to_have_count(0)
+                review.route(preparation_url, lambda route: route.fulfill(json=payload), times=1)
+                with review.expect_response(lambda r: r.url == preparation_url):
+                    heading.press("Enter")
+
+            reads.clear()
+            review.on("request", record_read)
+            open_checklist(preparation())
+            expect(checklist).to_contain_text("The v2 mapping test allows zero jobs and no spending.")
+            expect(checklist).to_contain_text("Local checks expire")
+            expect(checklist).to_contain_text("Estimated total 0.42101 USD")
+            expect(checklist).to_contain_text("Required quota across keys 0.44 USD")
+            expect(checklist).to_contain_text("10.1 · Kling audio is always on.")
+            expect(checklist).to_contain_text("Review muted and log any audio.")
+            expect(checklist.get_by_role("button", name="Production locked")).to_be_disabled()
+            expect(checklist.get_by_role("link", name="Offline rehearsal")).to_have_attribute("href", "#pilot-rehearsal")
+            expect(checklist.get_by_role("link", name="Pilot results")).to_have_attribute("href", "#pilot-videos")
+            expect(checklist.locator("[data-preparation-provider=brioi]")).to_contain_text("Insufficient key quota")
+            expect(checklist.locator("[data-preparation-provider=loopling]")).to_contain_text("Covered by API key")
+            self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
+            self.assertEqual(reads, [("GET", preparation_url)])
+            review.remove_listener("request", record_read)
+            incomplete = dict(preparation(), total_usd=None, headroom_usd=None)
+            incomplete["items"][0]["quote"] = "unverified"
+            open_checklist(incomplete)
+            expect(checklist).to_contain_text("Unlimited")
+            expect(checklist).to_contain_text("Quote pending")
+            expect(checklist).not_to_contain_text("Estimated total")
+            # Never show totals or quote claims from mismatched settings or rounded-down key limits.
+            for change in [dict(allowed=True), dict(pilot_id="a" * 64), dict(headroom_usd="0.43"),
+                           dict(headroom_usd="0.440"), dict(checked_at="2020-01-01T00:00:00.123Z"),
+                           dict(total_usd="0.42"), dict(release="approved"), dict(unexpected=True)]:
+                open_checklist(dict(preparation(), **change))
+                expect(checklist.get_by_role("alert")).to_be_visible()
+                expect(checklist).not_to_contain_text("USD")
+            for index, change in [(0, dict(access="unverified")), (1, dict(required_headroom_usd="0.12")),
+                                  (2, dict(request_sha256="b" * 64)), (2, dict(quote="public_estimate"))]:
+                invalid = preparation()
+                invalid["items"][index].update(change)
+                open_checklist(invalid)
+                expect(checklist.get_by_role("alert")).to_be_visible()
+                expect(checklist).not_to_contain_text("USD")
+            open_checklist(dict(preparation(), checked_at="2020-01-01T00:00:00+00:00"))
+            expect(checklist).to_contain_text("No current provider checks.")
+            expect(checklist).not_to_contain_text("USD")
+            heading.click()
             review.get_by_role("searchbox").fill(decisions[-1]["answer"].replace("Ö", "o"))
             expect(rows).to_have_count(1)
             rows.locator("summary").click()
@@ -416,6 +494,11 @@ class BrowserTests(unittest.TestCase):
             expect(rows).to_have_count(70)
             review.get_by_title("Türkçe").click()
             expect(review.get_by_text("Çekim izni yok", exact=True)).to_be_visible()
+            expect(heading).to_have_text("Pilot onay listesi")
+            open_checklist(preparation())
+            expect(checklist).to_contain_text("bütçe değişirse yeni inceleme gerekir.")
+            expect(checklist).to_contain_text("Tahmini toplam 0,42101 USD")
+            expect(checklist.get_by_role("button", name="Üretim kapalı")).to_be_disabled()
             review.route(endpoint, lambda route: route.fulfill(json=dict(snapshot, prompt="Different shot.")), times=1)
             review.reload()
             expect(review.get_by_role("alert")).to_contain_text("Çevrimdışı pilot doğrulanamadı.")

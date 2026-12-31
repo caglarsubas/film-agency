@@ -35,8 +35,8 @@ register('rules', 'Read the local preproduction rulebook or one rule by number, 
   z.strictObject({id: z.string().regex(/^[1-9]\d*\.[1-9]\d*$/).optional()}))
 register('comparisons', 'Read archived provider comparison settings for one work. Prompts and notes stay private.',
   z.strictObject(work))
-register('routes', 'List offline model configurations. Use view=pilot for five combinations and blockers, view=draft for three synthetic text previews or view=access for the saved access checks and public prices. No provider is contacted.',
-  z.strictObject({view: z.enum(['pilot', 'draft', 'access']).optional()}))
+register('routes', 'List offline model configurations. Use view=pilot for combinations and blockers, view=draft for synthetic text previews, view=access for saved access checks or view=preparation for quote evidence, required key limits and pre-production review status. No provider calls or approvals.',
+  z.strictObject({view: z.enum(['pilot', 'draft', 'access', 'preparation']).optional()}))
 register('pilot_rehearsal', 'Read the three locally installed synthetic timing patterns and verify their prompt and request links. No generation, provider calls or media transfer.',
   z.strictObject({}))
 register('pilot_videos', 'Check local availability and playback metadata for the three PILOT480 videos. Local copies do not establish provider origin or approval. No media or provider requests.',

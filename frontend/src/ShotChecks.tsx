@@ -50,7 +50,7 @@ function Pointers({report,labels}:{report:Report; labels:Props['labels']}) {
   const ids=report.guidance[topic]
   const catalog=rules.data?.filter(r=>ids.includes(r.id))
   return <details className="check-guidance">
-    <summary className="cursor-pointer font-medium">{t('Related Çekim Öncesi rules','İlgili Çekim Öncesi kuralları')}</summary>
+    <summary className="cursor-pointer font-medium">{t('Related Pre-production Review rules','İlgili Çekim Öncesi kuralları')}</summary>
     <label className="mt-2 block">{t('Review topic','İnceleme konusu')}
       <select data-check-topic value={topic} onChange={e=>choose(e.target.value as Guide)}>
         {(Object.keys(names) as Guide[]).map(key=><option key={key} value={key}>
