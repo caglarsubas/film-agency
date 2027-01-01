@@ -11,6 +11,7 @@ import os
 import sys
 from tempfile import NamedTemporaryFile
 
+from araclar import pilot_approval
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -74,6 +75,9 @@ def build(observation):
     brief = dict(version=1, review=display, preparation=preparation, allowed=False, requires_director=True,
                  release="no_release", submissions=0, max_live_spend_usd="0",
                  checked_at=first.isoformat(), expires_at=(first+provider_access.LIFETIME).isoformat())
+    decision = pilot_approval.summary(pilot, display, preparation)
+    if decision:
+        brief["director"] = decision
     return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
 
 

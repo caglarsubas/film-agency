@@ -2,6 +2,7 @@
 from contextlib import redirect_stdout
 from copy import deepcopy
 from datetime import timedelta
+from hashlib import sha256
 from io import BytesIO, StringIO
 import json
 import os
@@ -10,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from araclar import pilot_brief, pilot_decision
+from araclar import pilot_approval, pilot_brief, pilot_decision
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -196,3 +197,137 @@ class DecisionTests(TestCase):
         value["review"]["decisions"][0]["answer"] = "<script>alert(1)</script>"
         self.assertIn("&lt;script&gt;", pilot_brief.render(value))
         self.assertNotIn("<script>", pilot_brief.render(value))
+
+    def approve(self):
+        packet = pilot_decision.build(self.data)
+        pilot_decision.publish(packet)
+        folder = self.folder.parent / "approval"
+        self.original = folder / (packet["brief_sha256"] + ".html")
+        pilot_id = packet["preparation"]["pilot_id"]
+        self.receipt = folder / (pilot_id + ".creative.json")
+        self.limits = folder / (pilot_id + ".limits.json")
+        caps = dict(brioi="0.13", loopling="0.57")
+        self.observation = dict(pilot_id=pilot_id, observed_at=self.now.isoformat(), **caps)
+        self.director = dict(version=1, source="director_message", recorded_at=self.now.isoformat(),
+                             pilot_id=pilot_id, brief_sha256=packet["brief_sha256"],
+                             html_sha256=sha256(self.original.read_bytes()).hexdigest(),
+                             review_sha256=sha256(draft_pilot.request_bytes(packet["review"])).hexdigest(),
+                             creative_approved=True, approved_caps_usd=caps, allowed=False, max_live_spend_usd="0")
+        write(self.receipt, self.director)
+
+    def refresh(self, *, price="0.5678"):
+        current = access.report()
+        quotes = pilot_quotes.matched(current)
+        current.pop("cap_blocked", None)
+        current["items"][2]["price_usd"] = price
+        current["checked_at"] = self.clock.return_value.isoformat()
+        write(access._file(), current)
+        write(pilot_quotes._file(), dict(quotes, **pilot_quotes.scope(current)))
+
+    def observe_limits(self, **changes):
+        data = dict(self.observation, **changes)
+        pilot_approval.record_limits(BytesIO(draft_pilot.request_bytes(data)+b"\n"))
+
+    def test_approved_brief_does_not_confirm_accounts_or_permission(self):
+        self.approve()
+        packet = pilot_decision.build(self.data)
+        self.assertFalse(packet["director"]["console_match"])
+        page = pilot_brief.render(packet)
+        self.assertIn("Creative brief approved", page)
+        self.assertEqual(page.count("Insufficient"), 2)
+        self.assertNotIn("Verified in console", page)
+        self.assertIn("Production on hold", page)
+        with self.assertRaises(ValueError):
+            self.observe_limits()
+        self.assertFalse(self.limits.exists())
+
+    def test_rechecked_caps_do_not_authorize_submission_or_expose_balances(self):
+        self.approve()
+        self.refresh()
+        self.assertFalse(pilot_decision.build(self.data)["director"]["console_match"])
+        self.observe_limits()
+        self.assertEqual(self.limits.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("0.57", self.limits.read_text())
+        packet = pilot_decision.build(self.data)
+        self.assertTrue(packet["director"]["console_match"])
+        self.assertNotEqual(packet["brief_sha256"], self.director["brief_sha256"])
+        page = pilot_brief.render(packet)
+        self.assertEqual(page.count("Verified in console"), 2)
+        self.assertIn("$0.13 approved", page)
+        self.assertIn("no binding transaction quotes", page)
+        self.assertIn("Pre-production Review still awaits", page)
+        self.assertEqual(packet["release"], "no_release")
+        self.assertFalse(packet["allowed"])
+        self.assertTrue(packet["requires_director"])
+        self.assertEqual((packet["submissions"], packet["max_live_spend_usd"]), (0, "0"))
+        pilot_decision.publish(packet)
+        self.assertIn("Creative review pending", self.original.read_text())
+
+    def test_no_larger_limit_other_time_or_unrelated_account_fields(self):
+        self.approve()
+        self.refresh()
+        for change in (dict(brioi="0.14"), dict(loopling="0.56"), dict(brioi=True), dict(pilot_id="changed"),
+                       dict(observed_at=(self.now-timedelta(seconds=1)).isoformat()), dict(raw="private")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.observe_limits(**change)
+        self.assertFalse(self.limits.exists())
+
+    def test_repriced_or_refreshed_accounts_need_new_console_evidence(self):
+        self.approve()
+        self.refresh()
+        self.observe_limits()
+        self.refresh(price="0.5679")
+        self.assertFalse(pilot_decision.build(self.data)["director"]["console_match"])
+        self.refresh(price="0.58")
+        page = pilot_brief.render(pilot_decision.build(self.data))
+        self.assertEqual(page.count("Exceeds approved cap"), 1)
+        self.assertNotIn("Verified in console", page)
+        with self.assertRaises(ValueError):
+            self.observe_limits()
+        self.clock.return_value += timedelta(seconds=3)
+        self.refresh()
+        self.assertFalse(pilot_decision.build(self.data)["director"]["console_match"])
+        self.observe_limits(observed_at=self.clock.return_value.isoformat())
+        self.assertTrue(pilot_decision.build(self.data)["director"]["console_match"])
+
+    def test_invalid_or_changed_receipt_does_not_render(self):
+        self.approve()
+        for change in (dict(version=True), dict(creative_approved=1), dict(allowed=0), dict(max_live_spend_usd="1"),
+                       dict(recorded_at=(self.now+timedelta(seconds=1)).isoformat()), dict(approved=True),
+                       dict(review_sha256="a"*64), dict(pilot_id="b"*64), dict(brief_sha256="../private"),
+                       dict(approved_caps_usd=dict(brioi="0.14", loopling="0.57"))):
+            write(self.receipt, dict(self.director, **change))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                pilot_decision.build(self.data)
+        write(self.receipt, self.director)
+        self.original.write_text(self.original.read_text()+"changed")
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data)
+
+    def test_untrusted_console_claim_never_overrides_pending(self):
+        self.approve()
+        self.refresh()
+        self.observe_limits()
+        saved = pilot_snapshot._read(self.limits)
+        for item in (dict(saved, allowed=True), dict(saved, matches_approved=dict(brioi=1, loopling=True)),
+                     dict(saved, decision_sha256="d"*64), dict(saved, source="private")):
+            write(self.limits, item)
+            self.assertFalse(pilot_decision.build(self.data)["director"]["console_match"])
+        write(self.limits, saved)
+        self.limits.chmod(0o644)
+        self.assertFalse(pilot_decision.build(self.data)["director"]["console_match"])
+        self.receipt.chmod(0o644)
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data)
+
+    def test_conflicting_or_incomplete_readback_retires_previous_match(self):
+        self.approve()
+        self.refresh()
+        for change in (dict(loopling="0.56"), dict(brioi="0.14"), dict(brioi=None)):
+            self.observe_limits()
+            self.assertTrue(pilot_decision.build(self.data)["director"]["console_match"])
+            with self.assertRaises(ValueError):
+                self.observe_limits(**change)
+            packet = pilot_decision.build(self.data)
+            self.assertFalse(packet["director"]["console_match"])
+            self.assertNotIn("Verified in console", pilot_brief.render(packet))

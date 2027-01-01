@@ -1,5 +1,6 @@
 """Self-contained, read-only projection of the validated local pilot snapshot."""
 from base64 import b64encode
+from decimal import Decimal
 from hashlib import sha256
 from html import escape
 
@@ -57,16 +58,24 @@ def _usd(value):
     return "Unverified" if value is None else "$" + _text(value)
 
 
-def _take(n, item):
+def _take(n, item, director):
     provider = item["provider"]
     price = "0 credits" if item["quote"] == "zero_credit_quote" else _usd(item["price_usd"])
     room = "Not applicable" if provider == "higgsfield" else _usd(item["required_headroom_usd"])
+    label = _LABELS[item["limit"]]
+    if director and provider != "higgsfield":
+        cap = director["approved_caps_usd"][provider]
+        amount = _usd(cap)
+        status = "Verified in console" if director["console_match"] else label
+        if Decimal(item["required_headroom_usd"]) > Decimal(cap):
+            status = "Exceeds approved cap"
+        label = f"{amount} approved · {status}"
     return f"""<article><small>T{n:02d} · {_text(provider.capitalize())}</small>
 <h3>{_text(item['model'])}</h3><div class="amount">{price}</div>
 <dl><dt>Access evidence</dt><dd>{_LABELS[item['access']]}</dd>
 <dt>Price evidence</dt><dd>{_LABELS[item['quote']]}</dd>
 <dt>Key headroom needed</dt><dd>{room}</dd>
-<dt>Key cap</dt><dd class="accent">{_LABELS[item['limit']]}</dd></dl>
+<dt>Key cap</dt><dd class="accent">{label}</dd></dl>
 <p class="muted">{_NOTES[provider]}</p>
 <details><summary>Request SHA-256</summary><code>{_text(item['request_sha256'])}</code></details></article>"""
 
@@ -74,7 +83,13 @@ def _take(n, item):
 def render(packet: dict) -> str:
     """Render a fixed snapshot without reading a clock, fetching resources or recording decisions."""
     prep, review = packet["preparation"], packet["review"]
-    takes = "".join(_take(i, item) for i, item in enumerate(prep["items"], 1))
+    director = packet.get("director")
+    heading = "Creative review pending"
+    note = "Review the shot, common prompt and comparison criteria."
+    if director:
+        heading = "Creative brief approved"
+        note = f"Recorded {_text(director['recorded_at'])}. Pre-production Review still awaits a human decision."
+    takes = "".join(_take(i, item, director) for i, item in enumerate(prep["items"], 1))
     proposals = "".join(
         f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
 <p>{_text(row['answer'])}</p><code>{_text(row['ref'])}</code></li>"""
@@ -88,8 +103,8 @@ def render(packet: dict) -> str:
 <h1>Ferry pier pilot</h1>
 <div class="bar"><small>{_text(prep['work'])} / {_text(prep['plan'])} / {_text(prep['revision'])}</small>
 <span>5 s · Text only · 16:9 · 480p</span></div>
-<aside><div class="grid"><div><h3>Creative review pending</h3>
-Review the shot, common prompt and comparison criteria.
+<aside><div class="grid"><div><h3>{heading}</h3>
+{note}
 <a href="http://127.0.0.1:8777/#work=demo-D01-S04" rel="noreferrer">Open Studio review</a></div>
 <div><h3 class="accent">Production on hold</h3>The panel reports no release.
 No video jobs submitted. Authorized spend $0.</div></div></aside>
@@ -109,7 +124,9 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <aside><div class="bar"><strong>Indicative total (USD) · {_usd(prep['total_usd'])}</strong>
 <strong>Combined key headroom · {_usd(prep['headroom_usd'])}</strong></div>
 <p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.
-The paid routes have no binding transaction quotes. Verify both quotes and limits before considering a separate production authorization.</p></aside></section>
+The paid routes have no binding transaction quotes. Key limits do not authorize spending.</p>
+<p>Before production, obtain both final quotes, recheck Unlimited and the key limits, and confirm the panel release.
+The director must separately authorize the three takes and the total spend.</p></aside></section>
 <section><small>03 · Creative record</small><details>
 <summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
 <p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>

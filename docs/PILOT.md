@@ -159,9 +159,17 @@ set -o pipefail
 
 Mac üzerinde `araclar.pilot_decision` etkin panel durumunu, kayıtlı v2 belgesini ve üç güncel fiyat kontrolünü karşılaştırır. Güvenilen istemci ilk okuma saatini UTC olarak kaydeder. Yalnız pilot için sırasıyla durum, kayıt listesi, eksikler, imzasız taslağın bütün parçaları, kayıt listesi ve durum okunur. Okuma sırasında yeni işlem kaydı açan `film_agency_preflight` çağrılmaz.
 
-Yerel kayıt, makbuz, Studio kopyası, 70 yanıt ve 15 kapsam dışı kural aynı olmalıdır. Her iki durum okumasında da `NO_RELEASE` ve izin yokluğu beklenir. Bu denetim yalnızca henüz onaylanmamış dosyayı hazırlar. Panelde karar değişirse durur. 68 etkin kural içeren yerel prova bu denetim için kullanılamaz.
+Yerel kayıt, makbuz, Studio kopyası, 70 yanıt ve 15 kapsam dışı kural aynı olmalıdır. Her iki durum okumasında da `NO_RELEASE` ve izin yokluğu beklenir. Bu denetim yalnızca panelde insan incelemesi bekleyen dosyayı hazırlar. Panelde karar değişirse durur. 68 etkin kural içeren yerel prova bu denetim için kullanılamaz.
 
 İşçi ve Studio sunucusundan ayrı çalışan komut standart girdiden tek JSON satırı alır. Dosya, Mac veri kökünde `pilot/approval/<brief_sha256>.html` yoluna yalnız kullanıcı tarafından okunabilir şekilde yazılır. İlk gözlemden 15 dakika sonra fiyatlar ve erişim yeniden denetlenmelidir. Dosya otomatik yenilenmez. İçerik özeti bir yönetmen kararı değildir. Değerlendirme, yeni anahtar limiti, gerçek çekim ve harcama ayrı işlemlerdir. Kaynak verileri ve HTML dosyasını özel alanda tutun.
+
+#### Yaratıcı onay ve anahtar limitleri
+
+Yönetmenin yaratıcı kararı yalnız bu Mac'teki imzalanmamış pilot belgesi için kaydedilir. `pilot/approval/<pilot_id>.creative.json` güvenilen yerel istemcinin yönetmen mesajından oluşturduğu özel kayıttır. Kayıt yönetmenin gördüğü özgün HTML dosyasına, üç istek özetine, inceleme içeriğine ve seçtiği iki limite bağlıdır. İlk sürümde iki öneri, özgün dosyanın ücretli rotalar için gösterdiği gerekli tutarlardır. Onay zamanı, tutarlar veya belge değiştiğinde doğrulama tekrarlanır. Bu kayıt bir kimlik doğrulama yöntemi değildir ve işçiye aktarılamaz.
+
+Kullanılmamış pilot anahtarlarında toplam limit ve kullanılabilir tutar aynıysa, konsollardan doğrulanan değerleri erişim denetiminde kullanılan aynı `--caps-stdin` satırıyla `.venv/bin/python -B -m araclar.pilot_approval --observe-limits` komutuna iletin. Anahtar, bakiye ve konsol görüntülerini rapora eklemeyin. Yerel eşleşme kaydı yalnız güncel tarife, zaman ve yönetmen kaydıyla geçerlidir. Çelişkili yeni okuma önceki eşleşmeyi kaldırır. Fiyat artarsa yeni tutarın yönetmenin seçtiği sınırı aşıp aşmadığı ayrıca gösterilir. Studio API'si, CLI ve MCP bu özel kaydı almaz. Yalnız Mac'te oluşturulan yeni HTML raporu iki konsoldaki eşleşmeyi gösterir.
+
+[Brioi hesaplayıcısı](https://brioi.com/en/mcp/) genel maliyet tahmini sağlar. [Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) kendi üretim aracı için süreli teklif verir. Bu teklif REST işçisine taşınamaz. [REST gönderimi](https://loopling.ai/developers/docs/billing) bakiyeye bloke koyabilir. Bu yüzden fiyat doğrulamak için gönderim yapılmaz. İki ücretli rotada kesin işlem fiyatı, panelde çekim izni ve ayrıca yönetmen kararı olmadan üretim kapalı kalır.
 
 #### Bağlı paneli salt okunur doğrulama
 
@@ -192,7 +200,7 @@ set -o pipefail
 .venv/bin/python -B -m backend.pilot_quotes --export | docker compose exec -T app python -B -m backend.pilot_quotes --import
 ```
 
-Her ücretli anahtar için tek denemenin hesap tarifesi yukarıya tam sente yuvarlanır. Önerilen tutar anahtarda **kalan** gerekli tutardır. Mevcut limite eklenecek tutar, toplam bütçe veya ödeme izni değildir. [Loopling toplam sınırında](https://loopling.ai/developers/docs/billing) önceki harcamalar ve açık blokeler ayrıca hesaba katılır. Anahtar limitleri değişmez. Kesin işlem teklifi doğrulanmadıkça, gerçek taşıma ve izin koşulları sağlanmadıkça çekim kapalı kalır. Otomatik tekrar ve ücretli geçiş yoktur.
+Her ücretli anahtar için tek denemenin hesap tarifesi yukarıya tam sente yuvarlanır. Önerilen tutar anahtarda **kalan** gerekli tutardır. Mevcut limite eklenecek tutar, toplam bütçe veya ödeme izni değildir. [Loopling toplam sınırında](https://loopling.ai/developers/docs/billing) önceki harcamalar ve açık blokeler ayrıca hesaba katılır. Okuma komutları anahtar limitlerini değiştirmez. Kesin işlem teklifi doğrulanmadıkça, gerçek taşıma ve izin koşulları sağlanmadıkça çekim kapalı kalır. Otomatik tekrar ve ücretli geçiş yoktur.
 
 ### Yanıt kesilirse
 
