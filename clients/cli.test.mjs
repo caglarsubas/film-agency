@@ -474,8 +474,33 @@ test('repair CLI reads a single local work and records offline feedback or reche
     detail.plans[0].coverage=[{...source,...patch}]
     assert.deepEqual(await run(scoped,port),invalid)
   }
-  detail.coverage_unavailable=true
   detail.plans[0].coverage=[source]
+  detail.lessons.push({id:'timing',title:'Timing',source:'Previous scene',feedback:'Too fast.',
+    fix:'Wait a beat.',outcome:'Visible pause.',rule:'Check the cut.',number:null})
+  detail.plans[0].lesson_ids=['timing']
+  brief.assessment.result='partial'
+  const probe='Wait one beat.'
+  const correction={key:'f'.repeat(64),shot:'X_1',mode:'study',prompt:'Hold the pause after the line.',
+    probe,rationale:'Preserve the turn.',references:[
+      {card:base.plan,clip:'cut',frame:10,purpose:'keep',note:'Listener holds.'},
+      {card:base.plan,clip:'prior',frame:117,purpose:'context',note:'Timing only.'},
+    ],checks:Object.entries({action:'direction',continuity:'continuity',timing:'editing',joins:'qc'})
+      .map(([kind,owner])=>({kind,owner,observation:'Guide pause.',test:'Check '+kind,status:'unchecked'})),
+    variants:canonicalDraft(probe).variants.map(({provider,model,request_sha256})=>({provider,model,request_sha256}))}
+  detail.plans[0].correction=correction
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  for (const patch of [{probe:'Different timing.'},{mode:'preserve'},{checks:[]},{variants:correction.variants.slice(1)},
+    ...[{owner:'qc'},{observation:undefined}].map(change=>({
+      checks:[{...correction.checks[0],...change},...correction.checks.slice(1)]}))]) {
+    detail.plans[0].correction={...correction,...patch}
+    assert.deepEqual(await run(scoped,port),invalid)
+  }
+  detail.plans[0].correction=correction
+  detail.corrections_unavailable=true
+  assert.deepEqual(await run(scoped,port),invalid)
+  delete detail.plans[0].correction
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  detail.coverage_unavailable=true
   assert.deepEqual(await run(scoped,port),invalid)
   delete detail.plans[0].coverage
   assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)

@@ -139,6 +139,7 @@ coverage/
 **/reviews/
 **/repair-lessons.json
 **/repair-coverage*.json
+**/repair-corrections*.json
 **/repair-event*.json
 groups.json
 

@@ -158,6 +158,28 @@ Kapsam aynı sahne sorgusunda API, CLI ve MCP üzerinden okunur. `plans[].covera
 
 Özel ve isteğe bağlı `PICTAL_LIBRARY/reviews/repair-coverage.json` dosyasının erişimini sahibiyle sınırlayın. [Şema](../backend/repair_coverage.py) ile [yalıtılmış örnekler](../backend/tests/test_repairs.py) aynı yapıyı kullanır. Çalışma başına `project`, `work` ve `review_key`, kart başına `id`, `key` ve `brief_key` gereklidir. Her kart 1–16 farklı kaynağa bağlanır. `frames`, `fps` ve `fit` sunucuda hesaplanır. Kütüphane anahtarları `review_key` veya `reference_key` ile hesaplanır. Eski çekimlerde [archive_key](../backend/collected.py) kaynak kimliğini, zaman çizelgesini ve özgün eşleme kararını birlikte doğrular. Eski kurgu veya prova kapsamı çalışma koduyla açıkça eşleşmelidir. Yalnız benzer bir görüntü veya istem yeterli değildir. Dosyayı Git ve uygulama imajının dışında tutun.
 
+### Düzeltme planları ve inceleme rolleri
+
+[Feedback & fixes](http://127.0.0.1:8777/#repairs) içinde **Correction plan** bölümünü açın. Bir senaryo planına en fazla bir düzeltme kartı bağlanır. Aynı eylemi gösteren diğer kartlarda ilgili plana bağlantı çıkar. Koşullu istemi, iki kareyi, gözlemleri ve gelecek denemenin kabul koşullarını birlikte okuyun. Yalnız belirtilen ayrıntıyı örnek alın.
+
+Aynı bilgi `GET /api/v1/repair-plans?project=demo&work=scene`, `node clients/pictal.mjs repair-plans --project demo --work scene` ve `pictal_repair_plans` aracının sahne yanıtında isteğe bağlı `plans[].correction` alanında yer alır. Örnek kimliklerin yerine yerel listeden seçilen yapım ve çalışmayı kullanın. Bu yanıt özel çalışma metinleri içerir.
+
+| İnceleme sorumluluğu | Alan | Aranacak kanıt |
+| --- | --- | --- |
+| Yönetim | `action → direction` | Niyet, bakış, oyuncu hareketi, eylem sırası |
+| Devamlılık | `continuity → continuity` | Kişi, mekân, nesne, temas ve el değiştirme |
+| Kurgu | `timing → editing` | Süre, ses, konuşma ve hareketin kesmeye göre konumu |
+| Kalite kontrol | `joins → qc` | Önceki ve sonraki açı, kesme sınırları, yeni hatalar |
+
+Her `checks[]` satırında `observation` var olan kılavuz veya arşiv gözlemidir. `test` bir sonraki görüntüde sınanacak koşuldur. Sunucu sorumluyu `kind` üzerinden belirler ve durumu `unchecked` olarak üretir. Roller daha önce hazırlanmış gözlemleri düzenler. Arka planda bağımsız yapay zekâ ajanları çalışmaz. Yapımcı özeti `rationale` gözlemleri bir araya getirir. Seçili dersler karttaki `lesson_ids` ile okunur. Yeni denemenin dosyası ve komşu kesmeler incelenmeden iyileşme kaydı oluşturmayın.
+
+- `shot` etkin senaryodaki planı belirtir. `prompt` tam eylem için koşullu yönetim metnidir. Senaryo süresini `brief.shots` ve `brief.fps` üzerinden hesaplayın.
+- `references` iki ile on iki farklı kare içerir. `keep` korunacak ayrıntı, `avoid` tekrarlanmaması gereken hata, `context` ise bağlamdır. Kılavuz için çalışma anahtarını, arşiv için ilgili `card` kaydının `coverage` kaynağını kullanın. Başka bir çalışmaya geçmeyin. Sadece süre için uygun görülen veya elenen bir arşiv parçası `keep` olamaz.
+- `mode=preserve` mevcut kurguyu koruma veya sınama, `decision` yönetmen tercihini bekleme anlamına gelir. İkisinde de `probe=null` ve `variants=[]` döner. İnceleme kilitleri ve özgün geri bildirimler korunur.
+- `mode=study` için yalnız `probe` alanındaki ayrı kısa metin üç çevrimdışı bağdaştırıcıya girer. Higgsfield Seedance 2.5, Brioi HappyWan ve Loopling Kling 4.5 aynı 5 saniyelik metni 480p ve 16:9 ayarıyla sınar. Tarayıcı, CLI ve MCP her `request_sha256` değerini yeniden hesaplar. İsteklere görüntü, geri bildirim geçmişi veya tam plan eklenmez. Deneme çekim izni, hesap erişimi, fiyat veya görsel başarı sağlamaz. Sağlayıcılar arasında otomatik geçiş yapılmaz.
+
+Özel `PICTAL_LIBRARY/reviews/repair-corrections.json` dosyası yalnız sahibine açık tutulur. [Şemadaki](../backend/repair_corrections.py) `context_key` değerini, incelenmiş kartları içeren yerel hizmet yanıtı ve kaynak kareleri ile hesaplayın. [Yalıtılmış test örneği](../backend/tests/test_repairs.py) yeni gözlem, sürüm, arşiv kaynağı veya kabul koşulunun etkisini gösterir. İlgili kartların geçmişi, dersleri veya kapsamı değişince tüm çalışmanın düzeltme grubunu yeniden değerlendirin. `corrections_unavailable=true` olduğunda eski önerileri kullanmayın. Bu durum geçmişi silmez ve inceleme yazma yetkisini değiştirmez.
+
 ## Pilot onay listesi
 
 | Arayüz | Yerel okuma |

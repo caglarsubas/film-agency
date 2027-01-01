@@ -430,6 +430,77 @@ test('mapped repairs keep brief and guide clocks separate and isolate previous e
     {allowed:false,error:'INVALID_RESPONSE'})
 })
 
+test('offline correction studies bind the guide, archive excerpts, checks and three text previews',async t=>{
+  const {call,calls,repairs}=await fixture(t)
+  const lessons=[{id:'grip',title:'Grip',source:'Earlier scene',feedback:'Sliding.',
+    fix:'Hold contact.',outcome:'Steady.',rule:'Check support.',number:null}]
+  const shot={code:'A',start:0,end_exclusive:4,action:'Move the cup.'}
+  const assessment={result:'partial',expected:'Move once.',observed:'Two moves.',next_step:'Compare.',points:[6]}
+  const brief={key:'e'.repeat(64),revision:edit.revision,attempt:2,fps:24,frames:4,shots:[shot],assessment}
+  const plan={id:'early',key:feedback.key,title:'Cup',start:5,end_exclusive:9,marker:5,reference:null,
+    focus:'Grip',route:'inspect',review_only:true,reason:'Contact',preserve:'Angle',change:'Grip',check:'Joins',
+    lesson_ids:['grip'],candidate_ids:[],state:'planned',version:0,events:[],prompt_delta:null,brief}
+  const cut={id:'previous',source:'cut',source_key:'d'.repeat(64),title:'Old view',shot:shot.code,
+    guide_frame:10,frames:60,fps:24,start:42,end_exclusive:46,cue:43,use:'partial',
+    finding:'Correct grip.',next_step:'Check placement.',fit:'exact'}
+  const other={...plan,id:'late',start:9,end_exclusive:14,marker:9,coverage:[cut],
+    brief:{...brief,assessment:{...assessment,points:[10]}}}
+  const guide={card:plan.id,clip:edit.clip,frame:4,purpose:'context',note:'Previous cut.'}
+  const archive={card:other.id,clip:cut.id,frame:45,purpose:'keep',note:'Hold here.'}
+  const checks=Object.entries({action:'direction',continuity:'continuity',timing:'editing',joins:'qc'})
+    .map(([kind,owner])=>({kind,owner,observation:'Guide shows two moves.',test:'Check '+kind,status:'unchecked'}))
+  const probe='Rehearse one continuous lift.'
+  const variants=canonicalDraft(probe).variants.map(({provider,model,request_sha256})=>({provider,model,request_sha256}))
+  const study={key:'f'.repeat(64),shot:shot.code,mode:'study',prompt:'Use the same grip throughout.',
+    probe,rationale:'Keep the angle.',references:[guide,archive],checks,variants}
+  const preserve={...study,mode:'preserve',probe:null,variants:[]}
+  const decision={...preserve,mode:'decision'}
+  const held={...brief,assessment:{...assessment,result:'decision'}}
+  const report=(patch={},second=other)=>({...repairIndex,lessons,takes:[],plans:[{...plan,correction:study,...patch},second]})
+  const unavailable={...repairIndex,lessons,takes:[],plans:[plan],corrections_unavailable:true}
+  const guideOnly={...study,references:[guide,{...guide,frame:6}]}
+  const valid=[report(),report({brief:{...brief,assessment:null}}),
+    report({brief:held,correction:decision}),report({correction:preserve}),
+    report({correction:{...study,references:[guide,{...archive,purpose:'avoid'}]}},{...other,coverage:[{...cut,use:'exclude'}]}),
+    report({correction:guideOnly}),unavailable]
+  for(const data of valid) {
+    repairs.push(data)
+    assert.deepEqual(await call('repair_plans',repairScope),data)
+  }
+  const invalid=[
+    {...report(),corrections_unavailable:true},{...report(),corrections_unavailable:false},
+    {...report(),coverage_unavailable:true,plans:[{...plan,correction:guideOnly}]},
+    report({brief:undefined}),report({state:'stale'}),report({brief:held}),report({brief:held,correction:preserve}),
+    report({lesson_ids:[]}),report({},{...other,lesson_ids:[]}),
+    report({brief:{...brief,assessment:{...assessment,result:'aligned'}}}),
+    report({},{...other,correction:{...study,references:[{...guide,card:other.id},archive]}}),
+    ...['exclude','timing'].map(use=>report({},{...other,coverage:[{...cut,use}]})),
+    ...[{key:'invalid'},{shot:'B'},{mode:'approve'},{prompt:' '},{prompt:'x'.repeat(2001)},{probe:null},
+      {probe:study.prompt},{probe:'Change the lift.'},{probe:'x'.repeat(2001)},{rationale:''},{secret:synthetic},
+      {...decision,probe},{...preserve,variants},{variants:[]},{variants:variants.toReversed()},
+      {variants:[variants[0],variants[0],variants[2]]},
+      ...[{model:'Other'},{provider:'other'},{request_sha256:'0'.repeat(64)},{payload:synthetic}]
+        .map(change=>({variants:[{...variants[0],...change},...variants.slice(1)]})),
+      {checks:checks.slice(1)},{checks:[...checks,checks[0]]},
+      ...checks.map((_,i)=>({checks:checks.map((c,j)=>i===j ? {...c,owner:checks[(i+1)%checks.length].owner} : c)})),
+      ...[{kind:'timing',owner:'editing'},{owner:undefined},{owner:'unknown'},
+        {observation:undefined},{observation:' '},{observation:'x'.repeat(601)},{test:' '},{status:'pass'},{result:synthetic}]
+        .map(change=>({checks:[{...checks[0],...change},...checks.slice(1)]})),
+      {references:[guide]},{references:[guide,{...guide,purpose:'keep'}]},
+      {references:[archive,{...archive,frame:42}]},{references:[{...guide,frame:edit.frames},archive]},
+      {references:[{...guide,card:other.id},archive]},
+      {references:Array.from({length:13},(_,frame)=>({...guide,frame}))},
+      ...[{card:'missing'},{card:plan.id},{clip:'unknown'},{purpose:'approve'},{frame:41},{frame:46},{note:''}]
+        .map(change=>({references:[guide,{...archive,...change}]})),
+    ].map(change=>report({correction:{...study,...change}})),
+  ]
+  for (const data of invalid) {
+    repairs.push(data)
+    assert.deepEqual(await call('repair_plans',repairScope,true),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.ok(calls.every(c=>c.method==='GET' && c.url===repairPath+'?project=demo&work=s1'))
+})
+
 test('repair feedback and rechecks have disjoint fields and require matching receipts',async t=>{
   const {call,calls,repairs}=await fixture(t,true)
   for (const body of [

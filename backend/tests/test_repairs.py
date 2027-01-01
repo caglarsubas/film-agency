@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from psycopg.errors import RaiseException
 
-from backend import collected, db, director, reconstruct
+from backend import collected, db, director, draft_pilot, reconstruct, repair_corrections
 from backend.tests import test_storyboard as storyboard
 
 
@@ -588,3 +588,116 @@ class RepairTests(TestCase):
         next(path.parent.glob("guide-*.mp4")).unlink()
         self.assertTrue(self.get()["coverage_unavailable"])
         self.assertNotIn("coverage", self.current())
+
+    def direction(self, report, **changes):
+        refs = [dict(card="transfer", clip="edit", frame=f, purpose=p, note="Watch the rim.")
+                for f, p in ((1, "context"), (3, "keep"))]
+        checks = [dict(kind=k, observation="Original cup moves.", test=t) for k, t in zip(
+            ("action", "continuity", "timing", "joins"),
+            ("Lift once.", "Keep grip.", "Two seconds.", "Match both ends."), strict=True)]
+        key = repair_corrections.context_key(report, "transfer", [repair_corrections.Reference(**r) for r in refs])
+        return dict(card="transfer", context_key=key, shot="B", mode="study", prompt="Full action at 25 fps.",
+                    probe="Five seconds. Lift a cup once. Fincanı kaldır.", rationale="Check before replacing.",
+                    checks=checks, references=refs) | changes
+
+    def directions(self, *items):
+        scene = dict(**self.scope, review_key=self.library.key, directions=items)
+        path = self.path.with_name("repair-corrections.json")
+        path.write_text(json.dumps(dict(version=1, works=[scene])))
+        path.chmod(0o600)
+        return path
+
+    def test_local_direction_uses_three_exact_text_envelopes_and_no_evidence_in_payloads(self):
+        self.edition()
+        before = self.get()
+        item = self.direction(before)
+        self.directions(item)
+        with patch.object(draft_pilot, "text_request", wraps=draft_pilot.text_request) as calls:
+            data = self.get()
+        packet = data["plans"][0].pop("correction")
+        self.assertEqual(data, before)
+        self.assertEqual(len(packet["variants"]), 3)
+        self.assertEqual([c["status"] for c in packet["checks"]], ["unchecked"] * 4)
+        self.assertEqual([c["owner"] for c in packet["checks"]], ["direction", "continuity", "editing", "qc"])
+        self.assertNotIn(item["context_key"], json.dumps(packet))
+        probes = [c.args for c in calls.call_args_list if c.args[-1] != draft_pilot.PROMPT]
+        self.assertEqual([args[-1] for args in probes], [item["probe"]] * 3)
+        for v, args, target in zip(packet["variants"], probes, draft_pilot.TARGETS, strict=True):
+            request = draft_pilot.text_request(*args)
+            body = request["payload"].get("params", request["payload"])
+            self.assertEqual((body["duration"], body["resolution"], body["aspect_ratio"]), (5, "480p", "16:9"))
+            self.assertEqual(v, dict(provider=target[0], model=target[1],
+                                     request_sha256=sha256(draft_pilot.request_bytes(request)).hexdigest()))
+            for excluded in (item["prompt"], item["rationale"], "Watch the rim.", self.lesson["feedback"]):
+                self.assertNotIn(excluded, str(request))
+        self.assertNotIn("correction", json.dumps(self.get({})))
+        self.assertEqual(self.current()["correction"], packet)
+        self.directions(dict(item, rationale="Check both angles."))
+        self.assertNotEqual(self.current()["correction"]["key"], packet["key"])
+        self.assertEqual(self.current()["correction"]["variants"], packet["variants"])
+        self.post(self.feedback("inspect") | dict(brief_key=before["plans"][0]["brief"]["key"]))
+        self.assertTrue(self.get()["corrections_unavailable"])
+        self.assertNotIn("correction", self.current())
+
+    def test_study_never_releases_a_hold_or_bypasses_a_decision(self):
+        for result, mode in (("partial", "study"), ("decision", "decision"), ("aligned", "preserve")):
+            self.edition(result)
+            before = self.get()
+            item = self.direction(before)
+            self.directions(item)
+            if mode != "study":
+                self.assertTrue(self.get()["corrections_unavailable"])
+                self.directions(dict(item, mode=mode, probe=None))
+            plan = self.current()
+            self.assertTrue(plan["review_only"])
+            self.assertIsNone(plan["prompt_delta"])
+            self.assertEqual(len(plan["correction"]["variants"]), 3 if mode == "study" else 0)
+            self.post(self.feedback("regenerate") | dict(brief_key=plan["brief"]["key"]), 409)
+            self.path.with_name("repair-corrections.json").unlink()
+
+    def test_rejects_malformed_or_stale_packets_without_touching_history(self):
+        self.edition()
+        before = self.get()
+        item = self.direction(before)
+        refs, checks = item["references"], item["checks"]
+        for change in (dict(shot="A"), dict(context_key="c"*64), dict(probe=item["prompt"]), dict(probe=None),
+                       dict(mode="preserve"), dict(allowed=True), dict(variants=[]), dict(checks=checks[:3]),
+                       dict(probe="Read file:example"), dict(probe="Frame from https://example.invalid/frame"),
+                       dict(checks=checks[1:]+[dict(checks[0], owner="director")]),
+                       dict(checks=checks+[checks[0]]), dict(checks=checks[1:]+[dict(checks[0], status="passed")]),
+                       dict(references=refs*2), dict(references=refs[:1]+[dict(refs[1], frame=12)]),
+                       dict(references=refs[:1]+[dict(refs[1], card="foreign")]),
+                       dict(references=refs[:1]+[dict(refs[1], clip="take")])):
+            with self.subTest(change=change):
+                self.directions(item | change)
+                self.assertEqual(self.get(), before | dict(corrections_unavailable=True))
+        path = self.directions(item, item)
+        self.assertTrue(self.get()["corrections_unavailable"])
+        self.directions(item)
+        path.chmod(0o640)
+        self.assertTrue(self.get()["corrections_unavailable"])
+        self.directions(item)
+        with patch.object(draft_pilot, "text_request", side_effect=ValueError):
+            self.assertEqual(self.get(), before | dict(corrections_unavailable=True))
+        self.edition("partial")
+        self.assertTrue(self.get()["corrections_unavailable"])
+
+    def test_archive_references_require_valid_source_frame_role_and_note(self):
+        self.edition()
+        source, _, _ = self.archive()
+        self.coverage([source])
+        before = self.get()
+        item = self.direction(before)
+        ref = dict(item["references"][1], clip=source["id"], frame=4, purpose="context")
+        item["references"][1] = ref
+        self.directions(item)
+        self.assertIn("correction", self.current())
+        for patch_ in (dict(frame=0), dict(frame=11), dict(purpose="keep")):
+            self.directions(item | dict(references=[item["references"][0], ref | patch_]))
+            self.assertTrue(self.get()["corrections_unavailable"])
+        self.directions(item)
+        self.coverage([source | dict(finding="Revised review.")])
+        self.assertTrue(self.get()["corrections_unavailable"])
+        self.coverage([source | dict(source_key="0"*64)])
+        self.assertTrue(self.get()["coverage_unavailable"])
+        self.assertTrue(self.get()["corrections_unavailable"])

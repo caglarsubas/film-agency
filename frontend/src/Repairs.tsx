@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRightIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon,
   CheckCircleIcon, LockKeyIcon, NotebookIcon } from '@phosphor-icons/react'
 import { api, RequestError, useResource } from './api'
+import { names, providers, type Provider } from './comparisonLabels'
+import { expectedTextVariant, pilotRoutes } from './ComparisonDraft'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 
@@ -30,14 +32,23 @@ type Coverage = {
   guide_frame:number; frames:number; fps:number; start:number; end_exclusive:number; cue:number
   use:'timing'|'partial'|'reference'|'exclude'; finding:string; next_step:string; fit:'short'|'exact'|'long'
 }
+const checkOwners = {action:'direction',continuity:'continuity',timing:'editing',joins:'qc'} as const
+type Reference = {card:string;clip:string;frame:number;purpose:'keep'|'avoid'|'context';note:string}
+type CorrectionPlan = {
+  key:string;shot:string;mode:'study'|'decision'|'preserve';rationale:string;prompt:string;probe:string|null
+  references:Reference[]
+  checks:{kind:keyof typeof checkOwners;owner:typeof checkOwners[keyof typeof checkOwners];observation:string;test:string;status:'unchecked'}[]
+  variants:{provider:Provider;model:string;request_sha256:string}[]
+}
 type Plan = {
   id:string; key:string; title:string; start:number; end_exclusive:number; marker:number; reference:string|null; candidate_ids:string[]
   focus:string; route:Route; reason:string; preserve:string; change:string; check:string
   lesson_ids:string[]; state:State; version:number; events:Entry[]; prompt_delta:string|null; review_only?:boolean; brief?:Brief
   coverage?:Coverage[]
+  correction?:CorrectionPlan
 }
 type Index = {version:1; allowed:false; network:false; submissions:0; works:Work[]}
-type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]; coverage_unavailable?:true}
+type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]; coverage_unavailable?:true; corrections_unavailable?:true}
 type Receipt = {allowed:false; version:number; request_id:string}
 
 const endpoint = '/api/v1/repair-plans'
@@ -105,10 +116,45 @@ function validCoverage(plan:Plan,work:Work,data:Board) {
   }) && new Set(items.map(item=>item.id)).size===items.length
 }
 
+function validCorrection(plan:Plan,work:Work,data:Board) {
+  const c=plan.correction
+  if (c===undefined) return true
+  const text=(s:string,max=600)=>typeof s==='string' && !!s.trim() && Array.from(s).length<=max && !s.includes('\0')
+  if (!c || data.coverage_unavailable || data.corrections_unavailable || plan.state==='stale' ||
+    typeof c.key!=='string' || !digest.test(c.key) || !plan.brief?.shots.some(s=>s.code===c.shot) ||
+    !['study','decision','preserve'].includes(c.mode) || (plan.brief.assessment?.result==='decision' && c.mode!=='decision') ||
+    (plan.brief.assessment?.result==='aligned' && c.mode==='study') ||
+    !text(c.prompt,2000) || !text(c.rationale) || !Array.isArray(c.variants)) return false
+  if (c.mode==='study') {
+    if (!c.probe || !text(c.probe,2000) || c.probe.trim()===c.prompt.trim() ||
+      /[\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(c.probe) ||
+      c.variants.length!==providers.length || !c.variants.every((v,i)=>v && v.provider===providers[i] &&
+        v.model===pilotRoutes[v.provider].model && typeof v.request_sha256==='string' && digest.test(v.request_sha256)) ||
+      new Set(c.variants.map(v=>v.request_sha256)).size!==providers.length) return false
+  } else if (c.probe!==null || c.variants.length) return false
+  if (!Array.isArray(c.checks) || c.checks.length<4 || c.checks.length>12 ||
+    !c.checks.every(row=>row && row.status==='unchecked' && typeof row.kind==='string' &&
+      Object.hasOwn(checkOwners,row.kind) && row.owner===checkOwners[row.kind] && text(row.observation) && text(row.test)) ||
+    new Set(c.checks.map(row=>row.kind)).size!==Object.keys(checkOwners).length ||
+    new Set(c.checks.map(row=>row.test.trim())).size!==c.checks.length) return false
+  return Array.isArray(c.references) && c.references.length>=2 && c.references.length<=12 && c.references.every(r=>{
+    if (!r || !Number.isSafeInteger(r.frame) || r.frame<0 || !text(r.note) ||
+      !['keep','avoid','context'].includes(r.purpose)) return false
+    const card=data.plans.find(p=>p.id===r.card)
+    if (!card?.brief || !card.lesson_ids.length || card.state==='stale') return false
+    if (r.clip===work.clip) return r.card===plan.id && r.frame<work.frames
+    const excerpt=card.coverage?.find(item=>item.id===r.clip)
+    return excerpt && r.frame>=excerpt.start && r.frame<excerpt.end_exclusive &&
+      !(r.purpose==='keep' && (excerpt.use==='exclude' || excerpt.use==='timing'))
+  }) && c.references.some(r=>r.card===plan.id && r.clip===work.clip) &&
+    new Set(c.references.map(r=>r.clip+'/'+r.frame)).size===c.references.length
+}
+
 function validBoard(data:Board,work:Work) {
   const matches = (v:Work) => (Object.keys(work) as (keyof Work)[]).every(k=>work[k]===v[k])
   return safeIndex(data) && data.works.length===1 && matches(data.works[0]) &&
     (data.coverage_unavailable===undefined || data.coverage_unavailable===true) &&
+    (data.corrections_unavailable===undefined || data.corrections_unavailable===true) &&
     Array.isArray(data.takes) && data.takes.every(v=>v && typeof v.id==='string' && slug.test(v.id) &&
       typeof v.title==='string' && typeof v.take_key==='string' && digest.test(v.take_key) && frameCount(v)) &&
     new Set(data.takes.map(v=>v.id)).size===data.takes.length &&
@@ -135,7 +181,8 @@ function validBoard(data:Board,work:Work) {
           : e.kind==='recheck' && !!e.outcome && outcomes.includes(e.outcome) && typeof e.take_id==='string' &&
             !p.candidate_ids.includes(e.take_id) && Number.isSafeInteger(e.take_frame) &&
             (e.outcome!=='improved' || (e.adjacent===true && e.preserved===true)))) && validCoverage(p,work,data)) &&
-    new Set(data.plans.map(p=>p.id)).size===data.plans.length
+    new Set(data.plans.map(p=>p.id)).size===data.plans.length && data.plans.every(p=>validCorrection(p,work,data)) &&
+    new Set(data.plans.flatMap(p=>p.correction ? [p.correction.shot] : [])).size===data.plans.filter(p=>p.correction).length
 }
 
 function useLabels() {
@@ -228,6 +275,10 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,
   const ref = useRef<HTMLVideoElement>(null)
   const [failed,fail] = useState(false)
   const [input,setInput] = useState<string>()
+  useLayoutEffect(()=>{
+    const video=ref.current
+    return ()=>video?.pause()
+  },[])
   const seek = (target:number) => {
     const video = ref.current
     ready(null)
@@ -292,21 +343,20 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,
   </div>
 }
 
+const clipPath=(work:Work)=>'/api/library/'+work.project+'/'+work.work+'/clips/'
+function playback(work:Work,item?:Coverage) {
+  if (!item) return clipPath(work)+work.clip+'?version='+work.review_key
+  if (item.source==='take') return clipPath(work)+item.id+'?take_key='+item.source_key
+  if (item.source==='cut') return clipPath(work)+item.id+'?version='+item.source_key
+  return '/api/collected/clips/'+item.id+'?coverage_key='+item.source_key
+}
+
 // These players have their own cursors. Inspecting an archive source must never
 // change the guide frame, candidate or outcome in the feedback form.
 function ArchiveComparison({work,plan,item}:{work:Work;plan:Plan;item:Coverage}) {
   const {t} = useLanguage()
   const [guide,seekGuide] = useState(item.guide_frame)
   const [frame,seekSource] = useState(item.cue)
-  const players = useRef<HTMLDivElement>(null)
-  useLayoutEffect(()=>{
-    const container=players.current
-    return ()=>container?.querySelectorAll('video').forEach(video=>video.pause())
-  },[])
-  const path='/api/library/'+work.project+'/'+work.work+'/clips/'
-  const url=item.source==='take' ? path+item.id+'?take_key='+item.source_key :
-    item.source==='cut' ? path+item.id+'?version='+item.source_key :
-      '/api/collected/clips/'+item.id+'?coverage_key='+item.source_key
   const source={
     take:t('Take','Deneme'), cut:t('Cut','Kurgu'),
     historical:t('Historical footage','Geçmiş çekim'), rehearsal:t('Rehearsal','Prova'),
@@ -336,12 +386,12 @@ function ArchiveComparison({work,plan,item}:{work:Work;plan:Plan;item:Coverage})
       <div className="border-l-2 border-accent pl-3"><dt className={label}>{t('Next step','Sonraki adım')}</dt>
         <dd className="mt-1 leading-relaxed" lang="en">{item.next_step}</dd></div>
     </dl>
-    <div className="grid items-start gap-5 sm:grid-cols-2" ref={players}>
+    <div className="grid items-start gap-5 sm:grid-cols-2">
       <Viewer title={t('Guide evidence','Kılavuz kanıtı')+' · '+work.clip}
-        url={path+work.clip+'?version='+work.review_key} frames={work.frames} fps={work.fps}
+        url={playback(work)} frames={work.frames} fps={work.fps}
         frame={guide} choose={seekGuide} first={plan.start} last={plan.end_exclusive-1}
         bookmarks={[[t('Guide frame','Kılavuz kare'),item.guide_frame]]} disabled={false} ready={()=>{}}/>
-      <Viewer title={source+' · '+item.title} url={url} frames={item.frames} fps={item.fps}
+      <Viewer title={source+' · '+item.title} url={playback(work,item)} frames={item.frames} fps={item.fps}
         frame={frame} choose={seekSource} first={item.start} last={item.end_exclusive-1} disabled={false} ready={()=>{}}
         bookmarks={[[t('Start','Başlangıç'),item.start],[t('Cue','İşaret'),item.cue],[t('End','Son'),item.end_exclusive-1]]}/>
     </div>
@@ -368,6 +418,151 @@ function ArchiveCoverage({work,plan,items}:{work:Work;plan:Plan;items:Coverage[]
         </select>
       </label>}
       <ArchiveComparison key={item.id+'/'+item.source_key} work={work} plan={plan} item={item}/>
+    </div>}
+  </section>
+}
+
+function ReferencePicker({work,data,items,side}:{work:Work;data:Board;items:Reference[];side:0|1}) {
+  const {t} = useLanguage()
+  const [index,select]=useState<number>(side)
+  const [frame,seek]=useState(items[side].frame)
+  const selected=items[index]
+  const card=data.plans.find(p=>p.id===selected.card)!
+  const excerpt=card.coverage?.find(item=>item.id===selected.clip)
+  const source=excerpt?.title ?? work.clip
+  const role={keep:t('Keep','Koru'),avoid:t('Avoid','Kaçın'),context:t('Context','Bağlam')}
+  const name=side===0 ? t('Reference A','Referans A') : t('Reference B','Referans B')
+  return <div className="min-w-0">
+    <label className="block text-sm">{name}
+      <select value={index} className="mt-1.5 w-full min-w-0" onChange={e=>{
+        const next=Number(e.target.value)
+        select(next)
+        seek(items[next].frame)
+      }} data-correction-anchor={side===0 ? '' : undefined} data-correction-ref={side===1 ? '' : undefined}>
+        {items.map((r,i)=><option key={i} value={i}>{i+1} · {role[r.purpose]} · F{r.frame} · {
+          r.clip===work.clip ? t('Guide','Kılavuz') : t('Archive','Arşiv')}</option>)}
+      </select>
+    </label>
+    <div className="mt-3" data-reference-purpose={selected.purpose}>
+      <Viewer key={index} title={name+' · '+source} frame={frame} choose={seek} ready={()=>{}} disabled={false}
+        frames={(excerpt ?? work).frames} fps={(excerpt ?? work).fps} url={playback(work,excerpt)}
+        first={excerpt?.start} last={excerpt ? excerpt.end_exclusive-1 : undefined}
+        bookmarks={[[t('Reference','Referans'),selected.frame]]}/>
+      <p aria-live="polite" className="mt-2 text-sm leading-relaxed">
+        <span className="font-medium text-accent">{role[selected.purpose]} · F{selected.frame}</span>{' '}
+        <span lang="en">{selected.note}</span>
+      </p>
+    </div>
+  </div>
+}
+
+function CorrectionRehearsal({item}:{item:CorrectionPlan}) {
+  const {t} = useLanguage()
+  const [verified,verify]=useState<CorrectionPlan|false>()
+  useEffect(()=>{
+    let active=true
+    Promise.all(providers.map(provider=>expectedTextVariant(provider,item.probe!))).then(expected=>{
+      const matches=expected.every((v,i)=>v.provider===item.variants[i].provider &&
+        v.model===item.variants[i].model && v.request_sha256===item.variants[i].request_sha256)
+      if (active) verify(matches ? item : false)
+    }).catch(()=>{if (active) verify(false)})
+    return ()=>{active=false}
+  },[item])
+  if (verified===false) return <p className="note text-sm" role="alert">
+    {t('The three text requests could not be verified. Refresh the local plan.',
+      'Üç metin isteği doğrulanamadı. Yerel planı yenileyin.')}</p>
+  if (verified!==item) return <p className="note text-sm" role="status">
+    {t('Checking the three text requests locally…','Üç metin isteği yerelde denetleniyor…')}</p>
+  return <div className="rounded-md bg-panel p-4 text-sm" data-correction-rehearsal>
+    <p className={label}>{t('Technical test only','Yalnızca teknik test')}</p>
+    <h4 className="font-medium">{t('Three-provider rehearsal','Üç sağlayıcılı prova')} · 5 {t('s','sn')} · 480p · 16:9</h4>
+    <p className="note mt-1">{t('All three use the same five-second text exercise. The full shot keeps its scripted duration. No frames are attached and nothing is sent.',
+      'Üçü de aynı beş saniyelik metin provasını kullanır. Asıl planın senaryo süresi korunur. Kare eklenmez ve gönderim yapılmaz.')}</p>
+    <p className="my-3 whitespace-pre-wrap leading-relaxed" data-correction-probe lang="en">{item.probe}</p>
+    {item.variants.map(v=><details key={v.provider} className="border-t border-silver" data-correction-variant={v.provider}>
+      <summary className="row min-h-11 justify-between gap-2 py-2">
+        <span>{names[v.provider]} · {v.model}</span><CaretDownIcon className="caret shrink-0"/>
+      </summary>
+      <p className="note mb-3">SHA-256 · <code className="select-all text-xs">{v.request_sha256}</code></p>
+    </details>)}
+  </div>
+}
+
+function CorrectionPanel({work,data,brief,item}:{work:Work;data:Board;brief:Brief;item:CorrectionPlan}) {
+  const {t} = useLanguage()
+  const [open,toggle]=useState(false)
+  const shot=brief.shots.find(s=>s.code===item.shot)!
+  const kinds={
+    action:t('Action','Hareket'), continuity:t('Continuity','Devamlılık'),
+    timing:t('Timing','Zamanlama'), joins:t('Adjacent cuts','Komşu kesmeler'),
+  }
+  const roles={
+    direction:t('Director','Yönetmen'), continuity:t('Continuity supervisor','Devamlılık sorumlusu'),
+    editing:t('Editor','Kurgucu'), qc:t('Quality control','Kalite kontrol'),
+  }
+  const mode={
+    study:t('Offline study','Çevrimdışı prova'), decision:t('Director decision needed','Yönetmen kararı gerekiyor'),
+    preserve:t('Preserve existing action','Mevcut hareketi koru'),
+  }[item.mode]
+  return <section className="mt-3 rounded-md border border-accent/50 px-4 sm:px-5" data-correction data-correction-mode={item.mode}>
+    <h3><button type="button" data-correction-toggle aria-expanded={open} onClick={()=>toggle(!open)}
+      className="row min-h-12 w-full justify-between gap-3 py-3 text-left text-base font-medium">
+      <span className="row flex-wrap gap-x-2 gap-y-1">
+        <span className="text-accent">{item.shot}</span>
+        {t('Correction plan','Düzeltme planı')}
+        <span className="text-sm font-normal text-ink/75">{mode}</span>
+      </span>
+      <CaretDownIcon className={open ? 'shrink-0 rotate-180' : 'shrink-0'}/>
+    </button></h3>
+    {open && <div className="space-y-5 border-t border-silver py-4">
+      <div>
+        <p className="numbers text-sm text-ink/75">
+          {t('Script frames','Senaryo kareleri')} {shot.start}–{shot.end_exclusive-1} · {shot.end_exclusive-shot.start} {
+            t('frames','kare')} · {brief.fps} fps
+        </p>
+        <h4 className={label+' mt-4'}>{t('Lead producer handoff','Yapım sorumlusundan devir notu')}</h4>
+        <p className="mt-1 text-sm leading-relaxed" data-producer-handoff lang="en">{item.rationale}</p>
+      </div>
+      <div className="border-l-2 border-accent pl-3">
+        <h4 className={label}>{t('Conditional prompt','Koşullu istem')}</h4>
+        <p className="mt-2 whitespace-pre-wrap leading-relaxed" data-correction-prompt lang="en">{item.prompt}</p>
+        <p className="note mt-2 text-sm">{item.mode==='study'
+          ? t('Local planning only. No shot has been queued.','Yalnızca yerel planlama. Kuyruğa çekim eklenmedi.')
+          : t('On hold. No provider requests prepared.','Beklemede. Sağlayıcı isteği hazırlanmadı.')}</p>
+      </div>
+      <div>
+        <h4 className="font-medium">{t('Reference frames','Referans kareleri')} · {item.references.length}</h4>
+        <p className="note mt-1 text-sm">{t('Use each clip’s own frame numbers. Only the marked detail is a reference.',
+          'Her videonun kare numaraları ayrıdır. Yalnızca işaretlenen ayrıntıyı referans alın.')}</p>
+        <div className="mt-3 grid items-start gap-5 sm:grid-cols-2">
+          {([0,1] as const).map(side=><ReferencePicker key={side} work={work} data={data} items={item.references} side={side}/>)}
+        </div>
+      </div>
+      <div className="border-t border-silver pt-4">
+        <h4 className="font-medium">{t('Acceptance checks','Kabul kontrolleri')} · {item.checks.length}</h4>
+        <ol className="mt-2 divide-y divide-silver/70 text-sm">
+          {item.checks.map((row,index)=><li key={index} className="py-4" data-correction-check={row.kind} data-check-owner={row.owner}>
+            <div className="row flex-wrap justify-between gap-2">
+              <span className="font-medium">{index+1}. {kinds[row.kind]}</span>
+              <span className="text-ink/75">{t('Reviewer','İnceleyen')} · {roles[row.owner]}</span>
+            </div>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-5">
+              <div>
+                <dt className={label}>{t('Observed in the guide','Kılavuzda görülen')}</dt>
+                <dd className="mt-1 leading-relaxed" data-check-observation lang="en">{row.observation}</dd>
+              </div>
+              <div className="border-l-2 border-accent pl-3">
+                <dt className="row flex-wrap gap-x-2 gap-y-1">
+                  <span className={label}>{t('Acceptance test','Kabul testi')}</span>
+                  <span className="text-xs text-accent">{t('Unchecked','Kontrol edilmedi')}</span>
+                </dt>
+                <dd className="mt-1 leading-relaxed" data-check-test lang="en">{row.test}</dd>
+              </div>
+            </dl>
+          </li>)}
+        </ol>
+      </div>
+      {item.mode==='study' && <CorrectionRehearsal item={item}/>}
     </div>}
   </section>
 }
@@ -423,7 +618,7 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
   const reference = takes.find(v=>v.id===plan.reference)
   const candidate = options.find(v=>v.id===takeId)
   const second = recheck ? candidate : compared ?? reference
-  const path = '/api/library/'+work.project+'/'+work.work+'/clips/'
+  const path = clipPath(work)
   const paused = guideReady===frame && takeReady===takeFrame
   const complete = !!note.trim() && inPlan(plan,frame) && plan.version<100 &&
     (recheck || !plan.review_only || route!=='regenerate') &&
@@ -621,6 +816,7 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
   if (selected && !current) return <Unavailable refresh={refresh}/>
   if (!current) return <p className="note mt-6">{t('No plans for this scene yet.','Bu sahne için henüz plan yok.')}</p>
   const lessons = data.lessons.filter(item=>current.lesson_ids.includes(item.id))
+  const related = data.plans.filter(p=>p!==current && p.correction && current.brief?.shots.some(s=>s.code===p.correction!.shot))
   const pick = (id:string) => {window.location.hash=link(work)+'/'+id;setReceipt(undefined)}
   const saved = (version:number) => {
     setReceipt({id:current.id,version})
@@ -641,6 +837,8 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
             </span>
           </span>
           <span className="mt-1.5 block font-medium tracking-tight" lang="en">{plan.title}</span>
+          {plan.correction && <span className="mt-1 block text-sm text-accent">
+            {t('Correction plan','Düzeltme planı')} · {plan.correction.shot}</span>}
           {plan.coverage && <span className="mt-1 block text-sm text-ink/75">
             {t('Archive coverage','Arşiv kapsamı')} · {plan.coverage.length}</span>}
         </button>)}
@@ -648,7 +846,8 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
     </aside>
     <label className="text-sm lg:hidden">{t('Review queue','İnceleme sırası')} · {data.plans.length}
       <select value={current.id} className="mt-1" onChange={e=>pick(e.target.value)} disabled={saving} data-repair-mobile>
-        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {status(p)} · {p.title}
+        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {status(p)}
+          {p.correction && ' · '+t('Correction','Düzeltme')+' '+p.correction.shot} · {p.title}
           {p.coverage && ' · '+t('Archive','Arşiv')+' × '+p.coverage.length}</option>)}
       </select>
     </label>
@@ -661,6 +860,18 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
       <h2 lang="en" className="mt-2 text-2xl leading-tight sm:text-3xl">{current.title}</h2>
       {current.state==='stale' ? <Unavailable refresh={refresh}/> : <>
         {current.brief && <CurrentBrief brief={current.brief}/>}
+        {data.corrections_unavailable && <p className="note mt-3 text-sm" data-corrections-unavailable>
+          {t('Correction plans are unavailable. Check the current brief, feedback and local references.',
+            'Düzeltme planlarına erişilemiyor. Güncel çekim tarifini, geri bildirimleri ve yerel referansları kontrol edin.')}</p>}
+        {related.length>0 && <div className="row mt-2 flex-wrap gap-x-4 gap-y-1 text-sm" data-related-corrections>
+          <span className="text-ink/75">{t('Related correction plans','İlgili düzeltme planları')}</span>
+          {related.map(p=><a className="row min-h-10 gap-1 font-medium text-accent hover:underline" key={p.id}
+            href={link(work)+'/'+p.id} title={p.title} onClick={e=>{if (saving) e.preventDefault()}}>
+            {p.correction!.shot}<ArrowUpRightIcon/>
+          </a>)}
+        </div>}
+        {current.correction && <CorrectionPanel key={current.correction.key} item={current.correction}
+          brief={current.brief!} work={work} data={data}/>}
         {data.coverage_unavailable && <p className="note mt-3 text-sm" data-coverage-unavailable>
           {t('Archive coverage is unavailable. Check the local sources before comparing.',
             'Arşiv kapsamına erişilemiyor. Karşılaştırmadan önce yerel kaynakları kontrol edin.')}</p>}

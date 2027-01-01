@@ -1,5 +1,6 @@
 // The repair workflow only records local observations against existing edit and take frames.
 import {z} from 'zod'
+import {canonicalDraft} from './studio.mjs'
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/)
 const key = z.string().regex(/^[a-f0-9]{64}$/)
@@ -50,6 +51,20 @@ const coverage = z.strictObject({
   start:index,end_exclusive:z.int().positive(),cue:index,use:z.enum(['timing','partial','reference','exclude']),
   finding:note,next_step:note,fit:z.enum(['short','exact','long']),
 })
+const instruction = text.trim().min(1).refine(s=>[...s].length<=2000)
+const checkOwners = {action:'direction',continuity:'continuity',timing:'editing',joins:'qc'}
+const correction = z.strictObject({
+  key,shot:shotCode,mode:z.enum(['study','decision','preserve']),
+  prompt:instruction,probe:instruction.nullable(),rationale:note,
+  references:z.array(z.strictObject({
+    card:slug,clip:slug,frame:index,purpose:z.enum(['keep','avoid','context']),note,
+  })).min(2).max(12),
+  checks:z.array(z.strictObject({
+    kind:z.enum(Object.keys(checkOwners)),owner:z.enum(Object.values(checkOwners)),
+    observation:note,test:note,status:z.literal('unchecked'),
+  }).refine(check=>check.owner===checkOwners[check.kind])).min(4).max(12),
+  variants:z.array(z.strictObject({provider:slug,model:note,request_sha256:key})).max(3),
+})
 const eventFields = {version:z.int().positive(),frame:index,note,earlier:z.literal(true).optional()}
 const event = z.discriminatedUnion('kind',[
   z.strictObject({...eventFields,kind:z.literal('feedback'),route,outcome:z.null(),take_id:z.null(),
@@ -63,10 +78,12 @@ const plan = z.strictObject({
   state:z.enum(['planned','feedback','improved','regressed','inconclusive','stale']),
   version:index,events:z.array(event).max(100),candidate_ids:z.array(slug),prompt_delta:text.nullable(),brief:brief.optional(),
   coverage:z.array(coverage).min(1).max(16).optional(),
+  correction:correction.optional(),
 })
 const listing = z.strictObject({...envelope,works:z.array(work)})
 const detail = z.strictObject({...envelope,works:z.tuple([work]),lessons:z.array(lesson),
-  plans:z.array(plan),takes:z.array(take),coverage_unavailable:z.literal(true).optional()})
+  plans:z.array(plan),takes:z.array(take),coverage_unavailable:z.literal(true).optional(),
+  corrections_unavailable:z.literal(true).optional()})
 
 function validBrief(row, edit) {
   const {revision, shots, frames, assessment} = row.brief
@@ -103,6 +120,31 @@ function validCoverage(row, edit, takes) {
   })
 }
 
+function validCorrection(row, edit, cards) {
+  const {shot,mode,prompt,probe,variants,checks,references} = row.correction
+  if (row.state==='stale' || !row.lesson_ids.length || !row.brief?.shots.some(s=>s.code===shot) ||
+      (row.brief.assessment?.result==='decision' && mode!=='decision')) return false
+  if (mode==='study') {
+    if (row.brief.assessment?.result==='aligned' || !probe || probe.trim()===prompt.trim() ||
+        /[\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(probe) ||
+        new Set(variants.map(v=>v.request_sha256)).size!==3) return false
+    // Bind each text-only preview to this probe, in the same order as the offline pilot.
+    const expected = canonicalDraft(probe).variants
+    if (variants.some((v,i)=>v.provider!==expected[i].provider || v.model!==expected[i].model ||
+        v.request_sha256!==expected[i].request_sha256)) return false
+  } else if (probe!==null || variants.length) return false
+  if (new Set(checks.map(c=>c.kind)).size!==4 || new Set(checks.map(c=>c.test.trim())).size!==checks.length ||
+      new Set(references.map(r=>r.clip+'/'+r.frame)).size!==references.length ||
+      !references.some(r=>r.clip===edit.clip)) return false
+  return references.every(r=>{
+    if (r.clip===edit.clip) return r.card===row.id && r.frame<edit.frames
+    const card = cards.get(r.card)
+    const source = card?.coverage?.find(c=>c.id===r.clip)
+    return source && card.state!=='stale' && card.lesson_ids.length>0 && r.frame>=source.start && r.frame<source.end_exclusive &&
+      (r.purpose!=='keep' || !['exclude','timing'].includes(source.use))
+  })
+}
+
 export function validRepairs(data, args) {
   if (!args.project) return listing.safeParse(data).success &&
     new Set(data.works.map(row=>row.project+'/'+row.work)).size === data.works.length
@@ -111,13 +153,19 @@ export function validRepairs(data, args) {
   if (edit.project!==args.project || edit.work!==args.work) return false
   const lessons = new Set(data.lessons.map(row=>row.id))
   const takes = new Map(data.takes.map(row=>[row.id,row]))
-  if (lessons.size!==data.lessons.length || takes.size!==data.takes.length ||
-      new Set(data.plans.map(row=>row.id)).size!==data.plans.length) return false
+  const cards = new Map(data.plans.map(row=>[row.id,row]))
+  if (lessons.size!==data.lessons.length || takes.size!==data.takes.length || cards.size!==data.plans.length) return false
+  const shots = new Set()
   return data.plans.every(row=>{
     if (row.marker>row.start || row.start>=row.end_exclusive || row.end_exclusive>edit.frames ||
         new Set(row.lesson_ids).size!==row.lesson_ids.length || row.lesson_ids.some(id=>!lessons.has(id))) return false
     if (row.brief && !validBrief(row, edit)) return false
     if (row.coverage && (data.coverage_unavailable || !validCoverage(row, edit, takes))) return false
+    if (row.correction) {
+      if (data.coverage_unavailable || data.corrections_unavailable || shots.has(row.correction.shot) ||
+          !validCorrection(row, edit, cards)) return false
+      shots.add(row.correction.shot)
+    }
     if (row.review_only && (row.route==='regenerate' || row.prompt_delta!==null)) return false
     const candidates = new Set(row.candidate_ids)
     if (candidates.size!==row.candidate_ids.length || row.candidate_ids.some(id=>!takes.has(id)) ||

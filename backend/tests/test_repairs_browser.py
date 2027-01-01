@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from backend import repair_corrections
 from backend.main import app
 from backend.tests.test_browser import chromium_executable, server
 from backend.tests.test_library_browser import make_library, snapshot
@@ -258,6 +259,54 @@ class RepairBrowserTests(TestCase):
             expect(view.get_by_role("spinbutton").last).to_have_value("9")
             expect(view.locator("video").last).to_have_js_property("videoWidth", 854)
             expect(view.locator("[data-repair-proposal]")).to_have_count(0)
+            # A cross-card source remains inspection-only. The study must not touch the feedback form.
+            self.assertEqual(snapshot(root), before)
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                report = client.get("/api/v1/repair-plans", headers=headers,
+                                    params=dict(project=project, work=scene["id"])).json()
+            frames = [dict(card="transfer", clip=cut["id"], frame=2, purpose="keep", note="Keep grip."),
+                      dict(card="uncertain", clip="pink", frame=12, purpose="avoid", note="Missing cup."),
+                      dict(card="transfer", clip=cut["id"], frame=4, purpose="context", note="Check exit.")]
+            key = repair_corrections.context_key(report, "transfer",
+                                                 [repair_corrections.Reference(**f) for f in frames])
+            checks = [dict(kind=k, observation="Cup moved.", test="Check "+k) for k in repair_corrections.OWNERS]
+            direction = dict(card="transfer", context_key=key, shot="P01", mode="study",
+                             prompt="Retain a single cup.", probe="Lift the cup once for five seconds.",
+                             rationale="Study the grip before editing.", references=frames, checks=checks)
+            group = dict(project=project, work=scene["id"], review_key=cut["review_key"], directions=[direction])
+            local = pack.with_name("repair-corrections.json")
+            local.write_text(json.dumps(dict(version=1, works=[group])))
+            local.chmod(0o600)
+            before = snapshot(root)
+            page.reload()
+            panel = view.locator("[data-correction]")
+            toggle = panel.locator("[data-correction-toggle]")
+            expect(panel.locator("video")).to_have_count(0)
+            toggle.click()
+            expect(panel.locator("[data-correction-prompt]")).to_have_text(direction["prompt"])
+            expect(panel.locator("[data-correction-check]")).to_have_count(4)
+            expect(panel.locator("[data-check-owner]")).to_have_count(4)
+            expect(panel.locator("[data-check-observation]").first).to_contain_text("Cup moved.")
+            expect(panel.locator("[data-check-test]").first).to_contain_text("Check action")
+            expect(panel.locator("[data-correction-variant]")).to_have_count(3)
+            expect(panel.locator("[data-correction-probe]")).to_have_text(direction["probe"])
+            expect(panel.locator("video").first).to_have_js_property("videoWidth", 160)
+            expect(panel.locator("video").last).to_have_js_property("videoWidth", 854)
+            expect(panel.get_by_role("spinbutton").last).to_have_value("12")
+            panel.locator("[data-correction-ref]").select_option("2")
+            expect(panel.locator("video").last).to_have_js_property("videoWidth", 160)
+            expect(panel.get_by_role("spinbutton").last).to_have_value("4")
+            page.set_viewport_size({"width": 375, "height": 830})
+            page.get_by_title("Türkçe").click()
+            expect(panel.locator("[data-correction-variant]")).to_have_count(3)
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            page.get_by_title("English").click()
+            page.set_viewport_size({"width": 1200, "height": 900})
+            toggle.click()
+            expect(panel.locator("video")).to_have_count(0)
+            expect(view.get_by_role("spinbutton").first).to_have_value("3")
+            expect(view.get_by_role("spinbutton").last).to_have_value("9")
+            self.assertEqual(len(posts), 3)
             page.goto(path + "no-match")
             expect(page.locator("[data-repair-plan]")).to_have_count(0)
             expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()

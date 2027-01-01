@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CaretDownIcon } from '@phosphor-icons/react'
 import { api } from './api'
 import type { Version } from './Comparison'
-import { names, providers } from './comparisonLabels'
+import { names, providers, type Provider } from './comparisonLabels'
 import { useLanguage } from './language'
 
 // Only the three editable settings are copied into the tab draft.
@@ -22,23 +22,26 @@ function canonical(value:unknown) {
     ? Object.fromEntries(Object.keys(item).sort().map(key => [key,item[key]])) : item)
 }
 
-// Reconstruct the complete text-only envelopes from this saved version.
-// Neither archive references nor review notes belong in provider payloads.
+// Reconstruct a text-only envelope locally. Archive frames and review notes stay separate.
+export async function expectedTextVariant(provider:Provider, prompt:string) {
+  const {model_id, transport, operation} = wire[provider]
+  const route = pilotRoutes[provider]
+  const body = {model:model_id, prompt, duration:5, resolution:'480p', aspect_ratio:'16:9'}
+  const payload = provider === 'higgsfield'
+    ? {params:{...body, count:1, use_unlim:true, use_credits:false, continue_usage_limit:false}}
+    : body
+  const request = canonical({provider, ...route, transport, operation, payload})
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request))
+  const request_sha256 = Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('')
+  return {provider, model:route.model, model_id, request_sha256, transport, operation, payload}
+}
+
 async function expectedDraft(view:Version) {
   const variants = await Promise.all(providers.map(async provider => {
     const saved = view.variants.find(v => v.provider === provider)!
     const override = !!saved.override.trim()
     const prompt = override ? saved.override : view.prompt
-    const {model_id, transport, operation} = wire[provider]
-    const route = pilotRoutes[provider]
-    const body = {model:model_id, prompt, duration:5, resolution:'480p', aspect_ratio:'16:9'}
-    const payload = provider === 'higgsfield'
-      ? {params:{...body, count:1, use_unlim:true, use_credits:false, continue_usage_limit:false}}
-      : body
-    const request = canonical({provider, ...route, transport, operation, payload})
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(request))
-    const request_sha256 = Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('')
-    return {provider, model:route.model, model_id, override, request_sha256, transport, operation, payload}
+    return {...await expectedTextVariant(provider,prompt), override}
   }))
   return {
     version:1, comparison_version:view.version, request_id:view.request_id, plan:view.plan, take:view.take,
