@@ -20,6 +20,8 @@ Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir video
 
 [Feedback & fixes](http://127.0.0.1:8777/#repairs) altında ilgili sahne ve planı seçin. **Lessons from previous cuts** önceki geri bildirimi, müdahaleyi ve sonucu gösterir. Kılavuzdaki kareye not ekleyin, korunacak ayrıntıları belirleyin ve varsa başka bir yerel denemeyi karşılaştırın. Plan bağlantısı son karşılaştırmayı kaydedilen karelerde açar. Yeni deneme önerisi yalnız metin hazırlar. [Ajanların uygulayacağı sıra ve programatik erişim](docs/PROGRAMATIK_ERISIM.md#geri-bildirim-ve-düzeltme-geçmişi)
 
+Bir çalışma için senaryo eşlemesi yüklendiğinde **Active script** güncel plan sırasını ve sürelerini gösterir. Kılavuz kareleri önceki kurguya ait olabilir. **Inspect guide frames** ile kanıta gidin. **Compare within guide** aynı kurgudan ikinci bir anı gösterir. [Sürüm değişiminde eski notların ve adayların durumu](docs/PROGRAMATIK_ERISIM.md#senaryo-ve-kılavuzu-eşleme)
+
 **Semantic continuity** (Anlamsal süreklilik) işaretli kurgunun çekim panosunda görünür. [Yönetmen notlarına bağlı durumları ve görüntü ipuçlarını](docs/PROGRAMATIK_ERISIM.md#yönetmen-notlarıyla-süreklilik) ayrı inceleyebilirsiniz. Bir gözleme tıklayınca yanındaki kareyle karşılaştırılır. Önizleme oynatıcıyı ilgili kareye götürür. Otomatik ölçümlerle insan kararları ayrı tutulur.
 
 **Storyboard** ile [işaretli bir kurgunun planlarını ve sürümlü notlarını](docs/YAPIM_MODELI.md#çekim-panosu) açabilirsiniz. **Contact sheet** her planın orta karesini gösterir. **Shot checks** altında [Çekim Öncesi sorularını açabilir, kayıtlı notları karşılaştırabilir ve açık bulguları süzebilirsiniz](docs/YAPIM_MODELI.md#çekim-öncesi-ve-plan-kontrolleri).

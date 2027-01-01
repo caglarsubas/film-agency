@@ -77,8 +77,81 @@ class Plan(library.Record):
         return self
 
 
+class ScriptShot(library.Record):
+    code: library.ShotCode
+    start: Frame
+    end_exclusive: Frame
+    action: Text
+
+
+class Assessment(library.Record):
+    result: Literal["aligned", "different", "partial", "decision"]
+    expected: Text
+    observed: Text
+    next_step: Text
+    # Always guide frames, including context on the far side of a cut.
+    points: list[Frame] = Field(min_length=1, max_length=16)
+
+
+class Binding(library.Record):
+    id: library.Slug
+    codes: list[library.ShotCode] = Field(min_length=1, max_length=100)
+    assessment: Assessment | None = None
+
+
+class Edition(library.Record):
+    revision: Text
+    attempt: int = Field(gt=0)
+    source_digest: ReviewKey
+    fps: float = Field(gt=0, le=1000)
+    frames: int = Field(gt=0)
+    shots: list[ScriptShot] = Field(min_length=1, max_length=500)
+    bindings: list[Binding] = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def timeline(self):
+        order = {s.code: i for i, s in enumerate(self.shots)}
+        if len(order) != len(self.shots):
+            raise ValueError("Duplicate shot code")
+        stop = 0
+        for shot in self.shots:
+            if shot.start != stop or shot.end_exclusive <= shot.start:
+                raise ValueError("Invalid script range")
+            stop = shot.end_exclusive
+        if stop != self.frames:
+            raise ValueError("Incomplete script clock")
+        library.unique(self.bindings)
+        for item in self.bindings:
+            if not order.keys() >= set(item.codes) or sorted(set(item.codes), key=order.get) != item.codes:
+                raise ValueError("Unknown, duplicated or unordered shot")
+        return self
+
+    def project_plan(self, binding, plan_key):
+        # A shot can move, span multiple guide ranges or lack coverage altogether.
+        # Only an explicit mapping identifies it. Never infer by frame ratio.
+        selected = set(binding.codes)
+        result = dict(revision=self.revision, attempt=self.attempt, fps=self.fps, frames=self.frames,
+                      shots=[s.model_dump() for s in self.shots if s.code in selected],
+                      assessment=binding.assessment.model_dump() if binding.assessment else None)
+        return dict(result, key=_digest([plan_key, self.source_digest, result]))
+
+
 class Work(Scope):
     plans: list[Plan] = Field(min_length=1, max_length=200)
+    edition: Edition | None = None
+
+    def bindings(self, work, clip):
+        if self.edition is None:
+            return {}
+        links = {b.id: b for b in self.edition.bindings}
+        if self.edition.revision != work.revision or links.keys() != {p.id for p in self.plans}:
+            _conflict()
+        for p in self.plans:
+            check = links[p.id].assessment
+            if check and (check.points != sorted(set(check.points)) or check.points[-1] >= clip.frames
+                          or not any(p.start <= f < p.end_exclusive for f in check.points)):
+                _conflict()
+        return links
 
 
 class Pack(library.Record):
@@ -108,6 +181,7 @@ class Change(BaseModel):
     work: library.Slug
     plan: library.Slug
     key: ReviewKey
+    brief_key: ReviewKey | None = None
     base_version: int = Field(strict=True, ge=0, lt=100)
     request_id: UUID
     frame: Frame
@@ -230,7 +304,7 @@ def _observations(analysis, plan):
     return found
 
 
-def _plan(plan, target, lessons, takes, brief, history, analysis):
+def _plan(plan, target, lessons, takes, brief, history, analysis, binding):
     observations = _observations(analysis, plan)
     hold = plan.review_only or any(s == "version_gap" for _, points in observations for _, s in points)
     reason = plan.reason
@@ -241,7 +315,20 @@ def _plan(plan, target, lessons, takes, brief, history, analysis):
     key = _digest([target.project, target.work, target.clip, target.review_key,
                    plan.model_dump(), observations, [lesson.model_dump() for lesson in selected]])
     rows = [r for r in history if r["plan_id"] == plan.id and r["plan_key"] == key]
+    # Preserve the immutable guide history. Only its newest uninterrupted
+    # run under the same script can drive the next correction or recheck.
+    script = target.edition.project_plan(binding, key) if binding else None
+    stamp = script["key"] if script else None
+    assessment = binding.assessment if binding else None
+    if assessment and assessment.result != "different":
+        hold = True
     events = [_event(r) for r in rows]
+    boundary = max((i for i, r in enumerate(rows, 1) if r["payload"].get("brief_key") != stamp), default=0)
+    if not script and boundary:
+        _conflict()
+    for e in events[:boundary]:
+        e["earlier"] = True
+    current = events[boundary:]
     stale = not brief or brief["version"] != plan.brief_version
     reference = None
     used = set()
@@ -271,8 +358,10 @@ def _plan(plan, target, lessons, takes, brief, history, analysis):
     state = "planned"
     route = plan.route
     delta = None
-    if events:
-        last = events[-1]
+    if assessment:
+        route = "edit" if assessment.result == "different" else "inspect"
+    if current:
+        last = current[-1]
         state = last["outcome"] or last["kind"]
         if state == "feedback":
             route = last["route"]
@@ -286,18 +375,29 @@ def _plan(plan, target, lessons, takes, brief, history, analysis):
         route = "inspect"
     if state == "feedback" and route == "regenerate":
         # Target-only language. Source story, identities, raw history and media stay out.
-        delta = "\n".join([f"Guide frames {plan.start}–{plan.end_exclusive - 1}. {plan.focus}",
-                           f"Preserve: {plan.preserve}", f"Change only: {plan.change}",
+        directives = [f"Guide frames {plan.start}–{plan.end_exclusive - 1}."]
+        if script:
+            directives.append(f"Script {script['revision']} at {script['fps']:g} fps.")
+            directives.extend(f"{s['code']} · {s['start']}–{s['end_exclusive'] - 1} · {s['action']}"
+                              for s in script["shots"])
+            if assessment:
+                directives.extend([assessment.expected, assessment.next_step])
+        else:
+            directives[0] += " " + plan.focus
+            directives.extend([f"Preserve: {plan.preserve}", f"Change only: {plan.change}"])
+        delta = "\n".join([*directives,
                            f"Feedback at guide frame {last['frame']}: {last['note']}",
-                           *[lesson.rule for lesson in selected], f"Recheck: {plan.check}"])
+                           *[lesson.rule for lesson in selected],
+                           "Check both joins and protected details." if script else f"Recheck: {plan.check}"])
         # Keep previous failures visible in the next proposal without auto-accepting a fix.
-        failed = next((e for e in reversed(events) if e["outcome"] in ("regressed", "inconclusive")), None)
+        failed = next((e for e in reversed(current) if e["outcome"] in ("regressed", "inconclusive")), None)
         if failed:
             delta += f"\nRetest the prior candidate finding at source frame {failed['take_frame']}: {failed['note']}"
     return dict(plan.model_dump(exclude={"tags", "take_plan", "brief_version", "route", "reason", "review_only"}),
                 key=key, route=route, review_only=hold, reason=reason,
                 lesson_ids=[lesson.id for lesson in selected], reference=reference, candidate_ids=options,
-                state=state, version=len(events), events=events, prompt_delta=delta)
+                state=state, version=len(events), events=events, prompt_delta=delta,
+                **({"brief": script} if script else {}))
 
 
 def _report(conn, session, project, work):
@@ -312,6 +412,7 @@ def _report(conn, session, project, work):
         if project is not None and (target.project, target.work) != (project, work):
             continue
         production, version, clip = _scope(root, projects, target)
+        bindings = target.bindings(version, clip)
         starts = [m.frame for m in clip.markers]
         end = dict(zip(starts, starts[1:] + [clip.frames], strict=True))
         if any(p.end_exclusive > end.get(p.marker, -1) for p in target.plans):
@@ -337,7 +438,8 @@ def _report(conn, session, project, work):
                                                      "rule", "number"}) for lesson in lessons],
                       takes=[dict(id=c.id, title=c.title.en, take_key=k, frames=c.frames, fps=c.fps)
                              for c, k in takes.values()],
-                      plans=[_plan(p, target, lessons, takes, briefs.get(p.marker), history, analysis) for p in target.plans])
+                      plans=[_plan(p, target, lessons, takes, briefs.get(p.marker), history, analysis, bindings.get(p.id))
+                             for p in target.plans])
     if project is not None and not result["works"]:
         _conflict()
     return result
@@ -365,14 +467,15 @@ def listing(request: Request, session: library.Session, project: library.Slug | 
 def record(request: Request, session: library.Session, body: Feedback | Recheck):
     if request.query_params:
         raise HTTPException(422, "Unexpected query.")
-    payload = body.model_dump(exclude={"request_id", "base_version", "project", "work", "plan", "key"})
+    payload = body.model_dump(exclude_none=True, exclude={"request_id", "base_version", "project", "work", "plan", "key"})
     scope = (body.project, body.work, body.plan, body.key)
     result = dict(allowed=False, version=body.base_version + 1, request_id=body.request_id)
     with db.connect() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (body.key,))
         report = _read(conn, session, body.project, body.work)
         plan = next((p for p in report["plans"] if p["id"] == body.plan), None)
-        if not plan or body.key != plan["key"] or plan["state"] == "stale":
+        if (not plan or body.key != plan["key"] or plan["state"] == "stale"
+                or body.brief_key != plan.get("brief", {}).get("key")):
             _conflict()
         old = conn.execute("""SELECT * FROM repair_events WHERE request_id=%s""", (body.request_id,)).fetchone()
         if old:

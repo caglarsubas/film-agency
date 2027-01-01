@@ -32,7 +32,7 @@ register('shot_checks', 'Summarize saved evidence and continuity findings across
     .refine(a => (!a.work || a.project) && (!a.clip || a.work)))
 register('shot_detail', 'Read the saved version, missing fields, reference state and incoming cut checks for each marked shot of one exact edit.',
   z.strictObject(edit))
-register('repair_plans', 'List local works with repair plans. Supply both project and work to read private feedback, correction options, proposed prompt changes and archived takes for that work. No provider calls or approvals.',
+register('repair_plans', 'List local works with repair plans. Supply project and work together to read private feedback, archived takes and correction proposals. Mapped plans include the current brief. Shot ranges use its frame rate. Assessment points use guide frames. Earlier events count toward version but do not determine the current result. No provider calls or approvals.',
   repairQuery)
 register('rules', 'Read the local preproduction rulebook or one rule by number, for example 1.9.',
   z.strictObject({id: z.string().regex(/^[1-9]\d*\.[1-9]\d*$/).optional()}))
@@ -60,7 +60,7 @@ if (writes) {
       take_id: slug.nullish(), take_key: key.nullish()})
       .refine(a => Boolean(a.take_id) === Boolean(a.take_key) &&
         Boolean(a.take_id || a.intent || a.entry || a.exit || a.camera || a.lighting || a.continuity)), false)
-  register('record_repair', 'Record local feedback or a recheck for one plan key and base_version. Use a new request_id for each change, frame in the edit, and note. Feedback needs route only. Recheck needs outcome, take_id, take_key, take_frame, adjacent and preserved. Improved requires both checks. No generation or approval.',
+  register('record_repair', 'Record local feedback or a recheck for one plan key and base_version. For mapped plans send brief.key as brief_key. Use a new request_id for each change, frame in the guide, and note. Feedback needs route only. Never request regenerate on review_only plans. Recheck needs outcome, take_id, take_key, take_frame, adjacent and preserved. Improved requires both checks. No generation or approval.',
     repairInput, false)
   register('add_finding', 'Record a local continuity observation at the first frame after a marked cut. No notifications or production requests are sent.',
     z.strictObject({...change, cut_frame: z.int().positive(), severity: z.enum(['note', 'minor', 'major', 'blocker']),

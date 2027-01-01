@@ -185,6 +185,7 @@ class RepairTests(TestCase):
             self.assertEqual((plan["state"], plan["route"]), ("feedback", route))
             self.assertEqual(bool(plan.get("prompt_delta")), route == "regenerate")
             if route == "regenerate":
+                self.assertTrue(plan["prompt_delta"].startswith("Guide frames 2–4. Hands\n"))
                 for text in (self.plan["preserve"], self.plan["change"], self.plan["check"],
                              body["note"], self.lesson["rule"]):
                     self.assertIn(text, plan["prompt_delta"])
@@ -224,6 +225,106 @@ class RepairTests(TestCase):
         self.assertNotIn("new", plan["candidate_ids"])
         self.assertEqual([e["version"] for e in plan["events"]], [1, 2, 3])
         self.assertFalse(plan.get("prompt_delta"))
+
+    def edition(self, result="different"):
+        shots = [dict(code="A", start=0, end_exclusive=50, action="Wait."),
+                 dict(code="B", start=50, end_exclusive=100, action="Use the second handle.")]
+        check = dict(result=result, expected="Grasp once.", observed="Contact is repeated.",
+                     next_step="Hold the handle.", points=[1, 3, 9])
+        self.work["edition"] = dict(revision="v1", attempt=2, fps=25, frames=100, shots=shots,
+                                    source_digest="a"*64, bindings=[dict(id="transfer", codes=["B"], assessment=check)])
+        self.write()
+        return self.work["edition"]
+
+    def test_independent_clocks_and_earlier_feedback(self):
+        original = self.feedback()
+        self.post(original)
+        edition = self.edition()
+        self.assertNotIn("brief", self.get({})["works"][0])
+        p = self.current()
+        self.assertEqual((p["state"], p["route"], p["version"], p["prompt_delta"]), ("planned", "edit", 1, None))
+        self.assertTrue(p["events"][0]["earlier"])
+        self.assertEqual(p["key"], original["key"])
+        self.assertEqual(p["brief"]["shots"], edition["shots"][1:])
+        self.assertNotIn("source_digest", p["brief"])
+        stamp = dict(brief_key=p["brief"]["key"])
+        self.post(self.feedback(), 409)
+        self.post(self.recheck() | stamp, 409)
+        self.post(self.feedback() | stamp | dict(frame=50), 409)
+        body = self.feedback() | stamp | dict(note="New observation.")
+        self.post(body)
+        self.post(body)
+        p = self.current()
+        self.assertEqual((p["state"], p["version"]), ("feedback", 2))
+        for text in ("New observation.", "50–99", "Hold the handle.", "Use the second handle.", "Grasp once."):
+            self.assertIn(text, p["prompt_delta"])
+        for text in ("Wait.", self.plan["change"], original["note"], self.lesson["feedback"]):
+            self.assertNotIn(text, p["prompt_delta"])
+        self.post(self.recheck() | stamp)
+        self.assertEqual(self.current()["state"], "improved")
+
+    def test_older_comparisons_remain_visible_without_reusing_take_or_old_repair(self):
+        self.post(self.feedback())
+        self.post(self.recheck("inconclusive"))
+        self.edition()
+        p = self.current()
+        self.assertEqual(p["state"], "planned")
+        self.assertNotIn("new", p["candidate_ids"])
+        self.assertTrue(all(e["earlier"] for e in p["events"]))
+        self.post(self.feedback() | dict(brief_key=p["brief"]["key"]))
+        self.assertNotIn("Checked the rim", self.current()["prompt_delta"])
+
+    def test_checked_question_cannot_overrule_a_script_hold(self):
+        self.plan["review_only"] = True
+        for result in ("different", "aligned", "decision", "partial"):
+            with self.subTest(result=result):
+                self.edition(result)
+                p = self.current()
+                self.assertTrue(p["review_only"])
+                self.post(self.feedback() | dict(brief_key=p["brief"]["key"]), 409)
+        self.plan["review_only"] = False
+        for result in ("aligned", "decision", "partial"):
+            self.edition(result)
+            p = self.current()
+            self.assertTrue(p["review_only"])
+            self.post(self.feedback() | dict(brief_key=p["brief"]["key"]), 409)
+            self.post(self.feedback("inspect") | dict(brief_key=p["brief"]["key"]))
+            self.assertIsNone(self.current()["prompt_delta"])
+
+    def test_new_script_resets_current_cycle_and_rejects_outdated_writes(self):
+        ed = self.edition()
+        key = self.current()["brief"]["key"]
+        self.post(self.feedback() | dict(brief_key=key))
+        old = self.feedback() | dict(brief_key=key)
+        for obj, difference in ((ed, dict(source_digest="b"*64)), (ed, dict(attempt=3)),
+                                (ed["shots"][1], dict(action="New action.")),
+                                (ed["bindings"][0]["assessment"], dict(points=[2, 3]))):
+            with patch.dict(obj, difference):
+                self.write()
+                p = self.current()
+                self.assertNotEqual(p["brief"]["key"], key)
+                self.assertEqual((p["state"], p["prompt_delta"]), ("planned", None))
+                self.post(old, 409)
+        self.work.pop("edition")
+        self.write()
+        self.get(status=409)
+
+    def test_missing_or_malformed_script_links_fail_closed(self):
+        ed = self.edition()
+        link = ed["bindings"][0]
+        for row, difference in ((ed, dict(revision="v2")), (ed, dict(frames=101)),
+                                (ed, dict(bindings=[])), (ed, dict(bindings=[link, link])),
+                                (ed["shots"][0], dict(start=1)), (ed["shots"][1], dict(start=49)),
+                                (ed["shots"][1], dict(code="A")), (link, dict(id="other")),
+                                (link, dict(codes=["Z"])), (link, dict(codes=["B", "A"])),
+                                (link, dict(codes=["A", "A"])), (link["assessment"], dict(result="approved")),
+                                (link["assessment"], dict(points=[1, 8])), (link["assessment"], dict(points=[3, 12])),
+                                (link["assessment"], dict(points=[3, 3])), (link["assessment"], dict(points=[4, 2]))):
+            with self.subTest(difference=difference), patch.dict(row, difference):
+                self.write()
+                self.get(status=409)
+        self.write()
+        self.assertEqual(self.current()["version"], 0)
 
     def test_version_gap_or_script_hold_blocks_regeneration_without_closing_feedback(self):
         original = self.feedback()

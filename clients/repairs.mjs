@@ -17,7 +17,7 @@ export const repairQuery = z.strictObject({project:slug.optional(),work:slug.opt
 // MCP requires an object at the root. Keep the two mutually exclusive input shapes
 // together so the CLI and MCP validate the exact same fields before sending a POST.
 export const repairInput = z.strictObject({
-  ...scope, plan:slug, key, request_id:z.guid(), base_version:index.lt(100),
+  ...scope, plan:slug, key, brief_key:key.optional(), request_id:z.guid(), base_version:index.lt(100),
   kind:z.enum(['feedback','recheck']), frame:index, note,
   route:route.optional(), outcome:outcome.optional(), take_id:slug.optional(),
   take_key:key.optional(), take_frame:index.optional(), adjacent:z.boolean().optional(),
@@ -34,7 +34,18 @@ const work = z.strictObject({...scope,title:text,revision:text,clip:slug,review_
 const take = z.strictObject({id:slug,title:text,take_key:key,frames:z.int().positive(),fps:rate})
 const lesson = z.strictObject({id:slug,title:text,source:text,feedback:text,fix:text,outcome:text,
   rule:text,number:z.int().positive().nullable()})
-const eventFields = {version:z.int().positive(),frame:index,note}
+const shot = z.strictObject({
+  code:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),start:index,end_exclusive:z.int().positive(),action:note,
+})
+const assessment = z.strictObject({
+  result:z.enum(['aligned','different','partial','decision']), expected:note,
+  observed:note, next_step:note, points:z.array(index).min(1).max(16),
+})
+const brief = z.strictObject({
+  key, revision:note, attempt:z.int().positive(), fps:rate.max(1000), frames:z.int().positive(),
+  shots:z.array(shot).min(1).max(100), assessment:assessment.nullable(),
+})
+const eventFields = {version:z.int().positive(),frame:index,note,earlier:z.literal(true).optional()}
 const event = z.discriminatedUnion('kind',[
   z.strictObject({...eventFields,kind:z.literal('feedback'),route,outcome:z.null(),take_id:z.null(),
     take_frame:z.null(),adjacent:z.null(),preserved:z.null()}),
@@ -45,11 +56,24 @@ const plan = z.strictObject({
   id:slug,key,title:text,start:index,end_exclusive:z.int().positive(),marker:index,reference:slug.nullable(),
   focus:text,route,review_only:z.boolean().optional(),reason:text,preserve:text,change:text,check:text,lesson_ids:z.array(slug),
   state:z.enum(['planned','feedback','improved','regressed','inconclusive','stale']),
-  version:index,events:z.array(event).max(100),candidate_ids:z.array(slug),prompt_delta:text.nullable(),
+  version:index,events:z.array(event).max(100),candidate_ids:z.array(slug),prompt_delta:text.nullable(),brief:brief.optional(),
 })
 const listing = z.strictObject({...envelope,works:z.array(work)})
 const detail = z.strictObject({...envelope,works:z.tuple([work]),lessons:z.array(lesson),
   plans:z.array(plan),takes:z.array(take)})
+
+function validBrief(row, edit) {
+  const {revision, shots, frames, assessment} = row.brief
+  if (revision!==edit.revision || new Set(shots.map(s=>s.code)).size!==shots.length) return false
+  // Shot intervals belong to the brief. Evidence points use the independent guide clock.
+  if (shots.some((s,i)=>s.start>=s.end_exclusive || s.end_exclusive>frames ||
+      (i>0 && s.start<shots[i-1].end_exclusive))) return false
+  if (!assessment) return true
+  const {result, points} = assessment
+  return (result==='different' || row.review_only===true) &&
+    points.every((p,i)=>p<edit.frames && (i===0 || p>points[i-1])) &&
+    points.some(p=>p>=row.start && p<row.end_exclusive)
+}
 
 export function validRepairs(data, args) {
   if (!args.project) return listing.safeParse(data).success &&
@@ -64,6 +88,7 @@ export function validRepairs(data, args) {
   return data.plans.every(row=>{
     if (row.marker>row.start || row.start>=row.end_exclusive || row.end_exclusive>edit.frames ||
         new Set(row.lesson_ids).size!==row.lesson_ids.length || row.lesson_ids.some(id=>!lessons.has(id))) return false
+    if (row.brief && !validBrief(row, edit)) return false
     if (row.review_only && (row.route==='regenerate' || row.prompt_delta!==null)) return false
     const candidates = new Set(row.candidate_ids)
     if (candidates.size!==row.candidate_ids.length || row.candidate_ids.some(id=>!takes.has(id)) ||
@@ -72,6 +97,9 @@ export function validRepairs(data, args) {
     let state = 'planned'
     for (const [i,e] of row.events.entries()) {
       if (e.version!==i+1 || e.frame<row.start || e.frame>=row.end_exclusive) return false
+      // Earlier editions form one prefix. Reset feedback at its end, never the used source IDs.
+      if (e.earlier && (!row.brief || i>0 && !row.events[i-1].earlier)) return false
+      if (!e.earlier && row.events[i-1]?.earlier) state='planned'
       if (e.kind==='feedback') {
         state='feedback'
         continue
@@ -82,6 +110,10 @@ export function validRepairs(data, args) {
           (e.outcome==='improved' && (!e.adjacent || !e.preserved))) return false
       seen.add(e.take_id)
       state=e.outcome
+    }
+    if (row.events.at(-1)?.earlier) {
+      if (row.prompt_delta!==null) return false
+      state='planned'
     }
     return row.state==='stale' || row.state===state
   })

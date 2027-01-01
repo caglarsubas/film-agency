@@ -123,6 +123,27 @@ Her değişiklikte `project`, `work`, `plan` (satırın `id` değeri), `key`, `b
 
 Özel kayıt `PICTAL_LIBRARY/reviews/repair-lessons.json` konumunda, yalnız sahibi tarafından okunabilir olmalıdır. Şema [repairs.py](../backend/repairs.py) içindeki `Pack` modelidir. Her ders belirli bir kaynak kurgu ve kareye bağlanır. Karşılaştırma numarası kullanılıyorsa kayıtlı kabul, öneri ve kanıt kareleri doğrulanır. Etiketler yalnız ilgili kuralları hedef aralığa taşır. Yerel örnek için [yalıtılmış testi](../backend/tests/test_repairs.py) inceleyin. Özel dosya yoksa liste boştur.
 
+### Senaryo ve kılavuzu eşleme
+
+Yerel çalışma kaydındaki isteğe bağlı `edition`, sürümü doğrulanmış bir sahnenin anlık görüntüsüdür. Studio dışarıdan senaryo çekmez. Eşlemeyi hazırlarken Çekim Öncesi kaydının çalışma kodunu, sürümünü, başvuru numarasını ve sıralı planlarını okuma öncesi ve sonrasında karşılaştırın. Yalnız aynı başvurunun parçalarını kullanın. Her değişiklikte yeniden doğrulayın. Bu veri izin içermez.
+
+Eşlemeyi değiştirmeden önce özel dosyayı ve veritabanını yedekleyin. Atomik dosya değişimi sonrasında yerel bağlamada eski dosya kimliği görünmeye devam ederse aynı Compose projesinde `docker compose up -d --no-deps --no-build --pull never --force-recreate --wait app` ile yalnız uygulamayı yeniden bağlayın. Yeniden okumada sürümü ve plan anahtarlarını doğrulayın.
+
+- `revision` yerel çalışma sürümüyle aynı olmalıdır. `attempt` başvuru numarasıdır. `source_digest` özel kaynak özetinin SHA-256 değeridir ve API yanıtına konmaz.
+- `fps`, `frames` ve `shots` senaryonun zaman çizelgesidir. Her planın kodu, ilk karesi, hariç tutulan bitiş karesi ve kısa eylemi bulunur. Sıralama sıfırdan başlar, boşluk veya çakışma içermez.
+- `bindings` her inceleme kartını bir kez kapsar. Her eşlemenin `id` değeri kart kimliğidir. `codes` bir veya daha çok senaryo planını sırayla gösterir. Eylem başka bir kesmeye taşınabilir. Süre oranıyla kare eşlemesi yapmayın.
+- Her kartta `brief.shots` senaryo aralıklarını döndürür. İsteğe bağlı `brief.assessment.points` ise **kılavuz** kareleridir. En az biri kart içindedir. Diğerleri önceki veya sonraki harekete kanıt sağlayabilir. Komşu kareyi izlemek o karta yazma hakkı vermez.
+
+| `assessment.result` | Anlamı |
+| --- | --- |
+| `aligned` | Denetlenen özellik uyuşuyor. Diğer özellikler için kabul sayılmaz. |
+| `different` | Kılavuz ile güncel eylem farklı. Önce kurgu ve arşiv seçeneklerini denetleyin. |
+| `partial` | Görüntü eylemin yalnız bir bölümünü kanıtlıyor. |
+| `decision` | Örneğin yönetmen tercihi ile çekim tarifi farklı. Önceki kararı koruyun. |
+| `assessment=null` | Eşleme var, karşılaştırma kaydedilmemiş. |
+
+`brief` varsa kaydetmek için `key` ve `base_version` yanında güncel `brief.key` değerini **`brief_key`** alanında gönderin. Anahtar kılavuza, kaynak özetine, planlara ve değerlendirmeye bağlıdır. Eksik veya eski anahtarda HTTP 409 döner. Listeyi yenileyin. `earlier=true` olan olaylar görünür kalır. Bunların sonucu, düzeltme istemi ve yeniden inceleme yeteneği yeni sürüme aktarılmaz. Karşılaştırılmış bir dosya tekrar yeni aday olmaz. Mevcut inceleme kilidi korunur. Uyuşma, kısmi eşleşme ve yönetmen kararı bekleyen kartlarda yeni deneme önerisi de kapalıdır.
+
 ## Pilot onay listesi
 
 | Arayüz | Yerel okuma |

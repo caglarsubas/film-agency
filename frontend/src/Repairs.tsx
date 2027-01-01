@@ -15,12 +15,20 @@ type State = 'planned'|'feedback'|'stale'|Outcome
 type Lesson = {id:string; title:string; source:string; feedback:string; fix:string; outcome:string; rule:string; number:number|null}
 type Entry = {
   version:number; kind:'feedback'|'recheck'; frame:number; note:string; route:Route|null; outcome:Outcome|null
-  take_id:string|null; take_frame:number|null; adjacent:boolean|null; preserved:boolean|null
+  take_id:string|null; take_frame:number|null; adjacent:boolean|null; preserved:boolean|null; earlier?:true
+}
+type Assessment = {
+  result:'aligned'|'different'|'partial'|'decision'; expected:string; observed:string; next_step:string; points:number[]
+}
+type Brief = {
+  key:string; revision:string; attempt:number; fps:number; frames:number
+  shots:{code:string; start:number; end_exclusive:number; action:string}[]
+  assessment:Assessment|null
 }
 type Plan = {
   id:string; key:string; title:string; start:number; end_exclusive:number; marker:number; reference:string|null; candidate_ids:string[]
   focus:string; route:Route; reason:string; preserve:string; change:string; check:string
-  lesson_ids:string[]; state:State; version:number; events:Entry[]; prompt_delta:string|null; review_only?:boolean
+  lesson_ids:string[]; state:State; version:number; events:Entry[]; prompt_delta:string|null; review_only?:boolean; brief?:Brief
 }
 type Index = {version:1; allowed:false; network:false; submissions:0; works:Work[]}
 type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]}
@@ -43,6 +51,25 @@ function safeIndex(data:Index) {
     new Set(data.works.map(link)).size===data.works.length
 }
 
+const inPlan = (plan:Plan, frame:number) => frame>=plan.start && frame<plan.end_exclusive
+
+function validBrief(plan:Plan,work:Work) {
+  const b=plan.brief
+  if (b===undefined) return true
+  if (!b || typeof b.key!=='string' || !digest.test(b.key) || b.revision!==work.revision ||
+    !Number.isSafeInteger(b.attempt) || b.attempt<1 || !frameCount(b) ||
+    !Array.isArray(b.shots) || !b.shots.length || !b.shots.every((s,i)=>s &&
+      typeof s.code==='string' && /^[A-Za-z0-9_-]{1,32}$/.test(s.code) && typeof s.action==='string' && !!s.action.trim() &&
+      (!i || s.start>=b.shots[i-1].end_exclusive) && Number.isSafeInteger(s.start) &&
+      Number.isSafeInteger(s.end_exclusive) && s.start>=0 && s.start<s.end_exclusive && s.end_exclusive<=b.frames)) return false
+  if (new Set(b.shots.map(s=>s.code)).size!==b.shots.length) return false
+  const a=b.assessment
+  return a===null || (!!a && ['aligned','different','partial','decision'].includes(a.result) &&
+    (a.result==='different' || plan.review_only===true) && [a.expected,a.observed,a.next_step].every(v=>typeof v==='string' && v.trim()) &&
+    Array.isArray(a.points) && a.points.some(f=>inPlan(plan,f)) &&
+    a.points.every((f,i)=>Number.isSafeInteger(f) && f>=0 && f<work.frames && (!i || f>a.points[i-1])))
+}
+
 function validBoard(data:Board,work:Work) {
   const matches = (v:Work) => (Object.keys(work) as (keyof Work)[]).every(k=>work[k]===v[k])
   return safeIndex(data) && data.works.length===1 && matches(data.works[0]) &&
@@ -57,7 +84,7 @@ function validBoard(data:Board,work:Work) {
       Array.isArray(p.candidate_ids) && p.candidate_ids.every(id=>id!==p.reference && data.takes.some(t=>t.id===id)) &&
       Number.isSafeInteger(p.start) && Number.isSafeInteger(p.end_exclusive) &&
       p.start>=0 && p.start<p.end_exclusive && p.end_exclusive<=work.frames &&
-      Number.isSafeInteger(p.version) && p.version>=0 && routes.includes(p.route) &&
+      Number.isSafeInteger(p.version) && p.version>=0 && routes.includes(p.route) && validBrief(p,work) &&
       (p.review_only===undefined || typeof p.review_only==='boolean') &&
       !(p.review_only && (p.route==='regenerate' || p.prompt_delta!==null)) &&
       ['planned','feedback','stale',...outcomes].includes(p.state) &&
@@ -65,7 +92,9 @@ function validBoard(data:Board,work:Work) {
       (p.prompt_delta===null || typeof p.prompt_delta==='string') &&
       Array.isArray(p.lesson_ids) && p.lesson_ids.every(id=>data.lessons.some(l=>l.id===id)) &&
       Array.isArray(p.events) && p.events.length===p.version &&
+      (!p.events.at(-1)?.earlier || (p.prompt_delta===null && (p.state==='planned' || p.state==='stale'))) &&
       p.events.every((e,i)=>e && typeof e.note==='string' && e.version===i+1 && e.frame>=p.start && e.frame<p.end_exclusive &&
+        (e.earlier===undefined || (e.earlier===true && !!p.brief && (!i || p.events[i-1].earlier===true))) &&
         Number.isSafeInteger(e.frame) && (e.kind==='feedback' ? !!e.route && routes.includes(e.route)
           : e.kind==='recheck' && !!e.outcome && outcomes.includes(e.outcome) && typeof e.take_id==='string' &&
             !p.candidate_ids.includes(e.take_id) && Number.isSafeInteger(e.take_frame) &&
@@ -85,7 +114,46 @@ function useLabels() {
     alternate:t('Compare another take','Başka denemeyi karşılaştır'),
     regenerate:t('Plan a new take','Yeni deneme planla'),
   }
-  return {state,action}
+  const result:Record<Assessment['result'],string> = {
+    aligned:t('Matches script','Senaryoyla uyumlu'), different:t('Differs from script','Senaryodan farklı'),
+    partial:t('Partial match','Kısmi eşleşme'), decision:t('Decision needed','Karar bekliyor'),
+  }
+  function status(plan:Plan) {
+    if (plan.state==='stale') return state.stale
+    if (plan.brief?.assessment) return result[plan.brief.assessment.result]
+    if (plan.review_only) return t('Brief to confirm','Çekim tarifi doğrulanacak')
+    if (plan.state==='feedback' && plan.route==='inspect' && !plan.candidate_ids.length)
+      return t('Observation saved','Gözlem kaydedildi')
+    return state[plan.state]
+  }
+  return {state,action,status}
+}
+
+function CurrentBrief({brief}:{brief:Brief}) {
+  const {t} = useLanguage()
+  const a = brief.assessment
+  return <section className="mt-4 rounded-md border border-silver bg-panel p-4 sm:p-5" data-repair-brief>
+    <h3 className="row flex-wrap justify-between gap-2 text-base font-medium">
+      <span>{t('Active script','Güncel senaryo')} · {brief.revision} · {t('Attempt','Başvuru')} {brief.attempt}</span>
+      <span className="numbers text-sm text-ink/75">{brief.frames} {t('frames','kare')} · {brief.fps} fps</span>
+    </h3>
+    <p className="note mt-1 text-sm">{t('Script and guide frames use separate timelines.',
+      'Senaryo ve kılavuz kareleri ayrı zaman çizelgelerine aittir.')}</p>
+    <ul className="mt-3 space-y-2">
+      {brief.shots.map(s=><li key={s.code} className="text-sm">
+        <span className="numbers mr-2 font-medium text-accent">{s.code} · {t('Script frames','Senaryo kareleri')} {s.start}–{s.end_exclusive-1}</span>
+        {s.action}
+      </li>)}
+    </ul>
+    {a && <dl className="mt-4 grid gap-4 border-t border-silver pt-4 sm:grid-cols-2" data-assessment={a.result}>
+      {([['expected',t('Expected action','Beklenen hareket')],['observed',t('Observed in the guide','Kılavuzda görülen')],
+        ['next_step',t('Next step','Sonraki adım')]] as const).map(([field,name])=>
+        <div key={field} className={field==='next_step' ? 'border-l-2 border-accent pl-3 sm:col-span-2' : ''}>
+          <dt className={label}>{name}</dt>
+          <dd className="mt-1 leading-relaxed" lang="en">{a[field]}</dd>
+        </div>)}
+    </dl>}
+  </section>
 }
 
 function Lessons({items}:{items:Lesson[]}) {
@@ -115,9 +183,9 @@ function Lessons({items}:{items:Lesson[]}) {
 
 // The guide and the candidate can have different time bases. Each frame field
 // belongs to its own clip. Scrubbing the guide outside the shot disables saving.
-function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,disabled,ready}:{
+function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,contextOnly=false,disabled,ready}:{
   title:string;url:string;fps:number;frames:number;frame:number;choose:(n:number)=>void
-  first?:number;last?:number;disabled:boolean;ready:(n:number|null)=>void
+  first?:number;last?:number;points?:number[];contextOnly?:boolean;disabled:boolean;ready:(n:number|null)=>void
 }) {
   const {t} = useLanguage()
   const ref = useRef<HTMLVideoElement>(null)
@@ -167,6 +235,15 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,disable
       </div>
       <span className="text-ink/75">{(frame/fps).toFixed(2)} s</span>
     </div>
+    {points && <div className="numbers row mt-3 flex-wrap gap-1.5 text-sm" data-guide-points>
+      <p className="w-full text-ink/75"> {contextOnly ? t('Context only · same video','Yalnızca bağlam · aynı video') :
+        t('Inspect guide frames','Kılavuz karelerini incele')}</p>
+      {points.map(point=><button className="secondary px-3 aria-pressed:border-accent aria-pressed:bg-accent/10"
+        key={point} type="button" aria-pressed={point===frame}
+        aria-label={contextOnly ? t('Compare frame','Kareyi karşılaştır')+' '+point : undefined} disabled={disabled} onClick={()=>seek(point)}>
+        F{point}{(point<first || point>last) && ' · '+t('Context','Komşu kare')}
+      </button>)}
+    </div>}
     {(frame<first || frame>last) && <button className="mt-1 min-h-10 text-sm text-accent underline"
       type="button" disabled={disabled} onClick={()=>seek(frame<first?first:last)}>
       {t('Return to shot','Plana dön')} · {first}–{last}</button>}
@@ -178,6 +255,7 @@ function History({plan,takes}:{plan:Plan;takes:Take[]}) {
   const {action,state} = useLabels()
   return <ol className="divide-y divide-silver/70 text-sm" data-repair-history>
     {[...plan.events].reverse().map(event=><li key={event.version} className="py-3">
+      {event.earlier && <p className="mb-1 text-xs text-accent">{t('Before the current brief','Güncel çekim tarifinden önce')}</p>}
       <div className="row flex-wrap justify-between gap-2">
         <span className="font-medium">{event.kind==='feedback' ? action[event.route!] : state[event.outcome!]}</span>
         <span className="numbers text-xs text-ink/70">v{event.version} · {t('Guide frame','Kılavuz kare')} {event.frame}</span>
@@ -199,13 +277,17 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
   const {t} = useLanguage()
   const {action,state} = useLabels()
   const latest = plan.events.at(-1)
-  const feedback = plan.state==='feedback' && latest?.kind==='feedback'
+  const feedback = plan.state==='feedback' && latest?.kind==='feedback' && !latest.earlier
+  const assessment = plan.brief?.assessment
   const options=plan.candidate_ids.map(id=>takes.find(v=>v.id===id)!)
   const eligible=feedback && !!options.length
   const [recheck,review] = useState(eligible)
   const [route,setRoute] = useState<Route>(plan.review_only && plan.route==='regenerate' ? 'inspect' : plan.route)
   const compared = latest?.kind==='recheck' ? takes.find(v=>v.id===latest.take_id) : undefined
-  const [frame,seek] = useState(latest?.frame ?? plan.start)
+  const [frame,seek] = useState(latest?.frame ?? assessment?.points.find(f=>inPlan(plan,f)) ?? plan.start)
+  // Guide context is never a take and never contributes to a saved comparison.
+  const [context,setContext] = useState(()=>assessment?.points.find(f=>!inPlan(plan,f)) ??
+    assessment?.points.slice().reverse().find(f=>f!==frame) ?? 0)
   const [guideReady,showGuideFrame] = useState<number|null>(null)
   const [takeReady,showTakeFrame] = useState<number|null>(null)
   const [takeId,setTake] = useState('')
@@ -221,7 +303,7 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
   const second = recheck ? candidate : compared ?? reference
   const path = '/api/library/'+work.project+'/'+work.work+'/clips/'
   const paused = guideReady===frame && takeReady===takeFrame
-  const complete = !!note.trim() && frame>=plan.start && frame<plan.end_exclusive && plan.version<100 &&
+  const complete = !!note.trim() && inPlan(plan,frame) && plan.version<100 &&
     (recheck || !plan.review_only || route!=='regenerate') &&
     (!recheck || (eligible && candidate && takeFrame>=0 && takeFrame<candidate.frames &&
       (outcome!=='improved' || (paused && preserved && adjacent))))
@@ -237,6 +319,7 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
     event.preventDefault()
     if (!complete || disabled || failure==='changed' || plan.state==='stale') return
     const data = {project:work.project,work:work.work,plan:plan.id,key:plan.key,
+      ...(plan.brief ? {brief_key:plan.brief.key} : {}),
       base_version:plan.version,frame,note:note.trim(),...(recheck
         ? {kind:'recheck',outcome,take_id:candidate!.id,take_key:candidate!.take_key,take_frame:takeFrame,adjacent,preserved}
         : {kind:'feedback',route})}
@@ -258,9 +341,11 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
   }
   return <>
     {compared && <p className="mt-4 rounded-md bg-panel px-4 py-3 text-sm leading-relaxed">
-      <span className="mb-1 block font-medium text-accent">{state[latest!.outcome!]} · {t('Guide frame','Kılavuz kare')} {latest!.frame}
+      <span className="mb-1 block font-medium text-accent">
+        {latest!.earlier ? t('Earlier comparison','Önceki karşılaştırma') : state[latest!.outcome!]} · {t('Guide frame','Kılavuz kare')} {latest!.frame}
         {' · '}{t('Compared frame','Karşılaştırılan kare')} {latest!.take_frame}</span>
-      {latest!.note}
+      {latest!.earlier ? t('Review these frames against the current brief. The earlier result is in the history.',
+        'Bu kareleri güncel çekim tarifine göre inceleyin. Önceki sonuç inceleme geçmişindedir.') : latest!.note}
     </p>}
     {feedback && <p className="mt-4 rounded-md bg-panel px-4 py-3 text-sm leading-relaxed">
       <span className="mb-1 block font-medium text-accent">{t('Last feedback','Son geri bildirim')} · {action[latest.route!]} · {t('Frame','Kare')} {latest.frame}</span>
@@ -268,8 +353,10 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
     </p>}
     {plan.review_only && <p className="row mt-4 text-sm text-accent">
       <LockKeyIcon size={18} className="shrink-0"/>
-      {t('Confirm the active brief before planning a new take.',
-        'Yeni deneme planlamadan önce güncel çekim tarifini doğrulayın.')}</p>}
+      {assessment ? t('Script comparison only. Planning a new take is locked.',
+        'Yalnız senaryo karşılaştırması. Yeni deneme planlama kilitli.')
+        : t('Confirm the active brief before planning a new take.',
+          'Yeni deneme planlamadan önce güncel çekim tarifini doğrulayın.')}</p>}
     {!plan.review_only && plan.prompt_delta && feedback && latest.route==='regenerate' && <section data-repair-proposal className="mt-5 border-l-2 border-accent pl-4">
       <h3>{t('Correction proposal','Düzeltme önerisi')}</h3>
       <p className="my-1.5 whitespace-pre-wrap text-sm leading-relaxed">{plan.prompt_delta}</p>
@@ -283,12 +370,12 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
         {compare ? t('Compare a candidate','Aday karşılaştır') : t('Add feedback','Geri bildirim ekle')}
       </button>)}
     </div>}
-    {feedback && !eligible && <p className="note mt-4 text-sm">{t(
+    {feedback && latest.route!=='inspect' && !eligible && <p className="note mt-4 text-sm">{t(
       'No compatible candidate is available. Keep this shot open until a matching take is archived.',
       'Uygun bir aday yok. Eşleşen bir deneme arşivlenene kadar planı açık tutun.')}</p>}
     <div className="mt-5 grid items-start gap-5 sm:grid-cols-2">
       <Viewer title={t('Guide','Kılavuz')+' · '+work.clip} frame={frame} choose={seek} first={plan.start}
-        last={plan.end_exclusive-1} frames={work.frames} fps={work.fps} disabled={disabled} ready={showGuideFrame}
+        last={plan.end_exclusive-1} frames={work.frames} fps={work.fps} points={assessment?.points} disabled={disabled} ready={showGuideFrame}
         url={path+work.clip+'?version='+work.review_key}/>
       <div className="min-w-0">
         {recheck && <label className="mb-3 text-sm">{t('Candidate take','Aday deneme')}
@@ -301,7 +388,11 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
         {second ? <Viewer key={second.take_key} frame={takeFrame} choose={setTakeFrame} disabled={disabled} fps={second.fps} ready={showTakeFrame}
           title={(recheck ? t('Candidate','Aday') : compared ? t('Compared take','Karşılaştırılan deneme') : t('Reference','Referans'))+' · '+second.title}
           frames={second.frames} url={path+second.id+'?take_key='+second.take_key}/>
-          : <div className="rounded-md bg-panel px-4 py-5 text-sm">
+          : !recheck && assessment && assessment.points.length>1 ? <div data-guide-context>
+            <Viewer frame={context} choose={setContext} disabled={disabled} fps={work.fps} ready={()=>{}}
+              title={t('Compare within guide','Kılavuz içinde karşılaştır')+' · '+work.clip}
+              contextOnly points={assessment.points} frames={work.frames} url={path+work.clip+'?version='+work.review_key}/>
+          </div> : <div className="rounded-md bg-panel px-4 py-5 text-sm">
             <p className="font-medium">{recheck ? t('Compare the same action','Aynı hareketi karşılaştırın') :
               t('Guide only','Yalnız kılavuz')}</p>
             <p className="note mt-2">{recheck
@@ -368,10 +459,36 @@ function Correction({plan,work,takes,saved,reload,disabled,pending}:{
   </>
 }
 
+function GuideNotes({plan}:{plan:Plan}) {
+  const {t} = useLanguage()
+  const {action} = useLabels()
+  const notes = <>
+    <p className="note mt-2" lang="en">{plan.reason}</p>
+    <div className="mt-5 rounded-md border border-silver bg-panel p-4 sm:p-5">
+      <p className="numbers mb-4 text-sm font-medium text-accent">
+        <span lang="en">{plan.focus}</span> · {action[plan.route]}
+      </p>
+      <dl className="grid gap-x-5 gap-y-3 text-sm md:grid-cols-3">
+        {([['preserve',t('Preserve','Koru')],['change',t('Change','Değiştir')],['check',t('Verify','Doğrula')]] as const)
+          .map(([field,name])=><div key={field}><dt className={label}>{name}</dt>
+            <dd lang="en" className="mt-1.5 leading-relaxed">{plan[field]}</dd></div>)}
+      </dl>
+    </div>
+  </>
+  if (!plan.brief?.assessment) return notes
+  return <details className="mt-2 text-sm" data-prior-guide>
+    <summary className="row min-h-11 text-ink/75">
+      <CaretDownIcon className="caret shrink-0"/>
+      {t('Previous guide notes and instructions','Önceki kılavuzun notları ve talimatları')}
+    </summary>
+    {notes}
+  </details>
+}
+
 const range = (p:Plan) => p.start+'–'+(p.end_exclusive-1)
 function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>void}) {
   const {t} = useLanguage()
-  const {state,action} = useLabels()
+  const {status} = useLabels()
   const resource = useResource<Board>(endpoint+'?'+new URLSearchParams({project:work.project,work:work.work}))
   const [receipt,setReceipt] = useState<{id:string;version:number}>()
   const [saving,pending] = useState(false)
@@ -396,7 +513,10 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
             hover:bg-panel focus-visible:-outline-offset-2 aria-pressed:border-l-accent aria-pressed:bg-accent/10"
             key={plan.id} aria-pressed={current===plan} data-repair-select={plan.id} disabled={saving} onClick={()=>pick(plan.id)}>
           <span className="numbers row flex-wrap justify-between gap-1 text-xs text-ink/75">
-            <span>{range(plan)}</span><span>{state[plan.state]}</span>
+            <span>{range(plan)}</span>
+            <span className={plan.brief?.assessment ? 'row gap-1 font-medium text-accent' : ''}>
+              {plan.brief?.assessment && <NotebookIcon size={16}/>}{status(plan)}
+            </span>
           </span>
           <span className="mt-1.5 block font-medium tracking-tight" lang="en">{plan.title}</span>
         </button>)}
@@ -404,28 +524,19 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
     </aside>
     <label className="text-sm lg:hidden">{t('Review queue','İnceleme sırası')} · {data.plans.length}
       <select value={current.id} className="mt-1" onChange={e=>pick(e.target.value)} disabled={saving} data-repair-mobile>
-        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {p.title} · {state[p.state]}</option>)}
+        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {status(p)} · {p.title}</option>)}
       </select>
     </label>
-    <article key={current.key} data-repair-plan={current.id} className="min-w-0">
+    <article key={current.key+'/'+(current.brief?.key ?? '')} data-repair-plan={current.id} className="min-w-0">
       <div className="numbers row flex-wrap justify-between gap-x-5 text-sm">
-        <p className="font-medium text-accent">{work.revision} · {t('Guide frames','Kılavuz kareler')} {range(current)}</p>
-        <p className="row gap-1.5">{receipt?.id===current.id && receipt.version===current.version &&
-          <span className="row text-accent" role="status"><CheckCircleIcon/>{t('Saved','Kaydedildi')} · </span>}{state[current.state]}</p>
+        <p className="font-medium text-accent">{work.clip} · {t('Guide frames','Kılavuz kareleri')} {range(current)} · {work.fps} fps</p>
+        <p className="row gap-1.5" data-repair-status>{receipt?.id===current.id && receipt.version===current.version &&
+          <span className="row text-accent" role="status"><CheckCircleIcon/>{t('Saved','Kaydedildi')} · </span>}{status(current)}</p>
       </div>
       <h2 lang="en" className="mt-2 text-2xl leading-tight sm:text-3xl">{current.title}</h2>
-      <p className="note mt-2" lang="en">{current.reason}</p>
       {current.state==='stale' ? <Unavailable refresh={refresh}/> : <>
-        <div className="mt-5 rounded-md border border-silver bg-panel p-4 sm:p-5">
-          <p className="numbers mb-4 text-sm font-medium text-accent">
-            <span lang="en">{current.focus}</span> · {action[current.route]}
-          </p>
-          <dl className="grid gap-x-5 gap-y-3 text-sm md:grid-cols-3">
-            {([['preserve',t('Preserve','Koru')],['change',t('Change','Değiştir')],['check',t('Verify','Doğrula')]] as const)
-              .map(([field,name])=><div key={field}><dt className={label}>{name}</dt>
-                <dd lang="en" className="mt-1.5 leading-relaxed">{current[field]}</dd></div>)}
-          </dl>
-        </div>
+        {current.brief && <CurrentBrief brief={current.brief}/>}
+        <GuideNotes plan={current}/>
         <Correction plan={current} work={work} takes={data.takes} saved={saved}
           reload={refresh} disabled={saving} pending={pending}/>
       </>}

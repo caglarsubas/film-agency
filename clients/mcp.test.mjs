@@ -352,17 +352,70 @@ test('private repair lessons require an exact work and a consistent frame histor
   assert.ok(calls.slice(1).every(c=>c.url===repairPath+'?project=demo&work=s1' && c.method==='GET' && c.session))
 })
 
+test('mapped repairs keep brief and guide clocks separate and isolate previous editions',async t=>{
+  const {call,repairs}=await fixture(t)
+  const shot={code:'A_1',start:0,end_exclusive:3,action:'Enter.'}
+  const next={...shot,code:'A-2',start:3,end_exclusive:6,action:'Pause.'}
+  const assessment={result:'aligned',expected:'Wait',observed:'Waits',next_step:'Keep',points:[7,8,14,29]}
+  const brief={key:'e'.repeat(64),revision:edit.revision,attempt:2,fps:30,frames:6,shots:[shot,next],assessment}
+  const take={id:recheck.take_id,title:'Reply',take_key:recheck.take_key,frames:18,fps:24}
+  const first={version:1,kind:'feedback',frame:8,note:feedback.note,route:'regenerate',outcome:null,
+    take_id:null,take_frame:null,adjacent:null,preserved:null,earlier:true}
+  const second={version:2,kind:'recheck',frame:9,note:recheck.note,route:null,outcome:'improved',
+    take_id:take.id,take_frame:7,adjacent:true,preserved:true,earlier:true}
+  const current={version:3,kind:'feedback',frame:9,note:'Check the pause.',route:'inspect',outcome:null,
+    take_id:null,take_frame:null,adjacent:null,preserved:null}
+  const plan={id:'p1',key:feedback.key,title:'Cue',start:8,end_exclusive:15,marker:8,reference:null,
+    focus:'Beat',route:'inspect',review_only:true,reason:'Review',preserve:'Timing',change:'None',check:'Pause',
+    lesson_ids:[],candidate_ids:[],state:'planned',version:2,events:[first,second],prompt_delta:null,brief}
+  const report=patch=>({...repairIndex,lessons:[],takes:[take],plans:[{...plan,...patch}]})
+  const history=[first,second,{...first,version:3},{...first,version:4}]
+  const valid=[
+    {},{state:'stale'},{brief:{...brief,assessment:null},review_only:false},
+    ...['decision','partial','different'].map(result=>({brief:{...brief,assessment:{...assessment,result}}})),
+    {brief:{...brief,assessment:{...assessment,result:'different'}},review_only:false},
+    {events:[first,second,current],version:3,state:'feedback'},
+    {events:history,version:4},{events:[...history,{...current,version:5}],version:5,state:'feedback'},
+  ]
+  for (const patch of valid) {
+    repairs.push(report(patch))
+    assert.deepEqual(await call('repair_plans',repairScope),report(patch))
+  }
+  const invalid=[
+    {review_only:false},{state:'improved'},{candidate_ids:[take.id]},{version:0},{brief:undefined},
+    {events:[first,second,current,{...first,version:4}],version:4},
+    {events:[first,{...second,earlier:false}]},{events:[first,{...second,earlier:undefined}],state:'improved'},
+    {events:[...history,{...second,earlier:undefined,version:5}],version:5,state:'improved'},
+    {events:[first,second,current,{...second,version:4,earlier:undefined}],version:4,state:'improved'},
+    {brief:{...brief,assessment:null},review_only:false,route:'regenerate',prompt_delta:'Old proposal'},
+    ...['partial','decision'].map(result=>({brief:{...brief,assessment:{...assessment,result}},review_only:false})),
+    ...[{key:'invalid'},{attempt:0},{attempt:1.2},{fps:0},{fps:1001},{frames:0},{revision:'v0'},{shots:[]},
+      {shots:[next,shot]},{shots:[shot,{...next,code:shot.code}]},{shots:[{...shot,code:'A/B'}]},
+      {shots:[{...shot,code:'a'.repeat(33)}]},{shots:[shot,{...next,start:2}]},{shots:[{...shot,start:-1}]},
+      {shots:[{...shot,start:3}]},{shots:[{...next,end_exclusive:7}]},
+      ...[[],[7,15],[7,8,30],[8,8],[9,8],[-1,8],[8.5],Array.from({length:17},(_,i)=>i)]
+        .map(points=>({assessment:{...assessment,points}})),
+      {assessment:{...assessment,result:'approved'}},{assessment:{...assessment,url:synthetic}}]
+      .map(patch=>({brief:{...brief,...patch}})),
+  ]
+  for (const patch of invalid) {
+    repairs.push(report(patch))
+    assert.deepEqual(await call('repair_plans',repairScope,true),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+})
+
 test('repair feedback and rechecks have disjoint fields and require matching receipts',async t=>{
   const {call,calls,repairs}=await fixture(t,true)
   for (const body of [
     {...feedback,note:' '},{...feedback,note:'x'.repeat(601)},{...feedback,frame:-1},
     {...feedback,route:'submit'},{...feedback,kind:'approved'},{...feedback,request_id:'bad'},
-    {...feedback,base_version:100},{...feedback,take_id:'alt'},{...feedback,allowed:true},
+    {...feedback,base_version:100},{...feedback,take_id:'alt'},{...feedback,allowed:true},{...feedback,brief_key:'x'},
     {...recheck,route:'regenerate'},{...recheck,take_frame:1.1},{...recheck,take_key:'x'},
     {...recheck,outcome:'accepted'},{...recheck,adjacent:false},{...recheck,preserved:false},
   ]) assert.equal((await call('record_repair',body,true)).error,'INVALID_INPUT')
   assert.equal(calls.length,0)
-  for (const input of [feedback,recheck,{...recheck,request_id:randomUUID(),adjacent:false,outcome:'inconclusive'}]) {
+  for (const input of [feedback,recheck,{...feedback,request_id:randomUUID(),brief_key:'f'.repeat(64)},
+    {...recheck,request_id:randomUUID(),brief_key:'a'.repeat(64),adjacent:false,outcome:'inconclusive'}]) {
     const receipt={allowed:false,request_id:input.request_id,version:input.base_version+1}
     repairs.push(receipt,{...receipt,allowed:true},{...receipt,version:input.base_version},
       {...receipt,request_id:randomUUID()},{...receipt,private:synthetic})

@@ -435,7 +435,7 @@ test('repair CLI reads a single local work and records offline feedback or reche
     assert.equal((await run([...read,...args],port)).status,2)
   }
   assert.equal((await run(['record-repair'],port,JSON.stringify(feedback))).status,2)
-  for (const bad of [{...feedback,key:'unknown'},{...feedback,route:'send'},{...feedback,extra:true},
+  for (const bad of [{...feedback,key:'unknown'},{...feedback,brief_key:'invalid'},{...feedback,route:'send'},{...feedback,extra:true},
     {...feedback,base_version:-1},{...recheck,route:'regenerate'},{...recheck,outcome:'improved'},
     {...recheck,take_key:null},{...recheck,adjacent:'true'}]) {
     assert.equal((await post(bad)).status,2)
@@ -453,4 +453,17 @@ test('repair CLI reads a single local work and records offline feedback or reche
     ['POST',path,feedback],['POST',path,recheck]])
   const conflict=await post({...feedback,base_version:2})
   assert.deepEqual(conflict,{status:1,out:'',err:'{"allowed":false,"error":"CONFLICT"}\n'})
+  const brief={key:'d'.repeat(64),revision:'v4',attempt:2,fps:25,frames:60,
+    shots:[{code:'X_1',start:51,end_exclusive:60,action:'Wait for the line.'}],
+    assessment:{result:'aligned',expected:'Listen',observed:'Listens',next_step:'Preserve timing',points:[3,10]}}
+  detail.plans.push({id:base.plan,key:base.key,title:'Reply',start:2,end_exclusive:8,marker:2,reference:null,
+    focus:'Timing',route:'inspect',review_only:true,reason:'New brief',preserve:'Pause',change:'None',check:'Cue',
+    lesson_ids:[],candidate_ids:[],state:'planned',version:0,events:[],prompt_delta:null,brief})
+  const scoped=[...read,'--project','demo','--work','s2']
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  const mapped={...feedback,brief_key:brief.key,route:'inspect',request_id:'6a3f62e5-f6cf-463f-abe0-c886b2ac360c'}
+  assert.equal((await post(mapped)).status,0)
+  assert.deepEqual(calls.at(-1),['POST',path,mapped])
+  brief.revision='v3'
+  assert.deepEqual(await run(scoped,port),{status:1,out:'',err:'{"allowed":false,"error":"INVALID_RESPONSE"}\n'})
 })

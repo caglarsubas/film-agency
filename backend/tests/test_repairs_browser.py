@@ -94,6 +94,10 @@ class RepairBrowserTests(TestCase):
                       review_key=w["clips"][0]["review_key"], plans=[plan]) for w in target["works"]]
         works[0]["plans"].append(dict(plan, id="uncertain", title="Check the brief", start=5, end_exclusive=6,
                                       take_plan=None, route="inspect", review_only=True))
+        edition = dict(revision=target["works"][0]["revision"], attempt=2, source_digest="a"*64,
+                       fps=24, frames=8, shots=[dict(code="P01", start=0, end_exclusive=8, action="Take the cup.")],
+                       bindings=[dict(id="transfer", codes=["P01"]), dict(id="uncertain", codes=["P01"])])
+        works[0]["edition"] = edition
         pack = root / "reviews" / "repair-lessons.json"
         pack.parent.mkdir(mode=0o700)
         pack.write_text(json.dumps(dict(version=1, works=works, lessons=[lesson])))
@@ -104,6 +108,9 @@ class RepairBrowserTests(TestCase):
             page.get_by_role("link", name="Feedback & fixes").click()
             view = page.locator("[data-repair-plan=transfer]")
             expect(view).to_be_visible()
+            expect(view).to_contain_text("Guide frames 1–4 · 12 fps")
+            expect(view.locator("[data-repair-brief]")).to_contain_text("8 frames · 24 fps")
+            expect(view.locator("[data-repair-brief]")).to_contain_text("P01 · Script frames 0–7")
             expect(view.locator("video").first).to_have_js_property("videoWidth", 160)
             expect(view.locator("video").last).to_have_js_property("videoWidth", 192)
             view.locator("[data-lesson=example] summary").click()
@@ -141,6 +148,8 @@ class RepairBrowserTests(TestCase):
             expect(view.locator("[data-repair-proposal]")).to_have_count(0)
             self.assertEqual([(p["kind"], p["base_version"]) for p in posts], [("feedback", 0), ("recheck", 1)])
             self.assertEqual((posts[1]["take_id"], posts[1]["take_frame"]), ("new", 9))
+            self.assertRegex(posts[0]["brief_key"], r"^[a-f0-9]{64}$")
+            self.assertEqual(posts[1]["brief_key"], posts[0]["brief_key"])
             path = origin + f"/#repairs/{project}/{scene['id']}/"
             page.goto(path + "transfer")
             page.reload()
@@ -158,6 +167,59 @@ class RepairBrowserTests(TestCase):
             expect(page.locator("[data-repair-action] option[value=regenerate]")).to_have_count(0)
             expect(page.locator("[data-repair-history]")).to_have_count(0)
             expect(page).to_have_url(path + "uncertain")
+
+            # Replace the synthetic script between reviews. The same guide and
+            # compared take remain playable, but their earlier verdict is history.
+            self.assertEqual(snapshot(root), before)
+            edition.update(source_digest="b"*64, attempt=3)
+            edition["bindings"][1]["assessment"] = dict(
+                result="aligned", expected="Release at the rim.", observed="The fingers separate.",
+                next_step="Keep this cut.", points=[4, 5])
+            pack.write_text(json.dumps(dict(version=1, works=works, lessons=[lesson])))
+            before = snapshot(root)
+            page.reload()
+            held = page.locator("[data-repair-plan=uncertain]")
+            expect(held.locator("[data-repair-status]")).to_have_text("Senaryoyla uyumlu")
+            expect(held.locator("[data-repair-brief]")).to_contain_text("Güncel senaryo")
+            expect(held.locator("[data-assessment=aligned]")).to_contain_text("Kılavuzda görülen")
+            expect(held.locator("[data-repair-action] option[value=regenerate]")).to_have_count(0)
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            page.get_by_title("English").click()
+            expect(held.locator("[data-repair-status]")).to_have_text("Matches script")
+            for key in ("expected", "observed", "next_step"):
+                expect(held.get_by_text(edition["bindings"][1]["assessment"][key], exact=True)).to_be_visible()
+            expect(held.get_by_text(plan["change"], exact=True)).to_be_hidden()
+            held.locator("[data-prior-guide] summary").click()
+            expect(held.get_by_text(plan["reason"], exact=True)).to_be_visible()
+            expect(held.get_by_text(plan["change"], exact=True)).to_be_visible()
+            held.locator("[data-repair-note]").fill("Timing confirmed in this guide.")
+            expect(held.get_by_role("spinbutton").last).to_have_value("4")
+            held.get_by_role("button", name="Compare frame 5").click()
+            expect(held.get_by_role("spinbutton").last).to_have_value("5")
+            page.wait_for_function(
+                "fps => Math.floor(document.querySelector('[data-guide-context] video').currentTime * fps) === 5",
+                arg=guide["fps"])
+            held.get_by_role("button", name="F4 · Context").click()
+            expect(held.get_by_role("spinbutton").first).to_have_value("4")
+            expect(held.locator("button[type=submit]")).to_be_disabled()
+            held.get_by_role("button", name="F5", exact=True).click()
+            expect(held.get_by_role("spinbutton").first).to_have_value("5")
+            held.locator("button[type=submit]").click()
+            expect(held.locator("[data-repair-history]")).to_contain_text("Timing confirmed in this guide.")
+            self.assertEqual((posts[-1]["route"], posts[-1]["frame"]), ("inspect", 5))
+            self.assertNotEqual(posts[-1]["brief_key"], posts[0]["brief_key"])
+            expect(held).not_to_contain_text("No compatible candidate")
+            expect(held).not_to_contain_text("Awaiting comparison")
+            page.set_viewport_size({"width": 1200, "height": 900})
+            expect(page.locator("[data-repair-select=uncertain]")).to_contain_text("Matches script")
+            page.locator("[data-repair-select=transfer]").click()
+            expect(view.locator("[data-repair-status]")).to_have_text("To review")
+            expect(view.locator("[data-repair-history]")).to_contain_text("Before the current brief")
+            expect(view.get_by_text("Earlier comparison", exact=False)).to_be_visible()
+            expect(view.get_by_role("spinbutton").first).to_have_value("3")
+            expect(view.get_by_role("spinbutton").last).to_have_value("9")
+            expect(view.locator("video").last).to_have_js_property("videoWidth", 854)
+            expect(view.locator("[data-repair-proposal]")).to_have_count(0)
             page.goto(path + "no-match")
             expect(page.locator("[data-repair-plan]")).to_have_count(0)
             expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
