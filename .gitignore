@@ -144,6 +144,9 @@ coverage/
 **/agent-cache/
 **/review-cycle*/
 **/agent-validation*/
+**/validation-watch/
+**/*.npz
+**/*.npy
 **/action-review*/
 **/action-proof-*.json
 **/*.prediction.json

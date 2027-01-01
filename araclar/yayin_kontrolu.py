@@ -20,6 +20,7 @@ SAMPLES = [
     "Deneme_Defteri.json", "receipts/test.json", "sample-drafts.jsonl", "library/local.note",
     "collection-input/shot", "collected/view/result", "collection.json", "assignments.json",
     "agent-validation-demo/windows.json", "sample.prediction.json",
+    "validation-watch/status.json", "bank/private.npz", "sig/example.npy",
     "action-review-demo/inputs.json", "private/action-proof-example.json",
     "repair-lessons.json", "repair-coverage.json", "repair-corrections.json", "repair-agents.json", "repair-event.json", "provider-jobs.json", "Pictal History.app/Contents/Info.plist",
 ]
