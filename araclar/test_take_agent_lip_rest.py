@@ -256,3 +256,83 @@ class ResumedMotionTests(TestCase):
         _, data = timing.review(frames, 0, 20., VIEW, rows)
         self.assertEqual(data["cross_check"], "unavailable")
         self.assertNotIn("pause", data)
+
+
+class OutlineTimingTests(TestCase):
+    @staticmethod
+    def narrow():
+        mouth = np.full((56, 62, 140), 155, np.int16)
+        motion = [0]*23 + [2, 4, 6, 8, 10, 8, 6, 4, 2] + [0]*24
+        for i, change in enumerate(motion):
+            mouth[i, 31, 15+change:125-change] = 20
+        return mouth, np.full((len(mouth), 34, 34), 110, np.int16)
+
+    def test_opposing_corner_movement_survives_a_tiny_pixel_area(self):
+        mouth, anchor = self.narrow()
+        self.assertEqual(lip.lateral_end(mouth, anchor, 16, 6), 32)
+        self.assertEqual(lip.lateral_end(mouth, anchor, 31, 6), 32)
+
+    def test_clipped_single_or_translated_edges_do_not_extend_the_clock(self):
+        for mode in ("clip", "one_edge", "translate", "anchor", "late"):
+            mouth, anchor = self.narrow()
+            for i, frame in enumerate(mouth):
+                if mode == "clip":
+                    frame[31, :32] = 20
+                if mode == "one_edge":
+                    frame[31, 100:125] = 20
+                if mode == "translate":
+                    frame[:] = np.roll(mouth[0], i % 8, axis=1)
+                if mode == "anchor":
+                    anchor[i] += i % 2*20
+                if mode == "late" and i == 47:
+                    frame[31, 15:20] = frame[31, 120:125] = 155
+            with self.subTest(mode=mode):
+                self.assertEqual(lip.lateral_end(mouth, anchor, 16, 6), 16)
+
+    def test_vertical_travel_with_constant_aperture_is_not_a_reopening(self):
+        frames = sequence()
+        for i, amount in enumerate((1, 2, 3, 4, 5, 4, 3, 2, 1), 33):
+            frames[i, 240:270, 350:450] = np.roll(frames[22, 240:270, 350:450], amount, axis=0)
+        _, data = timing.review(frames, 0, 20., VIEW, detections(22, 64))
+        self.assertEqual((data["pause"], data["mouth_reason"]), ([22, 33], "resumed_position"))
+        self.assertEqual((data["closure"], data["cross_check"]), (42, "within_3"))
+
+    def test_brief_hold_does_not_become_a_confirmed_pause(self):
+        frames, rows = ResumedMotionTests.sample()
+        frames[28:35] = frames[35:42]
+        frames[35:42] = frames[22]
+        for i in range(28, 42):
+            rows[i][0]["mouth"] = .015 if i < 35 else .01
+        _, data = timing.review(frames, 0, 20., VIEW, rows)
+        self.assertEqual((data["cross_check"], data["mouth_reason"]), ("review", "short_hold"))
+        self.assertNotIn("pause", data)
+
+    def test_resolved_eye_feature_can_move_before_its_darkest_row(self):
+        eye = np.full((30, 40, 70), 182, np.int16)
+        for i, frame in enumerate(eye):
+            shift = min(10, max(0, i-12))
+            frame[20-shift:29-shift, 30:40] = 37
+            frame[24-max(0, shift-1), 30:40] = 31
+        _, position, visible = timing._rise(eye, 5)
+        self.assertEqual(timing._departure(position, visible, 19, 5), 13)
+
+    def test_paired_thin_changes_and_one_sided_specks_are_distinct(self):
+        # Each band is too small for the broad shape-change threshold.
+        # Relative to the same reference only bilateral motion should qualify.
+        reference = np.full((80, 160), 145, np.int16)
+        reference[39:43, 25:135] = 25
+        rigid = lip._similarity(reference, [reference])
+        shifted = reference.copy()
+        shifted[38, 27:41] = 25
+        self.assertFalse(lip._changing(lip._similarity(shifted, [reference]), rigid))
+        shifted[38, 119:133] = 25
+        self.assertTrue(lip._changing(lip._similarity(shifted, [reference]), rigid))
+        same = lip._similarity(shifted, [reference])
+        self.assertFalse(lip._changing(same, same))
+
+    def test_opposite_sign_translation_does_not_count_as_width(self):
+        reference = np.full((80, 160), 145, np.int16)
+        reference[36:44, 25:135] = 25
+        shifted = np.roll(reference, 1, axis=1)
+        self.assertFalse(lip._changing(lip._similarity(shifted, [reference]),
+                                       lip._similarity(reference, [reference])))

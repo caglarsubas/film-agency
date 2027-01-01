@@ -91,6 +91,8 @@ class ShapeRest:
     changing: tuple[int, ...]
     hold: int
     pause: tuple[int, int] | None = None
+    axis: str | None = None
+    short: bool = False
 
 
 def _similarity(patch, future):
@@ -107,18 +109,100 @@ def _similarity(patch, future):
     b = normalized(np.median(future, axis=0))
     if a is None or b is None:
         return None
-    edge = np.abs(a-b) > 1.5
-    return float((a*b).mean()), float(edge.mean()), float(edge.any(axis=0).mean())
+    difference = a-b
+    edge = np.abs(difference) > 1.5
+    # A width change affects only a sliver at each side. Count same-sign
+    # changes on both flanks so a single speck or translation cannot qualify.
+    flank = 2*edge.shape[1]//5
+    paired = False
+    if edge.any():
+        needed = max(3, .00035*edge.size)
+        left, right = difference[:, :flank], difference[:, -flank:]
+        paired = any(min((sign*left > 1.5).sum(), (sign*right > 1.5).sum()) >= needed for sign in (-1, 1))
+    return float((a*b).mean()), float(edge.mean()), float(edge.any(axis=0).mean()), paired
 
 
 def _changing(lips, face):
-    correlation, area, width = lips
-    rigid, noise, _ = face
+    correlation, area, width, paired = lips
+    rigid, noise, _, _ = face
     # Compare against a fixed facial detail so global movement cannot establish a lip event.
-    return (correlation < .90 and rigid-correlation > .07) or (width >= .20 and area-noise >= .005)
+    return ((correlation < .90 and rigid-correlation > .07)
+            or (width >= .20 and area-noise >= .005)
+            or (paired and width >= .10 and area-noise >= .001 and rigid-correlation > .002))
 
 
-def _previous_pause(samples, frame, hold):
+def _contour(mouth):
+    """Bounded central dark band. Its two ends and height can move independently."""
+    import numpy as np
+
+    _, h, w = mouth.shape
+    low, high = np.percentile(mouth, [.25, 80], axis=(1, 2))
+    if np.any(high-low < 40):
+        return None
+    dark = mouth <= (low+.17*(high-low))[:, None, None]
+    columns = dark.any(axis=1)
+    left = columns.argmax(axis=1)
+    right = w-1-columns[:, ::-1].argmax(axis=1)
+    width = right-left+1
+    if not ((left > 0) & (right < w-1) & (left < .4*w) & (right > .6*w)
+            & (columns.sum(axis=1) >= .95*width)).all():
+        return None
+    core = dark[:, :, 2*w//5:3*w//5]
+    if not core.any(axis=1).all() or core[:, (0, -1)].any():
+        return None
+    top = np.median(core.argmax(axis=1), axis=1)
+    bottom = h-1-np.median(core[:, ::-1].argmax(axis=1), axis=1)
+    return np.column_stack([left, right, top, bottom])
+
+
+def lateral_end(mouth, anchor, offset, hold):
+    """Opposing corner steps may change too little area for the broad motion check."""
+    import numpy as np
+
+    start = max(0, offset-hold)
+    outline = _contour(mouth[start:])
+    if outline is None:
+        return offset
+    steps = np.diff(outline[:, :2], axis=0)
+    moves = np.flatnonzero(steps[:, 0]*steps[:, 1] < 0)
+    if len(moves) < 3:
+        return offset
+    end = int(moves[-1])+1
+    if start+end <= offset or len(outline)-end <= hold:
+        return offset
+    # Require coordinated travel into a stable width. A last isolated
+    # contraction, single noisy corner or common camera shift is insufficient.
+    a = max(0, end-hold)
+    travel = outline[end, :2]-outline[a:end, :2]
+    if (moves[-3] < a or np.ptp(outline[end:, :2], axis=0).max() > 1
+            or not (travel[:, 0]*travel[:, 1] <= -9).any()):
+        return offset
+    face = anchor[start+a:start+end+1]
+    if np.abs(np.diff(face, axis=0)).mean(axis=(1, 2)).max() > 5:
+        return offset
+    return start+end
+
+
+def _return_axis(samples, start, resume, frame, hold):
+    """Corroborate lateral or vertical motion even when the aperture stays narrow."""
+    import numpy as np
+
+    trace = _contour(np.stack([mouth for mouth, _ in samples[start:frame+hold]]))
+    if trace is None:
+        return None
+    before, move, after = np.split(trace, [resume-start, frame-start])
+    baseline = np.median(before, axis=0)
+    for axis, pair, sign in (("width", slice(0, 2), -1), ("position", slice(2, 4), 1)):
+        if max(np.abs(window[:, pair]-baseline[pair]).max() for window in (before, after)) > 1:
+            continue
+        delta = move[:, pair]-baseline[pair]
+        shifted = (np.abs(delta).min(axis=1) >= 3) & (delta[:, 0]*delta[:, 1]*sign > 0)
+        if np.count_nonzero(shifted) >= max(2, hold//2):
+            return axis
+    return None
+
+
+def _previous_pause(samples, frame, hold, fps):
     """Locate a prior hold of the final shape, separated by a visible excursion."""
     import numpy as np
 
@@ -133,14 +217,14 @@ def _previous_pause(samples, frame, hold):
         if face is None or edge is None or face[0] < .95:
             break
         if _changing(edge, face):
-            if start != resume:
+            if resume-start-1 > .15*fps:
                 break
             start = resume = i
         elif edge[0] >= .95 and face[0]-edge[0] <= .01:
             start = i
         else:
             break
-    if resume-start >= hold and frame-resume >= max(2, hold//2):
+    if resume-start-1 > .15*fps and frame-resume >= max(2, hold//2):
         return start, resume
     return None
 
@@ -193,7 +277,10 @@ def estimate(frames, fps, view, align):
         return None
     for frame in range(start, min(start+hold, len(samples)-hold+1)):
         if stable(samples[frame:frame+hold], strict=True):
-            return ShapeRest(frame, tuple(changes), hold, _previous_pause(samples, frame, hold))
+            pause = _previous_pause(samples, frame, hold, fps)
+            axis = _return_axis(samples, *pause, frame, hold) if pause else None
+            short = pause is not None and pause[1]-pause[0]-1 < .40*fps
+            return ShapeRest(frame, tuple(changes), hold, pause, axis, short)
     return None
 
 
@@ -240,10 +327,15 @@ def reconcile(closure, aperture, shape, track=()):
         # through the interval. Do not bridge a long pause to a later expression.
         active = [i for i in shape.changing if i >= aperture]
         times = [aperture-1, *active, shape.changing[-1]+1]
-        if shape.pause and shape.pause[1]-max(aperture, shape.pause[0]) >= shape.hold:
+        if shape.pause and shape.pause[0] >= aperture:
             reason = "separate_movements"
-            if _reopening(track, shape):
+            if shape.short:
+                reason = "short_hold"
+            elif _reopening(track, shape):
                 status, reason = "within_3", "resumed_motion"
+            elif shape.axis:
+                status, reason = "within_3", "resumed_"+shape.axis
+            if status == "within_3":
                 info["pause"] = list(shape.pause)
         elif len(active) < 2 or any(b-a > shape.hold for a, b in zip(times, times[1:])):
             reason = "separate_movements"

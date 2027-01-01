@@ -60,6 +60,9 @@ def _timing_summary(trial):
     messages = {
         "motion_after_narrowing": "Motion continued after narrowing",
         "resumed_motion": "Reopening confirmed",
+        "resumed_width": "Lip width changed after rest",
+        "resumed_position": "Lip position changed after rest",
+        "short_hold": "Review · brief hold between movements",
         "aligned": "Motion and rest within 3 frames",
         "held_open": "Review · mouth remains open",
         "slight_opening": "Review · possible small opening",

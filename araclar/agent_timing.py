@@ -98,11 +98,16 @@ def _rise(eye, hold):
     row = profile.argmin(axis=1)+1
     baseline = np.median(row[:hold])
     visible = np.ptp(profile, axis=1) >= 12
-    if baseline < .15*h or baseline > .85*h:
-        row = _compact_feature(eye, hold)
-        if row is None:
-            return None
-        baseline = np.median(row[:hold])
+    compact = _compact_feature(eye, hold)
+    border = baseline < .15*h or baseline > .85*h
+    if border and compact is None:
+        return None
+    # Texture can leave the darkest row unchanged on the first pixel of
+    # travel. Prefer the center of a consistently isolated moving feature.
+    if compact is not None:
+        center = np.median(compact[:hold])
+        if border or (abs(center-baseline) <= 2 and np.ptp(compact) >= max(3, .16*h)):
+            row, baseline = compact, center
     if not .3*h <= baseline <= .8*h or np.ptp(row[:hold]) > 3 or not visible[:hold].all():
         return None
     return (baseline-row >= max(3, .16*h)) & visible, row, visible
@@ -191,7 +196,7 @@ def _mouth_endpoint(mouth, anchor, fps, hold):
     # entire shot before deciding which change is followed by final rest.
     if offset is None or len(mouth)-1-offset < hold or _held_open(mouth, offset, hold):
         return None
-    return offset
+    return agent_lip_rest.lateral_end(mouth, anchor, offset, hold)
 
 
 def _timing(frames, fps, spec):
@@ -292,7 +297,7 @@ def review(frames, start, fps, spec, rows):
             data.update(cross_check="review", mouth_reason="delay_boundary")
     if "pause" in data:
         first, resume = data["pause"] = [start+i for i in data["pause"]]
-        note += (f" Resting shape at F{first}–{resume-1}. Reopening from F{resume}. "
+        note += (f" Resting shape at F{first}–{resume-1}. Motion resumes at F{resume}. "
                  "Timing uses the last movement.")
     state = signal.state
     if data["cross_check"] == "review":

@@ -1,11 +1,14 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-01T21:46:20+08:00
+Son güncelleme • 2027-01-01T21:53:49+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Dudak kenarı ve göz hareketi](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) iki yandaki ince değişimleri ve kararlı göz ayrıntısını izliyor. İkinci kör seride 36 belirgin tepkiden 33'ü doğru çıktı, üçünde yatay hareketin sonu ikinci ölçümde kaçtı. Düzeltmeden sonra 255 eski sayısal örnek tekrar sınandı. 91 gecikme ve 90 zamanında tepki doğru sınıflandı, birinde karar verilmedi. 73 belirsiz açıklık incelemede kaldı.
+- Son bağımsız seride önceki sürümle aynı 32 örnek karşılaştırıldı. Yanlış gecikme uyarısı yediden sıfıra indi. 14 gecikmeden 12'si ve 14 zamanında tepkiden 10'u doğru bulundu. Dört belirsiz açıklıkta karar verilmedi. Altı çekim zamanlaması belirsiz kaldı. Beşinde iki piksellik yatay değişim kaçtı, birinde gözler erken yükseldi. Doğru 22 sonucun 15'i ek inceleme gerektirmedi. İki kesintisiz hareket yanlışlıkla kısa duraklama incelemesine girdi. Bu seri gerçek görüntü başarısını ölçmez. Yeni ayrık çekim bekleniyor.
+- 798 kural kontrolü ve 769 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 481 uygulama ve tarayıcı, 227 arşiv ve süreklilik). API, CLI ve MCP 40 planda eşleşti. Yerel izleyici güncellendi. Dört değişiklik dört tarama başlattı. İki yerel rapor dar ve geniş ekranda doğrulandı. Veriler Mac’te, son onay yönetmende. Canlı üretim, gönderim ve harcama yok.
 - [Duraklama sonrası hareket](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) için ilk iki inceleme çözüldü. Bağımsız piksel ölçümü ve aralığın yeniden açılıp kapandığını gösteren yüz ölçümü ilkinde iki karelik örtüşme, ikincisinde 23 karelik gecikme gösterdi. 171 eski sayısal örnek tekrar sınandı. İlk yeni kör seride 16 gecikmeden 14'ü, 16 zamanında tepkiden 11'i saptandı. Sekiz belirsiz açıklığın tamamı incelemede kaldı. Yanlış uyarı yok. Yatay dudak hareketinde altı erken bitiş ve bir erken göz hareketi ayrıca inceleniyor. Üç yapımda yeni ayrık gerçek çekim yok. Arşiv ve süreklilik için 220 test geçti. Üçlü çevrimdışı provada üç sonuç da eşlendi, tekrar doğrulandı ve canlı kuyruk kapalı kaldı. Son onay yönetmende. Gönderim ve harcama yok.
 - [Hafif aralık kalan dudaklar](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) için son aralık aynı çekimdeki daha dar bir aralıkla karşılaştırılıyor. Önceki üç yanlış uyarı artık iki aralığın kareleriyle incelemeye gidiyor. 139 eski sayısal örneğin tekrarında 98 belirgin tepki ve 41 belirsiz sonuç doğru ayrıldı. Eski gerçek çekimde gecikme işareti korundu.
 - Önceden ayrılmış, önceki örneklerle ortak karesi olmayan 32 yeni sayısal örnekte bağımsız değerlendirme yapıldı. Önceki sürüm 12 hafif açıklığın onuna gecikme, ikisine zamanında tepki demişti. Güncel sürüm bunların ve dört daha belirgin açıklığın tamamında karar vermedi. Sekiz gecikme ve sekiz zamanında tepki doğru karelerde saptandı. İkisinde ayrıca zamanlama incelemesi istendi. Üç yapımın arşivinde yeni ayrık çekim bulunmadı. Gerçek görüntüde bağımsız doğrulama bekliyor.
@@ -543,6 +546,8 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 - QC ayrı çalışır. Bayt sayısı, özet, MP4 biçimi, çözünürlük ve kapsam doğrulanır. Kimliği doğrulanmış bir kaynak bağlantısı olmadan panel için kayıt oluşmaz. Kalite kararı ve teslim ayrıdır.
 
 ## Teknik engeller ve sonraki adım
+
+**Üretim döngüsü** · Yerel prova sonuçları üç rotada da doğrulandı. Canlı gönderim işçisi henüz yok. Öncelik, aynı kuyrukta izinli tek bir isteği gönderecek, gerçek iş kimliğini, maliyeti ve sonucu doğrulayacak, belirsiz yanıtta tekrar göndermeden duracak işçiyi çevrimdışı sınamak. Güncel yerel listede üç rotanın erişim ve fiyat kanıtları doğrulanamıyor. Pilot insan incelemesi bekliyor. Çekim izni doğrulanmadı. Harcama sınırı sıfır. Geliştirme için yeni yönetmen kararı gerekmiyor. Gerçek çekim ve ücretli tekrarlar için güncel işlem yetkisi gerekli.
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 
