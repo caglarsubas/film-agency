@@ -302,6 +302,49 @@ Yeni çekim sınamasında `--exclude` ile önceki kaynakların SHA-256 dizisini 
 
 Kısa denetim hedefini özgün istem ve geçerli sahne sürümüyle karşılaştırın. Görüntüyü izleyen bağımsız değerlendiriciye ilk oylamayı, proje geçmişini ve önceki kararı göstermeyin. Girdi metni yanlışsa özgün gözlemi saklayın ve ilgili ölçütü gerekçesiyle kapsam dışında tutun. Aynı çekimde başka bir ölçütün kusuru görünüyorsa o bulguyu koruyun. Tüm çekim, tekil kusur, yanıt verilmeyen kontrol ve aynı kaynaktan ayrılan ek aralık için paydaları karıştırmayın.
 
+### Yeni çekimlerin otomatik sınanması
+
+[Yerel izleyici](../araclar/agent_watch.py) Mac'teki sonuç dizinini okur. Sağlayıcıya bağlanmaz, indirme yapmaz ve üretim başlatmaz. Arşive aktarma ayrı çalışır. Sonuçlar proje veritabanına veya onay listesine yazılmaz.
+
+1. [Dinleyici](../araclar/agent_watch_events.py) kullanıcı oturumunda başlar. Arşiv makbuzları, sonuç görünümü, özel bölge ve etiket dizinleri değişince kısa bir beklemeden sonra yeniden tarar. Değişiklik gelmese de 900 saniye sonra kontrol eder. Mac uyurken çalışması beklenmez. Dizin değişikliği için dosyayı geçici bir addan atomik olarak taşıyın. Aynı dosyaya yazılan güncellemeler bir sonraki taramaya kalabilir.
+2. Yerel makbuz sonuç diziniyle eşleşmelidir. Salt günlük makbuz, birden çok plan veya çekim, uyuşmazlık, önceki inceleme, kurgu kaynağı, ses denemesi veya eksik istem özeti yeni ölçüme giremez. Aynı dosya özeti, iş veya aynı istemden kardeş üretim bağımsız sayılmaz. Kapsam yapım, çalışma ve planla belirlenir. Çalışması olmayan eski prova yalnız aynı kapsamdaki kuralla eşleşir.
+3. Kaynağın tamamı doğrulanır. [Görüntü denetimi](../araclar/agent_novelty.py) özgün ve aynalanmış kareleri hem önceki arşivle hem de kaydedilmiş denemelerle karşılaştırır. Örtüşme veya yetersiz görsel ayrım varsa bağımsız ölçüm yapılmaz. Ağır kırpma veya baştan çizilmiş türevler kaçabilir. Bağımsız kaynak geçmişi ayrıca korunmalıdır.
+4. [Ölçüm](../araclar/agent_watch_cases.py) önceden belirlenmiş yakın plan veya nesne yaklaşmasıyla sınırlıdır. Başlangıç yerleşimi korunmuşsa işaretler yeni ilk kareye aktarılır. Belirsiz eşleşme incelemeye ayrılır. Yeni çekimlerde yalnız 4–600 karelik tam kaynaklar alınır. Daha uzun çekimden kesit çıkarıp bağımsız örnek üretmeyin.
+5. Tahmin, kaynak, iş, hız, aralık, yerleşim, kod özeti ve kaynak imzası birlikte yerel SQLite defterine kaydedilir. Tahmin kaydı sabitlenmeden etiket açılmaz. Eşleşme değişirse önceki tahminle puan verilmez. İkinci ölçümde Mac'in yüz işaretlerinden düşük dudak açıklığına geçiş aranır. Üç kareyi aşan fark inceleme nedenidir. Bu ölçüm son hareketi veya sözcük zamanını tek başına kanıtlamaz.
+6. Bağımsız gözlem gelince aynı tahminle otomatik karşılaştırılır. Etiketsiz sonuç başarı sayılmaz. Belirsiz etiketler, değişen etiketler ve çelişkiler doğrulanmış sonuç toplamından çıkarılır. İşaret, çekimserlik, kaçırma ve yanlış uyarı ayrıdır. Zaman farkı ölçüm eksi başvuru karesidir. Tam isabet, üç kare içinde kalma, daha büyük sapma ve ölçüm yokluğu ayrı tutulur. Son karar her zaman yönetmendedir.
+
+#### Özel çalışma dizini
+
+`$ROOT` Studio verilerini barındıran mutlak yerel dizindir. Yönetici bir kez `validation-watch/` altında yalnız hesap sahibine açık (0700) bir dizin, `labels/`, `scopes/`, `policy.json` ve başvuru dizilerini hazırlar. Medya ve bu dosyaların hiçbiri Git'e girmez.
+
+- `policy.json` içindeki `banks` her yerel ad için `<ad>.npz` dosyasının SHA-256 değerini taşır. Dosyada `features` her kaynağın tüm karelerinin 18×32 gri ton özetlerini sırayla içerir (N×576 float32). `ends` her kaynağın hariç bitiş indislerini tutar (int64). `sources`, `jobs` ve `prompts` önceki tüm dosya, iş ve istem özetlerini kapsar. `templates` her biri korumalı başvuruya bağlı `Rule` kayıtlarıdır. İlk arşiv kapsanmıyorsa kurulum durur. Defter kaybolursa kurulu hizmet yeni defter açmaz.
+- `scopes/<sha256>.json` bir ilk kareyi elle işaretlemek için isteğe bağlıdır. `project, work, plan, sha256, view` alanlarını kullanın. `view` yukarıdaki `timing` veya `approach` biçimindedir. Bir tahmini gördükten sonra aynı örneği başka bölgelerle tekrar puanlamayın.
+- `labels/<sha256>.json` içinde `sha256, job_key, kind, independent, expected` gerekir. Tahmine bakmadan yapılan incelemede `independent=true` belirtilir. Bu bir gözlemci beyanıdır. Zaman için `delayed` veya `on_time` yanında sıfırdan başlayan `closure` ve `rise` kareleri gerekir. Yarım saniye ve üstü gecikmedir. Yaklaşma için `absent` veya `normal` seçilir. Karar verilemiyorsa her iki ölçümde de `unclear` seçin ve kare alanlarını boş bırakın. Etiket hiçbir yetki vermez.
+- `Status.html` yerel özet, `status.json` makinece okunabilir rapor, `ledger.sqlite` asıl geçmiş kaydıdır. Arşiv dizini, etiketler, bölge ve defter yalnız bu Mac'te tutulur. Son tarama zamanı eskiyse dinleyiciyi ve tek tarama komutunu kontrol edin.
+
+#### Mac hizmeti
+
+Hazır Python ortamında NumPy ve uygulama bağımlılıkları, yerel FFmpeg ve ffprobe gerekir. İlk kurulumda doğrulanmış özel ilke özetini `PIN` olarak kullanın. `--initialize` yalnız boş kurulum içindir. Kurulu defterde bu seçeneği kullanmayın.
+
+```sh
+.venv/bin/python -B -m araclar.agent_watch --root "$ROOT" --pin "$PIN" --initialize
+.venv/bin/python -B -m araclar.agent_watch --root "$ROOT" --pin "$PIN"
+```
+
+[Kurulum aracı](../araclar/agent_watch_service.py) yalnız gerekli kodu ve kurulu bağımlılıkları özel çalışma dizinine kopyalar. Kayıtlı ilkeyle bir tarama yapar ve hizmet tanımının yolunu döndürür. `PYTHON` Mac'teki uyumlu bağımsız Python yorumlayıcısının mutlak yoludur. Kod güncellenince aynı arşiv ve defterle yeni sürümü hazırlayın. Yalnız bu hizmetin önceden oluşturulmuş tanımını değiştirin.
+
+```sh
+NAME=com.pictal.studio.validation
+DOMAIN="gui/$(id -u)"
+FILE="$HOME/Library/LaunchAgents/$NAME.plist"
+BUNDLE=$(.venv/bin/python -B -m araclar.agent_watch_service --root "$ROOT" --python "$PYTHON")
+plutil -lint "$BUNDLE"
+test ! -e "$FILE" && install -m 600 "$BUNDLE" "$FILE" && launchctl bootstrap "$DOMAIN" "$FILE"
+launchctl print "$DOMAIN/$NAME"
+```
+
+Durdurmak için `launchctl bootout "$DOMAIN/$NAME"` kullanın. Sonraki oturumda da çalışmaması için yalnız ilgili plist dosyasını LaunchAgents dışına taşıyın. Defteri ve başvuru dosyalarını saklayın.
+
 ## Pilot onay listesi
 
 | Arayüz | Yerel okuma |
