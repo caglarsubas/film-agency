@@ -31,7 +31,8 @@ class OfflineAgents(TestCase):
         self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("unexpected network")))
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.plan = dict(id="transfer", state="planned", start=2, end_exclusive=5,
-                         correction=dict(key="a"*64, mode="study", probe="Lift the cup.", shot="T"),
+                         correction=dict(key="a"*64, mode="study", probe="Lift the cup.", shot="T",
+                                         checks=[dict(owner=owner, test="Check "+owner) for owner in repair_agents.MODELS]),
                          review_only=False, lesson_ids=["hand"],
                          brief=dict(fps=24., shots=[dict(code="T", start=0, end_exclusive=48)]))
         self.edit = dict(project="demo", work="main", clip="edit", review_key="b"*64, frames=20, fps=20.)
@@ -163,7 +164,8 @@ class OfflineAgents(TestCase):
         self.assertFalse(data["allowed"])
         self.assertTrue(data["requires_director"])
         self.assertIn("shared contact", data["revision"])
-        self.assertNotIn("Untrusted", data["revision"])
+        self.assertNotIn("Untrusted", str(data))
+        self.assertEqual(data["rounds"][0]["critics"][1]["fix"], "Check continuity")
         self.assertNotIn("Private", data["revision"])
         self.assertEqual(len(data["variants"]), 3)
         for patch_ in (dict(clip="other"), dict(samples=[1, 3]), dict(peak=10), dict(allowed=True),

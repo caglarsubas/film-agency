@@ -172,6 +172,8 @@ function validAgentReview(row, edit) {
   const {key,mode,probe,shot} = row.correction
   if (correction_key!==key || (route==='director')!==(mode==='decision') ||
       (route==='protect')!==(mode==='preserve')) return false
+  if (rounds.some(r=>r.critics.some(c=>!row.correction.checks.some(check=>
+    check.owner===c.role && check.test===c.fix)))) return false
   const [guide,challenge,alternate] = rounds
   if (guide.kind!=='guide' || challenge.kind!=='challenge' || guide.clip!==edit.clip || challenge.clip!==edit.clip ||
       guide.start>=row.end_exclusive || guide.end_exclusive<=row.start || guide.end_exclusive>edit.frames ||

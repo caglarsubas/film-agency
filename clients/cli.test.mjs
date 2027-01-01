@@ -499,9 +499,9 @@ test('repair CLI reads a single local work and records offline feedback or reche
   const round=(kind,samples)=>({kind,clip:'cut',start:2,end_exclusive:8,samples,
     critics:[
       {role:'direction',model:'qwen3-vl:8b-instruct',verdict:'uncertain',frame:samples[0],
-        observation:'Cue unclear.',fix:'Confirm cue.'},
+        observation:'Cue unclear.',fix:correction.checks.find(c=>c.owner==='direction').test},
       {role:'continuity',model:'gemma3:4b',verdict:'consistent',frame:samples[1],
-        observation:'Gaze steady.',fix:'Preserve gaze.'},
+        observation:'Gaze steady.',fix:correction.checks.find(c=>c.owner==='continuity').test},
     ],sound:'Check dialogue.',light:'Check exposure.',red_cue:null,editing:'Pause visible.',qc:'Check joins.'})
   const review={key:'1'.repeat(64),correction_key:correction.key,route:'inspect',reason:'Confirm timing.',
     rounds:[round('guide',[2,5]),round('challenge',[3,6])],revision:null,variants:[],

@@ -38,7 +38,7 @@ export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefin
         !Array.isArray(r.critics) || r.critics.length!==2 || !r.critics.every((v,j)=>v &&
           v.role===(j===0 ? 'direction' : 'continuity') && v.model===roles[v.role] &&
           ['issue','consistent','uncertain'].includes(v.verdict) && r.samples.includes(v.frame) &&
-          note(v.observation) && note(v.fix))) return false
+          note(v.observation) && note(v.fix) && c.checks.some(check=>check.owner===v.role && check.test===v.fix))) return false
     if (r.kind==='alternate') return plan.coverage?.some(item=>item.id===r.clip && item.shot===c.shot &&
       item.use!=='exclude' && r.start===item.start && r.end_exclusive===item.end_exclusive)
     return r.clip===work.clip && r.start>=0 && r.end_exclusive<=work.frames && r.start<plan.end_exclusive &&
@@ -120,7 +120,10 @@ export function AgentReviewPanel({item,evidence,children}:{
             </h4>
             <p className="note mt-1 text-xs">{v.model}</p>
             <p className="mt-2 leading-relaxed" lang="en">{v.observation}</p>
-            <p className="mt-2 border-l-2 border-accent pl-3 leading-relaxed" lang="en">{v.fix}</p>
+            <p className="mt-2 border-l-2 border-accent pl-3 leading-relaxed" >
+              <span className="note block text-xs">{t('Shot check','Plan denetimi')}</span>
+              <span lang="en">{v.fix}</span>
+            </p>
           </section>)}
         </div>
       </div>

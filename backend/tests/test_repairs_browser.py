@@ -316,9 +316,9 @@ class RepairBrowserTests(TestCase):
             revision = "Keep the grip until the cup reaches the second hand."
             critics = [
                 dict(role="direction", model="qwen3-vl:8b-instruct", verdict="issue", frame=1,
-                     observation="Early release.", fix="Hold the rim."),
+                     observation="Early release.", fix="Check action"),
                 dict(role="continuity", model="gemma3:4b", verdict="uncertain", frame=4,
-                     observation="Hand out of frame.", fix="Check the next frame."),
+                     observation="Hand out of frame.", fix="Check continuity"),
             ]
             first = dict(kind="guide", clip=cut["id"], start=1, end_exclusive=5, samples=[1, 4],
                          sound="No audio track.", light="Red cue at F3.", red_cue=3,
@@ -348,6 +348,7 @@ class RepairBrowserTests(TestCase):
             agent.locator("[data-agent-toggle]").click()
             expect(agent).to_contain_text("Final approval stays with you")
             expect(agent.locator("[data-agent-critic]")).to_have_count(2)
+            expect(agent.locator("[data-agent-critic=continuity]")).to_contain_text("Check continuity")
             expect(agent.locator("[data-agent-disagree]")).to_be_visible()
             expect(agent.locator("[data-agent-check=sound]")).to_contain_text("Voice & sound")
             expect(agent.locator("[data-agent-check=light]")).to_contain_text("Red cue at F3.")

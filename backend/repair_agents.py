@@ -57,7 +57,7 @@ class Round(library.Record):
             raise ValueError
         return self
 
-    def public(self, source, brief, shot):
+    def public(self, source, brief, shot, checks):
         if ((self.before is None) != (self.start == 0)
                 or (self.after is None) != (self.end_exclusive == source["frames"])):
             raise ValueError
@@ -73,6 +73,9 @@ class Round(library.Record):
         output = self.model_dump(exclude={"peak", "delta", "before", "after", "cadence"})
         for result, critic in zip(output["critics"], self.critics, strict=True):
             result["verdict"] = critic.assessment
+            # Model suggestions can contradict the intended action even when the model
+            # describes an object correctly. Only expose the pinned role-specific test.
+            result["fix"] = next(c["test"] for c in checks if c["owner"] == critic.role)
         return dict(output, editing=editing, qc=qc)
 
 
@@ -103,7 +106,7 @@ class Card(library.Record):
                     or source["end_exclusive"] != alt.end_exclusive):
                 raise ValueError
             sources.append(source)
-        return [r.public(s, brief, shot) for r, s in zip(self.rounds, sources, strict=True)]
+        return [r.public(s, brief, shot, direction["checks"]) for r, s in zip(self.rounds, sources, strict=True)]
 
 
 class Scene(library.Record):

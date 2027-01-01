@@ -512,9 +512,9 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   const round=(kind,samples,clip=edit.clip,start=5,end_exclusive=9)=>({kind,clip,start,end_exclusive,samples,
     critics:[
       {role:'direction',model:'qwen3-vl:8b-instruct',verdict:'issue',frame:samples[0],
-        observation:'Grip slips.',fix:'Keep the fingers still.'},
+        observation:'Grip slips.',fix:study.checks.find(c=>c.owner==='direction').test},
       {role:'continuity',model:'gemma3:4b',verdict:'uncertain',frame:samples[1],
-        observation:'Handle obscured.',fix:'Check the reverse.'},
+        observation:'Handle obscured.',fix:study.checks.find(c=>c.owner==='continuity').test},
     ],sound:'Check dialogue.',light:'Check exposure.',red_cue:null,editing:'Pace matches.',qc:'Check both joins.'})
   const guide=round('guide',[5,7])
   const challenge=round('challenge',[6,8])
@@ -550,7 +550,7 @@ test('agent reviews keep local evidence, revisions and director authority bound 
       ...[{clip:'unknown'},{samples:[5]},{samples:[7,5]},{samples:[5,5,7]},{samples:[4,5,7]},{samples:[5,7,9]},
         {editing:''},{sound:''},{light:' '},{red_cue:-1},{red_cue:9999},{qc:' '},{url:synthetic},{critics:[director]},{critics:[continuity,director]},
         {critics:[director,director]},{critics:[director,continuity,continuity]},
-        ...[{model:continuity.model},{role:'qc'},{verdict:'approved'},{frame:6},{observation:' '},{fix:undefined},{raw:synthetic}]
+        ...[{model:continuity.model},{role:'qc'},{verdict:'approved'},{frame:6},{observation:' '},{fix:undefined},{fix:'Contradict the script.'},{raw:synthetic}]
           .map(change=>({critics:[{...director,...change},continuity]})),
       ].map(change=>({rounds:[{...guide,...change},challenge]})),
     ].map(change=>inspect(change)),
