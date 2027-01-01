@@ -1,5 +1,7 @@
 # İlk taslak pilotu
 
+[Gönderim, inceleme ve düzeltme işçisi](SUBMISSION_WORKER.md) üç rotayı çevrimdışı sınar. Panel önizlemesi işçiyi tetiklemez.
+
 ## Tek plan, üç bağımsız deneme
 
 Aynı beş saniyelik İngilizce istem 480p ve 16:9 için üç ayrı gövdeye dönüştürülür. Yalnızca metin kullanılır. Dışarıdan dosya, kullanıcı istemi, anahtar veya adres kabul edilmez. Provanın kendi sentetik yapım ve bölüm kaydı vardır. Çalışma `D01-S04`, başvuru 2, plan `PILOT480`. Hesap başına kapasite doğrulanmadığından her sağlayıcı için en fazla bir iş planlanır.

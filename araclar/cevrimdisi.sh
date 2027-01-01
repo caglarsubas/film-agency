@@ -14,5 +14,10 @@ cmp kurallar/kabul.json ../film-agency-qc/kabul.json
 (cd clients && npm --offline test)
 (cd frontend && npm --offline test && npm --offline run build)
 .venv/bin/python -B -m backend.local test
+# Aynı Python sürümündeki yerel QC paketleriyle gerçek piksel ölçümü yap.
+py_version=$(.venv/bin/python -B -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
+qc_lib="$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages"
+PYTHONPATH="$PWD:$qc_lib" .venv/bin/python -B -c 'import numpy'
+PYTHONPATH="$PWD:$qc_lib" .venv/bin/python -B -m unittest araclar/test_take_*.py araclar/test_continuity_pass.py
 docker compose config --quiet
 docker compose --env-file .env.example config --quiet

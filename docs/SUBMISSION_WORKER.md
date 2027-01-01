@@ -1,0 +1,59 @@
+# Taslak gönderimi, inceleme ve düzeltme
+
+M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir. Varsayılan kurulumda gönderim kapalıdır. Studio sunucusu, tarayıcı, CLI ve MCP okuma araçları işçiyi başlatmaz. İşçi klasör taramaz, arka planda çalışmaz ve ortamdan anahtar almaz. Prova, hiçbir gerçek başvuruya izin eklemez.
+
+## Pilot sınırı
+
+Üç rota da beş saniye, 16:9, 480p ve tek metin girdisi kullanır. Referans yükleme, krediye geçiş, model değişikliği veya kendiliğinden ikinci gönderim yoktur.
+
+| Hedef | Gönderim ve durum | İşlem başına koşul |
+| --- | --- | --- |
+| Higgsfield Seedance 2.5 | MCP `generate_video` ve bilinen iş için `jobs_wait` | Tam ayarlarla Unlimited kapsamı ve sıfır USD. Kredi ve limit aşımı kapalı |
+| Brioi HappyWan | `POST /v1/videos` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Video yalnızca aynı işin Brioi içerik yolundan alınır |
+| Loopling Kling 4.5 | `POST /v1/video/generations` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Deneme kimliği aynı anahtar kapsamında Idempotency-Key olarak ayrılır |
+
+Bunlar yerel kabul koşullarıdır. Mevcut hesapların bu koşulları sağladığı bu provada sınanmadı.
+
+## Bir isteğin yaşam döngüsü
+
+1. [Kuyruk](../backend/submission_queue.py) içindeki `prepare` mevcut kapsamdan işi bulur veya açar. Aynı isteği kurtarmak için çağıran süreç özgün kapsamı, istemi, istek UUID'sini ve varsa üst denemeyi özel kayıtlarında tutar. Talep özeti işe, denemeye, sürümlere, hesaba, rotaya ve gövdeye bağlıdır. İş oluşturmak gönderime izin vermez.
+2. [İşçi](../araclar/submission_worker.py) içindeki `step`, yeni bir istekte güncel fiyat ve yönetmen kararını ister. Karar kimliği tek kullanımlıktır. Fiyat, üst sınır ve kararın geçerlilik süresi ayrı denetlenir. Sıfır maliyetli işlem de yönetmen kararı gerektirir. Başka bir isteğin kararı taşınamaz.
+3. Kuyruk, `010_submission_worker.sql` ile aynı PostgreSQL kayıtlarına gönderim bilgilerini ekler. Önceki provalar gerçek işe dönüştürülmez. İşçi etkin başvuruyu ve yerel eşlemeyi doğrular. [Pre-production Review](../araclar/submission_gate.py) için güncel durum, tam gövdenin SHA-256 özeti ve yeni ön kontrol kimliğiyle işlem izni, ardından tekrar güncel durum gerekir. Kural sayıları, sürüm, karar, plan veya işlem uyuşmazsa kayıt geri alınır.
+4. İşçi, denemeyi gönderimden önce kalıcılaştırır. [Taşıma katmanı](../araclar/submission_transport.py) gönderimden hemen önce kaydı, kapsamı, çakışmaları ve süreleri tekrar denetletir. Bir sağlayıcı için aynı anda yalnız tek iş açılabilir. Yanıt kaybolursa aynı işlem yeniden gönderilmez.
+5. Mevcut istekte `step` yalnızca takibe ve yerel incelemeye devam eder. Sadece durum takibi için `advance` kullanılır. Tamamlanan videonun tamamı çözülür. Boyutu, kare sayısı, çözünürlüğü, süresi ve özeti doğrulanır. Geçici bağlantı kaybolmadan yerel arşive alınabilir. Başarısız işler dahil gerçekleşen tutar doğrulanana kadar kapasite dolu kalır.
+6. [İnceleme](../araclar/submission_review.py) dosyanın özetini tekrar denetler. Pilotun sabit kamera ölçümü kayma bulduğunda özgün isteme düzeltme önerisi ekler. Belirli kadrajlarda yaklaşma veya ağız ve bakış zamanlaması için ayrıca ölçüm alanı verilebilir. Belirsiz sonuç, yinelenen medya ve düzelmeyen aynı kusur insan incelemesine döner. Ölçüm, kimlik, nesne teması, oyunculuk, ses ve kurgu gibi diğer gereksinimler için onay vermez.
+7. `correction` yalnızca `revise` bulgusunda, aynı sağlayıcı ve planda yeni bir çekim isteği hazırlar. Düzeltme metni üst denemenin önerisiyle birebir eşleşmelidir. Gönderim için yeni teklif, ayrı yönetmen kararı ve yeni ön kontrol gerekir. Her sonuçta `allowed=false` ve `requires_director=true` kalır. Nihai seçim, yayın ve teslim yönetmene aittir.
+
+### Takip ve kurtarma
+
+| İşlem sonucu | Sonraki adım |
+| --- | --- |
+| `poll` | Yalnızca kayıtlı hesap ve iş kimliğiyle durum oku |
+| `reconcile` | Bilinen kimliği sorgula veya nihai tutarı doğrula. Kimlik yoksa `reconcile` bağımsız hesap kaydından gelen, denemeye ve istek özetine bağlı `JobReceipt` ile tek işi sorgular. Kanıt yoksa dur. Zaman ve istem benzerliği yeterli değildir |
+| `reconcile_media` | Aynı işin çıktı bağlantısını ve baytlarını yeniden denetle. Yeni iş oluşturma |
+| `stop` | Başarısız iş ve tutar kesinleşti |
+| `inspect` | Belirsizliği veya tekrarlanan kaynağı yönetmene göster |
+| `revise` | Öneriyi ve önceki çekimi birlikte incele |
+| `director` | Ölçülen kusur görülmedi. Tam videoyu ve manuel kontrol listesini yönetmene sun |
+
+Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, imzalı bağlantı, hesap anahtarı ve ham yanıtlar gönderim kayıtlarına yazılmaz. Sonuç makbuzu yerel işe, sağlayıcı işine, kaynak baytlarına ve inceleme özetine bağlıdır. Düzeltme metni ve ölçüm raporu yalnız güvenilen çağırana döner.
+
+## Canlı bağlantı için açık kalan işler
+
+- Güvenilen Mac süreci gerçek hesap ve kimlik eşlemesini sağlamalı. `Transports` için tek çağrılı, yeniden göndermeyen Higgsfield köprüsü ve yalnız seçilen hesap için REST anahtarı çözümleyicisi gerekir.
+- `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
+- `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.
+- Bu değişiklik kalıcı veritabanına uygulanmadı. Gerçek hizmeti açmadan önce çalışan sürüm ve şema birlikte güncellenmeli. Pilot onayı, maliyet ve erişim ayrı doğrulanmalı.
+
+## Çevrimdışı kabul
+
+Geliştirme kökünde kurulu PostgreSQL, FFmpeg, FFprobe ve aynı Python sürümüne ait yerel NumPy ortamı gerekir. Aşağıdaki komutlar yalnız geçici kümeler ve sentetik videolar kullanır.
+
+```bash
+.venv/bin/python -B -m backend.local test backend.tests.test_submission_queue
+py_version=$(.venv/bin/python -B -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
+PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
+  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py
+```
+
+[Tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.
