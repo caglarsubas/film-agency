@@ -8,9 +8,20 @@ type Critic = {
   role:keyof typeof roles; model:string; verdict:'issue'|'consistent'|'uncertain'
   frame:number; observation:string; fix:string
 }
+const signalNames = {
+  eyeline:{en:'Eyeline',tr:'Bakış yönü'}, lift:{en:'Head angle',tr:'Baş açısı'},
+  reaction:{en:'Reaction',tr:'Tepki'}, preservation:{en:'Preserved details',tr:'Korunan ayrıntılar'},
+  stability:{en:'Stability',tr:'Görüntü kararlılığı'},
+}
+const signalStates = {
+  flag:{en:'Needs review',tr:'İnceleme gerekli'}, supported:{en:'Supported by measurements',tr:'Ölçüm destekliyor'},
+  uncertain:{en:'Uncertain',tr:'Belirsiz'},
+}
+type Signal = {kind:keyof typeof signalNames; state:keyof typeof signalStates; frames:number[]; note:string}
 export type Round = {
   kind:'guide'|'challenge'|'alternate'; clip:string; start:number; end_exclusive:number
   samples:number[]; critics:Critic[]; editing:string; qc:string; sound:string; light:string; red_cue:number|null
+  signals?:Signal[]
 }
 export type AgentReview = {
   key:string; correction_key:string; route:'revise'|'inspect'|'protect'|'director'; reason:string
@@ -18,6 +29,18 @@ export type AgentReview = {
 }
 
 const note=(s:string)=>typeof s==='string' && !!s.trim() && [...s].length<=600 && !s.includes('\0')
+
+function validSignals({signals,start,end_exclusive}:Round) {
+  if (signals===undefined) return true
+  return Array.isArray(signals) && signals.length>0 && signals.length<=5 &&
+    signals.every(s=>s && Object.keys(s).length===4 && typeof s.kind==='string' && Object.hasOwn(signalNames,s.kind) &&
+      typeof s.state==='string' && Object.hasOwn(signalStates,s.state) && note(s.note) &&
+      Array.isArray(s.frames) && s.frames.length<=6 && (s.frames.length>0 || s.state==='uncertain') &&
+      s.frames.every((f,i)=>Number.isSafeInteger(f) && f>=start && f<end_exclusive && (!i || f>s.frames[i-1]))) &&
+    new Set(signals.map(s=>s.kind)).size===signals.length
+}
+
+const evidence=(r:Round)=>JSON.stringify(r.signals?.map(s=>[s.kind,s.state,s.frames,s.note]))
 
 export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefined,
   validStudy:(probe:string|null,variants:CorrectionPlan['variants'],original:string)=>boolean) {
@@ -31,7 +54,7 @@ export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefin
   const guide=a.rounds[0]
   const valid=a.rounds.every((r,i)=>{
     if (!r || r.kind!==['guide','challenge','alternate'][i] || !Number.isSafeInteger(r.start) ||
-        !Number.isSafeInteger(r.end_exclusive) || ![r.editing,r.qc,r.sound,r.light].every(note) ||
+        !Number.isSafeInteger(r.end_exclusive) || !validSignals(r) || ![r.editing,r.qc,r.sound,r.light].every(note) ||
         (r.red_cue!==null && (!Number.isSafeInteger(r.red_cue) || r.red_cue<r.start || r.red_cue>=r.end_exclusive)) ||
         !Array.isArray(r.samples) || r.samples.length<2 || r.samples.length>8 ||
         !r.samples.every((n,j)=>Number.isSafeInteger(n) && n>=r.start && n<r.end_exclusive && (!j || n>r.samples[j-1])) ||
@@ -43,10 +66,12 @@ export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefin
       item.use!=='exclude' && r.start===item.start && r.end_exclusive===item.end_exclusive)
     return r.clip===work.clip && r.start>=0 && r.end_exclusive<=work.frames && r.start<plan.end_exclusive &&
       r.end_exclusive>plan.start && r.start===guide.start && r.end_exclusive===guide.end_exclusive &&
-      (i===0 || (r.red_cue===guide.red_cue && !r.samples.some(n=>guide.samples.includes(n))))
+      (i===0 || (r.red_cue===guide.red_cue && evidence(r)===evidence(guide) &&
+        !r.samples.some(n=>guide.samples.includes(n))))
   })
   if (!valid) return false
   if (a.route!=='revise') return a.revision===null && !a.variants.length
+  if (guide.signals?.some(s=>s.state!=='supported')) return false
   const repeatedCue=guide.red_cue!==null && guide.red_cue===a.rounds[1].red_cue
   return !plan.review_only && (repeatedCue || guide.critics.some(v=>v.verdict==='issue')) && !!c.probe &&
     validStudy(a.revision,a.variants,c.probe)
@@ -55,7 +80,7 @@ export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefin
 export function AgentReviewPanel({item,evidence,children}:{
   item:AgentReview; evidence:(r:Round)=>ReactNode; children:ReactNode
 }) {
-  const {t}=useLanguage()
+  const {t,language}=useLanguage()
   const [open,toggle]=useState(false)
   const [selected,select]=useState('guide')
   const round=item.rounds.find(r=>r.kind===selected) ?? item.rounds[0]
@@ -127,6 +152,19 @@ export function AgentReviewPanel({item,evidence,children}:{
           </section>)}
         </div>
       </div>
+      {round.signals && <section className="space-y-2 border-t border-silver pt-4">
+        <h4 className="font-medium">{t('Frame measurements','Kare ölçümleri')}</h4>
+        <p className="note">{t('Cropping and occlusion can distort measurements. Check the marked frames before deciding.',
+          'Kırpma ve örtüşme ölçümleri yanıltabilir. Karar vermeden önce işaretli kareleri kontrol edin.')}</p>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {round.signals.map(s=><div className="min-w-0" key={s.kind} data-agent-signal={s.kind}>
+            <dt className="font-medium">{signalNames[s.kind][language]} · <span className="text-accent">{signalStates[s.state][language]}</span></dt>
+            <dd className="mt-1 break-words leading-relaxed" lang="en">{s.note}</dd>
+            <dd className="note numbers mt-1 text-xs">{s.frames.length ? s.frames.map(f=>'F'+f).join(' · ')
+              : t('No reliable frame','Güvenilir kare yok')}</dd>
+          </div>)}
+        </dl>
+      </section>}
       <dl className="grid gap-4 border-t border-silver pt-4 sm:grid-cols-2">
         {([['sound',t('Voice & sound','Seslendirme ve ses')], ['light',t('Lighting & color','Işık ve renk')],
           ['editing',t('Editing','Kurgu')], ['qc',t('Quality control','Kalite kontrol')]] as const)

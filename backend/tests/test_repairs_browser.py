@@ -320,7 +320,10 @@ class RepairBrowserTests(TestCase):
                 dict(role="continuity", model="gemma3:4b", verdict="uncertain", frame=4,
                      observation="Hand out of frame.", fix="Check continuity"),
             ]
+            stability = dict(kind="stability", state="supported", frames=[1, 2, 3, 4], note="No visible jump.")
+            preservation = dict(kind="preservation", state="supported", frames=[2], note="Cup stays in frame.")
             first = dict(kind="guide", clip=cut["id"], start=1, end_exclusive=5, samples=[1, 4],
+                         signals=[stability, preservation],
                          sound="No audio track.", light="Red cue at F3.", red_cue=3,
                          critics=critics, editing="Duration fits.", qc="Frames decoded.")
             second = dict(first, kind="challenge", samples=[2, 3], critics=[
@@ -331,6 +334,8 @@ class RepairBrowserTests(TestCase):
             card["coverage"] = [alternate]
             third = dict(first, kind="alternate", clip=alternate["id"], start=10, end_exclusive=14,
                          light="Stable color.", red_cue=None,
+                         signals=[dict(kind="eyeline", state="flag", frames=[11], note="Looks away."),
+                                  dict(kind="reaction", state="uncertain", frames=[], note="Face obscured.")],
                          samples=[10, 13], critics=[dict(critics[0], frame=10), dict(critics[1], frame=13)])
             review = dict(key="a"*64, correction_key=card["correction"]["key"], route="revise",
                           reason="Inspect the release.", requires_director=True, allowed=False,
@@ -355,6 +360,12 @@ class RepairBrowserTests(TestCase):
             expect(agent.locator("[data-agent-variant]")).to_have_count(3)
             expect(agent.locator("[data-agent-revision]")).to_have_text(revision)
             expect(agent.locator("video")).to_have_js_property("videoWidth", 160)
+            expect(agent).to_contain_text("Cropping and occlusion can distort measurements.")
+            expect(agent.locator("[data-agent-signal=stability]")).to_contain_text("Supported by measurements")
+            expect(agent.locator("[data-agent-signal=preservation]")).to_contain_text("Cup stays in frame.")
+            expect(agent.get_by_role("button", name="Measurement")).to_have_count(1)
+            agent.get_by_role("button", name="Measurement · F2").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("2")
             agent.get_by_role("button", name="Sample 2 · F4").click()
             expect(agent.get_by_role("spinbutton")).to_have_value("4")
             agent.get_by_role("button", name="Red cue · F3").click()
@@ -363,7 +374,13 @@ class RepairBrowserTests(TestCase):
             expect(agent.get_by_role("spinbutton")).to_have_value("2")
             expect(agent.locator("[data-agent-changed]")).to_be_visible()
             expect(agent.locator("[data-agent-disagree]")).to_have_count(0)
+            expect(agent.get_by_role("button", name="Measurement")).to_have_count(2)
+            agent.get_by_role("button", name="Measurement · F1").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("1")
             agent.locator("[data-agent-round]").select_option("alternate")
+            expect(agent.locator("[data-agent-signal=eyeline]")).to_contain_text("Needs review")
+            expect(agent.locator("[data-agent-signal=reaction]")).to_contain_text("No reliable frame")
+            expect(agent.locator("[data-agent-signal=stability]")).to_have_count(0)
             expect(agent.locator("[data-agent-evidence]")).to_contain_text("Timing only")
             expect(agent.get_by_role("button", name="Red cue · F3")).to_have_count(0)
             expect(agent.locator("video")).to_have_js_property("videoWidth", 854)
@@ -374,6 +391,11 @@ class RepairBrowserTests(TestCase):
             page.get_by_title("Türkçe").click()
             expect(agent).to_contain_text("Son onay sizde")
             expect(agent.locator("[data-agent-check=light]")).to_contain_text("Işık ve renk")
+            expect(agent).to_contain_text("Kare ölçümleri")
+            expect(agent.locator("[data-agent-signal=eyeline]")).to_contain_text("Bakış yönü · İnceleme gerekli")
+            expect(agent.locator("[data-agent-signal=reaction]")).to_contain_text("Güvenilir kare yok")
+            agent.get_by_role("button", name="Ölçüm · F11").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("11")
             self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
             page.get_by_title("English").click()
             page.set_viewport_size({"width": 1200, "height": 900})
@@ -388,6 +410,19 @@ class RepairBrowserTests(TestCase):
             critics[0]["verdict"] = "uncertain"
             load_board()
             expect(agent).to_be_visible()
+            # The same cue cannot overrule a measurement hold or mismatched evidence.
+            for signals in ([dict(stability, state="flag")], [dict(stability, state="uncertain", frames=[])],
+                            [dict(stability, frames=[5])], [dict(stability, frames=[2, 1])], [stability, stability]):
+                first["signals"] = second["signals"] = signals
+                load_board()
+                expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            first["signals"], second["signals"] = [stability], [preservation]
+            load_board()
+            expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            del first["signals"], second["signals"], third["signals"]
+            load_board()
+            agent.locator("[data-agent-toggle]").click()
+            expect(agent.locator("[data-agent-signal]")).to_have_count(0)
             second["red_cue"] = 4
             load_board()
             expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()

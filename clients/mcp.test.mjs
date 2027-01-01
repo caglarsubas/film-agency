@@ -529,7 +529,14 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   const revision=change=>inspect({...revise,...change},different)
   const coverage=[{...cut,guide_frame:6}]
   const compare=(change={},patch={})=>inspect({rounds:[guide,challenge,{...alternate,...change}]},{coverage,...patch})
+  const cue={kind:'stability',state:'supported',frames:[5,8],note:'No visible jump.'}
+  const flag={...cue,kind:'eyeline',state:'flag',note:'Looks away.'}
+  const unknown={kind:'reaction',state:'uncertain',frames:[],note:'Face obscured.'}
+  const measured=(signals,second=signals)=>({rounds:[{...guide,signals},{...challenge,signals:second}]})
   const valid=[inspect(),revision(),compare(),{...report(),agents_unavailable:true},
+    inspect(measured([cue,flag,unknown,{...cue,kind:'lift'},{...cue,kind:'preservation'}])),
+    revision(measured([cue],[{frames:cue.frames,note:cue.note,state:cue.state,kind:cue.kind}])),
+    compare({signals:[{...flag,frames:[42,44]},unknown]}),
     inspect({route:'director'},{brief:held,correction:decision}),inspect({route:'protect'},{correction:preserve})]
   for (const data of valid) {
     repairs.push(data)
@@ -537,6 +544,14 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   }
   const [director,continuity]=guide.critics
   const invalid=[
+    revision(measured([cue,flag])),revision(measured([unknown])),
+    inspect(measured([cue],[flag])),inspect(measured([cue],[{...cue,note:'Changed.'}])),
+    inspect(measured([cue],[{...cue,frames:[6]}])),inspect(measured(undefined,[cue])),
+    inspect(measured([cue,flag],[flag,cue])),compare({signals:[cue]}),
+    ...[null,[],[cue,{...cue,frames:[6]}],[null],...[{state:'approved'},{kind:'other'},{note:''},
+      {note:undefined},{raw:synthetic},{frames:[]},{frames:[4]},{frames:[9]},{frames:[7,6]},
+      {frames:[6,6]},{frames:[5.5]},{frames:[5,6,7,8,9,10,11]}].map(change=>[{...cue,...change}])]
+      .map(signals=>inspect(measured(signals))),
     {...report(),agents_unavailable:false},{...inspect(),agents_unavailable:true},
     inspect({},{correction:undefined}),inspect({},{correction:decision}),inspect({},{correction:preserve}),
     ...[{key:'invalid'},{correction_key:brief.key},{reason:' '},{route:'approve'},{route:'director'},{route:'protect'},

@@ -208,7 +208,48 @@ Mac üzerinde [işçiyi](../araclar/review_agents.py) depo kökünden çalışt�
 
 İki turda da bir sorun oyu ve karşı oy yoksa veya planın ertelediği renk ölçülmüşse, uygun çalışmada bir metin değişikliği önerilebilir. Kararsızlık olumlu oy sayılmaz. İstekler yalnız kısa çalışma metni ve izin verilen genel düzeltme cümlelerinden türetilir. Modelin yazdığı serbest metin veya arşiv karesi isteğe girmez. Modelin gözlemi ayrı gösterilir. Her eleştirinin yanındaki `fix` alanı, etkin planın o sorumluya ait kabul koşuludur. Ham model önerisi özel kayıtla sınırlı kalır. Üç bağdaştırıcının istek özetleri yerel olarak yeniden hesaplanır. Sonuç `requires_director=true`, `allowed=false` olarak kalır.
 
-[Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Girdi listesinde yalnız `id, path, sha256, start, end_exclusive, fps, brief` bulunur. Beklenen kararları ayrı tutun. İlk çıktılar yazıldıktan sonra gerçek etiketlerle karşılaştırın. Konumları bilinen bir bölgede birebir korunması istenen kareleri `preservation` ile karşılaştırın. Farklı kodlamada piksel eşitliği bozulabilir. Aynı kayıt üzerinde ayarlanmış denetimleri yeni çekim başarısı olarak saymayın.
+### Kare ölçümleri
+
+Planın hedefini görüntüleri değerlendirmeden önce seçin. İşçi, ölçümü o düzeltme anahtarı ve kaynak aralığı için bir kez hesaplar. İkinci turda aynı ölçüm gösterilir, ayrı bir oy sayılmaz. İşaretli kareler, el ile seçilen konumlardan sonra ikinci turun örneklerini yönlendirir. `follow_motion=true` ise konum verilmediğinde en belirgin iki yerel değişime bakılır. Ham ölçü veya ilk model oyları diğer modele verilmez. Hareketin en güçlü olduğu an, tek başına bir kusur kanıtı değildir.
+
+[Denetimler](../araclar/agent_checks.py) için en fazla 600 karelik bir aralık seçin. `targets` listesinde aynı tür yalnız bir kez bulunabilir. Her bölgenin sol üstten ölçülen `left, top, right, bottom` sınırları 0–1 arasındadır. Zamanlar özgün kaynağın sıfırdan başlayan kare numaralarıdır. Bitiş karesi aralık dışındadır. Örnekte ilk görüş bitmeden başın kalkması bekleniyor.
+
+```json
+{
+  "targets": [
+    {
+      "kind": "lift",
+      "subject": {"left": 0.05, "top": 0.1, "right": 0.48, "bottom": 0.75},
+      "direction": "up",
+      "deadline": 81
+    }
+  ],
+  "follow_motion": true
+}
+```
+
+| Ölçüm | Gerekli alanlar ve sınırları |
+| --- | --- |
+| Bakış yönü · `eyeline` | `a` ve `b` bölgelerine `start, end_exclusive` eklenir. Ortak ekran ekseni doğrulanmadıysa `shared_axis=false` ile çekimser kalır. `relation=opposed` karşılıklı iki rolü, `hold` aynı kişinin ilk ve son yönünü karşılaştırır. Baş ve iki gözün göreli konumu kesin bakış hedefi vermez. |
+| Tepki · `reaction` | Ayrı `lead` ve `listener` bölgelerinde ağız açıklığının başlangıç düzeyi, kalıcı artış sırası ve büyüklüğü ölçülür. Konuşma, gülümseme ve duygu için görüntüyü sesle kontrol edin. |
+| Baş açısı · `lift` | `subject, deadline, direction` ile yukarı veya aşağı hareket beklenir. Yukarı harekette zaman sınırından sonraki yükseliş ayrıca belirtilir. Gövde değişimi ve yetersiz görünürlük yorumu sınırlayabilir. |
+| Sabit nesne · `stability` | `subject` ile örtüşmeyen iki sabit `anchors` bölgesi gerekir. Kameraya göre art arda duran ve sıçrayan yerel hareket incelenir. Tekrarlı doku, çelişen yer işaretleri, örtülme ve ölçüm çözünürlüğünde yedi pikseli aşan adımlar güveni sınırlar. |
+| Korunan alan · `preservation` | Pencereye `lock` içinde `clip` ve piksel cinsinden `box=[x,y,genişlik,yükseklik]` eklenir. Yalnız aynı plana bağlı, eşit süre ve kare hızına sahip bir `reference` kesiti kabul edilir. Çift sayılı koordinatlarla her karenin 4:2:0 alanı karşılaştırılır. Kodlama değişse de fark çıkabilir. |
+
+Açı ve ağız için Mac’teki Vision ve kurulu Swift araçları kullanılır. [Yardımcı](../araclar/agent_faces.py) geçici olarak derlenir. Kimlik tanıma yapılmaz. Birden fazla yüz, yetersiz görünürlük veya eksik ölçüm çekimserliğe yol açabilir. Hareket ve kesme ölçümü NumPy gerektirir. Aynı Python sürümü için hazırlanan QC ortamı varsa aşağıdaki komut özel ayarlarla çalışır.
+
+```sh
+PYTHONPATH="$PWD/../film-agency-qc/.venv/lib/python3.12/site-packages" .venv/bin/python -B -m araclar.review_agents \
+  --root "$HOME/FilmAgencyData" --project demo --work scene --windows "$PRIVATE/windows.json"
+```
+
+Studio, API, CLI ve MCP yanıtında `rounds[].signals` her ölçüm için türü, kanıt karelerini, açıklamayı ve durumu taşır. `flag` ve `uncertain` yeni metin önerisini durdurur. Koruma ve yönetmen tercihi önceliklidir. `supported` yalnız ilgili ölçümü kapsar. Başarılı bir ölçüm eleştirmen çekincesini kaldıramaz. Ölçümsüz eski kayıtların anahtarı değişmez.
+
+### Bağımsız sınama
+
+[Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Kayıtlar `id, path, sha256, start, end_exclusive, fps, brief` içerir. İsteğe bağlı `targets` ve `follow_motion` aynı kuralları izler. Geçmişteki korumayı yeniden sınamak için `patch.reference` içinde `path, sha256, start, end_exclusive, fps` ve `patch.box` içinde bölge gerekir.
+
+Yeni çekim sınamasında `--exclude` ile önceki kaynakların SHA-256 dizisini verin. Aynı içeriğin farklı adları, yinelenen kaynaklar ve geçmiş başvurular reddedilir. Dosya özeti tek başına başka bir kodlamayı yakalamaz. Ayrıca iş kimliği, türevler, komşu kare dizileri, kırpma ve ayna görüntülerini denetleyin. Ortak kaynaklı kısa aralıkları yeni çekim sayılarından ayırın. Özel dizinlerdeki girdileri ve model sürümlerini sabitleyin. Beklenen kararları ayrı tutun. Her tahminin iki turunu ve kaynak özetini doğrulayıp çıktıları sabitledikten sonra bağımsız gözlemleri açın. Ölçüm, görsel oy birliği ve sonuç ayrı değerlendirilir. Yalnız doğru kişi, olay ve zamanla örtüşen bir bulgu isabet sayılır. Çekimser sonuçlar ve yanlış uyarılar ayrıca raporlanır.
 
 ## Pilot onay listesi
 

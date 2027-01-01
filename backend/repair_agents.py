@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from backend import draft_pilot, library, repair_corrections
+from backend.agent_evidence import Signal
 from backend.continuity import ReviewKey
 from backend.repair_coverage import Frame, Note
 
@@ -46,9 +47,14 @@ class Round(library.Record):
     light: Note
     red_cue: Frame | None
     cadence: Frame | None
+    signals: list[Signal] = Field(default_factory=list, max_length=5)
 
     @model_validator(mode="after")
     def supported(self):
+        if len({s.kind for s in self.signals}) != len(self.signals) or (self.signals and self.kind == "alternate"):
+            raise ValueError("Duplicate or misplaced measurement")
+        for signal in self.signals:
+            signal.check_window(self.start, self.end_exclusive)
         if (self.samples != sorted(set(self.samples)) or self.samples[0] < self.start
                 or self.samples[-1] >= self.end_exclusive or not self.start < self.peak < self.end_exclusive
                 or any(f is not None and not self.start <= f < self.end_exclusive for f in (self.red_cue, self.cadence))
@@ -71,6 +77,8 @@ class Round(library.Record):
         if self.cadence is not None:
             qc += f" Inspect repeated pauses and jumps near F{self.cadence}. Check camera motion too."
         output = self.model_dump(exclude={"peak", "delta", "before", "after", "cadence"})
+        if not self.signals:
+            output.pop("signals")
         for result, critic in zip(output["critics"], self.critics, strict=True):
             result["verdict"] = critic.assessment
             # Model suggestions can contradict the intended action even when the model
@@ -133,7 +141,21 @@ class Pack(library.Record):
 
 def visual_verdict(rounds):
     """Require support on both passes and no contrary finding. Uncertainty is never a pass."""
-    ballots = [{c.assessment for c in r.critics} for r in rounds[:2]]
+    return consensus([r.critics for r in rounds[:2]])
+
+
+def finding(visual, signals):
+    """An explicit violation warrants inspection. Missing evidence cannot support consistency."""
+    states = {s.state for s in signals}
+    if "flag" in states or visual == "issue":
+        return "issue"
+    return "uncertain" if "uncertain" in states else visual
+
+
+def consensus(critics):
+    if len(critics) != 2 or any([(c.role, c.model) for c in row] != list(MODELS.items()) for row in critics):
+        raise ValueError("Incomplete ballots")
+    ballots = [{c.assessment for c in row} for row in critics]
     if all("issue" in votes and "consistent" not in votes for votes in ballots):
         return "issue"
     # An unresolved reservation survived the second look in historical false clears.
@@ -168,6 +190,8 @@ def produce(card, plan, tags):
         return "director", "Two interpretations are open. Choose the intended action before a rewrite.", None
     if mode == "preserve":
         return "protect", "Protect the existing beat. Recheck any visible disagreement against its neighbours.", None
+    if any(s.state != "supported" for s in guide.signals):
+        return "inspect", "Check the measured action and its limits before considering a change.", None
     if plan["review_only"] or plan["state"] in ("improved", "inconclusive", "regressed"):
         return "inspect", "An existing review hold takes precedence. Resolve the missing view or decision first.", None
     if other and all(c.assessment == "consistent" for c in other[0].critics):
@@ -218,6 +242,9 @@ def attach(report, pack, lesson_tags):
         rounds = card.present(plan, edit)
         tags = [lesson_tags[key] for key in plan["lesson_ids"]]
         route, reason, revision = produce(card, plan, tags)
+        pending = [s for s in card.rounds[0].signals if s.state != "supported"]
+        if pending:
+            reason += " Review " + ", ".join(s.kind for s in pending) + "."
         if route != "revise":
             questions = [RULES[t] for t in tags if t in RULES]
             if questions:
@@ -234,6 +261,6 @@ def attach(report, pack, lesson_tags):
         variants = repair_corrections._variants(revision, draft_pilot.build_pilot()["variants"]) if revision else []
         data = dict(correction_key=card.correction_key, route=route, reason=reason, rounds=rounds, revision=revision,
                     variants=variants, requires_director=True, allowed=False)
-        ready[card.id] = dict(data, key=repair_corrections._digest([pack.weights, card.model_dump(), data]))
+        ready[card.id] = dict(data, key=repair_corrections._digest([pack.weights, card.model_dump(exclude_defaults=True), data]))
     for name, data in ready.items():
         plans[name]["agent_review"] = data

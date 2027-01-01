@@ -143,6 +143,8 @@ coverage/
 **/repair-agents*.json
 **/agent-cache/
 **/review-cycle*/
+**/agent-validation*/
+**/*.prediction.json
 **/repair-event*.json
 groups.json
 

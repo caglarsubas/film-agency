@@ -70,12 +70,19 @@ const critic = (role,model)=>z.strictObject({
   role:z.literal(role),model:z.literal(model),verdict:z.enum(['issue','consistent','uncertain']),
   frame:index,observation:note,fix:note,
 })
+const signal = z.strictObject({
+  kind:z.enum(['eyeline','lift','reaction','preservation','stability']),
+  state:z.enum(['flag','supported','uncertain']),frames:z.array(index).max(6),note,
+}).refine(({frames,state})=>(frames.length>0 || state==='uncertain') &&
+  frames.every((f,i)=>!i || f>frames[i-1]))
 const reviewRound = z.strictObject({
   kind:z.enum(['guide','challenge','alternate']),clip:slug,start:index,end_exclusive:z.int().positive(),
   samples:z.array(index).min(2).max(8),
   critics:z.tuple([critic('direction','qwen3-vl:8b-instruct'),critic('continuity','gemma3:4b')]),
   editing:note,qc:note,sound:note,light:note,red_cue:index.nullable(),
-}).refine(({samples,start,end_exclusive,critics,red_cue})=>
+  signals:z.array(signal).min(1).max(5).refine(rows=>new Set(rows.map(s=>s.kind)).size===rows.length).optional(),
+}).refine(({samples,start,end_exclusive,critics,red_cue,signals})=>
+  !signals?.some(s=>s.frames.some(f=>f<start || f>=end_exclusive)) &&
   (red_cue===null || red_cue>=start && red_cue<end_exclusive) &&
   samples.every((frame,i)=>frame>=start && frame<end_exclusive && (!i || frame>samples[i-1])) &&
   critics.every(c=>samples.includes(c.frame)))
@@ -175,15 +182,18 @@ function validAgentReview(row, edit) {
   if (rounds.some(r=>r.critics.some(c=>!row.correction.checks.some(check=>
     check.owner===c.role && check.test===c.fix)))) return false
   const [guide,challenge,alternate] = rounds
+  const evidence = r=>JSON.stringify(r.signals?.map(s=>[s.kind,s.state,s.frames,s.note]))
   if (guide.kind!=='guide' || challenge.kind!=='challenge' || guide.clip!==edit.clip || challenge.clip!==edit.clip ||
       guide.start>=row.end_exclusive || guide.end_exclusive<=row.start || guide.end_exclusive>edit.frames ||
       challenge.start!==guide.start || challenge.end_exclusive!==guide.end_exclusive ||
+      evidence(guide)!==evidence(challenge) ||
       guide.samples.some(f=>challenge.samples.includes(f)) || guide.red_cue!==challenge.red_cue) return false
   // Alternate samples belong to the source trim, independent of guide and brief clocks.
   if (alternate && (alternate.kind!=='alternate' || !row.coverage?.some(c=>
       c.shot===shot && c.use!=='exclude' && c.id===alternate.clip &&
       c.start===alternate.start && c.end_exclusive===alternate.end_exclusive))) return false
   if (route!=='revise') return revision===null && variants.length===0
+  if (guide.signals?.some(s=>s.state!=='supported')) return false
   const measured = guide.red_cue!==null && guide.red_cue===challenge.red_cue
   return !row.review_only && (measured || guide.critics.some(c=>c.verdict==='issue')) && revision!==null &&
     revision.trim()!==probe.trim() && validPreviews(revision,variants)

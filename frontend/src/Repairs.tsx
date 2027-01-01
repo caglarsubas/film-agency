@@ -335,7 +335,7 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,
       <span className="text-ink/75">{(frame/fps).toFixed(2)} s</span>
     </div>
     {bookmarks && <div className="numbers row mt-3 flex-wrap gap-1.5 text-sm">
-      {bookmarks.map(([name,n])=><button type="button" key={name}
+      {bookmarks.map(([name,n])=><button type="button" key={name+'-'+n}
         className="secondary px-3 aria-pressed:border-accent aria-pressed:bg-accent/10"
         aria-pressed={frame===n} onClick={()=>seek(n)}>{name} · F{n}</button>)}
     </div>}
@@ -479,6 +479,9 @@ function AgentEvidence({work,plan,round}:{work:Work;plan:Plan;round:Round}) {
   const use=useArchiveLabel(source)
   const bookmarks:[string,number][]=round.samples.map((n,i)=>[t('Sample','Örnek')+' '+(i+1),n])
   if (round.red_cue!==null) bookmarks.push([t('Red cue','Kırmızı işareti'),round.red_cue])
+  const cues=new Set(round.signals?.flatMap(s=>s.frames))
+  for (const [,n] of bookmarks) cues.delete(n)
+  for (const n of [...cues].sort((a,b)=>a-b)) bookmarks.push([t('Measurement','Ölçüm'),n])
   return <div className="min-w-0" data-agent-evidence>
     <Viewer title={source ? use+' · '+source.title : t('Guide','Kılavuz')+' · '+work.clip}
       url={playback(work,source)} frames={(source ?? work).frames} fps={(source ?? work).fps}

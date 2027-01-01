@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
+from araclar import agent_checks, agent_regions
 from araclar import agent_vision as vision
 from araclar.agent_tracks import timeline, measure
 from backend import collected, library, repair_agents, repairs
@@ -85,13 +86,39 @@ def alternate(plan):
     return min(eligible, key=lambda e: (e["use"] != "reference", e["fit"] != "exact", e["id"]), default=None)
 
 
+class Lock(library.Record):
+    clip: library.Slug
+    box: list[int] = Field(min_length=4, max_length=4)
+
+
 class Window(library.Record):
     correction_key: ReviewKey
     start: Frame
     end_exclusive: Frame
     defer_red: bool = False
+    targets: list[agent_checks.Target] = Field(default_factory=list, max_length=4)
+    lock: Lock | None = None
+    follow_motion: bool = False
     anchors: list[Frame] = Field(default_factory=list, max_length=3)
     zone: int | None = Field(default=None, ge=0, le=15)
+
+
+def locked_region(archive, edit, plan, path, window):
+    from hashlib import file_digest
+
+    lock = window.lock
+    match, = [e for e in plan.get("coverage", []) if e["id"] == lock.clip and e["use"] == "reference"
+              and e["shot"] == plan["correction"]["shot"]]
+    reference_path, _ = archive.track(edit, match)
+
+    def source(file, span, rate):
+        with file.open("rb") as stream:
+            digest = file_digest(stream, "sha256").hexdigest()
+        return agent_regions.Source(path=str(file), sha256=digest, start=span["start"],
+                                    end_exclusive=span["end_exclusive"], fps=rate)
+
+    return agent_regions.compare(source(reference_path, match, match["fps"]),
+                                 source(path, window.model_dump(), edit["fps"]), lock.box)
 
 
 def examine(archive, report, windows, pins, cache):
@@ -107,17 +134,28 @@ def examine(archive, report, windows, pins, cache):
         start, end = (window.start, window.end_exclusive) if window else (plan["start"], plan["end_exclusive"])
         if not (0 <= start < plan["end_exclusive"] and plan["start"] < end <= edit["frames"]):
             raise ValueError("Unbound review window")
-        observations = []
+        observations, signals = [], []
         for kind, source in (("guide", None), ("challenge", None), ("alternate", alternate(plan))):
             if kind == "alternate" and not source:
                 continue
             path, tracks = archive.track(edit, source)
+            if kind == "guide" and window:
+                signals = agent_checks.examine(path, start, end, edit["fps"], window.targets)
+                if window.lock:
+                    signals.append(locked_region(archive, edit, plan, path, window))
             if source:
                 start, end = source["start"], source["end_exclusive"]
             metrics = measure(tracks, start, end, window.zone if window and not source else None)
+            anchors = []
+            if window and kind == "challenge":
+                anchors = agent_checks.focus(signals, window.anchors)
+                if window.follow_motion and not anchors:
+                    anchors = agent_checks.motion_pins(path, start, end)
             obs = vision.inspect_frames(path, shot["action"], start, end, pins, cache,
                                         observations[0] if kind == "challenge" else None,
-                                        window.anchors if window and kind == "challenge" else ())
+                                        anchors)
+            if signals and not source:
+                obs["signals"] = [s.model_dump() for s in signals]
             obs.update(kind=kind, clip=source["id"] if source else edit["clip"], **metrics)
             observations.append(obs)
         rows.append(dict(id=plan["id"], correction_key=direction["key"], rounds=observations,
