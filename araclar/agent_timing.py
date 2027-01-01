@@ -72,7 +72,25 @@ def _rise(eye, hold):
     visible = np.ptp(profile, axis=1) >= 12
     if not .3*h <= baseline <= .8*h or np.ptp(row[:hold]) > 3 or not visible[:hold].all():
         return None
-    return (baseline-row >= max(3, .16*h)) & visible
+    return (baseline-row >= max(3, .16*h)) & visible, row, visible
+
+
+def _departure(row, visible, lift, hold):
+    """Backtrack from a confirmed movement to the first visible change above the local noise."""
+    import numpy as np
+
+    start = max(0, lift-3*hold)
+    if start+hold > lift or not visible[start:lift].all():
+        return None
+    rest = row[start:start+hold]
+    if np.ptp(rest) > 3:
+        return None
+    level = np.median(rest)
+    noise = max(1., np.median(np.abs(rest-level))*2)
+    frame = lift
+    while frame > start+hold and level-row[frame-1] >= noise:
+        frame -= 1
+    return frame
 
 
 def _timing(frames, fps, spec):
@@ -94,10 +112,14 @@ def _timing(frames, fps, spec):
         times = np.flatnonzero(np.convolve(eye.astype(int), np.ones(hold), mode="valid") == hold)
         return int(times[0]) if len(times) else None
 
+    (a, ay, av), (b, by, bv) = a, b
     first, second, lift = onset(a), onset(b), onset(a & b)
     if None in (first, second, lift) or abs(first-second) > max(1, round(.1*fps)):
         return None
     if (a & b)[lift:].mean() < .8:
+        return None
+    lstart, rstart = _departure(ay, av, lift, hold), _departure(by, bv, lift, hold)
+    if None in (lstart, rstart) or abs(lstart-rstart) > max(2, round(.13*fps)):
         return None
     lag = max(1, round(.08*fps))
 
@@ -110,19 +132,21 @@ def _timing(frames, fps, spec):
     if len(active) < hold or active[-1]-active[0] < hold or len(activity)-active[-1] <= hold:
         return None
     offset = int(active[-1])+lag//2
-    return offset, lift, hold
+    return offset, max(lstart, rstart), lift, hold
 
 
 def measure(frames, start, fps, spec) -> Signal:
     cues = _timing(frames, fps, spec)
     if cues is None:
         return unknown("timing", "Need a steady face, clear mouth motion followed by rest and a sustained bilateral eye shift.")
-    offset, lift, hold = cues
-    gap = (lift-offset)/fps
-    state = "flag" if gap >= .5 else "supported" if abs(gap) <= .15 else "uncertain"
-    return result("timing", state, [start+offset-1, start+offset, start+lift-1, start+lift, start+lift+hold-1],
-                  f"Last clear mouth-region movement near F{start+offset}. Both eye bands shifted up "
-                  f"from F{start+lift} (difference {gap:+.2f} s). Check the timing by eye. Lids and "
+    offset, onset, lift, hold = cues
+    gap = (onset-offset)/fps
+    coincident = onset-.15*fps <= offset <= lift+.15*fps
+    state = "flag" if gap >= .5 else "supported" if coincident else "uncertain"
+    return result("timing", state, [start+offset-1, start+offset, start+onset-1, start+onset,
+                                    start+lift, start+lift+hold-1],
+                  f"Last clear mouth-region movement near F{start+offset}. Both eye bands began rising "
+                  f"near F{start+onset} ({gap:+.2f} s), sustained from F{start+lift}. Lids and "
                   "head angle can affect the signal. No speech or gaze target is inferred.")
 
 

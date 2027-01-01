@@ -73,3 +73,23 @@ class TestAgentTiming(unittest.TestCase):
     def test_reject_overlapping_layout(self):
         with self.assertRaises(ValueError):
             timing.TimingView.model_validate({**VIEW.model_dump(), "left": VIEW.right})
+
+    def test_gradual_movement_cites_first_visible_shift_and_confirmation(self):
+        frames = sequence(lift=90)
+        for i, frame in enumerate(frames):
+            shift = min(8, max(0, i-39))
+            for x in (315, 445):
+                frame[135:159, x:x+40] = np.roll(frame[135:159, x:x+40], -shift, axis=0)
+        cue = timing.measure(frames, 180, 24., VIEW)
+        self.assertEqual(cue.state, "flag")
+        self.assertIn(220, cue.frames)
+        self.assertIn(223, cue.frames)
+        self.assertIn("sustained from F223", cue.note)
+
+    def test_small_earlier_jitter_cannot_masquerade_as_onset(self):
+        frames = sequence(lift=40)
+        for x in (315, 445):
+            frames[35, 135:159, x:x+40] = np.roll(frames[35, 135:159, x:x+40], -2, axis=0)
+        cue = timing.measure(frames, 0, 24., VIEW)
+        self.assertIn(40, cue.frames)
+        self.assertNotIn(35, cue.frames)

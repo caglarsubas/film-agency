@@ -37,3 +37,27 @@ class ApproachTests(unittest.TestCase):
         self.assertEqual(measure(pattern, 0, self.spec).state, "uncertain")
         with self.assertRaises(ValueError):
             ApproachView(kind="approach", tip=self.tip, target=self.tip)
+
+    def test_long_travel_tracks_original_templates_in_both_directions(self):
+        for tip_shift, goal_shift, expected in [(70, 0, "supported"), (-40, 0, "flag"),
+                                                (35, 35, "flag"), (0, -65, "uncertain"),
+                                                (18, 0, "uncertain")]:
+            with self.subTest(tip=tip_shift, target=goal_shift):
+                view = ApproachView(kind="approach", tip=Region(left=.25, top=.3, right=.35, bottom=.6),
+                                    target=Region(left=.65, top=.3, right=.75, bottom=.6))
+                data = np.full((30, 120, 400), 128, dtype=np.int16)
+                for i, frame in enumerate(data):
+                    for base, shift, patch in [(100, tip_shift, 5), (260, goal_shift, 60)]:
+                        left = base+round(shift*min(1., i/20))
+                        frame[36:72, left:left+40] = self.image[36:72, patch:patch+40]
+                result = measure(data, 51, view)
+                self.assertEqual(result.state, expected)
+                self.assertTrue(all(51 <= n <= 80 for n in result.frames))
+                if expected != "uncertain":
+                    self.assertIn("contact", result.note.lower())
+
+    def test_initially_nearby_landmarks_require_manual_check(self):
+        view = ApproachView(kind="approach", tip=self.tip,
+                            target=Region(left=.31, top=.3, right=.46, bottom=.6))
+        cue = measure(np.stack([self.image]*24), 0, view)
+        self.assertEqual((cue.state, cue.frames), ("uncertain", []))
