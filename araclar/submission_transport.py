@@ -1,0 +1,209 @@
+"""Host worker transport for one already authorized 5 s, 480p text request or lookup.
+
+No CLI or default credential source. The caller owns account selection, authorization,
+preflight, persistence and reconciliation. Inject a single-call, non-retrying MCP client.
+A transport error never means that a job was not created.
+"""
+from collections.abc import Callable
+from contextlib import closing
+from http.client import HTTPSConnection
+import os
+from pathlib import Path
+import re
+from stat import S_ISREG
+from urllib.parse import urlsplit
+
+from araclar import draft_archive as archive, rest_history
+from backend import draft_pilot, draft_wire, provider_http
+
+
+_ROUTES = {
+    "brioi": ("vip.brioi.com", "/v1/videos"),
+    "loopling": ("loopling.ai", "/v1/video/generations"),
+}
+_MODELS = {"higgsfield": ("Seedance 2.5", "unlimited", "seedance_2_5"),
+           "brioi": ("HappyWan", "standard", "happywan"),
+           "loopling": ("Kling 4.5", "text_or_frames", "kling-4.5")}
+_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
+
+
+def _check(provider, account):
+    if (type(provider) is not str or provider not in _MODELS
+            or type(account) is not str or not _ID.fullmatch(account)):
+        raise ValueError("invalid_route")
+
+
+def _body(provider, payload):
+    """Match exact wire bytes, including booleans. Never repair a preflighted payload."""
+    if type(payload) is not bytes or not 0 < len(payload) <= 144 * 1024:
+        raise ValueError("invalid_payload")
+    data = provider_http.parse(payload)
+    row = data.get("params") if provider == "higgsfield" else data
+    prompt = row.get("prompt") if type(row) is dict else None
+    if type(prompt) is not str or not prompt.strip() or re.search(r"[\x00\ud800-\udfff]", prompt):
+        raise ValueError("invalid_prompt")
+    name, mode, model = _MODELS[provider]
+    request = draft_pilot.text_request(dict(provider=provider, model=name, mode=mode, height=480),
+                                       model, prompt)
+    if draft_pilot.request_bytes(request["payload"]) != payload:
+        raise ValueError("payload_mismatch")
+    return data
+
+
+def _job_path(provider, job):
+    if provider == "higgsfield":
+        if type(job) is not str or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", job):
+            raise ValueError("invalid_job")
+        return None
+    lookup = draft_wire.status_request(provider, job)
+    path = _ROUTES[provider][1] + "/" + job
+    if lookup["operation"] != "GET " + path:
+        raise ValueError("invalid_job")
+    return path
+
+
+def _media_target(provider, job, url):
+    path = _job_path(provider, job)
+    if type(url) is not str:
+        raise ValueError
+    if provider == "higgsfield":
+        target = archive.child_url(url)
+        if url != "https://" + archive.HOST + target:
+            raise ValueError
+        return archive.HOST, target
+    if not rest_history.allowed_url(provider, url):
+        raise ValueError
+    if provider == "brioi":
+        host = _ROUTES[provider][0]
+        if url != "https://" + host + path + "/content":
+            raise ValueError
+        return host, path + "/content"
+    parts = urlsplit(url)
+    return "media.loopling.ai", parts.path + "?" + parts.query
+
+
+def _stream(response, output):
+    if response.status != 200 or response.getheader("Content-Encoding", "identity").lower() != "identity":
+        raise ValueError
+    mime = response.getheader("Content-Type", "").split(";")[0].strip().lower()
+    length = response.getheader("Content-Length")
+    coding = response.getheader("Transfer-Encoding", "").lower()
+    if (mime not in ("video/mp4", "application/octet-stream") or coding not in ("", "chunked")
+            or (length is not None and (coding or not length.isdecimal() or not 0 < int(length) <= archive.MAX_BYTES))):
+        raise ValueError
+    limit = archive.MAX_BYTES if length is None else int(length)
+    size = 0
+    while chunk := response.read(min(archive.CHUNK, limit-size+1)):
+        size += len(chunk)
+        if size > limit:
+            raise ValueError
+        output.write(chunk)
+    if not size or (length is not None and size != limit):
+        raise ValueError
+    output.flush()
+    os.fsync(output.fileno())
+
+
+class Transports:
+    """One send per call. Return the provider object for the worker's existing decoder."""
+
+    def __init__(self, *, rest_key, mcp_call, https=HTTPSConnection):
+        self._rest_key = rest_key
+        self._mcp_call = mcp_call
+        self._https = https
+
+    def submit(self, provider: str, account: str, payload: bytes, replay_key: str, *,
+               before_send: Callable[[], None]) -> dict:
+        """Recheck the one-use grant after setup. Only a normal None return permits dispatch."""
+        _check(provider, account)
+        if not callable(before_send):
+            raise ValueError("missing_send_check")
+        body = _body(provider, payload)
+        if provider == "higgsfield":
+            return self._mcp(account, "generate_video", body, before_send=before_send)
+        if provider == "loopling" and (type(replay_key) is not str or not _ID.fullmatch(replay_key)):
+            raise ValueError("invalid_replay_key")
+        return self._rest(provider, account, "POST", _ROUTES[provider][1], payload, replay_key,
+                          before_send=before_send)
+
+    def poll(self, provider: str, account: str, job: str) -> dict:
+        _check(provider, account)
+        path = _job_path(provider, job)
+        if provider == "higgsfield":
+            return self._mcp(account, "jobs_wait", dict(jobs=[dict(index=0, job_id=job)], timeout_seconds=0))
+        return self._rest(provider, account, "GET", path)
+
+    def _bearer(self, provider, account):
+        key = self._rest_key(provider, account)
+        if type(key) is not str or not re.fullmatch(r"[!-~]{1,4096}", key):
+            raise ValueError
+        return "Bearer " + key
+
+    def download(self, provider: str, account: str, job: str, url: str, path: Path) -> None:
+        """Write only to the worker's empty private staging file. Worker verifies before publishing."""
+        _check(provider, account)
+        try:
+            host, target = _media_target(provider, job, url)
+            if not path.is_absolute() or path.resolve().is_relative_to(archive.CODE):
+                raise ValueError
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "wb") as output:
+                st = os.fstat(output.fileno())
+                if (not S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size
+                        or st.st_nlink != 1 or st.st_mode & 0o077):
+                    raise ValueError
+                headers = {"Accept-Encoding": "identity", "Cache-Control": "no-store"}
+                if provider == "brioi":
+                    headers["Authorization"] = self._bearer(provider, account)
+                with closing(self._https(host, timeout=45)) as conn:
+                    conn.set_debuglevel(0)
+                    conn.request("GET", target, headers=headers)
+                    _stream(conn.getresponse(), output)
+            return
+        except Exception:
+            # A failed stage is discarded by the caller, never resumed or followed.
+            pass
+        raise ValueError("download_failed")
+
+    def _mcp(self, account, tool, args, *, before_send=None):
+        try:
+            if tool == "generate_video" and before_send() is not None:
+                raise ValueError
+            result = self._mcp_call(account, tool, args)
+            if type(result) is dict and result.get("isError", False) is False:
+                data = result.get("structuredContent", result)
+                if type(data) is dict and len(draft_pilot.request_bytes(data)) <= provider_http.MAX_BYTES:
+                    return data
+        except Exception:
+            # Bridge exceptions may include payloads or signed output URLs.
+            pass
+        raise ValueError("transport_uncertain")
+
+    def _rest(self, provider, account, method, path, payload=None, replay_key=None, *, before_send=None):
+        try:
+            headers = {"Accept": "application/json", "Accept-Encoding": "identity",
+                       "Authorization": self._bearer(provider, account), "Cache-Control": "no-store"}
+            if method == "POST":
+                headers["Content-Type"] = "application/json"
+                if provider == "loopling":
+                    headers["Idempotency-Key"] = replay_key
+            with closing(self._https(_ROUTES[provider][0], timeout=30)) as conn:
+                conn.set_debuglevel(0)
+                if method == "POST":
+                    # Both account access and TLS setup may outlast the approved window.
+                    conn.connect()
+                    if before_send() is not None:
+                        raise ValueError
+                conn.request(method, path, body=payload, headers=headers)
+                response = conn.getresponse()
+                statuses = (200, 201, 202) if method == "POST" else (200,)
+                if (response.status not in statuses
+                        or response.getheader("Content-Type", "").split(";")[0].strip().lower() != "application/json"
+                        or response.getheader("Content-Encoding", "identity").strip().lower() != "identity"):
+                    raise ValueError
+                raw = response.read(provider_http.MAX_BYTES + 1)
+                if len(raw) <= provider_http.MAX_BYTES:
+                    return provider_http.parse(raw)
+        except Exception:
+            # Do not chain callback, HTTP or response errors into the worker's logs.
+            pass
+        raise ValueError("transport_uncertain")

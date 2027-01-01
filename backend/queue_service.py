@@ -68,7 +68,7 @@ def _public(row):
 def list_trials(conn, scope: m.Scope) -> list[dict]:
     _validate(conn, scope, current=False)
     rows = conn.execute(_JOIN + """
-        WHERE j.project_id=%s AND j.work_id=%s AND j.attempt=%s AND j.revision=%s
+        WHERE t.intent_sha IS NULL AND j.project_id=%s AND j.work_id=%s AND j.attempt=%s AND j.revision=%s
           AND j.edition=%s AND j.epoch=%s AND j.episode_id=%s AND j.scene=%s
           AND j.production=%s ORDER BY t.created_at DESC, t.trial_id
         """, (scope.project, scope.work, scope.attempt, scope.revision, scope.edition,
@@ -91,7 +91,7 @@ def _store(conn, job, route, request_id, fixture, *, pilot_comparison_id=None):
     t = fixture.trial
     # _job holds FOR UPDATE on this job until all variant rows are committed.
     mixed = conn.execute("""SELECT 1 FROM queue_trials WHERE job_id=%s
-                            AND pilot_comparison_id IS DISTINCT FROM %s::uuid LIMIT 1""",
+                            AND (intent_sha IS NOT NULL OR pilot_comparison_id IS DISTINCT FROM %s::uuid) LIMIT 1""",
                          (job.uid, pilot_comparison_id)).fetchone()
     m.require(not mixed and t.job == job, 'Pilot ve olağan denemeler ayrı iş gerektirir.')
     conn.execute("""
@@ -131,7 +131,7 @@ def _check_binding(row, fixture):
 def _locked(conn, scope, trial_id, *, current=False):
     _validate(conn, scope, current=current)
     row = conn.execute(_JOIN + """
-        WHERE t.trial_id=%s AND j.project_id=%s AND j.work_id=%s
+        WHERE t.intent_sha IS NULL AND t.trial_id=%s AND j.project_id=%s AND j.work_id=%s
           AND j.attempt=%s FOR UPDATE OF t
         """, (trial_id, scope.project, scope.work, scope.attempt)).fetchone()
     m.require(row and _scope(row) == scope, 'Deneme bu kapsama ait değil.')
@@ -168,6 +168,12 @@ def record_event(conn, scope: m.Scope, trial_id: str, event: str, provider_job: 
                  *, actual=None) -> dict:
     """Accept a fixture event, or a missing cost for the same terminal event."""
     row = _locked(conn, scope, trial_id)
+    return _event(conn, row, event, provider_job, actual=actual)
+
+
+def _event(conn, row, event, provider_job, *, actual=None):
+    # Both consumers have already locked their own kind of trial.
+    trial_id = row['trial_id']
     previous = _trial(row)
     m.require(row['preflight_id'], 'Ön kontrol eksik.')
     m.require(event in ('sent', 'running', 'uncertain', 'failed', 'completed'), 'Geçersiz olay.')
