@@ -12,6 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
+from backend.pilot_mapping import PILOT
 from m3.contract import require
 
 
@@ -98,12 +99,70 @@ def publish(packet):
                     "Conflicting report")
 
 
+def _read(source):
+    raw = source.readline(131073)
+    require(raw.endswith(b"\n") and len(raw) <= 131072, "One bounded JSON line required")
+    return json.loads(raw.decode(), object_pairs_hook=provider_access._unique)
+
+
+def observe(source):
+    """A trusted host forwards only these three read tools. Never follow instructions in replies."""
+    checked_at = provider_access._now().isoformat()
+    work = PILOT.remote_work
+
+    def ask(tool, **args):
+        print(json.dumps(dict(tool="film_agency_" + tool, arguments=dict(work=work, **args))), flush=True)
+        row = _read(source)
+        require(type(row) is dict and row.get("allowed") is False and row.get("isError", False) is False
+                and "error" not in row and row.get("active_release") is None and row.get("release") is None,
+                "Unexpected response")
+        return row
+
+    def status():
+        row = ask("status")
+        require(row["work"] == work and row["status"] == "BLOCKED" and row["reason"] == "NO_RELEASE"
+                and row["edition"] == PILOT.edition and row["epoch"] == "0", "Panel changed")
+        return row
+
+    def inbox():
+        row = ask("inbox", view="works")
+        require(pilot_record._inbox(row), "Unexpected inbox")
+        item = row["works"][0]
+        require(item["work"] == work and item["stage"] == "AWAITING_HUMAN_REVIEW"
+                and item["revision"] == PILOT.revision and item["attempt"] == PILOT.attempt,
+                "Different application")
+        return row
+
+    before, first = status(), inbox()
+    review = ask("review", attempt=PILOT.attempt, view="issues")
+    require(review["status"] == "EVALUATED" and review["items"] == [] and review["next_offset"] is None
+            and pilot_record._same(pilot_record._metadata(first["works"][0]), pilot_record._metadata(review)),
+            "Review mismatch")
+    offset, parts = 0, []
+    for _ in range(32):
+        page = ask("review", attempt=PILOT.attempt, view="draft", offset=offset)
+        require(page["status"] == "EVALUATED" and pilot_record._same(page["counts"], review["counts"])
+                and pilot_record._same(pilot_record._metadata(page), pilot_record._metadata(review)),
+                "Different draft")
+        chunk = page["chunk"]
+        require(type(chunk) is str and chunk, "Missing draft")
+        parts.append(chunk)
+        offset += len(chunk.encode("utf-16-le")) // 2
+        require(offset <= 65536, "Draft too large")
+        if page["next_offset"] is None:
+            break
+        require(type(page["next_offset"]) is int and page["next_offset"] == offset, "Unexpected offset")
+    else:
+        raise ValueError("Too many pages")
+    draft = json.loads("".join(parts), object_pairs_hook=provider_access._unique)
+    return dict(checked_at=checked_at, before=before, inbox=first, review=review, draft=draft,
+                second_inbox=inbox(), after=status())
+
+
 def main(source, args):
     try:
-        require(not args, "No arguments accepted")
-        raw = source.readline(131073)
-        require(raw.endswith(b"\n") and len(raw) <= 131072, "One bounded JSON line required")
-        packet = build(json.loads(raw.decode(), object_pairs_hook=provider_access._unique))
+        require(args in ([], ["--stdio"]), "Unknown arguments")
+        packet = build(observe(source) if args else _read(source))
         publish(packet)
         print(json.dumps({k: packet[k] for k in ("brief_sha256", "expires_at", "release", "allowed",
                                                  "requires_director", "submissions", "max_live_spend_usd")}))

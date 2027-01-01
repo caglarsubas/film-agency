@@ -373,6 +373,8 @@ Durdurmak için `launchctl bootout "$DOMAIN/$NAME"` kullanın. Sonraki oturumda 
 
 ## Pilot onay listesi
 
+[Bağlı paneli salt okunur doğrulama](PILOT.md#bağlı-paneli-salt-okunur-doğrulama) Mac üzerinde özel bir inceleme dosyası oluşturur. Studio'nun aşağıdaki görünümleri yalnızca yerel verileri okur. İnceleme dosyası çalışma anındaki panel denetiminin yerine geçmez.
+
 | Arayüz | Yerel okuma |
 | --- | --- |
 | Studio | [Pre-production Review](http://127.0.0.1:8777/#work=demo-D01-S04) → **Pilot approval checklist** |

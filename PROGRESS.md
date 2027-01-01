@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T00:35:35+08:00
+Son güncelleme • 2027-01-02T00:37:33+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Kalıcı hizmette önceki sürüm doğrulandı. İşçi ayrı bir Mac bileşenidir. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Salt okunur panel istemcisi](docs/PILOT.md#bağlı-paneli-salt-okunur-doğrulama) • Durum ve kayıt listesi iki kez okundu. Eksik listesiyle beş taslak parçası doğrulandı. İki bağımsız okuma aynı inceleme dosyası özetini verdi. API, CLI ve MCP hazırlık sonuçları eşleşti. 798 kural denetimi ve 835 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 497 uygulama ve tarayıcı, 277 arşiv ve inceleme). On inceleme dosyası testi bu toplama dahil. Etkin çekim kararı yok. İşlem kaydı açılmadı, yetki ve harcama sıfır.
 - [Yönetmen inceleme dosyası](docs/PILOT.md#yönetmen-inceleme-dosyası) • Güncel Pre-production Review yanıtı v2 belgesi, makbuz ve Studio kopyasıyla eşleşti. 70 öneri ve 15 kapsam dışı kural doğrulandı. Belge geçti, insan kararı bekleniyor. Üç rota için erişim, hesap tarifeleri ve teklif türleri karşılaştırıldı. İki ücretli sağlayıcıda anahtar limitleri yetersiz. Özel tutarlar yalnız Mac'te kaldı. 7 yeni çevrimdışı test ve iki ekran genişliğinde görünüm denetimi geçti. Ön kontrol, hesap değişikliği, üretim ve harcama yok.
 - [Gönderim, inceleme ve düzeltme](docs/SUBMISSION_WORKER.md) • Üç rotada altı farklı sentetik MP4 geçici PostgreSQL ile eşleşti. Üç ilk çekimde kamera kayması ölçüldü. Üç düzeltme için önceki izin reddedildi. Ayrı test kararlarıyla incelenen üç yeni çekim yönetmen aşamasında durdu. Kayıp yanıt, aşım, geçersiz dosya, aynı baytların başka sağlayıcı veya düzeltme olarak dönmesi ve değişen ayarlar sınandı. 798 kural kontrolü ve 825 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 497 uygulama ve tarayıcı, 267 arşiv ve inceleme). 56 işçi testi bu toplama dahil. Canlı hizmete kurulum, gerçek gönderim, harcama ve nihai onay yok.
 - M3 gönderim öncesi kontrolleri • Mevcut PostgreSQL kuyruğunda provadan ayrılmış tek kullanımlık kayıt, sağlayıcı kapasitesi, işlem teklifi ve yönetmen kararı bağlandı. Üç rotanın Mac üzerindeki taşıma kodu bağlantı kurulduktan sonra da süreyi doğruluyor. 16 kuyruk, 8 panel ve 13 taşıma testi geçti. Karar, fiyat ve bağlantı yanıtları sentetik. Çalışan Studio'ya kurulum, üretim ve harcama yok.

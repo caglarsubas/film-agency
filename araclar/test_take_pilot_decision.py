@@ -143,6 +143,54 @@ class DecisionTests(TestCase):
             self.assertFalse(self.run_cli(raw, 2)["allowed"])
         self.assertFalse((self.folder.parent / "approval").exists())
 
+    def bridge(self):
+        rows = deepcopy(self.data)
+        review = rows["review"]
+        draft = json.dumps(rows["draft"], ensure_ascii=False)
+        first, second = draft[:157], draft[157:]
+        return [rows["before"], rows["inbox"], review,
+                dict(review, chunk=first, next_offset=len(first)),
+                dict(review, chunk=second, next_offset=None), rows["second_inbox"], rows["after"]]
+
+    def stream(self, rows, code=0):
+        body = b"".join(draft_pilot.request_bytes(row)+b"\n" for row in rows)
+        out = StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(pilot_decision.main(BytesIO(body), ["--stdio"]), code)
+        self.assertNotIn("private", out.getvalue())
+        return [json.loads(s) for s in out.getvalue().splitlines()]
+
+    def test_bridge_requests_only_read_operations_for_one_work(self):
+        self.data["checked_at"] = self.now.isoformat()
+        result = self.stream(self.bridge())
+        self.assertEqual(result[-1]["brief_sha256"], pilot_decision.build(self.data)["brief_sha256"])
+        self.assertEqual([r["tool"] for r in result[:-1]], ["film_agency_" + op for op in
+                         ("status", "inbox", "review", "review", "review", "inbox", "status")])
+        for r in result[:-1]:
+            self.assertEqual(r["arguments"]["work"], "demo-D01-S04")
+        self.assertEqual([r["arguments"].get("offset") for r in result[3:5]], [0, 157])
+        self.assertEqual([r["arguments"]["view"] for r in result[2:5]], ["issues","draft","draft"])
+
+    def test_bridge_stops_on_wrong_page_or_changed_review(self):
+        for i, change in ((0, dict(reason="different")), (1, dict(next_works=2)),
+                          (2, dict(items=["private"])), (3, dict(next_offset=158)),
+                          (3, dict(next_offset=True)), (4, dict(attempt=3)),
+                          (4, dict(chunk="")), (5, dict(release="different")), (6, dict(allowed=True))):
+            rows = self.bridge()
+            rows[i].update(change)
+            with self.subTest(i=i, change=change):
+                result = self.stream(rows, 2)
+                self.assertEqual(len(result), i+2)
+                self.assertFalse(result[-1]["allowed"])
+                self.assertNotIn("brief_sha256", result[-1])
+
+    def test_duplicate_draft_fields_and_invalid_transport_rejected(self):
+        rows = self.bridge()
+        rows[4]["chunk"] = rows[4]["chunk"][:-1] + ', "confirm":null}'
+        self.stream(rows, 2)
+        self.stream([dict(isError=True, text="private")], 2)
+        self.stream(self.bridge()[:4], 2)
+
     def test_local_text_is_escaped(self):
         value = pilot_decision.build(self.data)
         value["review"]["decisions"][0]["answer"] = "<script>alert(1)</script>"

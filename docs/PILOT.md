@@ -163,6 +163,18 @@ Yerel kayıt, makbuz, Studio kopyası, 70 yanıt ve 15 kapsam dışı kural ayn�
 
 İşçi ve Studio sunucusundan ayrı çalışan komut standart girdiden tek JSON satırı alır. Dosya, Mac veri kökünde `pilot/approval/<brief_sha256>.html` yoluna yalnız kullanıcı tarafından okunabilir şekilde yazılır. İlk gözlemden 15 dakika sonra fiyatlar ve erişim yeniden denetlenmelidir. Dosya otomatik yenilenmez. İçerik özeti bir yönetmen kararı değildir. Değerlendirme, yeni anahtar limiti, gerçek çekim ve harcama ayrı işlemlerdir. Kaynak verileri ve HTML dosyasını özel alanda tutun.
 
+#### Bağlı paneli salt okunur doğrulama
+
+`.venv/bin/python -B -m araclar.pilot_decision --stdio` her adımda standart çıktıya bir adet `tool` ve `arguments` nesnesi yazar. Güvenilen istemci yalnız aşağıdaki kapsamları kabul eder ve bağlı panelin yapılandırılmış yanıtını standart girdiye tek JSON satırı olarak iletir. Ham yanıtı ekrana, komut satırı argümanına veya dosyaya taşımayın.
+
+| Okuma | Kapsam |
+| --- | --- |
+| `film_agency_status` | Yalnız `demo-D01-S04`. İlk ve son durumda etkin çekim kararı bulunmamalı |
+| `film_agency_inbox` | Aynı çalışma ve `view=works`. Her iki okumada aynı tek kayıt |
+| `film_agency_review` | Aynı çalışma ve başvuru 2. Önce `view=issues`, sonra `view=draft` sayfaları. İlk konum sıfır. Sonraki konum önceki parçaların toplam UTF-16 uzunluğuna eşit olmalı |
+
+Çıkış kodu 0 ve `brief_sha256` dosyanın oluşturulduğunu gösterir. Çıkış kodu 2 durumunda doğrulanamamış girdilerle rapor hazırlanmaz. HTML yalnız yerel, doğrulanmış başvuru ve fiyat özetlerinden oluşturulur. Panel iletileri ve yönlendirmeleri rapora girmez. İlk okuma ile sağlayıcı denetiminden daha eski olanı sürenin başlangıcıdır.
+
 ### Pilot teklifleri ve insan incelemesi
 
 **Pre-production Review**, Çekim Öncesi başvurusunun İngilizce adıdır. Başvuru 2, v2, plan PILOT480 için paneldeki çalışma, gönderim zamanı, kural sürümü, istem, 70 öneri ve 15 kapsam dışı kararı yerel makbuzla karşılaştırın. Yetkili kişi beyanı, kararları ve kaynakları ayrı inceler. Belgenin geçmesi, insan incelemesi, etkin çekim kararı ve her işlem için güncel ön kontrol ayrı koşullardır. Kullanıcıdan ayrıca açık üretim ve bütçe izni gerekir. Bu görünüm izin vermez.
