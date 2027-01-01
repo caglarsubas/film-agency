@@ -1,0 +1,118 @@
+"""Self-contained, read-only projection of the validated local pilot snapshot."""
+from base64 import b64encode
+from hashlib import sha256
+from html import escape
+
+
+_STYLE = """
+:root{color-scheme:dark;--gold:#d5ad6a;--line:#494f51;--muted:#bdc4c4}
+*{box-sizing:border-box}
+body{margin:0;background:#141618;color:#fbf8f7;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:1120px;padding:0 clamp(18px,5vw,64px) 48px;margin:auto}
+header,.bar{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid var(--line)}
+header strong{font-size:20px;letter-spacing:-.04em}
+small,code,dt{font:13px/1.6 ui-monospace,monospace;color:var(--muted)}
+small,dt{font-size:12px;text-transform:uppercase;letter-spacing:.075em}
+h1{font:normal clamp(39px,6vw,70px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:28px 0 12px}
+h2,h3{font-weight:550;letter-spacing:-.025em;margin:0 0 10px;line-height:1.25}
+h2{font-size:24px}h3{font-size:19px;margin-top:4px}
+section,footer{border-top:1px solid var(--line);margin-top:26px;padding-top:24px}
+p,dd{margin:6px 0 12px}p,li{max-width:78ch}ul{padding-left:1.15em}li{margin:8px 0}
+a,summary,.accent,header strong{color:var(--gold)}
+a{display:inline-block;text-underline-offset:4px}summary{cursor:pointer;padding:9px 0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
+.grid>*{min-width:0}article,aside{background:#1e2123;padding:18px;border-radius:6px}
+aside{border-left:3px solid var(--gold);margin-top:20px}
+article{display:flex;flex-direction:column;font-size:15px}article details{margin-top:auto}
+dl{margin:8px 0}code{display:block;overflow-wrap:anywhere}
+blockquote{margin:12px 0;font:21px/1.5 Georgia,serif;white-space:pre-wrap}
+.muted,footer{color:var(--muted);font-size:14px}
+.amount{font:normal 27px/1.3 ui-monospace,monospace}
+li::marker{color:var(--gold)}ol{padding-left:1.8em}ol li{border-top:1px solid var(--line);padding:14px 0}
+@media(max-width:640px){.grid{grid-template-columns:1fr}header{gap:4px}blockquote{font-size:19px}}
+@media print{body,article,aside{background:white;color:black}*{--line:#aaa;--gold:#653f0b;--muted:#333}
+article,li,aside{break-inside:avoid}a{display:none}}
+"""
+_STYLE_HASH = b64encode(sha256(_STYLE.encode()).digest()).decode()
+_LABELS = {
+    "unlimited": "Unlimited coverage", "model_list": "Account model list",
+    "catalog_key": "Authenticated key and model card", "zero_credit_quote": "Zero-credit quote",
+    "account_rate": "Account rate", "public_estimate": "Public estimate matched to account rate",
+    "not_applicable": "Not applicable", "insufficient": "Insufficient", "unverified": "Unverified",
+}
+_NOTES = {
+    "higgsfield": "Unlimited only. Keep credit use and fallback off. Capacity may change.",
+    "brioi": "HappyWan · Budget group checked manually. This tier does not verify model origin.",
+    "loopling": "Kling generates audio. Record its presence, mute playback and keep the track out of use and delivery until separately authorized.",
+}
+
+
+def _text(value):
+    return escape(str(value), quote=True)
+
+
+def _usd(value):
+    return "Unverified" if value is None else "$" + _text(value)
+
+
+def _take(n, item):
+    provider = item["provider"]
+    price = "0 credits" if item["quote"] == "zero_credit_quote" else _usd(item["price_usd"])
+    room = "Not applicable" if provider == "higgsfield" else _usd(item["required_headroom_usd"])
+    return f"""<article><small>T{n:02d} · {_text(provider.capitalize())}</small>
+<h3>{_text(item['model'])}</h3><div class="amount">{price}</div>
+<dl><dt>Access evidence</dt><dd>{_LABELS[item['access']]}</dd>
+<dt>Price evidence</dt><dd>{_LABELS[item['quote']]}</dd>
+<dt>Key headroom needed</dt><dd>{room}</dd>
+<dt>Key cap</dt><dd class="accent">{_LABELS[item['limit']]}</dd></dl>
+<p class="muted">{_NOTES[provider]}</p>
+<details><summary>Request SHA-256</summary><code>{_text(item['request_sha256'])}</code></details></article>"""
+
+
+def render(packet: dict) -> str:
+    """Render a fixed snapshot without reading a clock, fetching resources or recording decisions."""
+    prep, review = packet["preparation"], packet["review"]
+    takes = "".join(_take(i, item) for i, item in enumerate(prep["items"], 1))
+    proposals = "".join(
+        f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
+<p>{_text(row['answer'])}</p><code>{_text(row['ref'])}</code></li>"""
+        for row in review["decisions"])
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{_STYLE_HASH}'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferry pier pilot · Pictal Studio</title><style>{_STYLE}</style></head>
+<body><main><header><strong>Pictal Studio</strong><small>Private · Offline snapshot</small></header>
+<h1>Ferry pier pilot</h1>
+<div class="bar"><small>{_text(prep['work'])} / {_text(prep['plan'])} / {_text(prep['revision'])}</small>
+<span>5 s · Text only · 16:9 · 480p</span></div>
+<aside><div class="grid"><div><h3>Creative review pending</h3>
+Review the shot, common prompt and comparison criteria.
+<a href="http://127.0.0.1:8777/#work=demo-D01-S04" rel="noreferrer">Open Studio review</a></div>
+<div><h3 class="accent">Production on hold</h3>The panel reports no release.
+No video jobs submitted. Authorized spend $0.</div></div></aside>
+<p class="muted">Checked (UTC) <time>{_text(packet['checked_at'])}</time> ·
+Expires (UTC) <time>{_text(packet['expires_at'])}</time><br>
+This snapshot does not refresh. Recheck all evidence after expiry and before any live request.</p>
+<section><div class="grid"><div><small>01 · Shared prompt</small><blockquote>{_text(review['prompt'])}</blockquote></div>
+<div><h2>Compare the picture muted</h2><p>One take per provider. No retries or substitutions.</p>
+<ul><li>Watch the full shot. Check a fixed wide camera, uninterrupted framing and daylight.</li>
+<li>Follow the same passenger in the blue coat. Both shoes stay visible and still behind the yellow line.</li>
+<li>Check that the right hand holds the red ticket through the lift and return.</li>
+<li>Track the white ferry moving steadily left to right behind the passenger. Check for text or logos.</li></ul>
+<p class="muted">Log frame numbers and timestamps for breaks in contact, identity, motion or continuity.</p></div></div>
+<a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
+<section><small>02 · Provider evidence</small><h2>Three proposed takes</h2>
+<div class="grid">{takes}</div>
+<aside><div class="bar"><strong>Indicative total (USD) · {_usd(prep['total_usd'])}</strong>
+<strong>Combined key headroom · {_usd(prep['headroom_usd'])}</strong></div>
+<p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.
+The paid routes have no binding transaction quotes. Verify both quotes and limits before considering a separate production authorization.</p></aside></section>
+<section><small>03 · Creative record</small><details>
+<summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
+<p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>
+<ol lang="tr">{proposals}</ol></details></section>
+<footer>Brief SHA-256 · Document scope only<code>{_text(packet['brief_sha256'])}</code></footer>
+</main></body></html>"""

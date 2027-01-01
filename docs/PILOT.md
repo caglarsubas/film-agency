@@ -155,6 +155,14 @@ set -o pipefail
 
 İki süreç de güncel pilot ve şemayı doğrular. Uygulamada yalnız 0700 izinli geçici bellekteki 0600 dosyası kullanılır. Yeniden başlatılırsa aktarım tekrarlanmalıdır. Daha eski sonuç güncel olanın yerini alamaz. Kontrolün özgün 15 dakikalık süresi aktarımda değişmez. Hesap bilgilerini veya Mac veri kökünü konteynere bağlamayın.
 
+### Yönetmen inceleme dosyası
+
+Mac üzerinde `araclar.pilot_decision` etkin panel durumunu, kayıtlı v2 belgesini ve üç güncel fiyat kontrolünü karşılaştırır. Güvenilen istemci ilk okuma saatini UTC olarak kaydeder. Yalnız pilot için sırasıyla durum, kayıt listesi, eksikler, imzasız taslağın bütün parçaları, kayıt listesi ve durum okunur. Okuma sırasında yeni işlem kaydı açan `film_agency_preflight` çağrılmaz.
+
+Yerel kayıt, makbuz, Studio kopyası, 70 yanıt ve 15 kapsam dışı kural aynı olmalıdır. Her iki durum okumasında da `NO_RELEASE` ve izin yokluğu beklenir. Bu denetim yalnızca henüz onaylanmamış dosyayı hazırlar. Panelde karar değişirse durur. 68 etkin kural içeren yerel prova bu denetim için kullanılamaz.
+
+İşçi ve Studio sunucusundan ayrı çalışan komut standart girdiden tek JSON satırı alır. Dosya, Mac veri kökünde `pilot/approval/<brief_sha256>.html` yoluna yalnız kullanıcı tarafından okunabilir şekilde yazılır. İlk gözlemden 15 dakika sonra fiyatlar ve erişim yeniden denetlenmelidir. Dosya otomatik yenilenmez. İçerik özeti bir yönetmen kararı değildir. Değerlendirme, yeni anahtar limiti, gerçek çekim ve harcama ayrı işlemlerdir. Kaynak verileri ve HTML dosyasını özel alanda tutun.
+
 ### Pilot teklifleri ve insan incelemesi
 
 **Pre-production Review**, Çekim Öncesi başvurusunun İngilizce adıdır. Başvuru 2, v2, plan PILOT480 için paneldeki çalışma, gönderim zamanı, kural sürümü, istem, 70 öneri ve 15 kapsam dışı kararı yerel makbuzla karşılaştırın. Yetkili kişi beyanı, kararları ve kaynakları ayrı inceler. Belgenin geçmesi, insan incelemesi, etkin çekim kararı ve her işlem için güncel ön kontrol ayrı koşullardır. Kullanıcıdan ayrıca açık üretim ve bütçe izni gerekir. Bu görünüm izin vermez.

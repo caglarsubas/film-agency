@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-01T22:08:26+08:00
+Son güncelleme • 2027-01-02T00:35:35+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Kalıcı hizmette önceki sürüm doğrulandı. İşçi ayrı bir Mac bileşenidir. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Yönetmen inceleme dosyası](docs/PILOT.md#yönetmen-inceleme-dosyası) • Güncel Pre-production Review yanıtı v2 belgesi, makbuz ve Studio kopyasıyla eşleşti. 70 öneri ve 15 kapsam dışı kural doğrulandı. Belge geçti, insan kararı bekleniyor. Üç rota için erişim, hesap tarifeleri ve teklif türleri karşılaştırıldı. İki ücretli sağlayıcıda anahtar limitleri yetersiz. Özel tutarlar yalnız Mac'te kaldı. 7 yeni çevrimdışı test ve iki ekran genişliğinde görünüm denetimi geçti. Ön kontrol, hesap değişikliği, üretim ve harcama yok.
 - [Gönderim, inceleme ve düzeltme](docs/SUBMISSION_WORKER.md) • Üç rotada altı farklı sentetik MP4 geçici PostgreSQL ile eşleşti. Üç ilk çekimde kamera kayması ölçüldü. Üç düzeltme için önceki izin reddedildi. Ayrı test kararlarıyla incelenen üç yeni çekim yönetmen aşamasında durdu. Kayıp yanıt, aşım, geçersiz dosya, aynı baytların başka sağlayıcı veya düzeltme olarak dönmesi ve değişen ayarlar sınandı. 798 kural kontrolü ve 825 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 497 uygulama ve tarayıcı, 267 arşiv ve inceleme). 56 işçi testi bu toplama dahil. Canlı hizmete kurulum, gerçek gönderim, harcama ve nihai onay yok.
 - M3 gönderim öncesi kontrolleri • Mevcut PostgreSQL kuyruğunda provadan ayrılmış tek kullanımlık kayıt, sağlayıcı kapasitesi, işlem teklifi ve yönetmen kararı bağlandı. Üç rotanın Mac üzerindeki taşıma kodu bağlantı kurulduktan sonra da süreyi doğruluyor. 16 kuyruk, 8 panel ve 13 taşıma testi geçti. Karar, fiyat ve bağlantı yanıtları sentetik. Çalışan Studio'ya kurulum, üretim ve harcama yok.
 - [Dudak kenarı ve göz hareketi](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) iki yandaki ince değişimleri ve kararlı göz ayrıntısını izliyor. İkinci kör seride 36 belirgin tepkiden 33'ü doğru çıktı, üçünde yatay hareketin sonu ikinci ölçümde kaçtı. Düzeltmeden sonra 255 eski sayısal örnek tekrar sınandı. 91 gecikme ve 90 zamanında tepki doğru sınıflandı, birinde karar verilmedi. 73 belirsiz açıklık incelemede kaldı.
@@ -549,7 +550,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Üretim döngüsü** · Yerel prova sonuçları üç rotada da doğrulandı. Mac işçisi ve düzeltme döngüsü üç rotada çevrimdışı sınandı. Kalıcı veritabanı değiştirilmedi. Canlı panelin başarılı yanıt biçimi, güvenilen hesap bağlantısı, kesin işlem teklifleri, tek kullanımlık yönetmen kararı ve fiili maliyet kaynağı henüz bağlanmadı. Güncel yerel listede üç rotanın erişim ve fiyat kanıtları doğrulanamıyor. Pilot insan incelemesi bekliyor. Çekim izni doğrulanmadı. Harcama sınırı sıfır. Geliştirme için yeni yönetmen kararı gerekmiyor. Gerçek çekim ve ücretli tekrarlar için güncel işlem yetkisi gerekli.
+**Üretim döngüsü** · Yerel prova sonuçları üç rotada da doğrulandı. Mac işçisi ve düzeltme döngüsü üç rotada çevrimdışı sınandı. Kalıcı veritabanı değiştirilmedi. Canlı panelin başarılı yanıt biçimi, güvenilen hesap bağlantısı, kesin işlem teklifleri, tek kullanımlık yönetmen kararı ve fiili maliyet kaynağı henüz bağlanmadı. Son salt okunur denetim üç rotanın erişim ve fiyat kanıtlarını doğruladı. Kanıtlar süreli. İki ücretli rotanın işlem teklifleri ve yeterli limitleri yok. Pilot insan incelemesi bekliyor. Çekim izni doğrulanmadı. Harcama sınırı sıfır. Geliştirme için yeni yönetmen kararı gerekmiyor. Gerçek çekim ve ücretli tekrarlar için güncel işlem yetkisi gerekli.
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 

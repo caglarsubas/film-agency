@@ -1,0 +1,118 @@
+"""Produce a local, non-executable creative review brief from independent read-only evidence.
+
+A trusted client streams a status/inbox/review/draft/inbox/status observation.
+Only the matched local application and the redacted provider summaries may
+reach the renderer. No worker imports, provider calls, release or grant here.
+"""
+from datetime import datetime, timedelta, timezone
+from hashlib import sha256
+import json
+import os
+import sys
+from tempfile import NamedTemporaryFile
+
+from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
+from m3.contract import require
+
+
+def _instant(value, now):
+    stamp = datetime.fromisoformat(value)
+    require(stamp.tzinfo == timezone.utc and stamp.isoformat(timespec="seconds") == value
+            and timedelta() <= now - stamp < provider_access.LIFETIME, "Stale check")
+    return stamp
+
+
+def _documents():
+    """Require the local display copy to match the original application and receipt."""
+    folder = db.data_root() / "pilot" / "record-prep"
+    original = pilot_snapshot._read(folder / "pilot-v2.json")
+    receipt = pilot_snapshot._read(folder / "receipt-v2.json")
+    exported = pilot_snapshot.export()
+    display = pilot_snapshot.report()
+    require(pilot_record._same(display, pilot_snapshot._project(exported["data"])), "Different Studio record")
+    return original, receipt, display
+
+
+def _match(observation, original, receipt, display):
+    same = pilot_record._same
+    inbox, confirm = observation["inbox"], observation["second_inbox"]
+    review = observation["review"]
+    result = pilot_record.verify(original, receipt, inbox, review, observation["draft"], confirm,
+                                 observation["before"], observation["after"])
+    require(same(result, pilot_snapshot._mapping()), "Unverified application")
+    require(review["items"] == [] and review["next_offset"] is None and same(review["total"], 0),
+            "Outstanding review pages")
+    for record in (inbox["works"][0], review, confirm["works"][0]):
+        require(same(record["counts"], receipt["counts"]) and record.get("error") is None,
+                "Different review counts")
+    require(display["stage"] == receipt["stage"] == "AWAITING_HUMAN_REVIEW"
+            and display["verdict"] == receipt["verdict"] == "GEÇER"
+            and receipt["sent"] == display["submitted_at"] and display["allowed"] is False
+            and same(original["t"]["checks"], {row["id"]: dict(answer=row["answer"], ref=row["ref"], ok=False)
+                                               for row in display["decisions"]}), "Changed proposals")
+
+
+def build(observation):
+    original, receipt, display = _documents()
+    _match(observation, original, receipt, display)
+    preparation = pilot_preparation.report()
+    pilot = draft_pilot.build_pilot()
+    require(preparation["state"] == "fresh" and preparation["pilot_id"] == pilot["pilot_id"]
+            and preparation["allowed"] is False and preparation["max_live_spend_usd"] == "0"
+            and preparation["review"] == "awaiting_human_review"
+            and preparation["submissions"] == 0 and preparation["release"] == "unverified"
+            and preparation["total_usd"] and preparation["headroom_usd"], "Incomplete pricing")
+    for item, variant, access, quote in zip(preparation["items"], pilot["variants"],
+            ("unlimited", "model_list", "catalog_key"), ("zero_credit_quote", "public_estimate", "account_rate"),
+            strict=True):
+        require(item["provider"] == variant["provider"] and item["model"] == variant["model"]
+                and item["request_sha256"] == variant["request_sha256"]
+                and item["access"] == access and item["quote"] == quote, "Unverified route")
+    now = provider_access._now()
+    first = min(_instant(observation["checked_at"], now), _instant(preparation["checked_at"], now))
+    brief = dict(version=1, review=display, preparation=preparation, allowed=False, requires_director=True,
+                 release="no_release", submissions=0, max_live_spend_usd="0",
+                 checked_at=first.isoformat(), expires_at=(first+provider_access.LIFETIME).isoformat())
+    return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
+
+
+def publish(packet):
+    from araclar.pilot_brief import render
+
+    html = render(packet).encode("utf-8")
+    folder = db.data_root()
+    for child in ("pilot", "approval"):
+        folder /= child
+        folder.mkdir(mode=0o700, exist_ok=True)
+        require(folder.resolve(strict=True) == folder and folder.is_dir(), "Private directory required")
+    destination = folder / (packet["brief_sha256"] + ".html")
+    require(destination.parent == folder and not destination.is_symlink(), "Invalid report path")
+    with NamedTemporaryFile(dir=folder) as tmp:
+        tmp.write(html)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+        try:
+            os.link(tmp.name, destination)
+        except FileExistsError:
+            require(destination.stat().st_mode & 0o077 == 0 and destination.read_bytes() == html,
+                    "Conflicting report")
+
+
+def main(source, args):
+    try:
+        require(not args, "No arguments accepted")
+        raw = source.readline(131073)
+        require(raw.endswith(b"\n") and len(raw) <= 131072, "One bounded JSON line required")
+        packet = build(json.loads(raw.decode(), object_pairs_hook=provider_access._unique))
+        publish(packet)
+        print(json.dumps({k: packet[k] for k in ("brief_sha256", "expires_at", "release", "allowed",
+                                                 "requires_director", "submissions", "max_live_spend_usd")}))
+        return 0
+    except pilot_snapshot.INVALID:
+        print(json.dumps(dict(state="unverified", allowed=False, submissions=0)))
+        return 2
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    raise SystemExit(main(sys.stdin.buffer, sys.argv[1:]))
