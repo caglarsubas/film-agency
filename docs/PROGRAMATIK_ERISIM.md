@@ -234,6 +234,7 @@ Planın hedefini görüntüleri değerlendirmeden önce seçin. İşçi, ölçü
 | Tepki · `reaction` | Ayrı `lead` ve `listener` bölgelerinde ağız açıklığının başlangıç düzeyi, kalıcı artış sırası ve büyüklüğü ölçülür. Konuşma, gülümseme ve duygu için görüntüyü sesle kontrol edin. |
 | Baş açısı · `lift` | `subject, deadline, direction` ile yukarı veya aşağı hareket beklenir. Yukarı harekette zaman sınırından sonraki yükseliş ayrıca belirtilir. Gövde değişimi ve yetersiz görünürlük yorumu sınırlayabilir. |
 | Sabit nesne · `stability` | `subject` ile örtüşmeyen iki sabit `anchors` bölgesi gerekir. Kameraya göre art arda duran ve sıçrayan yerel hareket incelenir. Tekrarlı doku, çelişen yer işaretleri, örtülme ve ölçüm çözünürlüğünde yedi pikseli aşan adımlar güveni sınırlar. |
+| Sabit kamera · `locked_view` | Yalnız sabit kadraj istendiğinde `{"kind":"locked_view"}` kullanın. Kenarlara dağıtılmış 12 alanın en az yedisinde, dört çeyreğe yayılan uyumlu kayma veya ölçek değişimi arar. Sonuç `stability` olduğu için aynı aralıkta nesne kararlılığıyla birlikte kullanılamaz. Hızlı büyüme, düşük doku, kesme ve çok yavaş kayma güvenilir biçimde ayrılamayabilir. |
 | Korunan alan · `preservation` | Pencereye `lock` içinde `clip` ve piksel cinsinden `box=[x,y,genişlik,yükseklik]` eklenir. Yalnız aynı plana bağlı, eşit süre ve kare hızına sahip bir `reference` kesiti kabul edilir. Çift sayılı koordinatlarla her karenin 4:2:0 alanı karşılaştırılır. Kodlama değişse de fark çıkabilir. |
 
 Açı ve ağız için Mac’teki Vision ve kurulu Swift araçları kullanılır. [Yardımcı](../araclar/agent_faces.py) geçici olarak derlenir. Kimlik tanıma yapılmaz. Birden fazla yüz, yetersiz görünürlük veya eksik ölçüm çekimserliğe yol açabilir. Hareket ve kesme ölçümü NumPy gerektirir. Aynı Python sürümü için hazırlanan QC ortamı varsa aşağıdaki komut özel ayarlarla çalışır.
@@ -245,11 +246,15 @@ PYTHONPATH="$PWD/../film-agency-qc/.venv/lib/python3.12/site-packages" .venv/bin
 
 Studio, API, CLI ve MCP yanıtında `rounds[].signals` her ölçüm için türü, kanıt karelerini, açıklamayı ve durumu taşır. `flag` ve `uncertain` yeni metin önerisini durdurur. Koruma ve yönetmen tercihi önceliklidir. `supported` yalnız ilgili ölçümü kapsar. Başarılı bir ölçüm eleştirmen çekincesini kaldıramaz. Ölçümsüz eski kayıtların anahtarı değişmez.
 
+[Gözlem karşılaştırması](../backend/agent_evidence.py) İngilizce açıklamalarda hareket, kapanma, bakış, temas ve konuşmayla ilgili zıt ifadeleri arar. Farklı zamanlar veya farklı özneler de bu ifadeleri doğurabilir. Çelişki yalnızca çekimserliğe ve ilgili kareleri karşılaştırma isteğine yol açar. Ham model metni öneriye kopyalanmaz. Bağımsız renk ölçümü ve yönetmene ayrılmış kararlar kendi kurallarını korur. Tekrar sınamasında çelişki notunu `recheck` alanında bulabilirsiniz.
+
 ### Bağımsız sınama
 
 [Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Kayıtlar `id, path, sha256, start, end_exclusive, fps, brief` içerir. İsteğe bağlı `targets` ve `follow_motion` aynı kuralları izler. Geçmişteki korumayı yeniden sınamak için `patch.reference` içinde `path, sha256, start, end_exclusive, fps` ve `patch.box` içinde bölge gerekir.
 
 Yeni çekim sınamasında `--exclude` ile önceki kaynakların SHA-256 dizisini verin. Aynı içeriğin farklı adları, yinelenen kaynaklar ve geçmiş başvurular reddedilir. Dosya özeti tek başına başka bir kodlamayı yakalamaz. Ayrıca iş kimliği, türevler, komşu kare dizileri, kırpma ve ayna görüntülerini denetleyin. Ortak kaynaklı kısa aralıkları yeni çekim sayılarından ayırın. Özel dizinlerdeki girdileri ve model sürümlerini sabitleyin. Beklenen kararları ayrı tutun. Her tahminin iki turunu ve kaynak özetini doğrulayıp çıktıları sabitledikten sonra bağımsız gözlemleri açın. Ölçüm, görsel oy birliği ve sonuç ayrı değerlendirilir. Yalnız doğru kişi, olay ve zamanla örtüşen bir bulgu isabet sayılır. Çekimser sonuçlar ve yanlış uyarılar ayrıca raporlanır.
+
+Kısa denetim hedefini özgün istem ve geçerli sahne sürümüyle karşılaştırın. Görüntüyü izleyen bağımsız değerlendiriciye ilk oylamayı, proje geçmişini ve önceki kararı göstermeyin. Girdi metni yanlışsa özgün gözlemi saklayın ve ilgili ölçütü gerekçesiyle kapsam dışında tutun. Aynı çekimde başka bir ölçütün kusuru görünüyorsa o bulguyu koruyun. Tüm çekim, tekil kusur, yanıt verilmeyen kontrol ve aynı kaynaktan ayrılan ek aralık için paydaları karıştırmayın.
 
 ## Pilot onay listesi
 

@@ -168,3 +168,42 @@ class MeasurementHoldTests(TestCase):
         with self.assertRaises(ValueError):
             card.present(dict(correction=dict(key="a"*64), state="planned", start=1, end_exclusive=5),
                          dict(clip="edit", frames=10))
+
+
+class ReservationTests(TestCase):
+    def ballots(self, a, b):
+        groups = [observation(kind, "consistent")["critics"] for kind in ("guide", "challenge")]
+        groups[0][0]["observation"] = a
+        groups[1][1]["observation"] = b
+        return [[repair_agents.Critic(**c) for c in row] for row in groups]
+
+    def test_cross_pass_conflicts_do_not_grant_a_clear_or_create_a_defect(self):
+        for a, b in [("The bus moves.", "The bus is stationary."), ("The gate is open.", "Gate closed."),
+                     ("Gaze directed left.", "Gaze directed right."), ("Hand grips pole.", "No visible contact."),
+                     ("A woman is speaking.", "No visible speech."), ("Hand touches box.", "Touches lid, not boxcar."),
+                     ("Hand touches item.", "Reaches top, not item.")]:
+            ballots = self.ballots(a, b)
+            if "boxcar" in b:
+                self.assertEqual(repair_agents.consensus(ballots), "consistent")
+                continue
+            self.assertEqual(repair_agents.consensus(ballots), "uncertain")
+            reason = repair_agents.reservation(ballots)
+            self.assertIn("F1", reason)
+            self.assertIn("F3", reason)
+            self.assertNotIn(a, reason)
+            self.assertNotIn(b, reason)
+
+    def test_negated_adverb_is_not_a_contact_target(self):
+        votes = self.ballots("Edges matched perfectly.", "Edges are not perfectly aligned.")
+        self.assertIsNone(repair_agents.reservation(votes))
+
+    def test_conflicting_issues_also_hold_without_suggesting_a_new_prompt(self):
+        card = repair_agents.Card(id="clip", correction_key="a"*64, defer_red=False,
+                                  rounds=[observation("guide"), observation("challenge")])
+        card.rounds[0].critics[0].observation = "Latch open."
+        card.rounds[1].critics[1].observation = "Latch closed."
+        plan = dict(correction=dict(mode="study", probe="Keep it open."), state="planned", review_only=False, brief={})
+        route, reason, new = repair_agents.produce(card, plan, [])
+        self.assertEqual((route, new), ("inspect", None))
+        self.assertIn("closure", reason)
+        self.assertEqual(repair_agents.visual_verdict(card.rounds), "uncertain")

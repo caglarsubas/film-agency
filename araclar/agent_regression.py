@@ -10,7 +10,7 @@ from pydantic import Field, TypeAdapter
 from araclar import agent_checks, agent_vision
 from araclar.agent_regions import Source, compare, preservation
 from araclar.review_agents import _private_directory
-from backend import library, repair_agents
+from backend import agent_evidence, library, repair_agents
 from backend.continuity import ReviewKey
 from backend.repair_coverage import Note
 
@@ -74,7 +74,7 @@ def replay(cases, output, cache, exclude=None):
         with dest.open("x") as fp:
             json.dump(dict(id=item.id, sha256=item.sha256, pins=pins, guide=first, challenge=second,
                            spec=sha256(item.model_dump_json().encode()).hexdigest(), visual=visual, finding=result,
-                           anchors=anchors,
+                           anchors=anchors, recheck=agent_evidence.reservation(ballots),
                            signals=[s.model_dump() for s in signals], requires_director=True, allowed=False), fp)
         print("Reviewed one window", flush=True)
 

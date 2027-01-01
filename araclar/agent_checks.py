@@ -100,7 +100,11 @@ class Stability(library.Record):
         return self
 
 
-Target = Annotated[Eyeline | Reaction | Lift | Stability, Field(discriminator="kind")]
+class LockedView(library.Record):
+    kind: Literal["locked_view"]
+
+
+Target = Annotated[Eyeline | Reaction | Lift | Stability | LockedView, Field(discriminator="kind")]
 
 
 def result(kind, state, frames, note):
@@ -321,7 +325,8 @@ def _pixels(path, start, end):
 def examine(path, start, end, fps, targets):
     if not targets:
         return []
-    if not 0 <= start < end <= clock(path, fps) or len({t.kind for t in targets}) != len(targets):
+    kinds = {"stability" if isinstance(t, LockedView) else t.kind for t in targets}
+    if not 0 <= start < end <= clock(path, fps) or len(kinds) != len(targets):
         raise ValueError("Unbound or duplicate target")
     if end-start > 600:
         raise ValueError("Limit targeted checks to 600 frames")
@@ -329,8 +334,12 @@ def examine(path, start, end, fps, targets):
     for target in targets:
         if isinstance(target, Eyeline) and any(v.start < start or v.end_exclusive > end for v in (target.a, target.b)):
             raise ValueError("Wrong view")
-        if isinstance(target, (Stability, Lift, Reaction)) and pixels is None:
+        if isinstance(target, (Stability, LockedView, Lift, Reaction)) and pixels is None:
             pixels = _pixels(path, start, end)
+        if isinstance(target, LockedView):
+            from araclar.agent_camera import locked_view
+            results.append(locked_view(pixels, start))
+            continue
         if not isinstance(target, Stability) and observations is None:
             from araclar.agent_faces import faces
             observations = faces(path, start, end)

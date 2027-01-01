@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from backend import draft_pilot, library, repair_corrections
-from backend.agent_evidence import Signal
+from backend.agent_evidence import Signal, reservation
 from backend.continuity import ReviewKey
 from backend.repair_coverage import Frame, Note
 
@@ -156,6 +156,8 @@ def consensus(critics):
     if len(critics) != 2 or any([(c.role, c.model) for c in row] != list(MODELS.items()) for row in critics):
         raise ValueError("Incomplete ballots")
     ballots = [{c.assessment for c in row} for row in critics]
+    if reservation(critics):
+        return "uncertain"
     if all("issue" in votes and "consistent" not in votes for votes in ballots):
         return "issue"
     # An unresolved reservation survived the second look in historical false clears.
@@ -205,6 +207,8 @@ def produce(card, plan, tags):
                   "Verify its source against the clean reference before considering a change.")
         constraint = ("Keep the set and reflections free of red throughout this beat. Preserve the original "
                       "hand positions and neutral light. Hold the last pose for the next cut.")
+    elif conflict := reservation([guide.critics, challenge.critics]):
+        return "inspect", conflict, None
     elif verdict == "issue":
         roles = {c.role for r in (guide, challenge) for c in r.critics if c.verdict == "issue"}
         reason = ("Both samples raised concerns. Confirm that they describe the same defect. "
