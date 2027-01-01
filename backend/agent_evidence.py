@@ -6,7 +6,8 @@ from pydantic import Field, model_validator
 from backend import library
 from backend.repair_coverage import Frame, Note
 
-Attribute = Literal["eyeline", "reaction", "lift", "stability", "preservation"]
+ActionKind = Literal["entry", "recipient", "contact", "order", "object", "reach", "gesture", "handoff", "position"]
+Attribute = Literal["eyeline", "reaction", "lift", "stability", "preservation", "door_gap", "pull", "boarding", ActionKind]
 
 
 class Signal(library.Record):

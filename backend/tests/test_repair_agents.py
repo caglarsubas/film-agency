@@ -44,6 +44,23 @@ class OfflineAgents(TestCase):
         repair_agents.attach(report, repair_agents.Pack.model_validate(self.raw), {"hand": "release"})
         return report["plans"][0]["agent_review"]
 
+    def test_action_evidence_is_private_and_cannot_override_a_hold(self):
+        for row in self.card["rounds"]:
+            row["signals"] = [dict(kind="reach", state="flag", frames=[1, 4], note="Inspect the contact point.")]
+        with self.assertRaises(ValueError):
+            self.present()
+        self.card["action_key"] = "e"*64
+        for mode, route in [("study", "inspect"), ("preserve", "protect"), ("decision", "director")]:
+            self.plan["correction"]["mode"] = mode
+            view = self.present()
+            self.assertEqual((view["route"], view["variants"], view["revision"]), (route, [], None))
+            self.assertFalse(view["allowed"])
+            self.assertTrue(view["requires_director"])
+            self.assertNotIn("action_key", view)
+        self.card["rounds"][1]["signals"][0]["state"] = "supported"
+        with self.assertRaises(ValueError):
+            self.present()
+
     def test_measured_tracks_and_timebase(self):
         path = make_clip(self.root/"color.mp4", "red")
         tracks = agent_tracks.timeline(path, 60, 12)

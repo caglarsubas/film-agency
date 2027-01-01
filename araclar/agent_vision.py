@@ -42,10 +42,10 @@ def request(path, body=None):
         conn.close()
 
 
-def local_models():
+def local_models(models=None):
     tags = {m["name"]: m for m in request("tags")["models"]}
     pins = {}
-    for model in MODELS.values():
+    for model in models or MODELS.values():
         tag = tags[model]
         meta = request("show", {"model": model})
         if (tag["details"].get("format") != "gguf" or len(tag["digest"]) != 64
@@ -56,14 +56,20 @@ def local_models():
     return pins
 
 
-def decode(path, samples):
+def decode(path, samples, *, region=None, size=448):
     """Decode by frame number in presentation order, never seek by rounded timestamps."""
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)
         select = "+".join(f"eq(n\\,{n})" for n in samples)
+        crop = ""
+        if region is not None:
+            crop = (f"crop=iw*{region.right-region.left:.8f}:ih*{region.bottom-region.top:.8f}:"
+                    f"iw*{region.left:.8f}:ih*{region.top:.8f},")
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2",
-                        "-filter_threads", "1", "-protocol_whitelist", "file", "-i", str(path),
-                        "-map", "0:v:0", "-an", "-vf", f"select={select},scale=448:448:force_original_aspect_ratio=decrease",
+                        "-filter_threads", "1", "-protocol_whitelist", "file", "-f", "mov", "-enable_drefs", "0",
+                        "-i", str(path),
+                        "-map", "0:v:0", "-an", "-vf",
+                        f"select={select},{crop}scale={size}:{size}:force_original_aspect_ratio=decrease",
                         "-fps_mode", "vfr", "-frames:v", str(len(samples)), "-q:v", "3", str(dest / "%03d.jpg")],
                        check=True, timeout=120, capture_output=True)
         return [base64.b64encode((dest / f"{i+1:03d}.jpg").read_bytes()).decode() for i in range(len(samples))]

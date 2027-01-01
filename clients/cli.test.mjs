@@ -511,7 +511,7 @@ test('repair CLI reads a single local work and records offline feedback or reche
   assert.deepEqual(calls.at(-1),['GET',path+'?project=demo&work=s2',''])
   const lift={kind:'lift',state:'flag',frames:[2,3,4,5,6,7],note:'Head stays low.'}
   const measured=signals=>review.rounds.map(r=>({...r,signals}))
-  detail.plans[0].agent_review={...review,rounds:measured([lift])}
+  detail.plans[0].agent_review={...review,rounds:measured([lift,{...lift,kind:'boarding'},{...lift,kind:'entry'}])}
   assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
   for (const patch of [{requires_director:false},{allowed:true},{route:'revise'},{private:'Discard this.'},
     {rounds:measured([{...lift,frames:[8]}])},{rounds:measured([{...lift,frames:[]}])},

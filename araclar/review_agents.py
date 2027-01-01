@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from araclar import agent_checks, agent_regions
+from araclar import agent_actions, agent_checks, agent_doors, agent_entry, agent_regions
 from araclar import agent_vision as vision
 from araclar.agent_tracks import timeline, measure
 from backend import collected, library, repair_agents, repairs
@@ -98,6 +98,9 @@ class Window(library.Record):
     defer_red: bool = False
     targets: list[agent_checks.Target] = Field(default_factory=list, max_length=4)
     lock: Lock | None = None
+    actions: list[agent_actions.Action] = Field(default_factory=list, max_length=6)
+    boarding: agent_entry.EntryView | None = None
+    doors: agent_doors.DoorView | None = None
     follow_motion: bool = False
     anchors: list[Frame] = Field(default_factory=list, max_length=3)
     zone: int | None = Field(default=None, ge=0, le=15)
@@ -121,6 +124,17 @@ def locked_region(archive, edit, plan, path, window):
                                  source(path, window.model_dump(), edit["fps"]), lock.box)
 
 
+def targeted(path, start, end, fps, spec, cache):
+    """Share the same independent checks between benchmark and active Studio plans."""
+    signals = agent_checks.examine(path, start, end, fps, spec.targets)
+    if spec.boarding:
+        signals.append(agent_entry.examine(path, start, end, fps, spec.boarding))
+    if spec.doors:
+        signals.extend(agent_doors.examine(path, start, end, fps, spec.doors))
+    actions, records = agent_actions.examine(path, start, end, spec.actions, cache)
+    return signals + actions, records
+
+
 def examine(archive, report, windows, pins, cache):
     edit, = report["works"]
     rows = []
@@ -135,12 +149,14 @@ def examine(archive, report, windows, pins, cache):
         if not (0 <= start < plan["end_exclusive"] and plan["start"] < end <= edit["frames"]):
             raise ValueError("Unbound review window")
         observations, signals = [], []
+        action_key = None
         for kind, source in (("guide", None), ("challenge", None), ("alternate", alternate(plan))):
             if kind == "alternate" and not source:
                 continue
             path, tracks = archive.track(edit, source)
             if kind == "guide" and window:
-                signals = agent_checks.examine(path, start, end, edit["fps"], window.targets)
+                signals, records = targeted(path, start, end, edit["fps"], window, cache)
+                action_key = agent_actions.archive_evidence(cache, records, direction["key"])
                 if window.lock:
                     signals.append(locked_region(archive, edit, plan, path, window))
             if source:
@@ -159,7 +175,7 @@ def examine(archive, report, windows, pins, cache):
             obs.update(kind=kind, clip=source["id"] if source else edit["clip"], **metrics)
             observations.append(obs)
         rows.append(dict(id=plan["id"], correction_key=direction["key"], rounds=observations,
-                         defer_red=bool(window and window.defer_red)))
+                         action_key=action_key, defer_red=bool(window and window.defer_red)))
         print(f"Reviewed {len(rows)} card(s)", flush=True)
     if not rows or set(windows) - {r["id"] for r in rows}:
         raise ValueError("Missing or unbound direction")
@@ -189,7 +205,7 @@ def publish(output, pack, selected):
             raise ValueError("Refresh all works with the same pinned models")
         pack = repair_agents.Pack(version=1, weights=pack.weights, works=others + pack.works)
     pack.works.sort(key=lambda s: (s.project, s.work))
-    content = pack.model_dump_json().encode()
+    content = pack.model_dump_json(exclude_defaults=True).encode()
     if len(content) > 2_000_000:
         raise ValueError("Report exceeds Studio limit")
     if previous == content:

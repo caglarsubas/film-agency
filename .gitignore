@@ -144,6 +144,8 @@ coverage/
 **/agent-cache/
 **/review-cycle*/
 **/agent-validation*/
+**/action-review*/
+**/action-proof-*.json
 **/*.prediction.json
 **/repair-event*.json
 groups.json

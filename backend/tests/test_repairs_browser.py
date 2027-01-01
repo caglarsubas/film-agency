@@ -410,8 +410,15 @@ class RepairBrowserTests(TestCase):
             critics[0]["verdict"] = "uncertain"
             load_board()
             expect(agent).to_be_visible()
+            first["signals"] = second["signals"] = [dict(stability, kind="contact", note="Both hands touch the cup.")]
+            load_board()
+            agent.locator("[data-agent-toggle]").click()
+            expect(agent).to_contain_text("Action evidence")
+            expect(agent.locator("[data-agent-signal=contact]")).to_contain_text("Contact · Both views agree")
+            agent.locator("[data-agent-toggle]").click()
             # The same cue cannot overrule a measurement hold or mismatched evidence.
-            for signals in ([dict(stability, state="flag")], [dict(stability, state="uncertain", frames=[])],
+            for signals in ([dict(stability, kind="object", state="flag")],
+                            [dict(stability, state="flag")], [dict(stability, state="uncertain", frames=[])],
                             [dict(stability, frames=[5])], [dict(stability, frames=[2, 1])], [stability, stability]):
                 first["signals"] = second["signals"] = signals
                 load_board()

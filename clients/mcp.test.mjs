@@ -532,9 +532,10 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   const cue={kind:'stability',state:'supported',frames:[5,8],note:'No visible jump.'}
   const flag={...cue,kind:'eyeline',state:'flag',note:'Looks away.'}
   const unknown={kind:'reaction',state:'uncertain',frames:[],note:'Face obscured.'}
+  const contact={...flag,kind:'contact',note:'Check the grip.'}
   const measured=(signals,second=signals)=>({rounds:[{...guide,signals},{...challenge,signals:second}]})
   const valid=[inspect(),revision(),compare(),{...report(),agents_unavailable:true},
-    inspect(measured([cue,flag,unknown,{...cue,kind:'lift'},{...cue,kind:'preservation'}])),
+    inspect(measured([contact,{...cue,kind:'pull'},{...flag,kind:'door_gap'},cue,flag,unknown,{...cue,kind:'lift'},{...cue,kind:'preservation'}])),
     revision(measured([cue],[{frames:cue.frames,note:cue.note,state:cue.state,kind:cue.kind}])),
     compare({signals:[{...flag,frames:[42,44]},unknown]}),
     inspect({route:'director'},{brief:held,correction:decision}),inspect({route:'protect'},{correction:preserve})]
@@ -544,7 +545,9 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   }
   const [director,continuity]=guide.critics
   const invalid=[
-    revision(measured([cue,flag])),revision(measured([unknown])),
+    compare({signals:[{...contact,frames:[42,44]}]}),
+    inspect(measured(['entry','recipient','contact','order','object','reach','gesture'].map(kind=>({...contact,kind})))),
+    revision(measured([contact])),inspect(measured([{...contact,raw:'Private.'}])),revision(measured([cue,flag])),revision(measured([unknown])),
     inspect(measured([cue],[flag])),inspect(measured([cue],[{...cue,note:'Changed.'}])),
     inspect(measured([cue],[{...cue,frames:[6]}])),inspect(measured(undefined,[cue])),
     inspect(measured([cue,flag],[flag,cue])),compare({signals:[cue]}),

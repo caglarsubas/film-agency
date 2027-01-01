@@ -12,7 +12,15 @@ const signalNames = {
   eyeline:{en:'Eyeline',tr:'Bakış yönü'}, lift:{en:'Head angle',tr:'Baş açısı'},
   reaction:{en:'Reaction',tr:'Tepki'}, preservation:{en:'Preserved details',tr:'Korunan ayrıntılar'},
   stability:{en:'Stability',tr:'Görüntü kararlılığı'},
+  door_gap:{en:'Door closure',tr:'Kapının kapanması'}, pull:{en:'Visible pull',tr:'Çekme hareketi'},
+  boarding:{en:'Boarding sequence',tr:'Biniş sırası'},
+  entry:{en:'Entry path',tr:'Giriş yolu'}, recipient:{en:'Recipient',tr:'Alıcı'},
+  contact:{en:'Contact',tr:'Temas'}, order:{en:'Action order',tr:'Hareket sırası'},
+  object:{en:'Object state',tr:'Nesnenin durumu'}, reach:{en:'Reach target',tr:'Uzanılan hedef'},
+  gesture:{en:'Gesture',tr:'El hareketi'}, handoff:{en:'Handoff',tr:'Teslim'},
+  position:{en:'Position',tr:'Konum'},
 }
+const isAction = (s:Signal)=>!['eyeline','lift','reaction','preservation','stability','door_gap','pull','boarding'].includes(s.kind)
 const signalStates = {
   flag:{en:'Needs review',tr:'İnceleme gerekli'}, supported:{en:'Supported by measurements',tr:'Ölçüm destekliyor'},
   uncertain:{en:'Uncertain',tr:'Belirsiz'},
@@ -32,12 +40,12 @@ const note=(s:string)=>typeof s==='string' && !!s.trim() && [...s].length<=600 &
 
 function validSignals({signals,start,end_exclusive}:Round) {
   if (signals===undefined) return true
-  return Array.isArray(signals) && signals.length>0 && signals.length<=5 &&
+  return Array.isArray(signals) && signals.length>0 && signals.length<=14 &&
     signals.every(s=>s && Object.keys(s).length===4 && typeof s.kind==='string' && Object.hasOwn(signalNames,s.kind) &&
       typeof s.state==='string' && Object.hasOwn(signalStates,s.state) && note(s.note) &&
       Array.isArray(s.frames) && s.frames.length<=6 && (s.frames.length>0 || s.state==='uncertain') &&
       s.frames.every((f,i)=>Number.isSafeInteger(f) && f>=start && f<end_exclusive && (!i || f>s.frames[i-1]))) &&
-    new Set(signals.map(s=>s.kind)).size===signals.length
+    signals.filter(isAction).length<=6 && new Set(signals.map(s=>s.kind)).size===signals.length
 }
 
 const evidence=(r:Round)=>JSON.stringify(r.signals?.map(s=>[s.kind,s.state,s.frames,s.note]))
@@ -62,7 +70,7 @@ export function validAgentReview(plan:Plan,work:Work,unavailable:boolean|undefin
           v.role===(j===0 ? 'direction' : 'continuity') && v.model===roles[v.role] &&
           ['issue','consistent','uncertain'].includes(v.verdict) && r.samples.includes(v.frame) &&
           note(v.observation) && note(v.fix) && c.checks.some(check=>check.owner===v.role && check.test===v.fix))) return false
-    if (r.kind==='alternate') return plan.coverage?.some(item=>item.id===r.clip && item.shot===c.shot &&
+    if (r.kind==='alternate') return !r.signals?.some(isAction) && plan.coverage?.some(item=>item.id===r.clip && item.shot===c.shot &&
       item.use!=='exclude' && r.start===item.start && r.end_exclusive===item.end_exclusive)
     return r.clip===work.clip && r.start>=0 && r.end_exclusive<=work.frames && r.start<plan.end_exclusive &&
       r.end_exclusive>plan.start && r.start===guide.start && r.end_exclusive===guide.end_exclusive &&
@@ -153,12 +161,17 @@ export function AgentReviewPanel({item,evidence,children}:{
         </div>
       </div>
       {round.signals && <section className="space-y-2 border-t border-silver pt-4">
-        <h4 className="font-medium">{t('Frame measurements','Kare ölçümleri')}</h4>
+        <h4 className="font-medium">{round.signals.some(isAction)
+          ? t('Action evidence','Hareket kanıtları') : t('Frame measurements','Kare ölçümleri')}</h4>
+        {round.signals.some(isAction) && <p className="note">{t(
+          'Two local observers inspect different frames without seeing the required outcome. Check their descriptions against the footage.',
+          'İki yerel gözlemci beklenen sonucu görmeden farklı kareleri inceler. Açıklamaları görüntüyle karşılaştırın.')}</p>}
         <p className="note">{t('Cropping and occlusion can distort measurements. Check the marked frames before deciding.',
           'Kırpma ve örtüşme ölçümleri yanıltabilir. Karar vermeden önce işaretli kareleri kontrol edin.')}</p>
         <dl className="grid gap-3 sm:grid-cols-2">
           {round.signals.map(s=><div className="min-w-0" key={s.kind} data-agent-signal={s.kind}>
-            <dt className="font-medium">{signalNames[s.kind][language]} · <span className="text-accent">{signalStates[s.state][language]}</span></dt>
+            <dt className="font-medium">{signalNames[s.kind][language]} · <span className="text-accent">{isAction(s) && s.state==='supported'
+              ? t('Both views agree','İki görünüm uyumlu') : signalStates[s.state][language]}</span></dt>
             <dd className="mt-1 break-words leading-relaxed" lang="en">{s.note}</dd>
             <dd className="note numbers mt-1 text-xs">{s.frames.length ? s.frames.map(f=>'F'+f).join(' · ')
               : t('No reliable frame','Güvenilir kare yok')}</dd>

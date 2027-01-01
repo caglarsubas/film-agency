@@ -248,6 +248,31 @@ Studio, API, CLI ve MCP yanıtında `rounds[].signals` her ölçüm için türü
 
 [Gözlem karşılaştırması](../backend/agent_evidence.py) İngilizce açıklamalarda hareket, kapanma, bakış, temas ve konuşmayla ilgili zıt ifadeleri arar. Farklı zamanlar veya farklı özneler de bu ifadeleri doğurabilir. Çelişki yalnızca çekimserliğe ve ilgili kareleri karşılaştırma isteğine yol açar. Ham model metni öneriye kopyalanmaz. Bağımsız renk ölçümü ve yönetmene ayrılmış kararlar kendi kurallarını korur. Tekrar sınamasında çelişki notunu `recheck` alanında bulabilirsiniz.
 
+### Hareketin hedefini ve sırasını sınama
+
+[Hareket denetimi](../araclar/agent_actions.py) için işçinin özel pencere ayarına veya tekrar sınamasındaki kayda `actions` ekleyin. Her denetim tek bir görünür eylemle ilgilidir. Aşağıdaki örnek bir fincanın kulpunu izler.
+
+```json
+{
+  "actions": [{
+    "kind": "reach",
+    "question": "Which part of the cup do the fingertips reach?",
+    "choices": ["The handle", "The rim", "No contact with the cup"],
+    "required": 0,
+    "region": {"left": 0.12, "top": 0.15, "right": 0.85, "bottom": 0.98},
+    "start": 8,
+    "end_exclusive": 48
+  }]
+}
+```
+
+- Türler `entry`, `recipient`, `contact`, `order`, `object`, `reach`, `gesture`, `handoff` ve `position`. Pencere başına en çok altı farklı tür kullanın. `required` senaryonun istediği seçeneğin sıfır tabanlı dizinidir. İki ila beş seçeneği gözlenebilir, birbirini dışlayan ifadelerle yazın. Soru, seçimi yönlendirmemeli. Denetimler kendiliğinden keşfedilmez.
+- `region` isteğe bağlıdır. Sınırları görüntü genişliği ve yüksekliğine göre 0 ile 1 arasında verin. İki kare sınırını birlikte girin veya ikisini de atlayın. Aralık kaynak kare numarasıyla verilir, son sınır hariçtir ve pencere içinde 8–600 kareyi kapsar. Kısa bir temas için yaklaşmayı ve geri çekilmeyi gösteren bir aralık seçin. Bağımsız sınamada bölgeyi ve aralığı sonuçlara bakmadan sabitleyin.
+- Yalnız bu seçenek için iki ilave yerel görsel model gerekir. `qwen3.8:27b` ve `gemma4:31b` farklı kareleri inceler ve seçenekleri ters sırada görür. Her biri en çok sekiz kare alır. Beklenen seçenek, senaryo ve diğer gözlem gizli kalır. İki gözlem aynı seçeneği gösterirse senaryoya göre `supported` veya `flag` döner. Ayrışma ya da eksik gözlem `uncertain` olur. Ham açıklama ve model sürümleri özel önbellekteki kanıta bağlanır. Studio yalnız kısa seçenekleri ve işaretli kareleri gösterir. İki model de aynı görünür ayrıntıyı yanlış okuyabilir.
+- Önden çekilmiş araçlarda [biniş](../araclar/agent_entry.py) için `boarding` nesnesi `kind=boarding`, `side`, iki sabit `anchors` bölgesi, başın üst kısmı `crown`, açık kenar şeridi `door` ve tavan yüksekliği `roof_y` alır. İlk karedeki iki referansla kamera yaklaşmasını hesaba katar. Kapı izdüşümü daralırken baş hâlâ tavan çizgisinin üzerindeyse sıralamayı inceleyin.
+- [Kapanış](../araclar/agent_doors.py) için `doors` nesnesi `kind=doors`, iki kapı şeridi `left` ve `right`, `driver_side`, baş ve omuz bölgesi `driver`, sabit gövde ayrıntısı `anchor` alır. Taraflar ekranın sol ve sağıdır. Her şerit ilk karede kapalı gövde çizgisinden açık kenarın ötesine uzanır. `door_gap` son açıklığı, `pull` kapı hareketi sırasındaki beden tepkisini inceler. Örtüşme, kilitlenme ve gizli el teması için sonuç çıkarılamaz. Geometri denetimleri yerel QC ortamını kullanır.
+- Bu denetimler onay vermez. Ham kanıt, özel pencere, müşteri verisi ve kıyaslama dosyalarını Git ve hizmet bağlama dizininin dışında tutun. Tekrar sınamasında `actions` altında iki gözlem ve `signals` altında sonuç bulunur.
+
 ### Bağımsız sınama
 
 [Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Kayıtlar `id, path, sha256, start, end_exclusive, fps, brief` içerir. İsteğe bağlı `targets` ve `follow_motion` aynı kuralları izler. Geçmişteki korumayı yeniden sınamak için `patch.reference` içinde `path, sha256, start, end_exclusive, fps` ve `patch.box` içinde bölge gerekir.

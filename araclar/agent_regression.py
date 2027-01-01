@@ -7,9 +7,9 @@ from pathlib import Path
 
 from pydantic import Field, TypeAdapter
 
-from araclar import agent_checks, agent_vision
+from araclar import agent_actions, agent_checks, agent_doors, agent_entry, agent_vision
 from araclar.agent_regions import Source, compare, preservation
-from araclar.review_agents import _private_directory
+from araclar.review_agents import _private_directory, targeted
 from backend import agent_evidence, library, repair_agents
 from backend.continuity import ReviewKey
 from backend.repair_coverage import Note
@@ -27,6 +27,9 @@ class Example(Source):
     brief: Note
     targets: list[agent_checks.Target] = Field(default_factory=list, max_length=4)
     patch: Patch | None = None
+    actions: list[agent_actions.Action] = Field(default_factory=list, max_length=6)
+    boarding: agent_entry.EntryView | None = None
+    doors: agent_doors.DoorView | None = None
     follow_motion: bool = False
 
 
@@ -56,7 +59,7 @@ def replay(cases, output, cache, exclude=None):
         path = item.verified()
         if agent_checks.clock(path, item.fps) < item.end_exclusive:
             raise ValueError("Incomplete clip")
-        signals = agent_checks.examine(path, item.start, item.end_exclusive, item.fps, item.targets)
+        signals, actions = targeted(path, item.start, item.end_exclusive, item.fps, item, cache)
         if item.patch:
             signals.append(compare(item.patch.reference, item, item.patch.box))
         args = path, item.brief, item.start, item.end_exclusive, pins, cache
@@ -74,7 +77,7 @@ def replay(cases, output, cache, exclude=None):
         with dest.open("x") as fp:
             json.dump(dict(id=item.id, sha256=item.sha256, pins=pins, guide=first, challenge=second,
                            spec=sha256(item.model_dump_json().encode()).hexdigest(), visual=visual, finding=result,
-                           anchors=anchors, recheck=agent_evidence.reservation(ballots),
+                           anchors=anchors, actions=actions, recheck=agent_evidence.reservation(ballots),
                            signals=[s.model_dump() for s in signals], requires_director=True, allowed=False), fp)
         print("Reviewed one window", flush=True)
 

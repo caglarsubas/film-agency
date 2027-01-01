@@ -1,11 +1,11 @@
 """Bind local agent evidence, arbitrate a bounded review and prepare text-only proposals."""
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import Field, model_validator
 
 from backend import draft_pilot, library, repair_corrections
-from backend.agent_evidence import Signal, reservation
+from backend.agent_evidence import ActionKind, Signal, reservation
 from backend.continuity import ReviewKey
 from backend.repair_coverage import Frame, Note
 
@@ -47,7 +47,7 @@ class Round(library.Record):
     light: Note
     red_cue: Frame | None
     cadence: Frame | None
-    signals: list[Signal] = Field(default_factory=list, max_length=5)
+    signals: list[Signal] = Field(default_factory=list, max_length=14)
 
     @model_validator(mode="after")
     def supported(self):
@@ -92,6 +92,14 @@ class Card(library.Record):
     correction_key: ReviewKey
     rounds: list[Round] = Field(min_length=2, max_length=3)
     defer_red: bool
+    action_key: ReviewKey | None = None
+
+    @model_validator(mode="after")
+    def bound_actions(self):
+        count = sum(s.kind in get_args(ActionKind) for s in self.rounds[0].signals)
+        if count > 6 or bool(count) != (self.action_key is not None):
+            raise ValueError("Action observations require a source-bound record")
+        return self
 
     def present(self, plan, edit):
         guide, challenge, *others = self.rounds
@@ -248,7 +256,7 @@ def attach(report, pack, lesson_tags):
         route, reason, revision = produce(card, plan, tags)
         pending = [s for s in card.rounds[0].signals if s.state != "supported"]
         if pending:
-            reason += " Review " + ", ".join(s.kind for s in pending) + "."
+            reason += " Review " + ", ".join(s.kind.replace("_", " ") for s in pending) + "."
         if route != "revise":
             questions = [RULES[t] for t in tags if t in RULES]
             if questions:
