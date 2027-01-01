@@ -59,6 +59,7 @@ def _timing_summary(trial):
         return frames, "Earlier aperture review" if trial.get("cross_check") == "review" else ""
     messages = {
         "motion_after_narrowing": "Motion continued after narrowing",
+        "resumed_motion": "Reopening confirmed",
         "aligned": "Motion and rest within 3 frames",
         "held_open": "Review · mouth remains open",
         "slight_opening": "Review · possible small opening",
@@ -71,6 +72,9 @@ def _timing_summary(trial):
         "missing_aperture": "Opening unavailable",
     }
     note = messages.get(reason, "Review timing")
+    if trial.get("pause"):
+        first, resume = trial["pause"]
+        note += f" · pause F{first}–{resume-1} · restart F{resume}"
     if reason == "slight_opening" and trial.get("opening_check"):
         check = trial["opening_check"]
         a, b = check["reference"]

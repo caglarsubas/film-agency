@@ -17,6 +17,7 @@ class Opening:
     reference_high: float | None = None
     end_low: float | None = None
     margin: float | None = None
+    track: tuple[float, ...] = ()
 
 
 def _separation(values, hold):
@@ -70,7 +71,7 @@ def measure_opening(rows, fps, mouth):
         return Opening(onset, "held_open")
     if final-earlier >= margin:
         return Opening(onset, "slight_opening", reference, len(values)-hold, hold, earlier, final, margin)
-    return Opening(onset)
+    return Opening(onset, track=tuple(values))
 
 
 def opening_evidence(rows, fps, mouth):
@@ -89,6 +90,7 @@ class ShapeRest:
     frame: int
     changing: tuple[int, ...]
     hold: int
+    pause: tuple[int, int] | None = None
 
 
 def _similarity(patch, future):
@@ -114,6 +116,33 @@ def _changing(lips, face):
     rigid, noise, _ = face
     # Compare against a fixed facial detail so global movement cannot establish a lip event.
     return (correlation < .90 and rigid-correlation > .07) or (width >= .20 and area-noise >= .005)
+
+
+def _previous_pause(samples, frame, hold):
+    """Locate a prior hold of the final shape, separated by a visible excursion."""
+    import numpy as np
+
+    # Comparisons with the future median start responding before motion begins.
+    # Date the pause and restart against one fixed, verified resting shape.
+    lips, anchor = (np.median(group, axis=0) for group in zip(*samples[frame:frame+hold], strict=True))
+    start = resume = frame
+    for i in range(frame-1, -1, -1):
+        mouth, mid = samples[i]
+        face = _similarity(mid, [anchor])
+        edge = _similarity(mouth, [lips])
+        if face is None or edge is None or face[0] < .95:
+            break
+        if _changing(edge, face):
+            if start != resume:
+                break
+            start = resume = i
+        elif edge[0] >= .95 and face[0]-edge[0] <= .01:
+            start = i
+        else:
+            break
+    if resume-start >= hold and frame-resume >= max(2, hold//2):
+        return start, resume
+    return None
 
 
 def estimate(frames, fps, view, align):
@@ -164,11 +193,33 @@ def estimate(frames, fps, view, align):
         return None
     for frame in range(start, min(start+hold, len(samples)-hold+1)):
         if stable(samples[frame:frame+hold], strict=True):
-            return ShapeRest(frame, tuple(changes), hold)
+            return ShapeRest(frame, tuple(changes), hold, _previous_pause(samples, frame, hold))
     return None
 
 
-def reconcile(closure, aperture, shape):
+def _reopening(track, shape):
+    """Require a second sensor to see a sustained opening and a return to baseline."""
+    import numpy as np
+
+    start, resume = shape.pause
+    end, hold = shape.frame, shape.hold
+    if len(track) < end+hold:
+        return False
+    values = np.asarray(track)
+    before = values[start:resume]
+    after = values[end:end+hold]
+    base, final = np.median(before), np.median(after)
+    noise = max(np.median(np.abs(before-base)), np.median(np.abs(after-final)))
+    # Fractions of face width. A single landmark spike cannot certify a restart.
+    margin = max(.002, 3*1.4826*noise)
+    if abs(final-base) >= margin:
+        return False
+    raised = values[resume:end] >= max(base, final)+margin
+    length = max(2, hold//2)
+    return len(raised) >= length and bool(np.lib.stride_tricks.sliding_window_view(raised, length).all(axis=1).any())
+
+
+def reconcile(closure, aperture, shape, track=()):
     """Keep the low-opening marker and the two movement estimates independently auditable."""
     rest = shape.frame if shape else None
     gap = closure-aperture if closure is not None and aperture is not None else None
@@ -189,7 +240,12 @@ def reconcile(closure, aperture, shape):
         # through the interval. Do not bridge a long pause to a later expression.
         active = [i for i in shape.changing if i >= aperture]
         times = [aperture-1, *active, shape.changing[-1]+1]
-        if len(active) < 2 or any(b-a > shape.hold for a, b in zip(times, times[1:])):
+        if shape.pause and shape.pause[1]-max(aperture, shape.pause[0]) >= shape.hold:
+            reason = "separate_movements"
+            if _reopening(track, shape):
+                status, reason = "within_3", "resumed_motion"
+                info["pause"] = list(shape.pause)
+        elif len(active) < 2 or any(b-a > shape.hold for a, b in zip(times, times[1:])):
             reason = "separate_movements"
         else:
             status, reason = "within_3", "motion_after_narrowing"

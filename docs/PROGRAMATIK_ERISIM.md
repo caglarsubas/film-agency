@@ -325,10 +325,13 @@ Bu durumda `signal.state` değeri `uncertain` olur. Hareketin bitişi ve gözler
 | --- | --- |
 | `closure` | Ardışık karelerde görülen son belirgin dudak hareketinin ulaştığı kare. Konuşmanın bittiğini kanıtlamaz. |
 | `shape_rest` | [Biçim denetiminde](../araclar/agent_lip_rest.py) son değişimin ardından durağan kalan ilk kare. Dudak bölgesinin takip eden karelerin ortanca görüntüsüyle benzerliği sabit yüz ayrıntısıyla karşılaştırılır. İki yöntem aynı hizalamayı kullanır. Birbirlerinin sonucuna göre zaman seçmezler. |
+| `pause` | Doğrulanmış ikinci hareketten önceki duraklama. İlk kare dahil, son sınır hariçtir. Son sınır, yeniden açılmanın ilk karesidir. |
 | `sensor_delta` | Eski kayıtlarla uyumlu hareket eksi daralma aralığı. Tek başına zamanlama hatası değildir. |
 | `shape_delta` | Hareket eksi durağan biçim. Mutlak fark üç kareyi geçerse inceleme gerekir. |
 | `settling`, `rise_gap_frames` | Hareket ve durağan biçim kareleri arasındaki aralık ile her iki uçtan gözlerin ilk ortak yükselişine kadar geçen en az ve en çok kare. Yarım saniye sınırı arada kalırsa karar verilmez. |
 | `cross_check`, `mouth_reason` | Denetimin durumu ve nedeni. Daralmadan sonra değişim sürüyorsa iki işaret ayrılır. Belirgin ara, geç daralma, çözülemeyen biçim veya açık kalan ağız incelemeye gider. Eski sabit tahminler tekrar yazılmaz. |
+
+**Duraklamadan sonra küçük bir hareket.** Dudaklar önce durup yeniden açıldığında gözlerin tepkisi son belirgin hareketten ölçülür. Biçim denetimi, son durağan görüntüyle eşleşen önceki beklemeyi ve aradaki değişimi sabit bir yüz ayrıntısıyla karşılaştırır. Önceki bekleme en az bir ölçüm aralığı sürmelidir. Ayrıca yüz ölçümünde açıklığın gürültüyü aşarak artması ve başlangıç düzeyine dönmesi gerekir. Tek karelik sıçrama yeterli değildir. İki ölçüm de destekliyorsa `mouth_reason=resumed_motion` ile duraklama ve hareketin yeniden başladığı kare rapora eklenir. Hareketin sonu ile durağan biçim arasında üç kareden fazla fark varsa veya gecikme kararı seçilen uca göre değişiyorsa inceleme sürer.
 
 `within_3` iki hareket ölçümünün uyuştuğunu belirtir. Açıklığın sıfıra indiği, sesle eşleşme veya yönetmen onayı anlamına gelmez. Denetim için planın sonundaki sessiz bölüm ve ardından gelen tepki birlikte incelenmelidir.
 

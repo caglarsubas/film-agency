@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-01T21:37:08+08:00
+Son güncelleme • 2027-01-01T21:46:20+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Duraklama sonrası hareket](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) için ilk iki inceleme çözüldü. Bağımsız piksel ölçümü ve aralığın yeniden açılıp kapandığını gösteren yüz ölçümü ilkinde iki karelik örtüşme, ikincisinde 23 karelik gecikme gösterdi. 171 eski sayısal örnek tekrar sınandı. İlk yeni kör seride 16 gecikmeden 14'ü, 16 zamanında tepkiden 11'i saptandı. Sekiz belirsiz açıklığın tamamı incelemede kaldı. Yanlış uyarı yok. Yatay dudak hareketinde altı erken bitiş ve bir erken göz hareketi ayrıca inceleniyor. Üç yapımda yeni ayrık gerçek çekim yok. Arşiv ve süreklilik için 220 test geçti. Üçlü çevrimdışı provada üç sonuç da eşlendi, tekrar doğrulandı ve canlı kuyruk kapalı kaldı. Son onay yönetmende. Gönderim ve harcama yok.
 - [Hafif aralık kalan dudaklar](docs/PROGRAMATIK_ERISIM.md#dudak-hareketini-okuma) için son aralık aynı çekimdeki daha dar bir aralıkla karşılaştırılıyor. Önceki üç yanlış uyarı artık iki aralığın kareleriyle incelemeye gidiyor. 139 eski sayısal örneğin tekrarında 98 belirgin tepki ve 41 belirsiz sonuç doğru ayrıldı. Eski gerçek çekimde gecikme işareti korundu.
 - Önceden ayrılmış, önceki örneklerle ortak karesi olmayan 32 yeni sayısal örnekte bağımsız değerlendirme yapıldı. Önceki sürüm 12 hafif açıklığın onuna gecikme, ikisine zamanında tepki demişti. Güncel sürüm bunların ve dört daha belirgin açıklığın tamamında karar vermedi. Sekiz gecikme ve sekiz zamanında tepki doğru karelerde saptandı. İkisinde ayrıca zamanlama incelemesi istendi. Üç yapımın arşivinde yeni ayrık çekim bulunmadı. Gerçek görüntüde bağımsız doğrulama bekliyor.
 - 798 kural kontrolü ve 756 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 481 uygulama ve tarayıcı, 214 arşiv ve süreklilik). Yerel API, CLI ve MCP 40 planda eşleşti. Mac izleyicisi güncellendi. Sabit bekleme süreli ilk denemede bildirimler ayrı ayrı doğrulanamadı. Her taramanın bitişi takip edildiğinde dört değişiklik dört tarama başlattı. Özel veriler yerelde, son karar yönetmende. Canlı üretim, gönderim ve harcama yok.

@@ -175,3 +175,84 @@ class SlightOpeningTests(TestCase):
         rows = self.rows(.002, .017)
         rows[2].append(rows[2][0].copy())
         self.assertEqual(lip.opening_evidence(rows, 24., VIEW.mouth), (None, False))
+
+
+class ResumedMotionTests(TestCase):
+    @staticmethod
+    def sample(rise=40, start=0):
+        frames = sequence(lift=rise)
+        # The aperture drops to a quiet baseline, then both the texture
+        # and the measured gap change twice before returning to rest.
+        frames[35:42, 251, 362:438] = 40
+        frames[36:41, 252, 362:438] = 40
+        rows = detections(22, 64)
+        for i in range(35, 42):
+            rows[i][0]["mouth"] += .003 if i in (35, 41) else .005
+        return frames, {i+start: faces for i, faces in rows.items()}
+
+    def test_eye_rise_before_return_is_not_timed_from_first_pause(self):
+        from araclar.agent_watch import _timing_summary
+
+        frames, rows = self.sample(start=180)
+        signal, data = timing.review(frames, 180, 20., VIEW, rows)
+        self.assertEqual((signal.state, data["cross_check"]), ("supported", "within_3"))
+        self.assertEqual(data["mouth_reason"], "resumed_motion")
+        self.assertEqual(data["pause"], [202, 215])
+        self.assertEqual((data["closure"], data["shape_rest"], data["rise"]), (222, 222, 220))
+        self.assertEqual(data["rise_gap_frames"], [-2, -2])
+        self.assertIn("F202–214", signal.note)
+        self.assertIn("F215", signal.note)
+        signal.check_window(180, 244)
+        _, summary = _timing_summary(dict(data, signal=signal.model_dump()))
+        self.assertIn("pause F202–214", summary)
+        self.assertIn("restart F215", summary)
+
+    def test_a_real_delay_survives_the_reopening(self):
+        for fps in (20., 23.976, 24.):
+            with self.subTest(fps=fps):
+                frames, rows = self.sample(rise=54)
+                signal, data = timing.review(frames, 0, fps, VIEW, rows)
+                self.assertEqual((signal.state, data["mouth_reason"]), ("flag", "resumed_motion"))
+                self.assertEqual(data["pause"], [22, 35])
+                self.assertEqual(data["rise_gap_frames"], [12, 12])
+                self.assertEqual(data["cross_check"], "within_3")
+
+    def test_landmark_spike_or_different_return_stays_in_review(self):
+        for mode in ("spike", "late", "shift", "noise"):
+            with self.subTest(mode=mode):
+                frames, rows = self.sample()
+                for i in range(22, len(rows)):
+                    if mode == "spike":
+                        rows[i][0]["mouth"] = .016 if i == 37 else .01
+                    elif mode == "late":
+                        rows[i][0]["mouth"] = .015 if 45 <= i < 51 else .01
+                    elif mode == "shift" and i >= 42:
+                        rows[i][0]["mouth"] = .013
+                    elif mode == "noise" and i < 35:
+                        rows[i][0]["mouth"] = (.007, .013, .01)[i % 3]
+                _, data = timing.review(frames, 0, 20., VIEW, rows)
+                self.assertEqual((data["cross_check"], data["mouth_reason"]), ("review", "separate_movements"))
+                self.assertNotIn("pause", data)
+
+    def test_a_single_pixel_flash_cannot_confirm_a_restart(self):
+        frames, rows = self.sample()
+        frames[35:41, 251:253, 362:438] = 130
+        _, data = timing.review(frames, 0, 20., VIEW, rows)
+        self.assertEqual(data["cross_check"], "review")
+        self.assertNotIn("pause", data)
+
+    def test_later_unresolved_opening_takes_priority(self):
+        frames, rows = self.sample()
+        for i in range(51, 64):
+            rows[i][0]["mouth"] = .02
+        signal, data = timing.review(frames, 0, 20., VIEW, rows)
+        self.assertEqual((signal.state, data["mouth_reason"]), ("uncertain", "slight_opening"))
+        self.assertNotIn("pause", data)
+        self.assertIsNone(data["closure"])
+
+    def test_a_missing_measurement_cannot_confirm_a_restart(self):
+        frames, rows = self.sample()
+        rows[38] = []
+        _, data = timing.review(frames, 0, 20., VIEW, rows)
+        self.assertEqual(data["cross_check"], "unavailable")
+        self.assertNotIn("pause", data)

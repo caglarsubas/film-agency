@@ -260,7 +260,7 @@ def review(frames, start, fps, spec, rows):
         # can supply a timing judgment or promote an uncertain measurement.
         cues = None
         signal = unknown("timing", "An opening remains visible at the end. Inspect the original take.")
-    data = agent_lip_rest.reconcile(cues[0] if cues else None, opening, shape)
+    data = agent_lip_rest.reconcile(cues[0] if cues else None, opening, shape, evidence.track)
     if evidence.reason:
         data.update(cross_check="review", mouth_reason=evidence.reason)
     if evidence.reason == "slight_opening":
@@ -290,6 +290,10 @@ def review(frames, start, fps, spec, rows):
         note += f" Stable lip shape from F{start+shape.frame}."
         if cues[1]-hi < .5*fps <= cues[1]-lo:
             data.update(cross_check="review", mouth_reason="delay_boundary")
+    if "pause" in data:
+        first, resume = data["pause"] = [start+i for i in data["pause"]]
+        note += (f" Resting shape at F{first}–{resume-1}. Reopening from F{resume}. "
+                 "Timing uses the last movement.")
     state = signal.state
     if data["cross_check"] == "review":
         note += " Inspect the timing before deciding."
