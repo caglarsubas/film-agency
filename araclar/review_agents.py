@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from araclar import agent_actions, agent_checks, agent_doors, agent_entry, agent_regions
+from araclar import agent_actions, agent_approach, agent_checks, agent_doors, agent_entry, agent_timing, agent_regions
 from araclar import agent_vision as vision
 from araclar.agent_tracks import timeline, measure
 from backend import collected, library, repair_agents, repairs
@@ -99,6 +99,8 @@ class Window(library.Record):
     targets: list[agent_checks.Target] = Field(default_factory=list, max_length=4)
     lock: Lock | None = None
     actions: list[agent_actions.Action] = Field(default_factory=list, max_length=6)
+    approach: agent_approach.ApproachView | None = None
+    timing: agent_timing.TimingView | None = None
     boarding: agent_entry.EntryView | None = None
     doors: agent_doors.DoorView | None = None
     follow_motion: bool = False
@@ -127,6 +129,10 @@ def locked_region(archive, edit, plan, path, window):
 def targeted(path, start, end, fps, spec, cache):
     """Share the same independent checks between benchmark and active Studio plans."""
     signals = agent_checks.examine(path, start, end, fps, spec.targets)
+    if spec.approach:
+        signals.append(agent_approach.examine(path, start, end, fps, spec.approach))
+    if spec.timing:
+        signals.append(agent_timing.examine(path, start, end, fps, spec.timing))
     if spec.boarding:
         signals.append(agent_entry.examine(path, start, end, fps, spec.boarding))
     if spec.doors:

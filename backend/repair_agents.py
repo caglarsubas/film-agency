@@ -47,7 +47,7 @@ class Round(library.Record):
     light: Note
     red_cue: Frame | None
     cadence: Frame | None
-    signals: list[Signal] = Field(default_factory=list, max_length=14)
+    signals: list[Signal] = Field(default_factory=list, max_length=16)
 
     @model_validator(mode="after")
     def supported(self):

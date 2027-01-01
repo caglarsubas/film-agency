@@ -73,7 +73,7 @@ const critic = (role,model)=>z.strictObject({
 const actionKinds=['entry','recipient','contact','order','object','reach','gesture','handoff','position']
 const isAction=s=>actionKinds.includes(s.kind)
 const signal = z.strictObject({
-  kind:z.enum(['eyeline','lift','reaction','preservation','stability','door_gap','pull','boarding',...actionKinds]),
+  kind:z.enum(['eyeline','lift','reaction','preservation','stability','door_gap','pull','boarding','approach','timing',...actionKinds]),
   state:z.enum(['flag','supported','uncertain']),frames:z.array(index).max(6),note,
 }).refine(({frames,state})=>(frames.length>0 || state==='uncertain') &&
   frames.every((f,i)=>!i || f>frames[i-1]))
@@ -82,7 +82,7 @@ const reviewRound = z.strictObject({
   samples:z.array(index).min(2).max(8),
   critics:z.tuple([critic('direction','qwen3-vl:8b-instruct'),critic('continuity','gemma3:4b')]),
   editing:note,qc:note,sound:note,light:note,red_cue:index.nullable(),
-  signals:z.array(signal).min(1).max(14).refine(rows=>
+  signals:z.array(signal).min(1).max(16).refine(rows=>
     rows.filter(isAction).length<=6 && new Set(rows.map(s=>s.kind)).size===rows.length).optional(),
 }).refine(({kind,samples,start,end_exclusive,critics,red_cue,signals})=>
   !(kind==='alternate' && signals?.some(isAction)) &&

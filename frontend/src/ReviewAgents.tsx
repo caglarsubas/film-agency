@@ -13,6 +13,7 @@ const signalNames = {
   reaction:{en:'Reaction',tr:'Tepki'}, preservation:{en:'Preserved details',tr:'Korunan ayrıntılar'},
   stability:{en:'Stability',tr:'Görüntü kararlılığı'},
   door_gap:{en:'Door closure',tr:'Kapının kapanması'}, pull:{en:'Visible pull',tr:'Çekme hareketi'},
+  approach:{en:'Approach',tr:'Yaklaşma'}, timing:{en:'Reaction timing',tr:'Tepki zamanı'},
   boarding:{en:'Boarding sequence',tr:'Biniş sırası'},
   entry:{en:'Entry path',tr:'Giriş yolu'}, recipient:{en:'Recipient',tr:'Alıcı'},
   contact:{en:'Contact',tr:'Temas'}, order:{en:'Action order',tr:'Hareket sırası'},
@@ -20,7 +21,7 @@ const signalNames = {
   gesture:{en:'Gesture',tr:'El hareketi'}, handoff:{en:'Handoff',tr:'Teslim'},
   position:{en:'Position',tr:'Konum'},
 }
-const isAction = (s:Signal)=>!['eyeline','lift','reaction','preservation','stability','door_gap','pull','boarding'].includes(s.kind)
+const isAction = (s:Signal)=>!['eyeline','lift','reaction','preservation','stability','door_gap','pull','boarding','approach','timing'].includes(s.kind)
 const signalStates = {
   flag:{en:'Needs review',tr:'İnceleme gerekli'}, supported:{en:'Supported by measurements',tr:'Ölçüm destekliyor'},
   uncertain:{en:'Uncertain',tr:'Belirsiz'},
@@ -40,7 +41,7 @@ const note=(s:string)=>typeof s==='string' && !!s.trim() && [...s].length<=600 &
 
 function validSignals({signals,start,end_exclusive}:Round) {
   if (signals===undefined) return true
-  return Array.isArray(signals) && signals.length>0 && signals.length<=14 &&
+  return Array.isArray(signals) && signals.length>0 && signals.length<=16 &&
     signals.every(s=>s && Object.keys(s).length===4 && typeof s.kind==='string' && Object.hasOwn(signalNames,s.kind) &&
       typeof s.state==='string' && Object.hasOwn(signalStates,s.state) && note(s.note) &&
       Array.isArray(s.frames) && s.frames.length<=6 && (s.frames.length>0 || s.state==='uncertain') &&

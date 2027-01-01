@@ -7,7 +7,7 @@ from backend import library
 from backend.repair_coverage import Frame, Note
 
 ActionKind = Literal["entry", "recipient", "contact", "order", "object", "reach", "gesture", "handoff", "position"]
-Attribute = Literal["eyeline", "reaction", "lift", "stability", "preservation", "door_gap", "pull", "boarding", ActionKind]
+Attribute = Literal["eyeline", "reaction", "lift", "stability", "preservation", "door_gap", "pull", "boarding", "approach", "timing", ActionKind]
 
 
 class Signal(library.Record):

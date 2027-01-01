@@ -273,6 +273,17 @@ Studio, API, CLI ve MCP yanıtında `rounds[].signals` her ölçüm için türü
 - [Kapanış](../araclar/agent_doors.py) için `doors` nesnesi `kind=doors`, iki kapı şeridi `left` ve `right`, `driver_side`, baş ve omuz bölgesi `driver`, sabit gövde ayrıntısı `anchor` alır. Taraflar ekranın sol ve sağıdır. Her şerit ilk karede kapalı gövde çizgisinden açık kenarın ötesine uzanır. `door_gap` son açıklığı, `pull` kapı hareketi sırasındaki beden tepkisini inceler. Örtüşme, kilitlenme ve gizli el teması için sonuç çıkarılamaz. Geometri denetimleri yerel QC ortamını kullanır.
 - Bu denetimler onay vermez. Ham kanıt, özel pencere, müşteri verisi ve kıyaslama dosyalarını Git ve hizmet bağlama dizininin dışında tutun. Tekrar sınamasında `actions` altında iki gözlem ve `signals` altında sonuç bulunur.
 
+#### Başlangıç konumu ve tepkinin zamanı
+
+Hedef seçimi, yaklaşma ve temas ayrı ölçütlerdir. Sıra sorusunda önce, aynı anda, sonra ve hareket yok seçeneklerini ayrı yazın. Konuşma sonundaki kısa duraklamayı ayırt etmek için yalnızca başlangıç ve son kareleri karşılaştırmak yetersizdir. Örneklenmiş görüntülerle ölçüm ayrışırsa her ikisini de koruyun. Herhangi bir `flag` veya `uncertain` yeni bir metin önerisini durdurur.
+
+Aşağıdaki alanları işçinin özel pencere kaydına veya çevrimdışı tekrar örneğine ayrı ayrı ekleyebilirsiniz. Her iki denetim de yerel QC ortamında tüm kareleri okur. Bölgeler, kaynak aralığının ilk karesinde 0–1 ölçeğinde verilir. Ölçüm görünümü 800 × 450'dir.
+
+- [Yaklaşma](../araclar/agent_approach.py) için `approach` içinde `kind=approach`, `tip` ve `target` gerekir. Başta ayrı ve görünür duran nesne ucu ile hedefin dokulu bölgelerini seçin. İki bölge arasında belirgin bir yaklaşma beklenmelidir. Başlangıçtaki merkezler arası uzaklık en az 40 piksel olmalıdır. En az 12 kare boyunca iki bölge de izlenebiliyorsa ve aradaki mesafe en fazla yüzde 10 kısalıp göreli kayma başlangıç uzaklığının yüzde 20'sini aşmıyorsa inceleme istenir. Diğer sonuçlar belirsizdir. Takip, kimin dokunduğunu veya temasın gerçekleştiğini doğrulamaz.
+- [Tepki zamanı](../araclar/agent_timing.py) için `timing` içinde `kind=timing`, ekran sol ve sağ göz bölgeleri `left`, `right`, göz ve dudaklar arasındaki sabit ayrıntı `anchor` ve dudak bölgesi `mouth` gerekir. Sabit yakın planda gözlerin son görünür ağız hareketiyle birlikte yukarı kalkması istendiğinde kullanın. İki göz bölgesinde kalıcı yukarı hareket en az yarım saniye sonra başlarsa `flag`, farkın mutlak değeri 0,15 saniyeyi aşmıyorsa `supported`, aksi halde `uncertain` döner. Baş açısı ve göz kapakları sonucu etkileyebilir. Bu ölçüm ses, sözler, bakış hedefi veya dudak eşleme hakkında hüküm vermez.
+
+Sözleşmeyi hazırlarken ilk karedeki işaretleri ve kaynak aralığını kaydedin. Sonuçları açtıktan sonra seçtiğiniz bölgeleri yalnız tekrar sınamasında kullanın. Aynı örneklerdeki iyileşmeyi bağımsız ölçüme eklemeyin. Başka bir kesit farklı sonuç veriyorsa ikisini de yönetmene gösterin.
+
 ### Bağımsız sınama
 
 [Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Kayıtlar `id, path, sha256, start, end_exclusive, fps, brief` içerir. İsteğe bağlı `targets` ve `follow_motion` aynı kuralları izler. Geçmişteki korumayı yeniden sınamak için `patch.reference` içinde `path, sha256, start, end_exclusive, fps` ve `patch.box` içinde bölge gerekir.

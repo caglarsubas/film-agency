@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import Field, TypeAdapter
 
-from araclar import agent_actions, agent_checks, agent_doors, agent_entry, agent_vision
+from araclar import agent_actions, agent_approach, agent_checks, agent_doors, agent_entry, agent_timing, agent_vision
 from araclar.agent_regions import Source, compare, preservation
 from araclar.review_agents import _private_directory, targeted
 from backend import agent_evidence, library, repair_agents
@@ -28,6 +28,8 @@ class Example(Source):
     targets: list[agent_checks.Target] = Field(default_factory=list, max_length=4)
     patch: Patch | None = None
     actions: list[agent_actions.Action] = Field(default_factory=list, max_length=6)
+    approach: agent_approach.ApproachView | None = None
+    timing: agent_timing.TimingView | None = None
     boarding: agent_entry.EntryView | None = None
     doors: agent_doors.DoorView | None = None
     follow_motion: bool = False

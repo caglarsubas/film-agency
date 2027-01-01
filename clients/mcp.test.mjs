@@ -535,7 +535,7 @@ test('agent reviews keep local evidence, revisions and director authority bound 
   const contact={...flag,kind:'contact',note:'Check the grip.'}
   const measured=(signals,second=signals)=>({rounds:[{...guide,signals},{...challenge,signals:second}]})
   const valid=[inspect(),revision(),compare(),{...report(),agents_unavailable:true},
-    inspect(measured([contact,{...cue,kind:'pull'},{...flag,kind:'door_gap'},cue,flag,unknown,{...cue,kind:'lift'},{...cue,kind:'preservation'}])),
+    inspect(measured([{...flag,kind:'approach'},{...flag,kind:'timing'},contact,{...cue,kind:'pull'},{...flag,kind:'door_gap'},cue,flag,unknown,{...cue,kind:'lift'},{...cue,kind:'preservation'}])),
     revision(measured([cue],[{frames:cue.frames,note:cue.note,state:cue.state,kind:cue.kind}])),
     compare({signals:[{...flag,frames:[42,44]},unknown]}),
     inspect({route:'director'},{brief:held,correction:decision}),inspect({route:'protect'},{correction:preserve})]
