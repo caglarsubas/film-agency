@@ -315,7 +315,11 @@ Kısa denetim hedefini özgün istem ve geçerli sahne sürümüyle karşılaşt
 
 #### Dudak hareketini okuma
 
-Mac'teki [yüz ölçümü](../araclar/agent_faces.swift) dudakların iç açıklığını yüz genişliğine oranlar. Açıklığın 10. ve 95. yüzdelikleri arasındaki değişimin en az 0,025 olması gerekir. Alt düzeyden bu farkın yüzde 40'ı kadar yukarıdaki eşiğin altına son kalıcı geçiş `low_aperture` alanıdır. Ağız bu sırada biçim değiştirmeyi sürdürebilir. Son bekleme aralığındaki 10. yüzdelik hâlâ 0,025 veya üstündeyse karar verilmez. Bu temkinli eşik her yüzde gerçek kapanışı saptamaz. Hafif aralık kalan dudaklar yanlış uyarı üretebilir.
+Mac'teki [yüz ölçümü](../araclar/agent_faces.swift) dudakların iç açıklığını yüz genişliğine oranlar. Daralma anını belirlemek için açıklığın 10. ve 95. yüzdelikleri arasındaki fark en az 0,025 olmalıdır. Alt düzeyden bu farkın yüzde 40'ı kadar yukarıdaki eşiğin altına son kalıcı geçiş `low_aperture` alanıdır. Ağız bu sırada biçim değiştirmeyi sürdürebilir. Son bekleme aralığındaki 10. yüzdelik hâlâ 0,025 veya üstündeyse karar verilmez.
+
+Dudaklar hafif aralıkken de hareket durabilir. Bu yüzden [açıklık denetimi](../araclar/agent_lip_rest.py) son çeyrek saniyeyi (en az dört kare) aynı çekimdeki daha dar bir aralıkla karşılaştırır. İki aralık eşit uzunluktadır ve örtüşmez. Önceki aralıklar arasında 90. yüzdeliği en düşük olan seçilir. Son aralığın 10. yüzdeliği bu değeri hem yüz genişliğinin en az %0,5'i kadar hem de ölçüm gürültüsünün en az üç katı kadar aşarsa sonuç `slight_opening` olur. Gürültü tahmini iki aralıktan daha değişken olanın ortanca mutlak sapmasının 1,4826 katıdır.
+
+Bu durumda `signal.state` değeri `uncertain` olur. Hareketin bitişi ve gözlerin yükselişi için kare atanmaz. `opening_check.reference` ve `opening_check.ending` kaynakta sıfırdan başlayan, son karesi hariç aralıkları verir. Yerel rapor iki aralığın ilk ve son dahil karelerini gösterir. `reference_high`, `ending_low` ve `margin` yüz genişliğine oranlardır. Bu karşılaştırma için her karede ağız bölgesiyle tek bir yüz eşleşmelidir. Çekim boyunca aynı ölçüde aralık kalan bir ağzı daha dar bir örnek olmadan bu yöntemle ayırt etmek mümkün olmayabilir. Eşik altında kalmak kapanış kanıtı değildir.
 
 | Alan | Yorum |
 | --- | --- |

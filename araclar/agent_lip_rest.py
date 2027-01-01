@@ -7,38 +7,81 @@ from dataclasses import dataclass
 from math import isfinite
 
 
-def opening_evidence(rows, fps, mouth):
-    """Return low-opening onset and whether a measurable gap persists at the end."""
+@dataclass(frozen=True)
+class Opening:
+    low: int | None = None
+    reason: str | None = None
+    reference: int | None = None
+    end: int | None = None
+    hold: int = 0
+    reference_high: float | None = None
+    end_low: float | None = None
+    margin: float | None = None
+
+
+def _separation(values, hold):
+    """Compare the final hold to an earlier sustained narrow interval in the same view."""
     import numpy as np
 
+    # An isolated near-zero landmark can be noise. Use the smallest upper
+    # decile across full windows, excluding the entire final measurement.
+    windows = np.lib.stride_tricks.sliding_window_view(values[:-hold], hold)
+    highs = np.percentile(windows, 90, axis=1)
+    index = int(highs.argmin())
+    reference, tail = windows[index], values[-hold:]
+
+    def spread(window):
+        return float(np.median(np.abs(window-np.median(window))))
+
+    # Require both a minimum visible difference (in face widths) and a
+    # separation larger than the fluctuation of either window.
+    margin = max(.005, 3*1.4826*max(spread(reference), spread(tail)))
+    return index, float(highs[index]), float(np.percentile(tail, 10)), margin
+
+
+def measure_opening(rows, fps, mouth):
+    """Low aperture and a possible residual opening are separate observations."""
+    import numpy as np
+
+    if not isfinite(fps) or not 1 <= fps <= 240:
+        return Opening()
+    hold = max(4, round(.25*fps))
+    if not 4*hold <= len(rows) <= 600:
+        return Opening()
     values = []
     x, y = (mouth.left+mouth.right)/2, (mouth.top+mouth.bottom)/2
     for frame in range(len(rows)):
         faces = [f for f in rows.get(frame, ()) if f["x"] < x < f["x"]+f["w"]
                  and f["y"]+.45*f["h"] < y < f["y"]+f["h"]]
         if len(faces) != 1 or faces[0]["mouth"] is None or not 0 <= faces[0]["mouth"] <= 1:
-            return None, False
+            return Opening()
         values.append(faces[0]["mouth"])
-    hold = max(4, round(.25*fps))
-    if len(values) < 4*hold:
-        return None, False
-    # The same minimum signal required to measure aperture change is a
-    # conservative veto when it persists throughout the final hold. A low
-    # percentile relative to a wide opening can still be visibly open.
-    minimum = .025  # fraction of face width, not pixels
-    held = bool(np.percentile(values[-hold:], 10) >= minimum)
+
+    minimum = .025
     low, high = np.percentile(values, [10, 95])
-    if high-low < minimum:
-        return None, held
-    opened = np.flatnonzero(values > low+.4*(high-low))
-    if not len(opened) or len(values)-opened[-1]-1 < hold:
-        return None, held
-    return int(opened[-1])+1, held
+    onset = None
+    if high-low >= minimum:
+        opened = np.flatnonzero(values > low+.4*(high-low))
+        if len(opened) and len(values)-opened[-1]-1 >= hold:
+            onset = int(opened[-1])+1
+
+    reference, earlier, final, margin = _separation(np.asarray(values), hold)
+    if final >= minimum:
+        return Opening(onset, "held_open")
+    if final-earlier >= margin:
+        return Opening(onset, "slight_opening", reference, len(values)-hold, hold, earlier, final, margin)
+    return Opening(onset)
+
+
+def opening_evidence(rows, fps, mouth):
+    """Compatibility pair for callers that do not need the evidence windows."""
+    observation = measure_opening(rows, fps, mouth)
+    return observation.low, observation.reason is not None
 
 
 def aperture(rows, fps, mouth):
     """Compatibility accessor for the original low-aperture timestamp."""
-    return opening_evidence(rows, fps, mouth)[0]
+    return measure_opening(rows, fps, mouth).low
 
 
 @dataclass(frozen=True)

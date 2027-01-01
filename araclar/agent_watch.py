@@ -61,6 +61,7 @@ def _timing_summary(trial):
         "motion_after_narrowing": "Motion continued after narrowing",
         "aligned": "Motion and rest within 3 frames",
         "held_open": "Review · mouth remains open",
+        "slight_opening": "Review · possible small opening",
         "separate_movements": "Review · pause between movements",
         "opening_still_visible": "Review · opening narrows later",
         "motion_disagreement": "Review · movement estimates differ",
@@ -70,6 +71,11 @@ def _timing_summary(trial):
         "missing_aperture": "Opening unavailable",
     }
     note = messages.get(reason, "Review timing")
+    if reason == "slight_opening" and trial.get("opening_check"):
+        check = trial["opening_check"]
+        a, b = check["reference"]
+        c, d = check["ending"]
+        note += f" · compare F{a}–{b-1} with F{c}–{d-1}"
     if trial.get("rise_gap_frames"):
         lo, hi = trial["rise_gap_frames"]
         span = str(lo) if lo == hi else f"{lo} to {hi}"

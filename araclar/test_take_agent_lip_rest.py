@@ -109,3 +109,69 @@ class LipRestTests(TestCase):
         self.assertIn("remains open", _timing_summary(held)[1])
         del held["mouth_reason"]
         self.assertIn("Earlier", _timing_summary(held)[1])
+
+
+class SlightOpeningTests(TestCase):
+    @staticmethod
+    def rows(baseline, ending, *, count=80, start=0):
+        rows = detections(22, count)
+        for i, faces in rows.items():
+            faces[0]["mouth"] = baseline if i < 15 else .08 if i < 22 else ending
+        return {i+start: faces for i, faces in rows.items()}
+
+    def test_smaller_residual_gaps_do_not_become_late_reactions(self):
+        from araclar.agent_watch import _timing_summary
+
+        for fps, width, separation in ((20, 390, 5), (25, 410, 6), (30, 460, 8)):
+            with self.subTest(fps=fps):
+                rows = self.rows(1/width, separation/width, count=64, start=100)
+                signal, data = timing.review(sequence(), 100, fps, VIEW, rows)
+                self.assertEqual((signal.state, data["cross_check"]), ("uncertain", "review"))
+                self.assertEqual(data["mouth_reason"], "slight_opening")
+                self.assertTrue(all(data[key] is None for key in ("closure", "rise", "sustained")))
+                self.assertEqual(data["shape_rest"], 122)
+                evidence = data["opening_check"]
+                hold = round(.25*fps)
+                self.assertEqual(evidence["reference"], [100, 100+hold])
+                self.assertEqual(evidence["ending"], [164-hold, 164])
+                self.assertEqual(signal.frames, [100, 99+hold, 164-hold, 163])
+                self.assertGreater(evidence["ending_low"]-evidence["reference_high"], evidence["margin"])
+                _, summary = _timing_summary(dict(data, signal=signal.model_dump()))
+                self.assertIn("F100", summary)
+                self.assertIn("163", summary)
+
+    def test_quiet_landmark_floor_does_not_suppress_real_delay(self):
+        for baseline, final in ((.016, .019), (.021, .021), (.002, .002)):
+            signal, data = timing.review(sequence(), 0, 24., VIEW, self.rows(baseline, final, count=64))
+            self.assertEqual((signal.state, data["closure"]), ("flag", 22))
+            self.assertNotIn("opening_check", data)
+
+    def test_nonoverlapping_reference_must_be_sustained(self):
+        rows = self.rows(.015, .015)
+        rows[4][0]["mouth"] = 0.
+        rows[77][0]["mouth"] = .044
+        self.assertIsNone(lip.measure_opening(rows, 24., VIEW.mouth).reason)
+        # No early window as narrow as a single observation at the end.
+        self.assertIsNone(lip.measure_opening(self.rows(.02, .01), 24., VIEW.mouth).reason)
+
+    def test_noise_changes_the_required_separation(self):
+        rows = self.rows(.001, .015)
+        for i in range(74, 80):
+            rows[i][0]["mouth"] = .011 if i % 2 else .019
+        self.assertIsNone(lip.measure_opening(rows, 24., VIEW.mouth).reason)
+
+    def test_comparison_survives_a_shared_offset_and_multiple_rates(self):
+        for rate in (12., 23.976, 30., 48., 60.):
+            for offset in (0, .005, .009):
+                rows = self.rows(offset+.002, offset+.013)
+                evidence = lip.measure_opening(rows, rate, VIEW.mouth)
+                self.assertEqual(evidence.reason, "slight_opening")
+                self.assertLessEqual(evidence.reference+evidence.hold, evidence.end)
+                self.assertEqual(evidence.end+evidence.hold, len(rows))
+
+    def test_no_relative_decision_from_missing_or_ambiguous_reference(self):
+        for fps in (0., float("nan"), 241.):
+            self.assertEqual(lip.measure_opening(self.rows(.002, .017), fps, VIEW.mouth), lip.Opening())
+        rows = self.rows(.002, .017)
+        rows[2].append(rows[2][0].copy())
+        self.assertEqual(lip.opening_evidence(rows, 24., VIEW.mouth), (None, False))

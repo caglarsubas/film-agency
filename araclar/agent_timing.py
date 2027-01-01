@@ -252,16 +252,26 @@ def review(frames, start, fps, spec, rows):
     """Share one review path. All published frames use the original source clock."""
     signal, cues = measurement(frames, start, fps, spec)
     local = {n-start: row for n, row in rows.items()}
-    opening, held_open = agent_lip_rest.opening_evidence(local if len(rows) == len(frames) else {}, fps, spec.mouth)
+    evidence = agent_lip_rest.measure_opening(local if len(rows) == len(frames) else {}, fps, spec.mouth)
+    opening = evidence.low
     shape = agent_lip_rest.estimate(frames, fps, spec, _aligned)
-    if held_open:
-        # A static outline with a sustained inner gap cannot establish closure.
-        # Keep the shape marker for inspection but withhold the timing judgment.
-        signal = unknown("timing", "An opening remains visible at the end. Inspect the original take.")
+    if evidence.reason:
+        # A still shape does not establish closure. Neither opening check
+        # can supply a timing judgment or promote an uncertain measurement.
         cues = None
+        signal = unknown("timing", "An opening remains visible at the end. Inspect the original take.")
     data = agent_lip_rest.reconcile(cues[0] if cues else None, opening, shape)
-    if held_open:
-        data.update(cross_check="review", mouth_reason="held_open")
+    if evidence.reason:
+        data.update(cross_check="review", mouth_reason=evidence.reason)
+    if evidence.reason == "slight_opening":
+        ref, end = start+evidence.reference, start+evidence.end
+        last = end+evidence.hold-1
+        data["opening_check"] = dict(reference=[ref, ref+evidence.hold], ending=[end, last+1],
+                                     reference_high=evidence.reference_high, ending_low=evidence.end_low,
+                                     margin=evidence.margin)
+        signal = result("timing", "uncertain", [ref, ref+evidence.hold-1, end, last],
+                        f"The mouth stays more open at F{end}–{last} than at F{ref}–{ref+evidence.hold-1}. "
+                        "Compare both intervals before judging the timing of the look.")
     for key in ("low_aperture", "shape_rest"):
         if data[key] is not None:
             data[key] += start
