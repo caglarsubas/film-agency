@@ -9,9 +9,9 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from araclar import pilot_approval, pilot_brief, pilot_decision
+from araclar import loopling_mcp, pilot_approval, pilot_brief, pilot_decision
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -331,3 +331,66 @@ class DecisionTests(TestCase):
             packet = pilot_decision.build(self.data)
             self.assertFalse(packet["director"]["console_match"])
             self.assertNotIn("Verified in console", pilot_brief.render(packet))
+
+    def mcp_offer(self):
+        self.approve()
+        self.refresh()
+        self.observe_limits()
+        row = loopling_mcp._summary(draft_pilot.build_pilot(), 20, self.now, self.now + timedelta(minutes=4))
+        data = dict(scope=pilot_quotes.scope(access.report()), offer=row)
+        write(loopling_mcp._file(), data)
+        return data
+
+    def test_mcp_offer_never_replaces_a_rest_rate_or_cap(self):
+        self.mcp_offer()
+        packet = pilot_decision.build(self.data)
+        self.assertEqual(packet["loopling_mcp"]["price_usd"], "0.20")
+        self.assertEqual(packet["expires_at"], (self.now + timedelta(minutes=4)).isoformat())
+        self.assertEqual(packet["preparation"]["items"][2]["price_usd"], "0.5678")
+        self.assertEqual(packet["preparation"]["total_usd"], "0.6912")
+        self.assertFalse(packet["allowed"])
+        page = pilot_brief.render(packet)
+        self.assertIn("Loopling MCP · $0.20", page)
+        self.assertIn("Playground key", page)
+        self.assertIn("REST submission remains blocked", page)
+        self.assertIn("Authorized spend $0", page)
+        self.clock.return_value += timedelta(minutes=4)
+        self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
+
+    def test_edited_or_different_account_offer_hidden(self):
+        data = self.mcp_offer()
+        for change in (dict(rest_compatible=True), dict(allowed=True), dict(billing_key="pilot"),
+                       dict(request_sha256="c"*64), dict(generate_audio=1), dict(quote="private"),
+                       dict(pilot_id="d"*64), dict(price_usd="0.00"), dict(transport="rest")):
+            write(loopling_mcp._file(), dict(data, offer=dict(data["offer"], **change)))
+            with self.subTest(change=change):
+                self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
+        write(loopling_mcp._file(), data)
+        self.refresh(price="0.5679")
+        self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
+
+    def test_failed_refresh_retires_previous_offer(self):
+        self.mcp_offer()
+        def offline():
+            raise ValueError("Not connected")
+        with self.assertRaises(ValueError):
+            loopling_mcp.collect(offline)
+        self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
+
+    def test_no_report_can_authorize_the_rest_worker(self):
+        from araclar import submission_worker
+        from araclar.submission_transport import Transports
+
+        self.mcp_offer()
+        packet = pilot_decision.build(self.data)
+        panel, director, settlement = Mock(), Mock(), Mock()
+        transport = Mock(spec=Transports)
+        with patch.object(submission_worker, "_read", return_value=None), \
+                patch.object(submission_worker.ledger, "claim") as claim:
+            for evidence in [packet["loopling_mcp"], packet["director"], *packet["preparation"]["items"]]:
+                worker = submission_worker.Worker(panel_call=panel, quote=Mock(return_value=evidence),
+                                                  director=director, settlement=settlement, transports=transport)
+                with self.assertRaisesRegex(ValueError, "Quote or director decision unavailable"):
+                    worker.submit(Mock(provider=evidence.get("provider", "loopling")))
+            for action in (panel, director, settlement, claim, transport.submit):
+                action.assert_not_called()

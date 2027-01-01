@@ -11,7 +11,7 @@ import os
 import sys
 from tempfile import NamedTemporaryFile
 
-from araclar import pilot_approval
+from araclar import loopling_mcp, pilot_approval
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -78,6 +78,11 @@ def build(observation):
     decision = pilot_approval.summary(pilot, display, preparation)
     if decision:
         brief["director"] = decision
+        offer = loopling_mcp.matched(pilot, preparation, now)
+        if offer:
+            brief["loopling_mcp"] = offer
+            end = min(datetime.fromisoformat(offer["expires_at"]), first + provider_access.LIFETIME)
+            brief["expires_at"] = end.isoformat()
     return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
 
 

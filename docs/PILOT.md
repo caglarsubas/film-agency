@@ -171,6 +171,23 @@ Kullanılmamış pilot anahtarlarında toplam limit ve kullanılabilir tutar ayn
 
 [Brioi hesaplayıcısı](https://brioi.com/en/mcp/) genel maliyet tahmini sağlar. [Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) kendi üretim aracı için süreli teklif verir. Bu teklif REST işçisine taşınamaz. [REST gönderimi](https://loopling.ai/developers/docs/billing) bakiyeye bloke koyabilir. Bu yüzden fiyat doğrulamak için gönderim yapılmaz. İki ücretli rotada kesin işlem fiyatı, panelde çekim izni ve ayrıca yönetmen kararı olmadan üretim kapalı kalır.
 
+#### Loopling MCP ile tek klip fiyatı
+
+[Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) aracılığıyla hesap fiyatı doğrulanabilir. Bu bağlantı yalnızca Mac üzerinde çalışır. Studio'nun REST işçisine yeni gönderim yolu eklemez. OAuth profili proje ve depo dışında tutulur. Kurulumda kullanıcıya özel veri kökünde ayrı bir Codex profili açılır. Kod var olan farklı ayarları değiştirmez.
+
+```bash
+.venv/bin/python -B -m araclar.loopling_mcp --configure
+profile_dir="$(.venv/bin/python -B -c 'from araclar.loopling_reader import profile; print(profile())')"
+(cd "$profile_dir" && CODEX_HOME="$profile_dir" codex mcp login loopling --scopes production:read)
+```
+
+İlk kurulumdan sonra yalnız oturum gerektiğinde yeniden giriş yapılır. OAuth bilgisini Codex, macOS anahtar zincirinde yönetir. [Yayımlanan yetkilerden](https://loopling.ai/.well-known/oauth-protected-resource/mcp) yalnız okuma istenir. Yerel istemci `clip_models` ve `clip_quote` dışındaki araçları kabul etmez. Codex uygulama sunucusunun geçici oturumunda model turu veya çekim başlatılmaz.
+
+1. Yaratıcı karar, taze hesap denetimi ve iki anahtarın doğrulaması hazır olduğunda `.venv/bin/python -B -m araclar.loopling_mcp --quote` çalıştırılır. Yalnız özgün sentetik pilotun metni ve ayarları gider. İlk okuma için model listesi, ikinci okuma için tek ücretsiz klip teklifi kullanılır.
+2. Hesaba özel saniye fiyatı tam klip için yukarı yuvarlanır. Tutar, süre, model, en boy oranı, çözünürlük, zorunlu ses, yeterlilik yanıtı ve teklif süresi sınanır. Panel için hazırlanan yerel HTML güncel teklif özetini REST tarifesinden ayrı gösterir. Ham yanıt, kullanılabilir bakiye ve işlem yapılabilen teklif kodu saklanmaz.
+3. Bu teklif yalnız MCP üzerinde bir klip ve Playground anahtarı için geçerlidir. Fiyat değişirse veya en geç 30 dakika sonra yeniden alınır. Saklanan özetle çekim yapılamaz. Uygulamanın 15 dakikalık kontrol süresi ayrıca geçerlidir. REST anahtarı için seçilen limit Playground sınırını belirlemez. [REST sözleşmesinde](https://loopling.ai/v1/openapi.json) MCP teklifini kullanacak bir alan yoktur.
+4. [Brioi maliyet denetimi](https://brioi.com/en/mcp/) genel tahmini sınar. [HappyWan grup tarifesi](https://brioi.com/en/docs/happywan/) hesaplamayı destekler. Bunlar işlem fiyatını sabitlemez. Sağlayıcıdan açık bir fiyat garantisi gelmeden tahmin, anahtar limiti veya süreli MCP özeti işçinin beklediği bağlayıcı teklif yerine kullanılamaz.
+
 #### Bağlı paneli salt okunur doğrulama
 
 `.venv/bin/python -B -m araclar.pilot_decision --stdio` her adımda standart çıktıya bir adet `tool` ve `arguments` nesnesi yazar. Güvenilen istemci yalnız aşağıdaki kapsamları kabul eder ve bağlı panelin yapılandırılmış yanıtını standart girdiye tek JSON satırı olarak iletir. Ham yanıtı ekrana, komut satırı argümanına veya dosyaya taşımayın.

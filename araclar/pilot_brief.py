@@ -70,7 +70,7 @@ def _take(n, item, director):
         if Decimal(item["required_headroom_usd"]) > Decimal(cap):
             status = "Exceeds approved cap"
         label = f"{amount} approved · {status}"
-    return f"""<article><small>T{n:02d} · {_text(provider.capitalize())}</small>
+    return f"""<article><small>T{n:02d} · {_text(provider.capitalize())} · {"MCP" if provider == "higgsfield" else "REST"}</small>
 <h3>{_text(item['model'])}</h3><div class="amount">{price}</div>
 <dl><dt>Access evidence</dt><dd>{_LABELS[item['access']]}</dd>
 <dt>Price evidence</dt><dd>{_LABELS[item['quote']]}</dd>
@@ -78,6 +78,21 @@ def _take(n, item, director):
 <dt>Key cap</dt><dd class="accent">{label}</dd></dl>
 <p class="muted">{_NOTES[provider]}</p>
 <details><summary>Request SHA-256</summary><code>{_text(item['request_sha256'])}</code></details></article>"""
+
+
+def _pricing(packet):
+    quote = packet.get("loopling_mcp")
+    if not quote:
+        return "The paid routes have no binding transaction quotes. Key limits do not authorize spending."
+    price = _usd(quote["price_usd"])
+    end = _text(quote["expires_at"])
+    return f"""<strong>Loopling MCP · {price} for one clip with audio</strong><br>
+Kling 4.5 · 5 s · 480p · 16:9. Quoted until <time>{end}</time> or an earlier price change.
+This offer uses the Playground key. The REST key limit above does not apply.
+A fresh quote is required before use. No funds were reserved.</p>
+<p><strong>REST submission remains blocked</strong><br>
+Loopling accepts this quote only through MCP. Brioi checks the public estimate and settles on usage.
+Neither REST submission has a binding price. Key limits do not authorize spending."""
 
 
 def render(packet: dict) -> str:
@@ -123,9 +138,8 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <div class="grid">{takes}</div>
 <aside><div class="bar"><strong>Indicative total (USD) · {_usd(prep['total_usd'])}</strong>
 <strong>Combined key headroom · {_usd(prep['headroom_usd'])}</strong></div>
-<p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.
-The paid routes have no binding transaction quotes. Key limits do not authorize spending.</p>
-<p>Before production, obtain both final quotes, recheck Unlimited and the key limits, and confirm the panel release.
+<p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.</p><p>{_pricing(packet)}</p>
+<p>Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release.
 The director must separately authorize the three takes and the total spend.</p></aside></section>
 <section><small>03 · Creative record</small><details>
 <summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
