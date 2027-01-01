@@ -48,17 +48,45 @@ def _atomic(path, text):
     os.replace(f.name, path)
 
 
+def _timing_summary(trial):
+    if trial["signal"]["kind"] != "timing":
+        return "—", ""
+    cues = [trial.get(k) for k in ("low_aperture", "closure", "shape_rest", "rise")]
+    frames = " / ".join("—" if v is None else f"F{v}" for v in cues)
+    reason = trial.get("mouth_reason")
+    if not reason:
+        # Preserve the semantics of predictions sealed before shape measurement.
+        return frames, "Earlier aperture review" if trial.get("cross_check") == "review" else ""
+    messages = {
+        "motion_after_narrowing": "Motion continued after narrowing",
+        "aligned": "Motion and rest within 3 frames",
+        "held_open": "Review · mouth remains open",
+        "separate_movements": "Review · pause between movements",
+        "opening_still_visible": "Review · opening narrows later",
+        "motion_disagreement": "Review · movement estimates differ",
+        "delay_boundary": "Review · timing depends on endpoint",
+        "unconfirmed_rest": "Review · stable shape unconfirmed",
+        "missing_motion": "Timing unresolved",
+        "missing_aperture": "Opening unavailable",
+    }
+    note = messages.get(reason, "Review timing")
+    if trial.get("rise_gap_frames"):
+        lo, hi = trial["rise_gap_frames"]
+        span = str(lo) if lo == hi else f"{lo} to {hi}"
+        note += f" · rise offset {span} frames"
+    return frames, note
+
+
 def _page(report):
     rows = []
     for trial in report["trials"]:
-        cues = [trial.get(k) for k in ("closure", "rise")]
-        frames = " / ".join("—" if v is None else f"F{v}" for v in cues)
+        frames, observation = _timing_summary(trial)
         score = trial.get("score", {}) if trial["status"] == "scored" else {}
         result = score.get("outcome", trial["status"]).replace("_", " ")
         if "timing" in score:
             result += " · " + score["timing"].replace("_", " ")
-        if trial.get("cross_check") == "review":
-            result += f" · check aperture ({trial['sensor_delta']:+d} frames)"
+        if observation:
+            result += " · " + observation
         fields = [trial["sha256"][:12], trial["provider"], trial["signal"]["kind"],
                   trial["signal"]["state"], frames, result]
         rows.append("<tr>"+"".join(f"<td>{escape(k)}</td>" for k in fields)+"</tr>")
@@ -74,15 +102,17 @@ body{{background:#101216;color:#f3f3f3;font:16px/1.6 system-ui;margin:7vh auto;p
 small,th{{color:#c0c4cc}} b{{color:#a0ebc9}} h1{{font-size:clamp(29px,4vw,48px);margin:1rem 0}}
 div{{overflow:auto}} table{{width:100%;white-space:nowrap;border-collapse:collapse;text-align:left}}
 td,th{{padding:16px 15px 16px 0;border-bottom:1px solid #41434a}} p{{max-width:78ch}}
+td:last-child{{white-space:normal;min-width:15em}}
 </style><header><b>PICTAL STUDIO</b> &nbsp; / &nbsp; Local review</header>
 <h1>Take validation</h1><small>Last archive check &nbsp; {report["checked_at"]} · {report["archive_errors"]} errors</small>
 <p><b>{report["indexed"]}</b> indexed &nbsp; · &nbsp; <b>{len(report["trials"])}</b> new reviews
  &nbsp; · &nbsp; <b>{report["scored"]}</b> independently scored</p>
 <div><table><thead><tr><th>Source</th><th>Provider</th><th>Check</th><th>Signal</th>
-<th>Mouth / rise</th><th>Validation</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<th>Narrow / motion / rest / rise</th><th>Validation</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
 <p>{escape(reasons) or "No additional arrivals awaiting verification."}</p>
 <p>Frame numbers start at zero. An independent annotation is required for scoring.
-A second lip measurement is supporting evidence only.</p>
+The lips can still move after the opening narrows. Motion marks the last clear change.
+Rest marks a stable lip shape. Neither confirms the end of speech.</p>
 <small>Director approval required · Submissions disabled · Local archive only</small></html>"""
 
 
@@ -180,7 +210,7 @@ def _banks(state, policy, db):
 def _ruleset():
     folder = Path(__file__).resolve().parent
     files = [folder/("agent_"+name+".py") for name in
-             ("watch", "watch_cases", "timing", "approach", "checks", "novelty", "faces")]
+             ("watch", "watch_cases", "timing", "approach", "checks", "novelty", "faces", "lip_rest")]
     files.extend([folder/"agent_faces.swift", folder.parent/"backend/take_overlap.py"])
     return sha256("".join(cases.digest(p) for p in files).encode()).hexdigest()
 

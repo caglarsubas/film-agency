@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import model_validator
 
+from araclar import agent_faces, agent_lip_rest
 from araclar.agent_checks import Region, _pixels, clock, result, unknown
 from backend import library
 from backend.agent_evidence import Signal
@@ -141,7 +142,11 @@ def _held_open(mouth, offset, hold):
     below = (~dark[:, h//2:]).argmax(axis=1)
     span = np.where((above > 0) & (below > 0), above+below-1, 0)
     small, large = np.percentile(span, [10, 90])
-    return large-small >= .12*h and np.median(span[offset:]) >= small+.75*(large-small)
+    final = np.median(span[offset:])
+    # A consistently open mouth can set its own (misleadingly high) baseline.
+    # A large bounded aperture even at the narrowest point is inconclusive.
+    sustained = min(small, final) >= .18*h
+    return large-small >= .12*h and (final >= small+.75*(large-small) or sustained)
 
 
 def _mouth_endpoint(mouth, anchor, fps, hold):
@@ -182,9 +187,11 @@ def _mouth_endpoint(mouth, anchor, fps, hold):
             offset = n
         if offset is None and n >= last+lag:
             return None
-        if offset is not None and n-offset >= hold:
-            return None if _held_open(mouth, offset, hold) else offset
-    return None
+    # A quiet interval may separate two quieter lip movements. Inspect the
+    # entire shot before deciding which change is followed by final rest.
+    if offset is None or len(mouth)-1-offset < hold or _held_open(mouth, offset, hold):
+        return None
+    return offset
 
 
 def _timing(frames, fps, spec):
@@ -241,7 +248,48 @@ def measure(frames, start, fps, spec) -> Signal:
     return measurement(frames, start, fps, spec)[0]
 
 
+def review(frames, start, fps, spec, rows):
+    """Share one review path. All published frames use the original source clock."""
+    signal, cues = measurement(frames, start, fps, spec)
+    local = {n-start: row for n, row in rows.items()}
+    opening, held_open = agent_lip_rest.opening_evidence(local if len(rows) == len(frames) else {}, fps, spec.mouth)
+    shape = agent_lip_rest.estimate(frames, fps, spec, _aligned)
+    if held_open:
+        # A static outline with a sustained inner gap cannot establish closure.
+        # Keep the shape marker for inspection but withhold the timing judgment.
+        signal = unknown("timing", "An opening remains visible at the end. Inspect the original take.")
+        cues = None
+    data = agent_lip_rest.reconcile(cues[0] if cues else None, opening, shape)
+    if held_open:
+        data.update(cross_check="review", mouth_reason="held_open")
+    for key in ("low_aperture", "shape_rest"):
+        if data[key] is not None:
+            data[key] += start
+    for i, key in enumerate(("closure", "rise", "sustained")):
+        data[key] = start+cues[i] if cues else None
+    if not cues:
+        return signal, data
+
+    note = signal.note
+    if opening is not None:
+        note += f" Low opening from F{start+opening}."
+    if shape:
+        lo, hi = sorted((cues[0], shape.frame))
+        data["settling"] = [start+lo, start+hi]
+        data["rise_gap_frames"] = [cues[1]-hi, cues[1]-lo]
+        note += f" Stable lip shape from F{start+shape.frame}."
+        if cues[1]-hi < .5*fps <= cues[1]-lo:
+            data.update(cross_check="review", mouth_reason="delay_boundary")
+    state = signal.state
+    if data["cross_check"] == "review":
+        note += " Inspect the timing before deciding."
+        if data["mouth_reason"] in ("motion_disagreement", "delay_boundary", "opening_still_visible"):
+            state = "uncertain"
+    return result("timing", state, signal.frames, note), data
+
+
 def examine(path, start, end, fps, spec: TimingView) -> Signal:
     if not isfinite(fps) or fps <= 0 or not 0 <= start < end <= clock(path, fps):
         raise ValueError("Invalid timing window or rate")
-    return measure(_pixels(path, start, end), start, fps, spec)
+    frames = _pixels(path, start, end)
+    return review(frames, start, fps, spec, agent_faces.faces(path, start, end))[0]

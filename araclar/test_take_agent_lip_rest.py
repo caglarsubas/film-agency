@@ -1,0 +1,111 @@
+"""Numerical mouth and landmark controls. No archive or native sensors required."""
+from unittest import TestCase
+from unittest.mock import patch
+
+import numpy as np
+
+from araclar import agent_lip_rest as lip, agent_timing as timing
+from araclar.test_take_agent_timing import VIEW, sequence
+from araclar.test_take_agent_watch_cases import detections
+
+
+class LipRestTests(TestCase):
+    def test_motion_can_continue_after_opening_narrows(self):
+        frames = sequence(stop=28, lift=46)
+        signal, data = timing.review(frames, 0, 24., VIEW, detections(18, 64))
+        self.assertEqual((data["low_aperture"], data["closure"], data["shape_rest"]), (18, 28, 28))
+        self.assertEqual((data["sensor_delta"], data["shape_delta"]), (10, 0))
+        self.assertEqual(data["mouth_reason"], "motion_after_narrowing")
+        self.assertEqual(data["rise_gap_frames"], [18, 18])
+        self.assertEqual(signal.state, "flag")
+        self.assertEqual(data["cross_check"], "within_3")
+
+    def test_delayed_small_movement_is_not_lost_after_a_pause(self):
+        frames = sequence(stop=22, lift=43)
+        # Change a thin edge, covering too little of the crop to trigger a
+        # second large activity peak. It returns to the resting shape at 42.
+        frames[35:42, 251, 362:438] = 40
+        signal, data = timing.review(frames, 0, 24., VIEW, detections(22, 64))
+        self.assertEqual(data["closure"], 42)
+        self.assertEqual(data["shape_rest"], 42)
+        self.assertEqual(signal.state, "supported")
+        self.assertEqual(data["mouth_reason"], "separate_movements")
+        self.assertEqual(data["cross_check"], "review")
+
+    def test_real_disagreement_or_late_opening_stays_visible(self):
+        for shape, opening, reason in ((27, 22, "motion_disagreement"), (22, 31, "opening_still_visible"),
+                                       (31, 22, "delay_boundary")):
+            with patch.object(lip, "estimate", return_value=lip.ShapeRest(shape, tuple(range(shape)), 6)):
+                signal, data = timing.review(sequence(), 0, 24., VIEW, detections(opening, 64))
+            self.assertEqual(data["mouth_reason"], reason)
+            self.assertEqual(signal.state, "uncertain")
+            self.assertEqual(data["cross_check"], "review")
+            self.assertEqual(data["closure"], 22)
+            self.assertEqual(data["shape_rest"], shape)
+
+    def test_events_have_source_clock_even_with_a_nonzero_window(self):
+        rows = {100+k: row for k, row in detections(18, 64).items()}
+        signal, data = timing.review(sequence(), 100, 24., VIEW, rows)
+        self.assertEqual(data["settling"], [122, 122])
+        self.assertEqual(data["low_aperture"], 118)
+        self.assertIn("F118", signal.note)
+        self.assertIn("F122", signal.note)
+        self.assertEqual(data["rise"], 140)
+        self.assertEqual(data["shape_delta"], 0)
+        self.assertEqual(data["sensor_delta"], 4)
+
+    def test_unusable_landmarks_cannot_explain_an_offset(self):
+        for rows in (detections(18), {}, detections(18, 64) | {30: []},
+                     detections(18, 64) | {44: [dict(detections()[1][0], mouth=np.nan)]}):
+            _, data = timing.review(sequence(), 0, 24., VIEW, rows)
+            self.assertEqual(data["cross_check"], "unavailable")
+            self.assertIsNone(data["low_aperture"])
+            self.assertIsNone(data["sensor_delta"])
+
+    def test_static_open_ending_and_motion_loss_require_inspection(self):
+        frames = sequence()
+        for i, image in enumerate(frames):
+            image[240:270, 350:450] = 130
+            h = 6 if i >= 22 else 6+(i % 3)*5
+            image[255-h//2:255+h//2, 362:438] = 35
+        signal, data = timing.review(frames, 0, 24., VIEW, detections(22, 64))
+        self.assertEqual(signal.state, "uncertain")
+        self.assertIsNone(data["closure"])
+        self.assertEqual(data["cross_check"], "unavailable")
+        frames[-1, 174:214, 380:420] = 0
+        self.assertIsNone(lip.estimate(frames, 24., VIEW, timing._aligned))
+
+    def test_low_relative_opening_with_an_absolute_gap_is_held(self):
+        for peak in (.12, .045):
+            rows = detections(22, 64)
+            for i, faces in rows.items():
+                faces[0]["mouth"] = peak if i < 22 else .035
+            signal, data = timing.review(sequence(), 0, 24., VIEW, rows)
+            self.assertEqual((data["cross_check"], data["mouth_reason"]), ("review", "held_open"))
+            self.assertEqual(signal.state, "uncertain")
+            self.assertIsNone(data["closure"])
+            self.assertEqual(data["shape_rest"], 22)
+
+    def test_unstable_tail_cannot_claim_early_rest(self):
+        frames = sequence()
+        frames[-2:, 251:259, 362:438] = 40
+        _, data = timing.review(frames, 0, 24., VIEW, detections(22, 64))
+        self.assertIsNone(data["closure"])
+        self.assertIsNone(data["shape_rest"])
+        self.assertEqual(data["cross_check"], "unavailable")
+
+    def test_report_distinguishes_delay_boundary_and_unresolved_opening(self):
+        from araclar.agent_watch import _timing_summary
+
+        case = dict(signal={"kind": "timing"}, low_aperture=8, closure=18, shape_rest=21,
+                    rise=49, sensor_delta=10, shape_delta=-3, cross_check="within_3",
+                    mouth_reason="motion_after_narrowing", rise_gap_frames=[28, 31])
+        markers, note = _timing_summary(case)
+        self.assertEqual(markers, "F8 / F18 / F21 / F49")
+        self.assertIn("28 to 31", note)
+        self.assertIn("continued", note)
+        held = dict(case, mouth_reason="held_open", closure=None, rise=None,
+                    cross_check="review", sensor_delta=None, rise_gap_frames=None)
+        self.assertIn("remains open", _timing_summary(held)[1])
+        del held["mouth_reason"]
+        self.assertIn("Earlier", _timing_summary(held)[1])

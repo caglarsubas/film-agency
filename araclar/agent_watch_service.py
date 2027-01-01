@@ -15,7 +15,7 @@ from araclar import agent_watch_events
 LABEL = "com.pictal.studio.validation"
 MODULES = {
     "araclar": ("agent_approach", "agent_checks", "agent_timing", "agent_watch", "agent_watch_cases",
-                "agent_faces", "agent_novelty", "agent_watch_events"),
+                "agent_faces", "agent_novelty", "agent_watch_events", "agent_lip_rest"),
     "backend": ("agent_evidence", "collected", "collected_continuity", "inbox", "library",
                 "repair_coverage", "take_overlap"),
 }

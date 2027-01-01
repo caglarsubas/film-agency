@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import model_validator
 
 from araclar import agent_approach, agent_checks, agent_faces, agent_timing
+from araclar.agent_lip_rest import aperture as aperture
 from backend import collected, library
 from backend.repair_coverage import Frame
 
@@ -88,46 +89,14 @@ def align(first, sample, view):
     return agent_timing.TimingView(kind="timing", **regions)
 
 
-def aperture(rows, fps, mouth):
-    """A second sensor for onset of sustained low lip aperture. Never used as ground truth."""
-    import numpy as np
-
-    values = []
-    x, y = (mouth.left+mouth.right)/2, (mouth.top+mouth.bottom)/2
-    for frame in range(len(rows)):
-        faces = [f for f in rows[frame] if f["x"] < x < f["x"]+f["w"]
-                 and f["y"]+.45*f["h"] < y < f["y"]+f["h"]]
-        if len(faces) != 1 or faces[0]["mouth"] is None:
-            return None
-        values.append(faces[0]["mouth"])
-    hold = max(4, round(.25*fps))
-    if len(values) < 4*hold:
-        return None
-    low, high = np.percentile(values, [10, 95])
-    if high-low < .025:
-        return None
-    opened = np.flatnonzero(values > low+.4*(high-low))
-    if not len(opened) or len(values)-opened[-1]-1 < hold:
-        return None
-    return int(opened[-1])+1
-
-
 def predict(path, item, view):
     if not 4 <= item.frames <= 600 or agent_checks.clock(path, item.fps) != item.frames:
         raise ValueError("Unverified clock or duration")
     frames = agent_checks._pixels(path, 0, item.frames)
     data = {}
     if view.kind == "timing":
-        signal, cues = agent_timing.measurement(frames, 0, item.fps, view)
-        data["closure"] = cues[0] if cues else None
-        data["rise"] = cues[1] if cues else None
-        data["sustained"] = cues[2] if cues else None
-        secondary = aperture(agent_faces.faces(path, 0, item.frames), item.fps, view.mouth)
-        data["low_aperture"] = secondary
-        delta = cues[0]-secondary if cues and secondary is not None else None
-        data["sensor_delta"] = delta
-        data["cross_check"] = ("unavailable" if delta is None else
-                               "review" if abs(delta) > 3 else "within_3")
+        rows = agent_faces.faces(path, 0, item.frames)
+        signal, data = agent_timing.review(frames, 0, item.fps, view, rows)
     else:
         signal = agent_approach.measure(frames, 0, view)
     signal.check_window(0, item.frames)
