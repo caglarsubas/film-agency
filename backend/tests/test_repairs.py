@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from psycopg.errors import RaiseException
 
-from backend import db, director, reconstruct
+from backend import collected, db, director, reconstruct
 from backend.tests import test_storyboard as storyboard
 
 
@@ -458,3 +458,133 @@ class RepairTests(TestCase):
         self.assertFalse(plan.get("prompt_delta"))
         self.post(check, 409)
         self.post(self.feedback("inspect"), 409)
+
+    def coverage(self, items):
+        plan = self.current()
+        comparison = dict(id=plan["id"], key=plan["key"], brief_key=plan["brief"]["key"], items=items)
+        scene = dict(**self.scope, review_key=self.library.key, plans=[comparison])
+        path = self.path.with_name("repair-coverage.json")
+        path.write_text(json.dumps(dict(version=1, works=[scene])))
+        path.chmod(0o600)
+        return path
+
+    def excerpt(self, **changes):
+        return dict(dict(id="new", source="take", source_key=self.keys["new"], title="Another angle", shot="B",
+                         guide_frame=3, start=1, end_exclusive=11, cue=4, use="timing",
+                         finding="Missing the handle.", next_step="Keep the original."), **changes)
+
+    def test_archive_take_never_counts_as_fresh_or_overrules_a_hold(self):
+        self.post(self.feedback("alternate"))
+        self.post(self.recheck("inconclusive"))
+        self.edition("decision")
+        before = self.get()
+        item = self.excerpt()
+        path = self.coverage([item])
+        report = self.get()
+        self.assertEqual(report["plans"][0].pop("coverage"), [dict(item, frames=12, fps=12, fit="short")])
+        self.assertEqual(report, before)
+        self.assertNotIn("coverage", json.dumps(self.get({})))
+        for change in (dict(cue=11), dict(start=5), dict(guide_frame=1), dict(guide_frame=2),
+                       dict(shot="A"), dict(source_key="0"*64), dict(use="approve"), dict(end_exclusive=13),
+                       dict(id="take", source_key=self.keys["take"]), dict(cue=True), dict(shot="B", url="test")):
+            with self.subTest(change=change):
+                self.coverage([item | change])
+                self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+        self.coverage([item, item])
+        self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+        self.coverage([item])
+        path.chmod(0o644)
+        self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+        path.chmod(0o600)
+        for parent, key in (("work", "review_key"), ("plan", "key"), ("plan", "brief_key")):
+            self.coverage([item])
+            pack = json.loads(path.read_text())
+            scene = pack["works"][0]
+            (scene if parent == "work" else scene["plans"][0])[key] = "0"*64
+            path.write_text(json.dumps(pack))
+            self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+        self.post(self.feedback() | dict(brief_key=before["plans"][0]["brief"]["key"]), 409)
+
+    def test_archive_cut_fits_duration_independently_of_action(self):
+        self.edition()
+        lib = self.library
+        clip = lib.work["clips"][2]
+        self.coverage([self.excerpt(id="alt", source="cut", source_key=lib.projects()[0]["works"][0]["clips"][2]["review_key"])])
+        self.assertTrue(self.get()["coverage_unavailable"])  # alternate id, same guide bytes
+        data = b"older"
+        media = lib.media.parent / "old.mp4"
+        media.write_bytes(data)
+        clip.update(source=dict(path="media/old.mp4", size=len(data), sha256=sha256(data).hexdigest()),
+                    fps=10, frames=30)
+        lib.write()
+        key = lib.projects()[0]["works"][0]["clips"][2]["review_key"]
+        for end, fit in ((20, "short"), (21, "exact"), (22, "long")):
+            self.coverage([self.excerpt(id="alt", source="cut", source_key=key, end_exclusive=end, use="exclude")])
+            item, = self.current()["coverage"]
+            self.assertEqual((item["fit"], item["use"]), (fit, "exclude"))
+        media.write_bytes(b"wrong")
+        self.assertTrue(self.get()["coverage_unavailable"])
+
+    def archive(self, historical=False):
+        root = self.library.catalog.parent
+        folder = root / "collected"
+        folder.mkdir()
+        digest = sha256(b"earlier").hexdigest()
+        name = f"collected/{digest}.mp4"
+        (root / name).write_bytes(b"earlier")
+        fields = dict(provider="brioi", model="Example", job_key="a"*64, prompt_sha256="b"*64)
+        decision = dict(**fields, kind="rehearsal", sha256=digest, evidence_sha256="c"*64,
+                        project=self.scope["project"], work=None, revision=None, plans=["A"], archive_scope="S04-old")
+        if historical:
+            data = b"previous cut"
+            proof = sha256(data).hexdigest()
+            (folder / f"guide-{proof}.mp4").write_bytes(data)
+            decision.update(kind="historical", plans=[], archive_scope=None,
+                            window=dict(edit="s04-old", sha256=proof, size=len(data), fps=12, frames=60, start=2, stop=5))
+        entry = dict(**fields, created=1, source=dict(path=name, sha256=digest, size=7), resolution=decision,
+                     frames=20, fps=12, width=160, height=96, conflict=False, shots=[], suggestions=[])
+        scans = [dict(provider=p, status="complete", seen=1, failed=0) for p in collected.PROVIDERS]
+        index = dict(version=1, checked_at=1, providers=scans, items=[entry])
+        path = folder / "collection.json"
+        path.write_text(json.dumps(index))
+        record = collected.read(root)
+        item = self.excerpt(id=record.items[0].id, source=decision["kind"],
+                            source_key=collected.archive_key(root, record, record.items[0]))
+        return item, path, index
+
+    def test_archive_rehearsal_checks_scope_and_revalidates_playback(self):
+        self.edition()
+        before = self.get()
+        item, path, data = self.archive()
+        self.coverage([item])
+        report = self.get()
+        self.assertEqual(report["plans"][0].pop("coverage")[0]["source"], "rehearsal")
+        self.assertEqual(report, before)
+        url = "/api/collected/clips/" + item["id"]
+        params = dict(coverage_key=item["source_key"])
+        self.assertEqual(self.client.get(url, params=params).content, b"earlier")
+        self.assertEqual(self.client.get(url, params=dict(coverage_key="0"*64)).status_code, 409)
+        row = data["items"][0]
+        for change in (dict(fps=24), dict(conflict=True), dict(disputed=True), dict(damaged=True),
+                       dict(resolution=row["resolution"] | dict(evidence_sha256="d"*64))):
+            path.write_text(json.dumps(data | dict(items=[row | change])))
+            self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+            self.assertGreaterEqual(self.client.get(url, params=params).status_code, 400)
+        for change in (dict(project=self.lesson["project"]), dict(archive_scope="S06-old")):
+            path.write_text(json.dumps(data | dict(items=[row | dict(resolution=row["resolution"] | change)])))
+            index = collected.read(path.parent.parent)
+            key = collected.archive_key(path.parent.parent, index, index.items[0])
+            self.coverage([dict(item, source_key=key)])
+            self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+        path.write_text(json.dumps(data | dict(items=[row, row | dict(job_key="e"*64, resolution=None)])))
+        self.coverage([item])
+        self.assertEqual(self.get(), before | dict(coverage_unavailable=True))
+
+    def test_historical_clip_requires_the_original_screening(self):
+        self.edition()
+        item, path, _ = self.archive(historical=True)
+        self.coverage([item])
+        self.assertEqual(self.current()["coverage"][0]["source"], "historical")
+        next(path.parent.glob("guide-*.mp4")).unlink()
+        self.assertTrue(self.get()["coverage_unavailable"])
+        self.assertNotIn("coverage", self.current())

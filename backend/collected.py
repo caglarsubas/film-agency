@@ -1,6 +1,7 @@
 """Read-only projection of verified provider results onto the current local catalog."""
 from collections import Counter, defaultdict
 from hashlib import sha256
+import json
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
@@ -378,15 +379,33 @@ def listing(session: library.Session):
         raise HTTPException(503, "Local results unavailable.") from None
 
 
+def archive_key(root, index, entry):
+    """Pin the local source clock and its earlier use without creating a shot assignment."""
+    decision = entry.resolution
+    if (not decision or decision.kind not in ("historical", "rehearsal") or not decision.matches(entry)
+            or entry.damaged or entry.conflict or entry.disputed or entry.shots
+            or sum(e.source.sha256 == entry.source.sha256 for e in index.items) != 1):
+        raise ValueError
+    if decision.window:
+        library.verified_media(root, decision.window.media())
+    elif not decision.archive_scope:
+        raise ValueError
+    fields = [entry.id, entry.source.size, entry.width, entry.height, entry.frames, entry.fps, decision.model_dump()]
+    return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 @router.get("/clips/{clip}")
 @router.head("/clips/{clip}")
-def play(request: Request, clip: str):
+def play(request: Request, clip: str, coverage_key: Digest | None = None):
     try:
         root = library.library_root()
         index = read(root)
         entry = library.select(index.items if index else [], clip)
         if entry.damaged:
             raise HTTPException(409, "Archived result needs verification.")
+        if coverage_key is not None and (len(request.query_params.multi_items()) != 1 or
+                                         coverage_key != archive_key(root, index, entry)):
+            raise HTTPException(409, "Archive evidence changed.")
         return library.serve(root, entry.source, request)
     except (ValueError, OSError, RuntimeError):
         raise HTTPException(503, "Local results unavailable.") from None

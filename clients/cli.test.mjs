@@ -464,6 +464,21 @@ test('repair CLI reads a single local work and records offline feedback or reche
   const mapped={...feedback,brief_key:brief.key,route:'inspect',request_id:'6a3f62e5-f6cf-463f-abe0-c886b2ac360c'}
   assert.equal((await post(mapped)).status,0)
   assert.deepEqual(calls.at(-1),['POST',path,mapped])
+  const source={id:'prior',source:'cut',source_key:'e'.repeat(64),title:'Earlier edit',shot:'X_1',
+    guide_frame:3,frames:118,fps:50,start:100,end_exclusive:118,cue:117,use:'timing',
+    finding:'Pause matches.',next_step:'Check the reverse angle.',fit:'exact'}
+  const invalid={status:1,out:'',err:'{"allowed":false,"error":"INVALID_RESPONSE"}\n'}
+  detail.plans[0].coverage=[source]
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  for (const patch of [{guide_frame:10},{cue:118},{fit:'long'},{source_key:'invalid'},{url:'private'}]) {
+    detail.plans[0].coverage=[{...source,...patch}]
+    assert.deepEqual(await run(scoped,port),invalid)
+  }
+  detail.coverage_unavailable=true
+  detail.plans[0].coverage=[source]
+  assert.deepEqual(await run(scoped,port),invalid)
+  delete detail.plans[0].coverage
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
   brief.revision='v3'
-  assert.deepEqual(await run(scoped,port),{status:1,out:'',err:'{"allowed":false,"error":"INVALID_RESPONSE"}\n'})
+  assert.deepEqual(await run(scoped,port),invalid)
 })

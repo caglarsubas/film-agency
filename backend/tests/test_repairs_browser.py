@@ -71,6 +71,11 @@ class RepairBrowserTests(TestCase):
         scene["clips"].append(dict(reference, id="new", take="02", title=dict(en="New take", tr="Yeni deneme"),
                                    source=dict(path=media.relative_to(root).as_posix(), size=media.stat().st_size, sha256=sha256(media.read_bytes()).hexdigest()),
                                    width=854, height=480, frames=60))
+        for name in ("pink", "purple"):
+            file = make_clip(root / "p01" / f"{name}.mp4", name, codec)
+            scene["clips"].append(dict(guide, id=name, width=854, height=480, frames=60,
+                                       source=dict(path=file.relative_to(root).as_posix(), size=file.stat().st_size,
+                                                   sha256=sha256(file.read_bytes()).hexdigest())))
         catalog.write_text(json.dumps(data))
         headers = {"X-Session-Id": str(uuid4())}
         with TestClient(app, base_url="http://127.0.0.1") as client:
@@ -176,6 +181,19 @@ class RepairBrowserTests(TestCase):
                 result="aligned", expected="Release at the rim.", observed="The fingers separate.",
                 next_step="Keep this cut.", points=[4, 5])
             pack.write_text(json.dumps(dict(version=1, works=works, lessons=[lesson])))
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                response = client.get("/api/v1/repair-plans", headers=headers,
+                                      params=dict(project=project, work=scene["id"])).json()
+            current = response["plans"][1]
+            items = [dict(id=c["id"], title=c["id"], source="cut", source_key=c["review_key"], shot="P01",
+                          guide_frame=5, start=10, cue=cue, end_exclusive=14, use="exclude",
+                          finding="The cup is absent.", next_step="Find a wider view.")
+                     for c, cue in zip(clips[-2:], (11, 12), strict=True)]
+            record = dict(id=current["id"], key=current["key"], brief_key=current["brief"]["key"], items=items)
+            evidence = dict(project=project, work=scene["id"], review_key=cut["review_key"], plans=[record])
+            sidecar = pack.with_name("repair-coverage.json")
+            sidecar.write_text(json.dumps(dict(version=1, works=[evidence])))
+            sidecar.chmod(0o600)
             before = snapshot(root)
             page.reload()
             held = page.locator("[data-repair-plan=uncertain]")
@@ -183,8 +201,28 @@ class RepairBrowserTests(TestCase):
             expect(held.locator("[data-repair-brief]")).to_contain_text("Güncel senaryo")
             expect(held.locator("[data-assessment=aligned]")).to_contain_text("Kılavuzda görülen")
             expect(held.locator("[data-repair-action] option[value=regenerate]")).to_have_count(0)
+            panel = held.locator("[data-repair-coverage]")
+            toggle = panel.locator("[data-coverage-toggle]")
+            expect(panel.locator("video")).to_have_count(0)
+            toggle.click()
+            expect(panel.locator("[data-coverage-use=exclude]")).to_contain_text("Kurguya alma")
+            expect(panel.locator("video").first).to_have_js_property("videoWidth", 160)
+            expect(panel.locator("video").last).to_have_js_property("videoWidth", 854)
+            expect(panel.get_by_role("spinbutton").last).to_have_value("11")
             self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
             page.get_by_title("English").click()
+            expect(panel).to_contain_text("Matches script duration")
+            expect(panel).to_contain_text("Exclude from edit")
+            panel.locator("[data-coverage-select]").select_option("purple")
+            expect(panel.locator("video").last).to_have_js_property("videoWidth", 854)
+            expect(panel.get_by_role("spinbutton").last).to_have_value("12")
+            panel.get_by_role("button", name="End · F13").click()
+            expect(panel.get_by_role("spinbutton").last).to_have_value("13")
+            panel.get_by_role("spinbutton").first.fill("1")
+            toggle.click()
+            expect(panel.locator("video")).to_have_count(0)
+            expect(held.get_by_role("spinbutton").first).to_have_value("5")
+            self.assertEqual(len(posts), 2)
             expect(held.locator("[data-repair-status]")).to_have_text("Matches script")
             for key in ("expected", "observed", "next_step"):
                 expect(held.get_by_text(edition["bindings"][1]["assessment"][key], exact=True)).to_be_visible()

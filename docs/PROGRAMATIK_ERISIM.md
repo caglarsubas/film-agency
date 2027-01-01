@@ -144,6 +144,20 @@ Eşlemeyi değiştirmeden önce özel dosyayı ve veritabanını yedekleyin. Ato
 
 `brief` varsa kaydetmek için `key` ve `base_version` yanında güncel `brief.key` değerini **`brief_key`** alanında gönderin. Anahtar kılavuza, kaynak özetine, planlara ve değerlendirmeye bağlıdır. Eksik veya eski anahtarda HTTP 409 döner. Listeyi yenileyin. `earlier=true` olan olaylar görünür kalır. Bunların sonucu, düzeltme istemi ve yeniden inceleme yeteneği yeni sürüme aktarılmaz. Karşılaştırılmış bir dosya tekrar yeni aday olmaz. Mevcut inceleme kilidi korunur. Uyuşma, kısmi eşleşme ve yönetmen kararı bekleyen kartlarda yeni deneme önerisi de kapalıdır.
 
+### Arşiv kapsamını karşılaştırma
+
+[Feedback & fixes](http://127.0.0.1:8777/#repairs) ekranında **Archive coverage** satırını açın. Kılavuz ve kaynak kendi karelerinde durur. Kaynak değiştirilebilir. İlk, işaretli ve son kareye ayrı ayrı gidilebilir. Bu görüntüleyiciler geri bildirim formunun konumunu, adayı ve sonucu değiştirmez.
+
+Kapsam aynı sahne sorgusunda API, CLI ve MCP üzerinden okunur. `plans[].coverage` yalnız elle eşlenmiş kanıtı döndürür. Alanın olmaması arşivin tarandığı ya da çekimin eksik olduğu anlamına gelmez. Ajanlar her kaydı şu sırayla okumalıdır.
+
+1. `shot` etkin senaryo planıdır. `guide_frame` inceleme kartı içindeki doğrulanmış kılavuz karesidir. `start`, `cue` ve `end_exclusive` yalnız kaynak video için geçerlidir. Son oynatılacak kare `end_exclusive - 1` değeridir.
+2. `fit` kaynak ve senaryo sürelerinin kendi kare hızları üzerinden karşılaştırılmasıdır. `short`, `exact` ve `long` yalnız süreyi belirtir. Aynı uzunluktaki sabit bir kare, hareketin gerçekleştiğini kanıtlamaz. Farklı denemelerin sürelerini toplayarak eksik hareketi tamamlanmış saymayın.
+3. `use` için `timing` yalnız zamanlama denetimi, `partial` eylemin bir kısmı, `reference` görsel başvuru, `exclude` kurgu dışında tutma önerisidir. `finding` gözlemi, `next_step` izlenecek yolu açıklar. Hiçbiri yönetmen kararı, aday ataması veya üretim yetkisi oluşturmaz.
+4. `cut` aynı çalışmanın başka bir kurgusudur. `take` bu kartta daha önce incelenmiş denemedir. Kütüphane oynatıcısında kaynak anahtarını sırasıyla `version` veya `take_key` olarak kullanın. `historical` ve `rehearsal` için `GET /api/collected/clips/{id}?coverage_key={source_key}` kullanın. Tarihsel kaynağın kurguya girmemiş bir bölümü de incelemeye konu olabilir. Eski kurgu karesini ham denemeye sabit farkla taşımayın.
+5. `coverage_unavailable=true` dönerse bu çalışmanın karşılaştırmalarını kullanmayın. Özel kayıt, sürüm, kaynak veya kurgu eşlemesini düzeltip tekrar okuyun. Asıl geri bildirim geçmişi erişilebilir kalır. Karşılaştırma kayıtları düzeltme istemine otomatik eklenmez.
+
+Özel ve isteğe bağlı `PICTAL_LIBRARY/reviews/repair-coverage.json` dosyasının erişimini sahibiyle sınırlayın. [Şema](../backend/repair_coverage.py) ile [yalıtılmış örnekler](../backend/tests/test_repairs.py) aynı yapıyı kullanır. Çalışma başına `project`, `work` ve `review_key`, kart başına `id`, `key` ve `brief_key` gereklidir. Her kart 1–16 farklı kaynağa bağlanır. `frames`, `fps` ve `fit` sunucuda hesaplanır. Kütüphane anahtarları `review_key` veya `reference_key` ile hesaplanır. Eski çekimlerde [archive_key](../backend/collected.py) kaynak kimliğini, zaman çizelgesini ve özgün eşleme kararını birlikte doğrular. Eski kurgu veya prova kapsamı çalışma koduyla açıkça eşleşmelidir. Yalnız benzer bir görüntü veya istem yeterli değildir. Dosyayı Git ve uygulama imajının dışında tutun.
+
 ## Pilot onay listesi
 
 | Arayüz | Yerel okuma |

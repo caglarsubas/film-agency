@@ -138,6 +138,7 @@ coverage/
 # Local, unassigned draft review indexes
 **/reviews/
 **/repair-lessons.json
+**/repair-coverage*.json
 **/repair-event*.json
 groups.json
 

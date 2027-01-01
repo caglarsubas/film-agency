@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from backend import db, director, library, semantic
+from backend import db, director, library, repair_coverage, semantic
 from backend.continuity import ReviewKey
 
 router = APIRouter(prefix="/api/v1/repair-plans")
@@ -216,10 +216,10 @@ def _unique(pairs):
     return value
 
 
-def _pack(root):
+def _private(root, name, model):
     if not root:
         return None
-    path = root / "reviews" / "repair-lessons.json"
+    path = root / "reviews" / name
     if not path.exists() and not path.is_symlink():
         return None
     if path.resolve(strict=True) != path:
@@ -231,7 +231,7 @@ def _pack(root):
         data = fp.read(2_000_001)
         if len(data) != info.st_size:
             _conflict()
-    return Pack.model_validate(json.loads(data.decode(), object_pairs_hook=_unique))
+    return model.model_validate(json.loads(data.decode(), object_pairs_hook=_unique))
 
 
 def _scope(root, projects, item):
@@ -400,9 +400,9 @@ def _plan(plan, target, lessons, takes, brief, history, analysis, binding):
                 **({"brief": script} if script else {}))
 
 
-def _report(conn, session, project, work):
+def _report(conn, session, project, work, *, coverage):
     root, projects = library.snapshot(with_collection=project is not None)
-    pack = _pack(root)
+    pack = _private(root, "repair-lessons.json", Pack)
     result = dict(**BASE, works=[])
     if not pack:
         if project is not None:
@@ -440,14 +440,22 @@ def _report(conn, session, project, work):
                              for c, k in takes.values()],
                       plans=[_plan(p, target, lessons, takes, briefs.get(p.marker), history, analysis, bindings.get(p.id))
                              for p in target.plans])
+        if coverage:
+            # Optional archive observations never participate in a write or change a plan key.
+            try:
+                evidence = _private(root, "repair-coverage.json", repair_coverage.Pack)
+                if evidence:
+                    repair_coverage.attach(root, projects, production, version, clip, result, evidence)
+            except (ValueError, KeyError, OSError, TypeError, RecursionError, RuntimeError, HTTPException):
+                result["coverage_unavailable"] = True
     if project is not None and not result["works"]:
         _conflict()
     return result
 
 
-def _read(conn, session, project, work):
+def _read(conn, session, project, work, *, coverage=False):
     try:
-        return _report(conn, session, project, work)
+        return _report(conn, session, project, work, coverage=coverage)
     except (ValueError, KeyError, OSError, TypeError, RecursionError, RuntimeError, HTTPException):
         _conflict()
 
@@ -460,7 +468,7 @@ def listing(request: Request, session: library.Session, project: library.Slug | 
         raise HTTPException(422, "Provide only the project and work together.")
     with db.connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        return _read(conn, session, project, work)
+        return _read(conn, session, project, work, coverage=True)
 
 
 @router.post("")

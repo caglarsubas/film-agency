@@ -34,9 +34,8 @@ const work = z.strictObject({...scope,title:text,revision:text,clip:slug,review_
 const take = z.strictObject({id:slug,title:text,take_key:key,frames:z.int().positive(),fps:rate})
 const lesson = z.strictObject({id:slug,title:text,source:text,feedback:text,fix:text,outcome:text,
   rule:text,number:z.int().positive().nullable()})
-const shot = z.strictObject({
-  code:z.string().regex(/^[A-Za-z0-9_-]{1,32}$/),start:index,end_exclusive:z.int().positive(),action:note,
-})
+const shotCode = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/)
+const shot = z.strictObject({code:shotCode,start:index,end_exclusive:z.int().positive(),action:note})
 const assessment = z.strictObject({
   result:z.enum(['aligned','different','partial','decision']), expected:note,
   observed:note, next_step:note, points:z.array(index).min(1).max(16),
@@ -44,6 +43,12 @@ const assessment = z.strictObject({
 const brief = z.strictObject({
   key, revision:note, attempt:z.int().positive(), fps:rate.max(1000), frames:z.int().positive(),
   shots:z.array(shot).min(1).max(100), assessment:assessment.nullable(),
+})
+const coverage = z.strictObject({
+  id:slug,source:z.enum(['take','cut','historical','rehearsal']),source_key:key,title:note,
+  shot:shotCode,guide_frame:index,frames:z.int().positive(),fps:rate.max(1000),
+  start:index,end_exclusive:z.int().positive(),cue:index,use:z.enum(['timing','partial','reference','exclude']),
+  finding:note,next_step:note,fit:z.enum(['short','exact','long']),
 })
 const eventFields = {version:z.int().positive(),frame:index,note,earlier:z.literal(true).optional()}
 const event = z.discriminatedUnion('kind',[
@@ -57,10 +62,11 @@ const plan = z.strictObject({
   focus:text,route,review_only:z.boolean().optional(),reason:text,preserve:text,change:text,check:text,lesson_ids:z.array(slug),
   state:z.enum(['planned','feedback','improved','regressed','inconclusive','stale']),
   version:index,events:z.array(event).max(100),candidate_ids:z.array(slug),prompt_delta:text.nullable(),brief:brief.optional(),
+  coverage:z.array(coverage).min(1).max(16).optional(),
 })
 const listing = z.strictObject({...envelope,works:z.array(work)})
 const detail = z.strictObject({...envelope,works:z.tuple([work]),lessons:z.array(lesson),
-  plans:z.array(plan),takes:z.array(take)})
+  plans:z.array(plan),takes:z.array(take),coverage_unavailable:z.literal(true).optional()})
 
 function validBrief(row, edit) {
   const {revision, shots, frames, assessment} = row.brief
@@ -73,6 +79,28 @@ function validBrief(row, edit) {
   return (result==='different' || row.review_only===true) &&
     points.every((p,i)=>p<edit.frames && (i===0 || p>points[i-1])) &&
     points.some(p=>p>=row.start && p<row.end_exclusive)
+}
+
+function validCoverage(row, edit, takes) {
+  const {brief, coverage} = row
+  if (!brief?.assessment || row.state==='stale' ||
+      new Set(coverage.map(c=>c.id)).size!==coverage.length) return false
+  return coverage.every(c=>{
+    const shot = brief.shots.find(s=>s.code===c.shot)
+    if (!shot || c.id===edit.clip || c.source_key===edit.review_key || !brief.assessment.points.includes(c.guide_frame) ||
+        c.guide_frame<row.start || c.guide_frame>=row.end_exclusive ||
+        c.start>c.cue || c.cue>=c.end_exclusive || c.end_exclusive>c.frames) return false
+    if (c.source==='take') {
+      const target = takes.get(c.id)
+      if (!target || target.take_key!==c.source_key || target.frames!==c.frames || target.fps!==c.fps ||
+          !row.events.some(e=>e.kind==='recheck' && e.take_id===c.id)) return false
+    } else if (takes.has(c.id)) return false
+    if ((c.source==='historical' || c.source==='rehearsal') && !/^result-[a-f0-9]{24}$/.test(c.id)) return false
+    // The trim belongs to the source clock. Compare durations against the brief, never the guide.
+    const span = (c.end_exclusive-c.start)*brief.fps
+    const required = (shot.end_exclusive-shot.start)*c.fps
+    return c.fit===(span===required ? 'exact' : span<required ? 'short' : 'long')
+  })
 }
 
 export function validRepairs(data, args) {
@@ -89,6 +117,7 @@ export function validRepairs(data, args) {
     if (row.marker>row.start || row.start>=row.end_exclusive || row.end_exclusive>edit.frames ||
         new Set(row.lesson_ids).size!==row.lesson_ids.length || row.lesson_ids.some(id=>!lessons.has(id))) return false
     if (row.brief && !validBrief(row, edit)) return false
+    if (row.coverage && (data.coverage_unavailable || !validCoverage(row, edit, takes))) return false
     if (row.review_only && (row.route==='regenerate' || row.prompt_delta!==null)) return false
     const candidates = new Set(row.candidate_ids)
     if (candidates.size!==row.candidate_ids.length || row.candidate_ids.some(id=>!takes.has(id)) ||

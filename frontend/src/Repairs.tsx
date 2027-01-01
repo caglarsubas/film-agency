@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowUpRightIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon,
   CheckCircleIcon, LockKeyIcon, NotebookIcon } from '@phosphor-icons/react'
 import { api, RequestError, useResource } from './api'
@@ -25,13 +25,19 @@ type Brief = {
   shots:{code:string; start:number; end_exclusive:number; action:string}[]
   assessment:Assessment|null
 }
+type Coverage = {
+  id:string; source:'take'|'cut'|'historical'|'rehearsal'; source_key:string; title:string; shot:string
+  guide_frame:number; frames:number; fps:number; start:number; end_exclusive:number; cue:number
+  use:'timing'|'partial'|'reference'|'exclude'; finding:string; next_step:string; fit:'short'|'exact'|'long'
+}
 type Plan = {
   id:string; key:string; title:string; start:number; end_exclusive:number; marker:number; reference:string|null; candidate_ids:string[]
   focus:string; route:Route; reason:string; preserve:string; change:string; check:string
   lesson_ids:string[]; state:State; version:number; events:Entry[]; prompt_delta:string|null; review_only?:boolean; brief?:Brief
+  coverage?:Coverage[]
 }
 type Index = {version:1; allowed:false; network:false; submissions:0; works:Work[]}
-type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]}
+type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]; coverage_unavailable?:true}
 type Receipt = {allowed:false; version:number; request_id:string}
 
 const endpoint = '/api/v1/repair-plans'
@@ -70,9 +76,39 @@ function validBrief(plan:Plan,work:Work) {
     a.points.every((f,i)=>Number.isSafeInteger(f) && f>=0 && f<work.frames && (!i || f>a.points[i-1])))
 }
 
+function validCoverage(plan:Plan,work:Work,data:Board) {
+  const items=plan.coverage
+  if (items===undefined) return true
+  const brief=plan.brief
+  const assessment=brief?.assessment
+  if (data.coverage_unavailable || plan.state==='stale' || !brief || !assessment ||
+    !Array.isArray(items) || !items.length || items.length>16) return false
+  return items.every(item=>{
+    if (!item || typeof item.id!=='string' || !slug.test(item.id) || item.id===work.clip ||
+      typeof item.source_key!=='string' || !digest.test(item.source_key) || item.source_key===work.review_key ||
+      ![item.title,item.finding,item.next_step].every(v=>typeof v==='string' && v.trim() && v.length<=600 && !v.includes('\0')) ||
+      !assessment.points.includes(item.guide_frame) || !inPlan(plan,item.guide_frame) ||
+      !frameCount(item) || item.fps>1000 ||
+      ![item.start,item.cue,item.end_exclusive].every(Number.isSafeInteger) ||
+      item.start<0 || item.cue<item.start || item.cue>=item.end_exclusive || item.end_exclusive>item.frames ||
+      !['timing','partial','reference','exclude'].includes(item.use)) return false
+    const shot=brief.shots.find(s=>s.code===item.shot)
+    if (!shot) return false
+    const delta=(item.end_exclusive-item.start)*brief.fps - (shot.end_exclusive-shot.start)*item.fps
+    if (item.fit!==(delta<0 ? 'short' : delta>0 ? 'long' : 'exact')) return false
+    if (item.source==='take') return plan.events.some(e=>e.kind==='recheck' && e.take_id===item.id) &&
+      data.takes.some(v=>v.id===item.id && v.take_key===item.source_key &&
+        v.frames===item.frames && v.fps===item.fps)
+    if (data.takes.some(v=>v.id===item.id)) return false
+    if (item.source==='historical' || item.source==='rehearsal') return /^result-[a-f0-9]{24}$/.test(item.id)
+    return item.source==='cut'
+  }) && new Set(items.map(item=>item.id)).size===items.length
+}
+
 function validBoard(data:Board,work:Work) {
   const matches = (v:Work) => (Object.keys(work) as (keyof Work)[]).every(k=>work[k]===v[k])
   return safeIndex(data) && data.works.length===1 && matches(data.works[0]) &&
+    (data.coverage_unavailable===undefined || data.coverage_unavailable===true) &&
     Array.isArray(data.takes) && data.takes.every(v=>v && typeof v.id==='string' && slug.test(v.id) &&
       typeof v.title==='string' && typeof v.take_key==='string' && digest.test(v.take_key) && frameCount(v)) &&
     new Set(data.takes.map(v=>v.id)).size===data.takes.length &&
@@ -98,7 +134,7 @@ function validBoard(data:Board,work:Work) {
         Number.isSafeInteger(e.frame) && (e.kind==='feedback' ? !!e.route && routes.includes(e.route)
           : e.kind==='recheck' && !!e.outcome && outcomes.includes(e.outcome) && typeof e.take_id==='string' &&
             !p.candidate_ids.includes(e.take_id) && Number.isSafeInteger(e.take_frame) &&
-            (e.outcome!=='improved' || (e.adjacent===true && e.preserved===true))))) &&
+            (e.outcome!=='improved' || (e.adjacent===true && e.preserved===true)))) && validCoverage(p,work,data)) &&
     new Set(data.plans.map(p=>p.id)).size===data.plans.length
 }
 
@@ -183,9 +219,10 @@ function Lessons({items}:{items:Lesson[]}) {
 
 // The guide and the candidate can have different time bases. Each frame field
 // belongs to its own clip. Scrubbing the guide outside the shot disables saving.
-function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,contextOnly=false,disabled,ready}:{
+function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,bookmarks,contextOnly=false,disabled,ready}:{
   title:string;url:string;fps:number;frames:number;frame:number;choose:(n:number)=>void
   first?:number;last?:number;points?:number[];contextOnly?:boolean;disabled:boolean;ready:(n:number|null)=>void
+  bookmarks?:[string,number][]
 }) {
   const {t} = useLanguage()
   const ref = useRef<HTMLVideoElement>(null)
@@ -235,6 +272,11 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,
       </div>
       <span className="text-ink/75">{(frame/fps).toFixed(2)} s</span>
     </div>
+    {bookmarks && <div className="numbers row mt-3 flex-wrap gap-1.5 text-sm">
+      {bookmarks.map(([name,n])=><button type="button" key={name}
+        className="secondary px-3 aria-pressed:border-accent aria-pressed:bg-accent/10"
+        aria-pressed={frame===n} onClick={()=>seek(n)}>{name} · F{n}</button>)}
+    </div>}
     {points && <div className="numbers row mt-3 flex-wrap gap-1.5 text-sm" data-guide-points>
       <p className="w-full text-ink/75"> {contextOnly ? t('Context only · same video','Yalnızca bağlam · aynı video') :
         t('Inspect guide frames','Kılavuz karelerini incele')}</p>
@@ -248,6 +290,86 @@ function Viewer({title,url,fps,frames,frame,choose,first=0,last=frames-1,points,
       type="button" disabled={disabled} onClick={()=>seek(frame<first?first:last)}>
       {t('Return to shot','Plana dön')} · {first}–{last}</button>}
   </div>
+}
+
+// These players have their own cursors. Inspecting an archive source must never
+// change the guide frame, candidate or outcome in the feedback form.
+function ArchiveComparison({work,plan,item}:{work:Work;plan:Plan;item:Coverage}) {
+  const {t} = useLanguage()
+  const [guide,seekGuide] = useState(item.guide_frame)
+  const [frame,seekSource] = useState(item.cue)
+  const players = useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    const container=players.current
+    return ()=>container?.querySelectorAll('video').forEach(video=>video.pause())
+  },[])
+  const path='/api/library/'+work.project+'/'+work.work+'/clips/'
+  const url=item.source==='take' ? path+item.id+'?take_key='+item.source_key :
+    item.source==='cut' ? path+item.id+'?version='+item.source_key :
+      '/api/collected/clips/'+item.id+'?coverage_key='+item.source_key
+  const source={
+    take:t('Take','Deneme'), cut:t('Cut','Kurgu'),
+    historical:t('Historical footage','Geçmiş çekim'), rehearsal:t('Rehearsal','Prova'),
+  }[item.source]
+  const use={
+    timing:t('Timing only','Yalnızca zamanlama'), partial:t('Partial action','Hareketin bir kısmı'),
+    reference:t('Reference only','Yalnızca referans'), exclude:t('Exclude from edit','Kurguya alma'),
+  }[item.use]
+  const shot=plan.brief!.shots.find(s=>s.code===item.shot)!
+  const fit={
+    short:t('Shorter than scripted','Senaryodan kısa'), exact:t('Matches script duration','Süre senaryoyla eşleşiyor'),
+    long:t('Longer than scripted','Senaryodan uzun'),
+  }[item.fit]
+  return <div data-coverage-use={item.use}>
+    <div className="row mt-4 flex-wrap justify-between gap-2 text-sm">
+      <h4 className="font-medium text-accent">{item.shot} · {use}</h4>
+      <span className="text-ink/75">{fit}</span>
+    </div>
+    <p className="numbers mt-1 text-sm text-ink/75">
+      {t('Source','Kaynak')} · {item.end_exclusive-item.start} {t('frames','kare')} / {item.fps} fps
+      <span className="mx-2">·</span>
+      {t('Script','Senaryo')} · {shot.end_exclusive-shot.start} {t('frames','kare')} / {plan.brief!.fps} fps
+    </p>
+    <dl className="my-4 grid gap-4 text-sm sm:grid-cols-2" aria-live="polite">
+      <div><dt className={label}>{t('Finding','Bulgu')}</dt>
+        <dd className="mt-1 leading-relaxed" lang="en">{item.finding}</dd></div>
+      <div className="border-l-2 border-accent pl-3"><dt className={label}>{t('Next step','Sonraki adım')}</dt>
+        <dd className="mt-1 leading-relaxed" lang="en">{item.next_step}</dd></div>
+    </dl>
+    <div className="grid items-start gap-5 sm:grid-cols-2" ref={players}>
+      <Viewer title={t('Guide evidence','Kılavuz kanıtı')+' · '+work.clip}
+        url={path+work.clip+'?version='+work.review_key} frames={work.frames} fps={work.fps}
+        frame={guide} choose={seekGuide} first={plan.start} last={plan.end_exclusive-1}
+        bookmarks={[[t('Guide frame','Kılavuz kare'),item.guide_frame]]} disabled={false} ready={()=>{}}/>
+      <Viewer title={source+' · '+item.title} url={url} frames={item.frames} fps={item.fps}
+        frame={frame} choose={seekSource} first={item.start} last={item.end_exclusive-1} disabled={false} ready={()=>{}}
+        bookmarks={[[t('Start','Başlangıç'),item.start],[t('Cue','İşaret'),item.cue],[t('End','Son'),item.end_exclusive-1]]}/>
+    </div>
+    <p className="note mt-3 text-sm">{t('Read-only comparison. Each video has its own frame numbers. Feedback and shot assignments stay unchanged.',
+      'Salt okunur karşılaştırma. Her videonun kareleri ayrı sayılır. Geri bildirim ve plan eşleşmeleri değişmez.')}</p>
+  </div>
+}
+
+function ArchiveCoverage({work,plan,items}:{work:Work;plan:Plan;items:Coverage[]}) {
+  const {t} = useLanguage()
+  const [open,toggle] = useState(false)
+  const [selected,select] = useState(items[0].id)
+  const item=items.find(v=>v.id===selected) ?? items[0]
+  return <section className="mt-3 rounded-md border border-silver px-4 sm:px-5" data-repair-coverage>
+    <h3><button type="button" data-coverage-toggle aria-expanded={open} onClick={()=>toggle(!open)}
+      className="row min-h-12 w-full justify-between gap-3 py-3 text-left text-base font-medium">
+      <span>{t('Archive coverage','Arşiv kapsamı')} · {items.length}</span>
+      <CaretDownIcon className={open ? 'shrink-0 rotate-180' : 'shrink-0'}/>
+    </button></h3>
+    {open && <div className="border-t border-silver pb-4">
+      {items.length>1 && <label className="mt-4 block text-sm">{t('Archived source','Arşiv kaynağı')}
+        <select className="mt-1.5 w-full min-w-0" data-coverage-select value={item.id} onChange={e=>select(e.target.value)}>
+          {items.map(v=><option key={v.id} value={v.id}>{v.shot} · {v.title} · F{v.start}–{v.end_exclusive-1}</option>)}
+        </select>
+      </label>}
+      <ArchiveComparison key={item.id+'/'+item.source_key} work={work} plan={plan} item={item}/>
+    </div>}
+  </section>
 }
 
 function History({plan,takes}:{plan:Plan;takes:Take[]}) {
@@ -519,12 +641,15 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
             </span>
           </span>
           <span className="mt-1.5 block font-medium tracking-tight" lang="en">{plan.title}</span>
+          {plan.coverage && <span className="mt-1 block text-sm text-ink/75">
+            {t('Archive coverage','Arşiv kapsamı')} · {plan.coverage.length}</span>}
         </button>)}
       </div>
     </aside>
     <label className="text-sm lg:hidden">{t('Review queue','İnceleme sırası')} · {data.plans.length}
       <select value={current.id} className="mt-1" onChange={e=>pick(e.target.value)} disabled={saving} data-repair-mobile>
-        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {status(p)} · {p.title}</option>)}
+        {data.plans.map(p=><option key={p.id} value={p.id}>{range(p)} · {status(p)} · {p.title}
+          {p.coverage && ' · '+t('Archive','Arşiv')+' × '+p.coverage.length}</option>)}
       </select>
     </label>
     <article key={current.key+'/'+(current.brief?.key ?? '')} data-repair-plan={current.id} className="min-w-0">
@@ -536,6 +661,10 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
       <h2 lang="en" className="mt-2 text-2xl leading-tight sm:text-3xl">{current.title}</h2>
       {current.state==='stale' ? <Unavailable refresh={refresh}/> : <>
         {current.brief && <CurrentBrief brief={current.brief}/>}
+        {data.coverage_unavailable && <p className="note mt-3 text-sm" data-coverage-unavailable>
+          {t('Archive coverage is unavailable. Check the local sources before comparing.',
+            'Arşiv kapsamına erişilemiyor. Karşılaştırmadan önce yerel kaynakları kontrol edin.')}</p>}
+        {current.coverage && <ArchiveCoverage work={work} plan={current} items={current.coverage}/>}
         <GuideNotes plan={current}/>
         <Correction plan={current} work={work} takes={data.takes} saved={saved}
           reload={refresh} disabled={saving} pending={pending}/>

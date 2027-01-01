@@ -370,8 +370,17 @@ test('mapped repairs keep brief and guide clocks separate and isolate previous e
     lesson_ids:[],candidate_ids:[],state:'planned',version:2,events:[first,second],prompt_delta:null,brief}
   const report=patch=>({...repairIndex,lessons:[],takes:[take],plans:[{...plan,...patch}]})
   const history=[first,second,{...first,version:3},{...first,version:4}]
+  const source={id:take.id,source:'take',source_key:take.take_key,title:take.title,shot:shot.code,
+    guide_frame:8,frames:take.frames,fps:take.fps,start:16,end_exclusive:18,cue:16,use:'partial',
+    finding:'A short pause.',next_step:'Check the exit.',fit:'short'}
+  const cut={...source,id:'previous',source:'cut',source_key:'d'.repeat(64),fps:30,start:15,cue:17,use:'timing',fit:'exact'}
+  const prior={...cut,id:'result-'+'a'.repeat(24),source:'historical',source_key:'f'.repeat(64),guide_frame:14,shot:next.code,
+    start:14,use:'reference',fit:'long'}
+  const rehearsal={...cut,id:'result-'+'b'.repeat(24),source:'rehearsal',source_key:'1'.repeat(64),use:'exclude'}
   const valid=[
     {},{state:'stale'},{brief:{...brief,assessment:null},review_only:false},
+    {coverage:[source,cut,prior,rehearsal]},
+    {coverage:[source],events:[first,second].map(({earlier,...entry})=>entry),state:'improved'},
     ...['decision','partial','different'].map(result=>({brief:{...brief,assessment:{...assessment,result}}})),
     {brief:{...brief,assessment:{...assessment,result:'different'}},review_only:false},
     {events:[first,second,current],version:3,state:'feedback'},
@@ -383,6 +392,17 @@ test('mapped repairs keep brief and guide clocks separate and isolate previous e
   }
   const invalid=[
     {review_only:false},{state:'improved'},{candidate_ids:[take.id]},{version:0},{brief:undefined},
+    {coverage:[]},{coverage:[source,source]},{coverage:[source],state:'stale'},
+    {coverage:[cut],brief:{...brief,assessment:null}},{coverage:[cut],brief:undefined,events:[],version:0},
+    {coverage:[source],events:[],version:0},{coverage:[source],events:[],version:0,candidate_ids:[take.id]},
+    {coverage:Array.from({length:17},(_,i)=>({...cut,id:'edit-'+i}))},
+    ...[{id:'absent'},{source_key:'c'.repeat(63)},{source_key:'f'.repeat(64)},{frames:19},{fps:23},
+      {shot:'missing'},{guide_frame:9},{guide_frame:7},{title:' '},{finding:' '},{next_step:'x'.repeat(601)},
+      {fit:'exact'},{use:'approved'},{source:'provider'},{url:synthetic}]
+      .map(patch=>({coverage:[{...source,...patch}]})),
+    ...[{id:edit.clip},{id:take.id},{source_key:edit.review_key},{start:-1},{start:18},{cue:14},{cue:18},{end_exclusive:19},{frames:0},
+      {fps:0},{fps:1001,fit:'short'},{source:'historical'},{source:'rehearsal',id:'result-'+'f'.repeat(23)}]
+      .map(patch=>({coverage:[{...cut,...patch}]})),
     {events:[first,second,current,{...first,version:4}],version:4},
     {events:[first,{...second,earlier:false}]},{events:[first,{...second,earlier:undefined}],state:'improved'},
     {events:[...history,{...second,earlier:undefined,version:5}],version:5,state:'improved'},
@@ -402,6 +422,12 @@ test('mapped repairs keep brief and guide clocks separate and isolate previous e
     repairs.push(report(patch))
     assert.deepEqual(await call('repair_plans',repairScope,true),{allowed:false,error:'INVALID_RESPONSE'})
   }
+  const unavailable={...report({}),coverage_unavailable:true}
+  repairs.push(unavailable,{...unavailable,coverage_unavailable:false},
+    {...unavailable,plans:[plan,{...plan,id:'other',coverage:[cut]}]})
+  assert.deepEqual(await call('repair_plans',repairScope),unavailable)
+  for (let i=0;i<2;i++) assert.deepEqual(await call('repair_plans',repairScope,true),
+    {allowed:false,error:'INVALID_RESPONSE'})
 })
 
 test('repair feedback and rechecks have disjoint fields and require matching receipts',async t=>{
