@@ -171,7 +171,7 @@ Aynı bilgi `GET /api/v1/repair-plans?project=demo&work=scene`, `node clients/pi
 | Kurgu | `timing → editing` | Süre, ses, konuşma ve hareketin kesmeye göre konumu |
 | Kalite kontrol | `joins → qc` | Önceki ve sonraki açı, kesme sınırları, yeni hatalar |
 
-Her `checks[]` satırında `observation` var olan kılavuz veya arşiv gözlemidir. `test` bir sonraki görüntüde sınanacak koşuldur. Sunucu sorumluyu `kind` üzerinden belirler ve durumu `unchecked` olarak üretir. Roller daha önce hazırlanmış gözlemleri düzenler. Arka planda bağımsız yapay zekâ ajanları çalışmaz. Yapımcı özeti `rationale` gözlemleri bir araya getirir. Seçili dersler karttaki `lesson_ids` ile okunur. Yeni denemenin dosyası ve komşu kesmeler incelenmeden iyileşme kaydı oluşturmayın.
+Her `checks[]` satırında `observation` var olan kılavuz veya arşiv gözlemidir. `test` bir sonraki görüntüde sınanacak koşuldur. Sunucu sorumluyu `kind` üzerinden belirler ve durumu `unchecked` olarak üretir. Roller daha önce hazırlanmış gözlemleri düzenler. Yerel ajan incelemesi ayrı çalıştırılır. Yapımcı özeti `rationale` gözlemleri bir araya getirir. Seçili dersler karttaki `lesson_ids` ile okunur. Yeni denemenin dosyası ve komşu kesmeler incelenmeden iyileşme kaydı oluşturmayın.
 
 - `shot` etkin senaryodaki planı belirtir. `prompt` tam eylem için koşullu yönetim metnidir. Senaryo süresini `brief.shots` ve `brief.fps` üzerinden hesaplayın.
 - `references` iki ile on iki farklı kare içerir. `keep` korunacak ayrıntı, `avoid` tekrarlanmaması gereken hata, `context` ise bağlamdır. Kılavuz için çalışma anahtarını, arşiv için ilgili `card` kaydının `coverage` kaynağını kullanın. Başka bir çalışmaya geçmeyin. Sadece süre için uygun görülen veya elenen bir arşiv parçası `keep` olamaz.
@@ -179,6 +179,36 @@ Her `checks[]` satırında `observation` var olan kılavuz veya arşiv gözlemid
 - `mode=study` için yalnız `probe` alanındaki ayrı kısa metin üç çevrimdışı bağdaştırıcıya girer. Higgsfield Seedance 2.5, Brioi HappyWan ve Loopling Kling 4.5 aynı 5 saniyelik metni 480p ve 16:9 ayarıyla sınar. Tarayıcı, CLI ve MCP her `request_sha256` değerini yeniden hesaplar. İsteklere görüntü, geri bildirim geçmişi veya tam plan eklenmez. Deneme çekim izni, hesap erişimi, fiyat veya görsel başarı sağlamaz. Sağlayıcılar arasında otomatik geçiş yapılmaz.
 
 Özel `PICTAL_LIBRARY/reviews/repair-corrections.json` dosyası yalnız sahibine açık tutulur. [Şemadaki](../backend/repair_corrections.py) `context_key` değerini, incelenmiş kartları içeren yerel hizmet yanıtı ve kaynak kareleri ile hesaplayın. [Yalıtılmış test örneği](../backend/tests/test_repairs.py) yeni gözlem, sürüm, arşiv kaynağı veya kabul koşulunun etkisini gösterir. İlgili kartların geçmişi, dersleri veya kapsamı değişince tüm çalışmanın düzeltme grubunu yeniden değerlendirin. `corrections_unavailable=true` olduğunda eski önerileri kullanmayın. Bu durum geçmişi silmez ve inceleme yazma yetkisini değiştirmez.
+
+### Yerel ajan incelemesi
+
+**Feedback & fixes → Local agent review** iki görüntü yorumunu, farklı karelerle ikinci turu ve varsa aynı plana ait bir arşiv karşılaştırmasını gösterir. Son karar yönetmendedir. Ajan çıktıları `repair_events` tablosuna yazılmaz. Düzeltme veya ön kontrol imzası oluşturmaz. Bu aşamada çekim hizmeti ve sağlayıcı ağı kapalıdır.
+
+| Sorumlu | Yöntem ve sınır |
+| --- | --- |
+| Reji | Yerelde Qwen3-VL 8B ile hareket, bakış ve tepki sırası. Görüntü dışında kalan hareket doğrulanamaz. |
+| Devamlılık | Yerelde Gemma 3 4B ile el, nesne, temas ve sabit noktalar. İki model yalnız görüntü örneklerini ve plan hedefini görür. |
+| Kurgu | Kaynak aralığı ve senaryo süresi kendi hızlarında hesaplanır. Aralık birden fazla hareket içerebilir. |
+| Kalite kontrol | Tam kare sayısı, kesme komşuları, en büyük değişim ve 4 × 4 bölgelerde tekrarlanan duraklama taranır. Hareket kusuru kararı verilmez. |
+| Ses ve konuşma | İlk ses akışı mono 16 kHz olarak ölçülür. −45 dBFS üstü kareler, yüksek tepe ve üçer karede en az 9 dB seviye değişimi bildirilir. Konuşmacı, sözcükler, dudak uyumu ve ortam sesi ayrıca dinlenir. |
+| Işık ve renk | 128 × 72 örnekte ortalama parlaklık ve kırmızı ile mavi farkı ölçülür. Dört ardışık karede en az on güçlü kırmızı örnek bir renk ipucudur. Malzeme, ışık yönü ve yansıma gözle doğrulanır. |
+| Yapımcı | Kaynak ve kapsam anahtarlarını, dersleri, çekinceleri ve arşiv seçeneğini denetler. Kural tabanlı öneri üretir. Yönetmen kararı bekleyen veya korunacak kart için yeni istek hazırlamaz. |
+
+Mac üzerinde [işçiyi](../araclar/review_agents.py) depo kökünden çalıştırın. Studio 8777, FFmpeg, FFprobe ve 11434 üzerinde iki kurulu yerel görsel model gerekir. Araç model indirmez. Aşağıdaki yapım ve çalışma örnek kimliklerdir.
+
+```sh
+.venv/bin/python -B -m araclar.review_agents --root "$HOME/FilmAgencyData" --project demo --work scene
+```
+
+`--work` tekrarlanabilir. Tek çalıştırma sonunda işlem durur. İsteğe bağlı `--watch` açık terminalde 90 saniyede bir değişen düzeltme anahtarlarını ve özel ayarları kontrol eder. Arşivde yeni bir çekim karşılaştırılacaksa kaynağı aynı plana bağlayıp kapsam ile düzeltme anahtarlarını yenileyin. Bu aşamada farklı çekim, yönetmen onayı ve çekim izni ayrı tutulur. Bir takvim veya sürekli hizmet kurulmaz.
+
+`--windows` ile verilen özel JSON dosyasında çalışma adı altında kart kimliğine göre `correction_key`, `start`, `end_exclusive` kullanılır. En çok üç `anchors` karesi ikinci turda kontrol edilecek noktaları seçer. İsteğe bağlı `zone` soldan sağa ve yukarıdan aşağıya 0–15 arasındadır. Yalnız senaryoda kırmızı görünümü ertelenen planlara `defer_red=true` verin. Bu ayar ilk kurguya ait zamanları yeni bir sürüme taşımaz. İkinci tur ilkinden ayrık kareler kullanır. Yeni çekim değildir.
+
+`--output` verilirse sonuç yalnız sahibinin eriştiği hazırlık dizinine yazılır. Varsayılan hedef `reviews/repair-agents.json` dosyasıdır. Önceki sürüm tutulur. Önbellek, görüntü özetiyle birlikte model, talimat ve örnek konumlarına bağlıdır. Özel gözlemler, ayarlar, geçmiş ve önbellek depo dışında kalır. Yanıt yalnız etkin düzeltmeyle eşleşirse `plans[].agent_review` alanında Studio, CLI, MCP ve API üzerinden okunur. Eşleme bozulursa `agents_unavailable=true` döner. Okuma isteği analiz başlatmaz.
+
+İki turda da bir sorun oyu ve karşı oy yoksa veya planın ertelediği renk ölçülmüşse, uygun çalışmada bir metin değişikliği önerilebilir. Kararsızlık olumlu oy sayılmaz. İstekler yalnız kısa çalışma metni ve izin verilen genel düzeltme cümlelerinden türetilir. Modelin yazdığı serbest metin veya arşiv karesi isteğe girmez. Üç bağdaştırıcının istek özetleri yerel olarak yeniden hesaplanır. Sonuç `requires_director=true`, `allowed=false` olarak kalır.
+
+[Geçmişi yeniden değerlendirme](../araclar/agent_regression.py) için ayrı bir özel dizinde `--inputs`, `--output` ve `--cache` kullanın. Girdi listesinde yalnız `id, path, sha256, start, end_exclusive, fps, brief` bulunur. Beklenen kararları ayrı tutun. İlk çıktılar yazıldıktan sonra gerçek etiketlerle karşılaştırın. Konumları bilinen bir bölgede birebir korunması istenen kareleri `preservation` ile karşılaştırın. Farklı kodlamada piksel eşitliği bozulabilir. Aynı kayıt üzerinde ayarlanmış denetimleri yeni çekim başarısı olarak saymayın.
 
 ## Pilot onay listesi
 

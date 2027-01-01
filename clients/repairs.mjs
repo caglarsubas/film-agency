@@ -52,6 +52,7 @@ const coverage = z.strictObject({
   finding:note,next_step:note,fit:z.enum(['short','exact','long']),
 })
 const instruction = text.trim().min(1).refine(s=>[...s].length<=2000)
+const previews = z.array(z.strictObject({provider:slug,model:note,request_sha256:key})).max(3)
 const checkOwners = {action:'direction',continuity:'continuity',timing:'editing',joins:'qc'}
 const correction = z.strictObject({
   key,shot:shotCode,mode:z.enum(['study','decision','preserve']),
@@ -63,7 +64,25 @@ const correction = z.strictObject({
     kind:z.enum(Object.keys(checkOwners)),owner:z.enum(Object.values(checkOwners)),
     observation:note,test:note,status:z.literal('unchecked'),
   }).refine(check=>check.owner===checkOwners[check.kind])).min(4).max(12),
-  variants:z.array(z.strictObject({provider:slug,model:note,request_sha256:key})).max(3),
+  variants:previews,
+})
+const critic = (role,model)=>z.strictObject({
+  role:z.literal(role),model:z.literal(model),verdict:z.enum(['issue','consistent','uncertain']),
+  frame:index,observation:note,fix:note,
+})
+const reviewRound = z.strictObject({
+  kind:z.enum(['guide','challenge','alternate']),clip:slug,start:index,end_exclusive:z.int().positive(),
+  samples:z.array(index).min(2).max(8),
+  critics:z.tuple([critic('direction','qwen3-vl:8b-instruct'),critic('continuity','gemma3:4b')]),
+  editing:note,qc:note,sound:note,light:note,red_cue:index.nullable(),
+}).refine(({samples,start,end_exclusive,critics,red_cue})=>
+  (red_cue===null || red_cue>=start && red_cue<end_exclusive) &&
+  samples.every((frame,i)=>frame>=start && frame<end_exclusive && (!i || frame>samples[i-1])) &&
+  critics.every(c=>samples.includes(c.frame)))
+const agentReview = z.strictObject({
+  key,correction_key:key,route:z.enum(['revise','inspect','protect','director']),reason:note,
+  rounds:z.array(reviewRound).min(2).max(3),revision:instruction.nullable(),variants:previews,
+  requires_director:z.literal(true),allowed:z.literal(false),
 })
 const eventFields = {version:z.int().positive(),frame:index,note,earlier:z.literal(true).optional()}
 const event = z.discriminatedUnion('kind',[
@@ -78,12 +97,12 @@ const plan = z.strictObject({
   state:z.enum(['planned','feedback','improved','regressed','inconclusive','stale']),
   version:index,events:z.array(event).max(100),candidate_ids:z.array(slug),prompt_delta:text.nullable(),brief:brief.optional(),
   coverage:z.array(coverage).min(1).max(16).optional(),
-  correction:correction.optional(),
+  correction:correction.optional(),agent_review:agentReview.optional(),
 })
 const listing = z.strictObject({...envelope,works:z.array(work)})
 const detail = z.strictObject({...envelope,works:z.tuple([work]),lessons:z.array(lesson),
   plans:z.array(plan),takes:z.array(take),coverage_unavailable:z.literal(true).optional(),
-  corrections_unavailable:z.literal(true).optional()})
+  corrections_unavailable:z.literal(true).optional(),agents_unavailable:z.literal(true).optional()})
 
 function validBrief(row, edit) {
   const {revision, shots, frames, assessment} = row.brief
@@ -120,18 +139,21 @@ function validCoverage(row, edit, takes) {
   })
 }
 
+// Bind each text-only preview to its exact prompt in offline pilot order.
+function validPreviews(prompt, variants) {
+  if (variants.length!==3 || /[\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(prompt)) return false
+  const expected = canonicalDraft(prompt).variants
+  return variants.every((v,i)=>v.provider===expected[i].provider && v.model===expected[i].model &&
+    v.request_sha256===expected[i].request_sha256)
+}
+
 function validCorrection(row, edit, cards) {
   const {shot,mode,prompt,probe,variants,checks,references} = row.correction
   if (row.state==='stale' || !row.lesson_ids.length || !row.brief?.shots.some(s=>s.code===shot) ||
       (row.brief.assessment?.result==='decision' && mode!=='decision')) return false
   if (mode==='study') {
     if (row.brief.assessment?.result==='aligned' || !probe || probe.trim()===prompt.trim() ||
-        /[\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(probe) ||
-        new Set(variants.map(v=>v.request_sha256)).size!==3) return false
-    // Bind each text-only preview to this probe, in the same order as the offline pilot.
-    const expected = canonicalDraft(probe).variants
-    if (variants.some((v,i)=>v.provider!==expected[i].provider || v.model!==expected[i].model ||
-        v.request_sha256!==expected[i].request_sha256)) return false
+        !validPreviews(probe,variants)) return false
   } else if (probe!==null || variants.length) return false
   if (new Set(checks.map(c=>c.kind)).size!==4 || new Set(checks.map(c=>c.test.trim())).size!==checks.length ||
       new Set(references.map(r=>r.clip+'/'+r.frame)).size!==references.length ||
@@ -143,6 +165,26 @@ function validCorrection(row, edit, cards) {
     return source && card.state!=='stale' && card.lesson_ids.length>0 && r.frame>=source.start && r.frame<source.end_exclusive &&
       (r.purpose!=='keep' || !['exclude','timing'].includes(source.use))
   })
+}
+
+function validAgentReview(row, edit) {
+  const {correction_key,route,rounds,revision,variants} = row.agent_review
+  const {key,mode,probe,shot} = row.correction
+  if (correction_key!==key || (route==='director')!==(mode==='decision') ||
+      (route==='protect')!==(mode==='preserve')) return false
+  const [guide,challenge,alternate] = rounds
+  if (guide.kind!=='guide' || challenge.kind!=='challenge' || guide.clip!==edit.clip || challenge.clip!==edit.clip ||
+      guide.start>=row.end_exclusive || guide.end_exclusive<=row.start || guide.end_exclusive>edit.frames ||
+      challenge.start!==guide.start || challenge.end_exclusive!==guide.end_exclusive ||
+      guide.samples.some(f=>challenge.samples.includes(f)) || guide.red_cue!==challenge.red_cue) return false
+  // Alternate samples belong to the source trim, independent of guide and brief clocks.
+  if (alternate && (alternate.kind!=='alternate' || !row.coverage?.some(c=>
+      c.shot===shot && c.use!=='exclude' && c.id===alternate.clip &&
+      c.start===alternate.start && c.end_exclusive===alternate.end_exclusive))) return false
+  if (route!=='revise') return revision===null && variants.length===0
+  const measured = guide.red_cue!==null && guide.red_cue===challenge.red_cue
+  return !row.review_only && (measured || guide.critics.some(c=>c.verdict==='issue')) && revision!==null &&
+    revision.trim()!==probe.trim() && validPreviews(revision,variants)
 }
 
 export function validRepairs(data, args) {
@@ -166,6 +208,7 @@ export function validRepairs(data, args) {
           !validCorrection(row, edit, cards)) return false
       shots.add(row.correction.shot)
     }
+    if (row.agent_review && (data.agents_unavailable || !row.correction || !validAgentReview(row,edit))) return false
     if (row.review_only && (row.route==='regenerate' || row.prompt_delta!==null)) return false
     const candidates = new Set(row.candidate_ids)
     if (candidates.size!==row.candidate_ids.length || row.candidate_ids.some(id=>!takes.has(id)) ||

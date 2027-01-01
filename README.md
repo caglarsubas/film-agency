@@ -18,6 +18,8 @@ Arşivdeki MP4 dosyaları diskte kalır. **Add local MP4** ile [mevcut bir video
 
 **Project checks** tüm çalışmaları kurgu ve miks sürümlerine göre listeler. Kaynak adına tıklamak o kurgunun çekim panosunu açar. Aynı kare aralıkları farklı çıktılarda tekrar edebilir. İşaretler bölüm veya inceleme noktası da olabilir.
 
+[Yerel ajan incelemesi](docs/PROGRAMATIK_ERISIM.md#yerel-ajan-incelemesi) iki görsel eleştiriyi, ses, ışık, kurgu ve kalite ölçümlerini aynı planda gösterir. Yapımcı önerileri yönetmenin kararını bekler.
+
 [Feedback & fixes](http://127.0.0.1:8777/#repairs) altında ilgili sahne ve planı seçin. **Lessons from previous cuts** önceki geri bildirimi, müdahaleyi ve sonucu gösterir. Kılavuzdaki kareye not ekleyin, korunacak ayrıntıları belirleyin ve varsa başka bir yerel denemeyi karşılaştırın. Plan bağlantısı son karşılaştırmayı kaydedilen karelerde açar. Yeni deneme önerisi yalnız metin hazırlar. [Ajanların uygulayacağı sıra ve programatik erişim](docs/PROGRAMATIK_ERISIM.md#geri-bildirim-ve-düzeltme-geçmişi)
 
 Bir çalışma için senaryo eşlemesi yüklendiğinde **Active script** güncel plan sırasını ve sürelerini gösterir. Kılavuz kareleri önceki kurguya ait olabilir. **Inspect guide frames** ile kanıta gidin. **Compare within guide** aynı kurgudan ikinci bir anı gösterir. [Sürüm değişiminde eski notların ve adayların durumu](docs/PROGRAMATIK_ERISIM.md#senaryo-ve-kılavuzu-eşleme)

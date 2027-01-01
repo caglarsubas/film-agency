@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from backend import db, director, library, repair_corrections, repair_coverage, semantic
+from backend import db, director, library, repair_agents, repair_corrections, repair_coverage, semantic
 from backend.continuity import ReviewKey
 
 router = APIRouter(prefix="/api/v1/repair-plans")
@@ -454,6 +454,12 @@ def _report(conn, session, project, work, *, coverage):
                     repair_corrections.attach(result, directions)
             except (ValueError, KeyError, OSError, TypeError, RecursionError, RuntimeError, HTTPException):
                 result["corrections_unavailable"] = True
+            try:
+                agents = _private(root, "repair-agents.json", repair_agents.Pack)
+                if agents:
+                    repair_agents.attach(result, agents, {lesson.id: lesson.tag for lesson in lessons})
+            except (ValueError, KeyError, OSError, TypeError, RecursionError, RuntimeError, HTTPException):
+                result["agents_unavailable"] = True
     if project is not None and not result["works"]:
         _conflict()
     return result

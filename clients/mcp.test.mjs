@@ -430,8 +430,7 @@ test('mapped repairs keep brief and guide clocks separate and isolate previous e
     {allowed:false,error:'INVALID_RESPONSE'})
 })
 
-test('offline correction studies bind the guide, archive excerpts, checks and three text previews',async t=>{
-  const {call,calls,repairs}=await fixture(t)
+function correctionFixture() {
   const lessons=[{id:'grip',title:'Grip',source:'Earlier scene',feedback:'Sliding.',
     fix:'Hold contact.',outcome:'Steady.',rule:'Check support.',number:null}]
   const shot={code:'A',start:0,end_exclusive:4,action:'Move the cup.'}
@@ -457,6 +456,12 @@ test('offline correction studies bind the guide, archive excerpts, checks and th
   const decision={...preserve,mode:'decision'}
   const held={...brief,assessment:{...assessment,result:'decision'}}
   const report=(patch={},second=other)=>({...repairIndex,lessons,takes:[],plans:[{...plan,correction:study,...patch},second]})
+  return {lessons,assessment,brief,plan,cut,other,guide,archive,checks,probe,variants,study,preserve,decision,held,report}
+}
+
+test('offline correction studies bind the guide, archive excerpts, checks and three text previews',async t=>{
+  const {call,calls,repairs}=await fixture(t)
+  const {lessons,assessment,brief,plan,cut,other,guide,archive,checks,probe,variants,study,preserve,decision,held,report}=correctionFixture()
   const unavailable={...repairIndex,lessons,takes:[],plans:[plan],corrections_unavailable:true}
   const guideOnly={...study,references:[guide,{...guide,frame:6}]}
   const valid=[report(),report({brief:{...brief,assessment:null}}),
@@ -493,6 +498,68 @@ test('offline correction studies bind the guide, archive excerpts, checks and th
       ...[{card:'missing'},{card:plan.id},{clip:'unknown'},{purpose:'approve'},{frame:41},{frame:46},{note:''}]
         .map(change=>({references:[guide,{...archive,...change}]})),
     ].map(change=>report({correction:{...study,...change}})),
+  ]
+  for (const data of invalid) {
+    repairs.push(data)
+    assert.deepEqual(await call('repair_plans',repairScope,true),{allowed:false,error:'INVALID_RESPONSE'})
+  }
+  assert.ok(calls.every(c=>c.method==='GET' && c.url===repairPath+'?project=demo&work=s1'))
+})
+
+test('agent reviews keep local evidence, revisions and director authority bound to the correction',async t=>{
+  const {call,calls,repairs}=await fixture(t)
+  const {study,brief,assessment,cut,held,preserve,decision,report}=correctionFixture()
+  const round=(kind,samples,clip=edit.clip,start=5,end_exclusive=9)=>({kind,clip,start,end_exclusive,samples,
+    critics:[
+      {role:'direction',model:'qwen3-vl:8b-instruct',verdict:'issue',frame:samples[0],
+        observation:'Grip slips.',fix:'Keep the fingers still.'},
+      {role:'continuity',model:'gemma3:4b',verdict:'uncertain',frame:samples[1],
+        observation:'Handle obscured.',fix:'Check the reverse.'},
+    ],sound:'Check dialogue.',light:'Check exposure.',red_cue:null,editing:'Pace matches.',qc:'Check both joins.'})
+  const guide=round('guide',[5,7])
+  const challenge=round('challenge',[6,8])
+  const alternate=round('alternate',[42,45],cut.id,cut.start,cut.end_exclusive)
+  const review={key:'1'.repeat(64),correction_key:study.key,route:'inspect',reason:'Inspect contact.',
+    rounds:[guide,challenge],revision:null,variants:[],requires_director:true,allowed:false}
+  const textPreview=revision=>({revision,variants:canonicalDraft(revision).variants
+    .map(({provider,model,request_sha256})=>({provider,model,request_sha256}))})
+  const revise={route:'revise',...textPreview('Lift the cup with fingers fixed on the handle.')}
+  const different={review_only:false,brief:{...brief,assessment:{...assessment,result:'different'}}}
+  const inspect=(change={},patch={})=>report({agent_review:{...review,...change},...patch})
+  const revision=change=>inspect({...revise,...change},different)
+  const coverage=[{...cut,guide_frame:6}]
+  const compare=(change={},patch={})=>inspect({rounds:[guide,challenge,{...alternate,...change}]},{coverage,...patch})
+  const valid=[inspect(),revision(),compare(),{...report(),agents_unavailable:true},
+    inspect({route:'director'},{brief:held,correction:decision}),inspect({route:'protect'},{correction:preserve})]
+  for (const data of valid) {
+    repairs.push(data)
+    assert.deepEqual(await call('repair_plans',repairScope),data)
+  }
+  const [director,continuity]=guide.critics
+  const invalid=[
+    {...report(),agents_unavailable:false},{...inspect(),agents_unavailable:true},
+    inspect({},{correction:undefined}),inspect({},{correction:decision}),inspect({},{correction:preserve}),
+    ...[{key:'invalid'},{correction_key:brief.key},{reason:' '},{route:'approve'},{route:'director'},{route:'protect'},
+      {allowed:true},{requires_director:false},{requires_director:undefined},{payload:synthetic},revise,
+      {revision:revise.revision},{variants:revise.variants},{rounds:[guide]},{rounds:[challenge,guide]},
+      {rounds:[guide,challenge,alternate,alternate]},{rounds:[guide,challenge,{...alternate,kind:'challenge'}]},
+      {rounds:[guide,{...challenge,samples:guide.samples,critics:guide.critics}]},
+      {rounds:[guide,{...challenge,start:4}]},{rounds:[guide,{...challenge,clip:cut.id}]},
+      ...[[0,5],[9,12],[5,31]].map(([start,end])=>({rounds:[
+        round('guide',[start,start+2],edit.clip,start,end),round('challenge',[start+1,end-1],edit.clip,start,end)]})),
+      ...[{clip:'unknown'},{samples:[5]},{samples:[7,5]},{samples:[5,5,7]},{samples:[4,5,7]},{samples:[5,7,9]},
+        {editing:''},{sound:''},{light:' '},{red_cue:-1},{red_cue:9999},{qc:' '},{url:synthetic},{critics:[director]},{critics:[continuity,director]},
+        {critics:[director,director]},{critics:[director,continuity,continuity]},
+        ...[{model:continuity.model},{role:'qc'},{verdict:'approved'},{frame:6},{observation:' '},{fix:undefined},{raw:synthetic}]
+          .map(change=>({critics:[{...director,...change},continuity]})),
+      ].map(change=>({rounds:[{...guide,...change},challenge]})),
+    ].map(change=>inspect(change)),
+    ...[{revision:null},{revision:'Different.'},{variants:study.variants},{variants:revise.variants.toReversed()},
+      textPreview(study.probe),textPreview(' '+study.probe),textPreview('x'.repeat(2001)),textPreview('file:local'),
+      {rounds:[{...guide,critics:[{...director,verdict:'consistent'},continuity]},challenge]},
+    ].map(change=>revision(change)),
+    compare({},{coverage:undefined}),compare({},{coverage:[{...coverage[0],use:'exclude'}]}),
+    compare({kind:'guide'}),compare({clip:edit.clip}),compare({start:41}),compare({end_exclusive:47}),
   ]
   for (const data of invalid) {
     repairs.push(data)

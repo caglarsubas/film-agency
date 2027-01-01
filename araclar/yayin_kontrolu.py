@@ -19,7 +19,7 @@ SAMPLES = [
     "Pictal-Access.html", "Pictal-Verified.png", "Pictal-Mapping.json", "Pictal-Pilot.json",
     "Deneme_Defteri.json", "receipts/test.json", "sample-drafts.jsonl", "library/local.note",
     "collection-input/shot", "collected/view/result", "collection.json", "assignments.json",
-    "repair-lessons.json", "repair-coverage.json", "repair-corrections.json", "repair-event.json", "provider-jobs.json", "Pictal History.app/Contents/Info.plist",
+    "repair-lessons.json", "repair-coverage.json", "repair-corrections.json", "repair-agents.json", "repair-event.json", "provider-jobs.json", "Pictal History.app/Contents/Info.plist",
 ]
 
 

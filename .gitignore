@@ -140,6 +140,9 @@ coverage/
 **/repair-lessons.json
 **/repair-coverage*.json
 **/repair-corrections*.json
+**/repair-agents*.json
+**/agent-cache/
+**/review-cycle*/
 **/repair-event*.json
 groups.json
 

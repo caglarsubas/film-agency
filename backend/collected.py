@@ -390,6 +390,12 @@ def archive_key(root, index, entry):
         library.verified_media(root, decision.window.media())
     elif not decision.archive_scope:
         raise ValueError
+    return archive_digest(entry)
+
+
+def archive_digest(entry):
+    """Reproduce the media binding on the host after the server verified the archive assignment."""
+    decision = entry.resolution
     fields = [entry.id, entry.source.size, entry.width, entry.height, entry.frames, entry.fps, decision.model_dump()]
     return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
-from backend import repair_corrections
+from backend import draft_pilot, repair_corrections
 from backend.main import app
 from backend.tests.test_browser import chromium_executable, server
 from backend.tests.test_library_browser import make_library, snapshot
@@ -307,6 +307,112 @@ class RepairBrowserTests(TestCase):
             expect(view.get_by_role("spinbutton").first).to_have_value("3")
             expect(view.get_by_role("spinbutton").last).to_have_value("9")
             self.assertEqual(len(posts), 3)
+            # Synthetic reviews only. Changing pass, sampling a frame and viewing a
+            # proposed prompt must never prefill a judgement or alter its cursors.
+            with TestClient(app, base_url="http://127.0.0.1") as client:
+                url = f"/api/v1/repair-plans?project={project}&work={scene['id']}"
+                board = client.get(url, headers=headers).json()
+            card = board["plans"][0]
+            revision = "Keep the grip until the cup reaches the second hand."
+            critics = [
+                dict(role="direction", model="qwen3-vl:8b-instruct", verdict="issue", frame=1,
+                     observation="Early release.", fix="Hold the rim."),
+                dict(role="continuity", model="gemma3:4b", verdict="uncertain", frame=4,
+                     observation="Hand out of frame.", fix="Check the next frame."),
+            ]
+            first = dict(kind="guide", clip=cut["id"], start=1, end_exclusive=5, samples=[1, 4],
+                         sound="No audio track.", light="Red cue at F3.", red_cue=3,
+                         critics=critics, editing="Duration fits.", qc="Frames decoded.")
+            second = dict(first, kind="challenge", samples=[2, 3], critics=[
+                dict(critics[0], frame=2, verdict="uncertain"), dict(critics[1], frame=3)])
+            card["brief"]["assessment"] = dict(result="different", points=[2], expected="Hold.",
+                                                observed="Released.", next_step="Recheck timing.")
+            alternate = dict(board["plans"][1]["coverage"][1], guide_frame=2, use="timing")
+            card["coverage"] = [alternate]
+            third = dict(first, kind="alternate", clip=alternate["id"], start=10, end_exclusive=14,
+                         light="Stable color.", red_cue=None,
+                         samples=[10, 13], critics=[dict(critics[0], frame=10), dict(critics[1], frame=13)])
+            review = dict(key="a"*64, correction_key=card["correction"]["key"], route="revise",
+                          reason="Inspect the release.", requires_director=True, allowed=False,
+                          rounds=[first, second, third], revision=revision,
+                          variants=repair_corrections._variants(revision, draft_pilot.build_pilot()["variants"]))
+            card["agent_review"] = review
+
+            def load_board():
+                page.route(origin + url, lambda route: route.fulfill(json=board), times=1)
+                page.reload()
+
+            load_board()
+            agent = view.locator("[data-agent-review=revise]")
+            expect(agent.locator("video")).to_have_count(0)
+            agent.locator("[data-agent-toggle]").click()
+            expect(agent).to_contain_text("Final approval stays with you")
+            expect(agent.locator("[data-agent-critic]")).to_have_count(2)
+            expect(agent.locator("[data-agent-disagree]")).to_be_visible()
+            expect(agent.locator("[data-agent-check=sound]")).to_contain_text("Voice & sound")
+            expect(agent.locator("[data-agent-check=light]")).to_contain_text("Red cue at F3.")
+            expect(agent.locator("[data-agent-variant]")).to_have_count(3)
+            expect(agent.locator("[data-agent-revision]")).to_have_text(revision)
+            expect(agent.locator("video")).to_have_js_property("videoWidth", 160)
+            agent.get_by_role("button", name="Sample 2 · F4").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("4")
+            agent.get_by_role("button", name="Red cue · F3").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("3")
+            agent.locator("[data-agent-round]").select_option("challenge")
+            expect(agent.get_by_role("spinbutton")).to_have_value("2")
+            expect(agent.locator("[data-agent-changed]")).to_be_visible()
+            expect(agent.locator("[data-agent-disagree]")).to_have_count(0)
+            agent.locator("[data-agent-round]").select_option("alternate")
+            expect(agent.locator("[data-agent-evidence]")).to_contain_text("Timing only")
+            expect(agent.get_by_role("button", name="Red cue · F3")).to_have_count(0)
+            expect(agent.locator("video")).to_have_js_property("videoWidth", 854)
+            expect(agent.get_by_role("spinbutton")).to_have_value("10")
+            agent.get_by_role("button", name="Sample 2 · F13").click()
+            expect(agent.get_by_role("spinbutton")).to_have_value("13")
+            page.set_viewport_size({"width": 375, "height": 830})
+            page.get_by_title("Türkçe").click()
+            expect(agent).to_contain_text("Son onay sizde")
+            expect(agent.locator("[data-agent-check=light]")).to_contain_text("Işık ve renk")
+            self.assertFalse(page.evaluate("document.body.scrollWidth > innerWidth"))
+            page.get_by_title("English").click()
+            page.set_viewport_size({"width": 1200, "height": 900})
+            agent.locator("[data-agent-toggle]").click()
+            expect(agent.locator("video")).to_have_count(0)
+            expect(view.get_by_role("spinbutton").first).to_have_value("3")
+            expect(view.get_by_role("spinbutton").last).to_have_value("9")
+            expect(view.locator("[data-repair-note]")).to_have_value("")
+            self.assertEqual(len(posts), 3)
+            # The same measured cue in both guide passes can support a proposal
+            # even if the visual critics abstain. The cue must be in range.
+            critics[0]["verdict"] = "uncertain"
+            load_board()
+            expect(agent).to_be_visible()
+            second["red_cue"] = 4
+            load_board()
+            expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            first["red_cue"] = second["red_cue"] = 5
+            load_board()
+            expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            first["red_cue"] = second["red_cue"] = 3
+            review["revision"] = "Unexpected substitution."
+            load_board()
+            agent.locator("[data-agent-toggle]").click()
+            expect(agent.get_by_role("alert")).to_be_visible()
+            expect(agent.locator("[data-agent-revision]")).to_have_count(0)
+            review.update(allowed=True, revision=revision)
+            load_board()
+            expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            expect(view).to_have_count(0)
+            review["allowed"] = False
+            alternate["use"] = "exclude"
+            load_board()
+            expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()
+            expect(view).to_have_count(0)
+            del card["agent_review"]
+            board["agents_unavailable"] = True
+            load_board()
+            expect(view.locator("[data-agents-unavailable]")).to_be_visible()
+            expect(view.locator("[data-correction]")).to_be_visible()
             page.goto(path + "no-match")
             expect(page.locator("[data-repair-plan]")).to_have_count(0)
             expect(page.locator("[data-repairs] [role=alert]")).to_be_visible()

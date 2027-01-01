@@ -639,6 +639,35 @@ class RepairTests(TestCase):
         self.assertTrue(self.get()["corrections_unavailable"])
         self.assertNotIn("correction", self.current())
 
+    def test_offline_agents_cannot_record_approval_or_reuse_stale_feedback(self):
+        from backend.tests.test_repair_agents import record
+
+        self.edition()
+        self.directions(self.direction(self.get()))
+        before = self.get()
+        plan = before["plans"][0]
+        raw = record(plan["correction"]["key"], self.scope, self.library.key)
+        path = self.path.with_name("repair-agents.json")
+        path.write_text(json.dumps(raw))
+        path.chmod(0o600)
+        current = self.get()
+        result = current["plans"][0].pop("agent_review")
+        self.assertEqual(current, before)
+        self.assertTrue(result["requires_director"])
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["route"], "revise")
+        self.assertNotIn("agent_review", json.dumps(self.get({})))
+        path.write_text(json.dumps(raw | dict(approved=True)))
+        self.assertEqual(self.get(), before | dict(agents_unavailable=True))
+        path.write_text(json.dumps(raw))
+        path.chmod(0o644)
+        self.assertTrue(self.get()["agents_unavailable"])
+        path.chmod(0o600)
+        self.post(self.feedback("inspect") | dict(brief_key=plan["brief"]["key"]))
+        self.assertTrue(self.get()["agents_unavailable"])
+        self.assertEqual(self.current()["version"], 1)
+        self.assertNotIn("agent_review", self.current())
+
     def test_study_never_releases_a_hold_or_bypasses_a_decision(self):
         for result, mode in (("partial", "study"), ("decision", "decision"), ("aligned", "preserve")):
             self.edition(result)

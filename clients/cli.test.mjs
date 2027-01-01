@@ -496,6 +496,30 @@ test('repair CLI reads a single local work and records offline feedback or reche
     assert.deepEqual(await run(scoped,port),invalid)
   }
   detail.plans[0].correction=correction
+  const round=(kind,samples)=>({kind,clip:'cut',start:2,end_exclusive:8,samples,
+    critics:[
+      {role:'direction',model:'qwen3-vl:8b-instruct',verdict:'uncertain',frame:samples[0],
+        observation:'Cue unclear.',fix:'Confirm cue.'},
+      {role:'continuity',model:'gemma3:4b',verdict:'consistent',frame:samples[1],
+        observation:'Gaze steady.',fix:'Preserve gaze.'},
+    ],sound:'Check dialogue.',light:'Check exposure.',red_cue:null,editing:'Pause visible.',qc:'Check joins.'})
+  const review={key:'1'.repeat(64),correction_key:correction.key,route:'inspect',reason:'Confirm timing.',
+    rounds:[round('guide',[2,5]),round('challenge',[3,6])],revision:null,variants:[],
+    requires_director:true,allowed:false}
+  detail.plans[0].agent_review=review
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  assert.deepEqual(calls.at(-1),['GET',path+'?project=demo&work=s2',''])
+  for (const patch of [{requires_director:false},{allowed:true},{route:'revise'},{private:'Discard this.'},
+    {correction_key:brief.key},{rounds:[review.rounds[0],round('challenge',[2,5])]}]) {
+    detail.plans[0].agent_review={...review,...patch}
+    assert.deepEqual(await run(scoped,port),invalid)
+  }
+  detail.plans[0].agent_review=review
+  detail.agents_unavailable=true
+  assert.deepEqual(await run(scoped,port),invalid)
+  delete detail.plans[0].agent_review
+  assert.deepEqual(JSON.parse((await run(scoped,port)).out),detail)
+  delete detail.agents_unavailable
   detail.corrections_unavailable=true
   assert.deepEqual(await run(scoped,port),invalid)
   delete detail.plans[0].correction

@@ -4,10 +4,11 @@ import { ArrowUpRightIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon,
 import { api, RequestError, useResource } from './api'
 import { names, providers, type Provider } from './comparisonLabels'
 import { expectedTextVariant, pilotRoutes } from './ComparisonDraft'
+import { AgentReviewPanel, validAgentReview, type AgentReview, type Round } from './ReviewAgents'
 import { useLanguage } from './language'
 import { Loading } from './shared'
 
-type Work = {
+export type Work = {
   project:string; work:string; title:string; revision:string; clip:string; review_key:string; fps:number; frames:number
 }
 type Take = {id:string; title:string; take_key:string; frames:number; fps:number}
@@ -34,21 +35,25 @@ type Coverage = {
 }
 const checkOwners = {action:'direction',continuity:'continuity',timing:'editing',joins:'qc'} as const
 type Reference = {card:string;clip:string;frame:number;purpose:'keep'|'avoid'|'context';note:string}
-type CorrectionPlan = {
+export type CorrectionPlan = {
   key:string;shot:string;mode:'study'|'decision'|'preserve';rationale:string;prompt:string;probe:string|null
   references:Reference[]
   checks:{kind:keyof typeof checkOwners;owner:typeof checkOwners[keyof typeof checkOwners];observation:string;test:string;status:'unchecked'}[]
   variants:{provider:Provider;model:string;request_sha256:string}[]
 }
-type Plan = {
+export type Plan = {
   id:string; key:string; title:string; start:number; end_exclusive:number; marker:number; reference:string|null; candidate_ids:string[]
   focus:string; route:Route; reason:string; preserve:string; change:string; check:string
   lesson_ids:string[]; state:State; version:number; events:Entry[]; prompt_delta:string|null; review_only?:boolean; brief?:Brief
   coverage?:Coverage[]
   correction?:CorrectionPlan
+  agent_review?:AgentReview
 }
 type Index = {version:1; allowed:false; network:false; submissions:0; works:Work[]}
-type Board = Index & {lessons:Lesson[]; plans:Plan[]; takes:Take[]; coverage_unavailable?:true; corrections_unavailable?:true}
+type Board = Index & {
+  lessons:Lesson[]; plans:Plan[]; takes:Take[]
+  coverage_unavailable?:true; corrections_unavailable?:true; agents_unavailable?:true
+}
 type Receipt = {allowed:false; version:number; request_id:string}
 
 const endpoint = '/api/v1/repair-plans'
@@ -116,6 +121,14 @@ function validCoverage(plan:Plan,work:Work,data:Board) {
   }) && new Set(items.map(item=>item.id)).size===items.length
 }
 
+function validStudy(probe:string|null,variants:CorrectionPlan['variants'],original:string) {
+  return typeof probe==='string' && !!probe.trim() && [...probe].length<=2000 && probe.trim()!==original.trim() &&
+    !/[\0\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(probe) &&
+    variants.length===providers.length && variants.every((v,i)=>v && v.provider===providers[i] &&
+      v.model===pilotRoutes[v.provider].model && typeof v.request_sha256==='string' && digest.test(v.request_sha256)) &&
+    new Set(variants.map(v=>v.request_sha256)).size===providers.length
+}
+
 function validCorrection(plan:Plan,work:Work,data:Board) {
   const c=plan.correction
   if (c===undefined) return true
@@ -126,11 +139,7 @@ function validCorrection(plan:Plan,work:Work,data:Board) {
     (plan.brief.assessment?.result==='aligned' && c.mode==='study') ||
     !text(c.prompt,2000) || !text(c.rationale) || !Array.isArray(c.variants)) return false
   if (c.mode==='study') {
-    if (!c.probe || !text(c.probe,2000) || c.probe.trim()===c.prompt.trim() ||
-      /[\ud800-\udfff]|:\/\/|\b(?:file|data|https?):/iu.test(c.probe) ||
-      c.variants.length!==providers.length || !c.variants.every((v,i)=>v && v.provider===providers[i] &&
-        v.model===pilotRoutes[v.provider].model && typeof v.request_sha256==='string' && digest.test(v.request_sha256)) ||
-      new Set(c.variants.map(v=>v.request_sha256)).size!==providers.length) return false
+    if (!validStudy(c.probe,c.variants,c.prompt)) return false
   } else if (c.probe!==null || c.variants.length) return false
   if (!Array.isArray(c.checks) || c.checks.length<4 || c.checks.length>12 ||
     !c.checks.every(row=>row && row.status==='unchecked' && typeof row.kind==='string' &&
@@ -155,6 +164,7 @@ function validBoard(data:Board,work:Work) {
   return safeIndex(data) && data.works.length===1 && matches(data.works[0]) &&
     (data.coverage_unavailable===undefined || data.coverage_unavailable===true) &&
     (data.corrections_unavailable===undefined || data.corrections_unavailable===true) &&
+    (data.agents_unavailable===undefined || data.agents_unavailable===true) &&
     Array.isArray(data.takes) && data.takes.every(v=>v && typeof v.id==='string' && slug.test(v.id) &&
       typeof v.title==='string' && typeof v.take_key==='string' && digest.test(v.take_key) && frameCount(v)) &&
     new Set(data.takes.map(v=>v.id)).size===data.takes.length &&
@@ -181,7 +191,8 @@ function validBoard(data:Board,work:Work) {
           : e.kind==='recheck' && !!e.outcome && outcomes.includes(e.outcome) && typeof e.take_id==='string' &&
             !p.candidate_ids.includes(e.take_id) && Number.isSafeInteger(e.take_frame) &&
             (e.outcome!=='improved' || (e.adjacent===true && e.preserved===true)))) && validCoverage(p,work,data)) &&
-    new Set(data.plans.map(p=>p.id)).size===data.plans.length && data.plans.every(p=>validCorrection(p,work,data)) &&
+    new Set(data.plans.map(p=>p.id)).size===data.plans.length && data.plans.every(p=>
+      validCorrection(p,work,data) && validAgentReview(p,work,data.agents_unavailable,validStudy)) &&
     new Set(data.plans.flatMap(p=>p.correction ? [p.correction.shot] : [])).size===data.plans.filter(p=>p.correction).length
 }
 
@@ -351,6 +362,14 @@ function playback(work:Work,item?:Coverage) {
   return '/api/collected/clips/'+item.id+'?coverage_key='+item.source_key
 }
 
+function useArchiveLabel(item?:Coverage) {
+  const {t}=useLanguage()
+  return item && {
+    timing:t('Timing only','Yalnızca zamanlama'), partial:t('Partial action','Hareketin bir kısmı'),
+    reference:t('Reference only','Yalnızca referans'), exclude:t('Exclude from edit','Kurguya alma'),
+  }[item.use]
+}
+
 // These players have their own cursors. Inspecting an archive source must never
 // change the guide frame, candidate or outcome in the feedback form.
 function ArchiveComparison({work,plan,item}:{work:Work;plan:Plan;item:Coverage}) {
@@ -361,10 +380,7 @@ function ArchiveComparison({work,plan,item}:{work:Work;plan:Plan;item:Coverage})
     take:t('Take','Deneme'), cut:t('Cut','Kurgu'),
     historical:t('Historical footage','Geçmiş çekim'), rehearsal:t('Rehearsal','Prova'),
   }[item.source]
-  const use={
-    timing:t('Timing only','Yalnızca zamanlama'), partial:t('Partial action','Hareketin bir kısmı'),
-    reference:t('Reference only','Yalnızca referans'), exclude:t('Exclude from edit','Kurguya alma'),
-  }[item.use]
+  const use=useArchiveLabel(item)
   const shot=plan.brief!.shots.find(s=>s.code===item.shot)!
   const fit={
     short:t('Shorter than scripted','Senaryodan kısa'), exact:t('Matches script duration','Süre senaryoyla eşleşiyor'),
@@ -456,30 +472,49 @@ function ReferencePicker({work,data,items,side}:{work:Work;data:Board;items:Refe
   </div>
 }
 
-function CorrectionRehearsal({item}:{item:CorrectionPlan}) {
+function AgentEvidence({work,plan,round}:{work:Work;plan:Plan;round:Round}) {
+  const {t}=useLanguage()
+  const [frame,seek]=useState(round.critics[0].frame)
+  const source=plan.coverage?.find(c=>c.id===round.clip)
+  const use=useArchiveLabel(source)
+  const bookmarks:[string,number][]=round.samples.map((n,i)=>[t('Sample','Örnek')+' '+(i+1),n])
+  if (round.red_cue!==null) bookmarks.push([t('Red cue','Kırmızı işareti'),round.red_cue])
+  return <div className="min-w-0" data-agent-evidence>
+    <Viewer title={source ? use+' · '+source.title : t('Guide','Kılavuz')+' · '+work.clip}
+      url={playback(work,source)} frames={(source ?? work).frames} fps={(source ?? work).fps}
+      frame={frame} choose={seek} first={round.start} last={round.end_exclusive-1}
+      disabled={false} ready={()=>{}} bookmarks={bookmarks}/>
+  </div>
+}
+
+function CorrectionRehearsal({item}:{item:CorrectionPlan|AgentReview}) {
   const {t} = useLanguage()
-  const [verified,verify]=useState<CorrectionPlan|false>()
+  const revision='revision' in item
+  const probe=revision ? item.revision : item.probe
+  const [verified,verify]=useState<CorrectionPlan|AgentReview|false>()
   useEffect(()=>{
     let active=true
-    Promise.all(providers.map(provider=>expectedTextVariant(provider,item.probe!))).then(expected=>{
+    Promise.all(providers.map(provider=>expectedTextVariant(provider,probe!))).then(expected=>{
       const matches=expected.every((v,i)=>v.provider===item.variants[i].provider &&
         v.model===item.variants[i].model && v.request_sha256===item.variants[i].request_sha256)
       if (active) verify(matches ? item : false)
     }).catch(()=>{if (active) verify(false)})
     return ()=>{active=false}
-  },[item])
+  },[item,probe])
   if (verified===false) return <p className="note text-sm" role="alert">
     {t('The three text requests could not be verified. Refresh the local plan.',
       'Üç metin isteği doğrulanamadı. Yerel planı yenileyin.')}</p>
   if (verified!==item) return <p className="note text-sm" role="status">
     {t('Checking the three text requests locally…','Üç metin isteği yerelde denetleniyor…')}</p>
-  return <div className="rounded-md bg-panel p-4 text-sm" data-correction-rehearsal>
-    <p className={label}>{t('Technical test only','Yalnızca teknik test')}</p>
+  return <div className="rounded-md bg-panel p-4 text-sm" data-correction-rehearsal={revision ? undefined : ''}>
+    <p className={label}>{revision ? t('Proposed revision','Önerilen düzeltme') : t('Technical test only','Yalnızca teknik test')}</p>
     <h4 className="font-medium">{t('Three-provider rehearsal','Üç sağlayıcılı prova')} · 5 {t('s','sn')} · 480p · 16:9</h4>
     <p className="note mt-1">{t('All three use the same five-second text exercise. The full shot keeps its scripted duration. No frames are attached and nothing is sent.',
       'Üçü de aynı beş saniyelik metin provasını kullanır. Asıl planın senaryo süresi korunur. Kare eklenmez ve gönderim yapılmaz.')}</p>
-    <p className="my-3 whitespace-pre-wrap leading-relaxed" data-correction-probe lang="en">{item.probe}</p>
-    {item.variants.map(v=><details key={v.provider} className="border-t border-silver" data-correction-variant={v.provider}>
+    <p className="my-3 whitespace-pre-wrap leading-relaxed" data-correction-probe={revision ? undefined : ''}
+      data-agent-revision={revision ? '' : undefined} lang="en">{probe}</p>
+    {item.variants.map(v=><details key={v.provider} className="border-t border-silver"
+      data-correction-variant={revision ? undefined : v.provider} data-agent-variant={revision ? v.provider : undefined}>
       <summary className="row min-h-11 justify-between gap-2 py-2">
         <span>{names[v.provider]} · {v.model}</span><CaretDownIcon className="caret shrink-0"/>
       </summary>
@@ -860,6 +895,13 @@ function Scene({work,selected,refresh}:{work:Work;selected?:string;refresh:()=>v
       <h2 lang="en" className="mt-2 text-2xl leading-tight sm:text-3xl">{current.title}</h2>
       {current.state==='stale' ? <Unavailable refresh={refresh}/> : <>
         {current.brief && <CurrentBrief brief={current.brief}/>}
+        {data.agents_unavailable && <p className="note mt-3 text-sm" data-agents-unavailable>
+          {t('Agent findings are unavailable. Recheck the local evidence before using a recommendation.',
+            'Ajan bulgularına erişilemiyor. Bir öneriyi kullanmadan önce yerel kanıtları tekrar kontrol edin.')}</p>}
+        {current.agent_review && <AgentReviewPanel key={current.agent_review.key} item={current.agent_review}
+          evidence={round=><AgentEvidence key={round.kind} work={work} plan={current} round={round}/>}>
+          {current.agent_review.revision && <CorrectionRehearsal item={current.agent_review}/>}
+        </AgentReviewPanel>}
         {data.corrections_unavailable && <p className="note mt-3 text-sm" data-corrections-unavailable>
           {t('Correction plans are unavailable. Check the current brief, feedback and local references.',
             'Düzeltme planlarına erişilemiyor. Güncel çekim tarifini, geri bildirimleri ve yerel referansları kontrol edin.')}</p>}
