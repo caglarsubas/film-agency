@@ -76,3 +76,61 @@ class TestAgentDoors(unittest.TestCase):
             doors.DoorView.model_validate({**VIEW.model_dump(), "left": VIEW.anchor})
         with patch.object(doors, "clock", return_value=80), self.assertRaises(ValueError):
             doors.examine("synthetic", 50, 81, 24., VIEW)
+
+
+def details(*, move_hand=False, occlude=False):
+    frames = sequence(gaps=(9, 9), drift=False)
+    rng = np.random.default_rng(520)
+    points = doors.PullPoints(driver_shoulder=box(281, 129, 309, 160), wheel_hand=box(361, 148, 389, 175),
+                              passenger_shoulder=box(476, 146, 512, 172))
+    windows = doors.WindowPair(left=box(89, 55, 252, 86), right=box(548, 55, 711, 86))
+    passenger = rng.integers(5, 240, size=(26, 36), dtype=np.int16)
+    for i, frame in enumerate(frames):
+        progress = min(i/26, 1.)
+        x = 105+round(131*progress)
+        frame[55:86] = 190
+        frame[55:86, x:x+9] = 30
+        frame[55:86, 800-x-9:800-x] = 30
+        frame[146:172, 476:512] = passenger
+        if move_hand:
+            frame[142:180, 350:410] = np.roll(frame[142:180, 350:410], round(progress*10), axis=1)
+        if i == 14 and occlude:
+            frame[142:180, 350:410] = 0
+        frame[:] = np.roll(frame, (-i//5, i//2), axis=(0, 1))
+    return frames, VIEW.model_copy(update=dict(points=points, windows=windows))
+
+
+class DoorEvidenceTests(unittest.TestCase):
+    def test_dual_rails_moving_at_the_cut_and_independent_patches(self):
+        frames, spec = details()
+        gap, pull = doors.measure(frames[:27], 61, 24., spec)
+        self.assertEqual((gap.state, pull.state), ("flag", "flag"))
+        self.assertIn("left ", gap.note.split("No settled")[0])
+        self.assertIn("right ", gap.note.split("No settled")[0])
+        self.assertIn("No settled", gap.note)
+        self.assertEqual(gap.frames[-1], 87)
+        self.assertIn("passenger shoulder", pull.note)
+        self.assertIn("wheel hand 0.0 px", pull.note)
+        self.assertEqual(doors.measure(frames, 0, 24., spec)[0].state, "uncertain")
+
+    def test_lower_edge_alone_does_not_establish_upper_motion(self):
+        frames, spec = details()
+        frames[:, 40:87] = 128
+        self.assertEqual(doors.measure(frames[:27], 0, 24., spec)[0].state, "uncertain")
+        # Reaching the flank on the final frame is insufficient for a held close.
+        self.assertEqual(doors.measure(sequence()[:27], 0, 24., VIEW)[0].state, "uncertain")
+
+    def test_covered_or_moving_hand_cannot_confirm_stillness(self):
+        for settings in [dict(occlude=True), dict(move_hand=True)]:
+            with self.subTest(settings=settings):
+                frames, spec = details(**settings)
+                self.assertEqual(doors.measure(frames[:27], 0, 24., spec)[1].state, "uncertain")
+
+    def test_overlapping_or_misplaced_references_rejected(self):
+        _, spec = details()
+        baseline = spec.model_dump()
+        for key, field, invalid in [("points", "passenger_shoulder", spec.points.wheel_hand),
+                                    ("windows", "right", spec.right), ("windows", "left", spec.windows.right)]:
+            bad = {**baseline, key: {**baseline[key], field: invalid}}
+            with self.assertRaises(ValueError):
+                doors.DoorView.model_validate(bad)

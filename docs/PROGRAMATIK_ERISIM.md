@@ -273,6 +273,14 @@ Studio, API, CLI ve MCP yanıtında `rounds[].signals` her ölçüm için türü
 - [Kapanış](../araclar/agent_doors.py) için `doors` nesnesi `kind=doors`, iki kapı şeridi `left` ve `right`, `driver_side`, baş ve omuz bölgesi `driver`, sabit gövde ayrıntısı `anchor` alır. Taraflar ekranın sol ve sağıdır. Her şerit ilk karede kapalı gövde çizgisinden açık kenarın ötesine uzanır. `door_gap` son açıklığı, `pull` kapı hareketi sırasındaki beden tepkisini inceler. Örtüşme, kilitlenme ve gizli el teması için sonuç çıkarılamaz. Geometri denetimleri yerel QC ortamını kullanır.
 - Bu denetimler onay vermez. Ham kanıt, özel pencere, müşteri verisi ve kıyaslama dosyalarını Git ve hizmet bağlama dizininin dışında tutun. Tekrar sınamasında `actions` altında iki gözlem ve `signals` altında sonuç bulunur.
 
+#### Araç hareketi için ek kanıtlar
+
+İlk karede görülebilen ayrıntıları seçin. Konumlar 0–1 aralığındadır. İşçi ölçümleri gövdeye göre hizalanmış 800 × 450 görünümde yapar. Sonuçları karttaki `boarding`, `door_gap` ve `pull` alanlarından okuyun. Bu sinyaller ayrı birer inceleme gerekçesidir.
+
+- `boarding.pillar` eğik ve açık renkli ön cam direğini çevreler. Köşegen, üstteki iç köşeden alttaki dış köşeye uzanır. `boarding.arm_sample` aynı ilk karedeki kolun küçük bir renk örneğidir. İkisini birlikte verin veya ikisini de atlayın. Kapı hareketi ile baş yüksekliği çelişirse işçi direğin altını izler. Üstteki kenarın kaybolup geri gelmesini, örnek renge benzeyen dar bir bandın dıştan içe hareketiyle karşılaştırır. Örtüşme tek başına nesnelerin fiziksel olarak iç içe geçtiğini göstermez.
+- `doors.windows.left` ve `doors.windows.right` kapı paneli ölçümlerinin üstünde, aynalardan uzak iki yatay şerittir. İlk karede her koyu dış çerçeve kenarı, kendi şeridinin dıştaki dörtte birinde olmalıdır. Üst ve alt kenarların hareketi ayrı izlenir. İki iz uyuşuyor ve kesmeye kadar hareket sürüyorsa son duruş incelenir. Yalnız son karede gövde çizgisine ulaşmak yeterli değildir. Kilit durumu açık kalır.
+- `doors.points` içindeki `driver_shoulder`, `passenger_shoulder` ve `wheel_hand` birbirinden ayrı, her kenarı en az 24 piksel olan dokulu bölgelerdir. Görünen el ve iki omuz, kapı hareketi boyunca ilk kareyle karşılaştırılır. Bir bölge kaybolduğunda veya el hareketi bedenin sabit kaldığı sonucuyla çeliştiğinde sonuç belirsizdir. Görünmeyen eli ve kapı kolunu ayrıca izleyin.
+
 #### Başlangıç konumu ve tepkinin zamanı
 
 Hedef seçimi, yaklaşma ve temas ayrı ölçütlerdir. Sıra sorusunda önce, aynı anda, sonra ve hareket yok seçeneklerini ayrı yazın. Konuşma sonundaki kısa duraklamayı ayırt etmek için yalnızca başlangıç ve son kareleri karşılaştırmak yetersizdir. Örneklenmiş görüntülerle ölçüm ayrışırsa her ikisini de koruyun. Herhangi bir `flag` veya `uncertain` yeni bir metin önerisini durdurur.

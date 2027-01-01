@@ -1,5 +1,6 @@
 """Frontal boarding order. Detect a visible crown still above the roof as a door sweep finishes."""
 from math import isfinite
+import subprocess
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -17,6 +18,10 @@ class EntryView(library.Record):
     crown: Region
     door: Region
     roof_y: float = Field(gt=0, lt=1)
+    # Optional opening-frame reference. The diagonal runs from the top
+    # inboard corner to the lower outboard corner of the pillar box.
+    pillar: Region | None = None
+    arm_sample: Region | None = None
 
     @model_validator(mode="after")
     def layout(self):
@@ -24,6 +29,11 @@ class EntryView(library.Record):
         if (a.right >= b.left or self.crown.bottom > self.roof_y or self.door.top <= self.roof_y
                 or any(self.door.overlaps(r) or self.crown.overlaps(r) for r in self.anchors)):
             raise ValueError("Use separate left/right anchors and a crown above the roof")
+        if (self.pillar is None) != (self.arm_sample is None):
+            raise ValueError("Pair the bright pillar with an arm color reference")
+        if self.pillar and (self.pillar.overlaps(self.arm_sample) or self.pillar.top < self.roof_y
+                            or self.pillar.bottom > self.door.top):
+            raise ValueError("Separate the reference patch and the windshield pillar")
         return self
 
 
@@ -91,7 +101,7 @@ def _edge(frame, flank, top, height, width, last, fps):
     return int(positions[i]), sign
 
 
-def measure(frames, start, fps, spec) -> Signal:
+def _order(frames, start, fps, spec) -> Signal:
     import numpy as np
 
     missing = unknown("boarding", "No reliable overlap of an exposed crown and a completed door sweep. Inspect manually.")
@@ -147,7 +157,128 @@ def measure(frames, start, fps, spec) -> Signal:
     return missing
 
 
+def _color_box(spec):
+    x, y, r, b = _box(spec.pillar)
+    a, t, c, d = _box(spec.arm_sample)
+    return max(0, min(x-96, a)), min(y, t), min(800, max(r+96, c)), max(b, d)
+
+
+def _colors(path, start, end, spec):
+    """Only decode the local region needed for the optional second witness."""
+    import numpy as np
+
+    x, y, r, b = _color_box(spec)
+    filters = (f"trim=start_frame={start}:end_frame={end},scale=800:450,"
+               f"format=rgb24,crop={r-x}:{b-y}:{x}:{y}")
+    data = subprocess.check_output(["ffmpeg", "-v", "error", "-nostdin", "-xerror", "-threads", "2",
+                                    "-protocol_whitelist", "file", "-f", "mov", "-enable_drefs", "0", "-i", str(path),
+                                    "-an", "-map", "0:v:0", "-vf", filters, "-pix_fmt", "rgb24",
+                                    "-fps_mode", "passthrough", "-f", "rawvideo", "-"],
+                                   stderr=subprocess.DEVNULL, timeout=180)
+    return np.frombuffer(data, dtype=np.uint8).reshape(end-start, b-y, r-x, 3)
+
+
+def _rail_trace(frames, colors, spec):
+    """Look for a narrow color band at a bright rail while the lower half remains visible."""
+    import numpy as np
+
+    x, y, r, b = _box(spec.pillar)
+    a, t, c, d = _box(spec.arm_sample)
+    if b-y < 40 or min(c-a, d-t) < 5:
+        return
+    ox, oy, right, _ = _color_box(spec)
+    reference = np.median(colors[0, t-oy:d-oy, a-ox:c-ox], axis=(0, 1))
+    reference -= reference.mean()
+    magnitude = np.linalg.norm(reference)
+    if magnitude < 15:
+        return
+    if spec.side == "left":
+        frames, colors = frames[:, :, ::-1], colors[:, :, ::-1]
+        x, r, ox, right = 800-r, 800-x, 800-right, 800-ox
+    rows = np.arange(y, b)[:, None]
+    line = np.rint(np.linspace(x, r, b-y)).astype(int)[:, None]
+    offset = 0
+    across = np.arange(-30, 31)
+    for frame, rgb in zip(frames, colors, strict=True):
+        if x+offset-36 < ox or r+offset+36 >= right:
+            return
+        # Search for a bright ridge next to the dark glass. Register on the
+        # lower half only so an interruption above cannot steer the search.
+        shifts = offset+np.arange(-5, 6)
+        core = frame[rows, line+shifts][len(rows)//2:]
+        inside = frame[rows, line+shifts-6][len(rows)//2:]
+        score = np.median(core+np.clip(core-inside, 0, 80), axis=0)
+        j = int(score.argmax())
+        if j in (0, len(shifts)-1) or np.median(core[:, j]) < 150 or np.median(core[:, j]-inside[:, j]) < 35:
+            return
+        offset = int(shifts[j])
+        upper = slice(0, len(rows)//3)
+        cols = line[upper]+offset+across
+        row = rows[upper]
+        bright = float(np.median(frame[row, cols][:, 27:34].max(axis=1)))
+        color = rgb[row-oy, cols-ox].astype(float)
+        color -= color.mean(axis=-1, keepdims=True)
+        size = np.linalg.norm(color, axis=-1)
+        matches = ((size >= .48*magnitude) & (size <= 2.2*magnitude)
+                   & ((color @ reference) > .85*size*magnitude))
+        width = matches.sum(axis=1)
+        good = (width >= 6) & (width < 30)
+        center = float(np.median((matches[good] @ across)/width[good])) if good.mean() >= .55 else None
+        yield bright, center, float(matches[:, 27:34].mean())
+
+
+def _crossing(trace, fps):
+    """Require an inward traverse with the line clear before and after, never disappearance alone."""
+    import numpy as np
+
+    if not trace or trace[0][0] < 165 or trace[0][2] > .15:
+        return None
+    baseline = trace[0][0]
+    hold = max(2, round(.07*fps))
+    outside = middle = None
+    for i in range(hold-1, len(trace)):
+        batch = trace[i-hold+1:i+1]
+        if any(center is None for _, center, _ in batch):
+            outside = middle = None
+        elif all(light >= .8*baseline and center >= 8 and match < .2 for light, center, match in batch):
+            outside, middle = i, None
+        elif outside is not None and all(light <= .65*baseline and abs(center) <= 5 and match >= .65
+                                         for light, center, match in batch):
+            middle = i-hold+1
+        elif middle is not None and all(light >= .8*baseline and center <= -8 and match < .2
+                                        for light, center, match in batch):
+            travel = np.diff([c for _, c, _ in trace[outside:i+1]])
+            if i-outside <= .6*fps and travel.min() >= -11 and travel.max() <= 3:
+                return outside, middle, i
+    return None
+
+
+def _corroborate(order, frames, start, fps, spec, colors):
+    # Evidence acquired after the boarding window cannot explain an earlier event.
+    stop = order.frames[-1]-start+1
+    trace = list(_rail_trace(frames[:stop], colors[:stop], spec)) if colors is not None else []
+    event = _crossing(trace, fps)
+    if event is None:
+        return result("boarding", order.state, order.frames, order.note+" Pillar crossing unverified.")
+    before, at, after = (start+n for n in event)
+    note = (order.note + f" From F{before} to F{after}, a band matching the arm sample moved inward "
+            f"across the projected pillar. Its upper edge faded near F{at} and returned. Check for occlusion.")
+    return result("boarding", order.state, [start, before, at, after, *order.frames[-2:]], note)
+
+
+def measure(frames, start, fps, spec, colors=None) -> Signal:
+    order = _order(frames, start, fps, spec)
+    if order.state == "flag" and spec.pillar:
+        return _corroborate(order, frames, start, fps, spec, colors)
+    return order
+
+
 def examine(path, start, end, fps, spec: EntryView) -> Signal:
     if not isfinite(fps) or fps <= 0 or not 0 <= start < end <= clock(path, fps):
         raise ValueError("Invalid entry view window or rate")
-    return measure(_pixels(path, start, end), start, fps, spec)
+    frames = _pixels(path, start, end)
+    order = _order(frames, start, fps, spec)
+    if order.state == "flag" and spec.pillar:
+        colors = _colors(path, start, order.frames[-1]+1, spec)
+        return _corroborate(order, frames, start, fps, spec, colors)
+    return order

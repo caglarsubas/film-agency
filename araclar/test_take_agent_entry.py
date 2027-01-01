@@ -37,7 +37,76 @@ def sequence(*, boarded=False, push=False, open_door=False):
     return frames
 
 
+def rail_case(*, mode="cross", push=False, boarded=False, left=False):
+    frames = sequence(boarded=boarded)
+    rgb = np.repeat(frames.astype(np.uint8)[..., None], 3, axis=3)
+    sample = (174, 102, 68)
+    rgb[:, 155:167, 395:407] = sample
+    positions = [18, 15, 13, 9, 5, 2, -2, -6, -9, -13, -15]
+    rows = np.arange(130, 204)
+    cols = np.rint(np.linspace(493, 535, len(rows))).astype(int)
+    rail = (rows[:, None], cols[:, None]+np.arange(-2, 3))
+    for i, frame in enumerate(rgb):
+        frame[rail] = 222
+        if 5 <= i < 5+len(positions):
+            dx = positions[i-5]
+            half = 32 if mode == "wide" else 7
+            patch = (rows[:27, None], cols[:27, None]+dx+np.arange(-half, half+1))
+            frame[patch] = 70 if mode == "shadow" else sample
+            if mode == "behind":
+                frame[rail] = 222
+            if mode == "lost":
+                frame[164:208, 480:560] = 55
+        if push:
+            y, x = np.ogrid[:450, :800]
+            scale = 1+i/150
+            frame[:] = frame[np.rint((y-225)/scale+225).astype(int), np.rint((x-400)/scale+400).astype(int)]
+    if left:
+        rgb = rgb[:, :, ::-1]
+    spec = entry.EntryView(**{**view(left).model_dump(),
+                              "pillar": box(265 if left else 493, 130, 307 if left else 535, 204),
+                              "arm_sample": box(393 if left else 395, 155, 405 if left else 407, 167)})
+    x, y, r, b = entry._color_box(spec)
+    return rgb.mean(axis=3, dtype=np.int16), rgb[:, y:b, x:r], spec
+
+
 class TestEntry(unittest.TestCase):
+    def test_inward_band_needs_a_visible_interruption_and_recovery(self):
+        for left in (False, True):
+            for push in (False, True):
+                with self.subTest(left=left, push=push):
+                    frames, colors, spec = rail_case(left=left, push=push)
+                    out = entry.measure(frames, 100, 24., spec, colors)
+                    self.assertIn("arm sample", out.note)
+                    self.assertEqual(len(out.frames), 6)
+                    self.assertLessEqual(len(out.note), 450)
+                    self.assertTrue(all(100 <= n < 130 for n in out.frames))
+
+    def test_occlusion_or_visible_rail_does_not_supply_a_crossing(self):
+        for mode in ("shadow", "wide", "behind", "lost"):
+            with self.subTest(mode=mode):
+                frames, colors, spec = rail_case(mode=mode)
+                out = entry.measure(frames, 100, 24., spec, colors)
+                self.assertEqual(out.state, "flag")  # The original door-order cue still stands.
+                self.assertIn("Pillar crossing unverified", out.note)
+
+    def test_timely_boarding_not_overridden_by_coincident_band(self):
+        frames, colors, spec = rail_case(boarded=True)
+        self.assertEqual(entry.measure(frames, 0, 24., spec, colors).state, "uncertain")
+
+    def test_outward_travel_no_recovery_and_late_overlap_are_excluded(self):
+        frames, colors, spec = rail_case()
+        for index in (np.r_[0:5, 15:4:-1, 16:30], np.r_[0:12, [11]*18], np.r_[[0]*15, 0:15]):
+            # Only change the upper rail. The car motion and door timing stay identical.
+            sample = frames.copy()
+            sample[:, 130:204] = frames[index, 130:204]
+            out = entry.measure(sample, 0, 24., spec, colors[index])
+            self.assertIn("Pillar crossing unverified", out.note)
+
+    def test_unpaired_reference_rejected(self):
+        with self.assertRaises(ValueError):
+            entry.EntryView.model_validate({**view().model_dump(), "pillar": box(493, 130, 535, 204)})
+
     def test_outside_as_projection_closes_on_either_side(self):
         for left in (True, False):
             for push in (True, False):

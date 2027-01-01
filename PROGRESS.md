@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-01T19:03:31+08:00
+Son güncelleme • 2027-01-01T20:11:19+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 geçmiş videoları salt okunur topluyor ve belirsiz planları incelemeye ayırıyor. Taslak gönderimi kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Güncel sürüm, kalıcı hizmette doğrulandı. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Araç hareketi](docs/PROGRAMATIK_ERISIM.md#araç-hareketi-için-ek-kanıtlar) için üç yeni kanıt eklendi. Direğin önünden geçen renk bandı biniş sırasını, üst ve alt kapı kenarları kesmedeki hareketi, iki omuz ve direksiyondaki el ise görünen çekişi sınar. Üç eski bulgu tekrar incelemeye giriyor. Örtülü temas, kilit ve fiziksel kesişme doğrulanmış sayılmıyor. 19 odaklı çevrimdışı test geçti. İki ek hareket denetimi için ayrık yerel kayıt bulunamadı. Sayısal sınama sonuçları gerçek çekimlerden ayrı tutuluyor. Son onay yönetmende. Üretim ve harcama yok.
 - [Başlangıç konumu ve tepki zamanı](docs/PROGRAMATIK_ERISIM.md#başlangıç-konumu-ve-tepkinin-zamanı) için tüm kareleri kullanan iki denetim eklendi. Dokuz eski açığın altısı doğrudan, üçü dolaylı ölçümle işaretlendi. Bir küçük nesne için dar aralıktaki gözlemler ayrıştı. Bu tekrarlar ayar çalışmasıdır. Ayrık iki yeni çekimin 314 karesini bağımsız değerlendirici inceledi. Sonuçlar açılmadan önce üç kusurdan biri yakalandı. Diğer ikisi sonradan eklenen ölçümlerle aynı kayıtlarda işaretlendi. Bağımsız puan değişmedi. Diğer yapımda uygun yeni kaynak kalmadı. Yeni denetimlerin bağımsız doğrulaması yeni kaynak bekliyor.
 - M3 yerel sürümde 798 kural kontrolü ve 685 test geçti (16 sözleşme, 15 kalite, 30 istemci, 481 uygulama ve tarayıcı, 143 arşiv ve süreklilik). API, CLI ve MCP 40 planda eşleşti. 15 kart ve 211 oynatma konumu denetlendi. Bir koruma kartına temas kanıtı eklendi. Önceki kararlar ve öneriler korundu. Özel rapor yerelde. Son onay yönetmende, canlı gönderim ve harcama yok.
 - [Hareket denetimleri](docs/PROGRAMATIK_ERISIM.md#hareketin-hedefini-ve-sırasını-sınama) eklendi. İki yerel gözlemci farklı kareleri, beklenen seçeneği görmeden inceler. Temas, alıcı, hedef, nesne ve sıra için kısa kanıtlar gösterilir. Biniş, kapı açıklığı ve beden hareketi kamera kaymasına göre ölçülür. Kilit ve örtülü tutuş yönetmende kalır. 21 odaklı test, 134 arşiv ve süreklilik testi, 30 istemci testi geçti. Ağsız uygulama derlemesi ve yerel kurulum sonrası iki çalışmanın yanıtı değişmedi. Geçmiş açıkların tekrarı ve ayrı çekimlerle bağımsız sınama sürüyor. Özel kayıtlar yerelde. Üretim, harcama ve otomatik onay yok.
