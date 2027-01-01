@@ -31,7 +31,86 @@ def sequence(*, lift=40, stop=22, blink=False, unilateral=False, drift=False):
     return frames
 
 
+def bordered_eyes(*, clipped=False, unilateral=False):
+    """Bright surround, compact moving centers and a darker stationary top margin."""
+    frames = sequence()
+    for n, frame in enumerate(frames):
+        shift = min(7, max(0, n-36))
+        for x in (315, 445):
+            patch = frame[135:159, x:x+40]
+            patch[:] = 190
+            patch[:3] = 86
+            row = 15-(0 if unilateral and x == 445 else shift)
+            col = 0 if clipped else 17+n//30
+            patch[row-3:row+4, col:col+7] = 28
+            patch[row-1, col+2] = 230
+    return frames
+
+
 class TestAgentTiming(unittest.TestCase):
+    def test_border_does_not_mask_a_resolved_interior_track(self):
+        frames = bordered_eyes()
+        with patch.object(timing, "_timing", wraps=timing._timing) as track:
+            cue, local = timing.measurement(frames, 200, 24., VIEW)
+            track.assert_called_once()
+        self.assertEqual(local, (22, 37, 40, 6))
+        self.assertEqual(cue.state, "flag")
+        self.assertIn("near F222", cue.note)
+        self.assertIn("began rising near F237", cue.note)
+        self.assertIn(240, cue.frames)
+
+    def test_border_fallback_requires_two_complete_unambiguous_tracks(self):
+        for case in (dict(clipped=True), dict(unilateral=True)):
+            self.assertIsNone(timing._timing(bordered_eyes(**case), 24., VIEW))
+        frames = bordered_eyes()
+        # A competing mark far from the central point makes the location ambiguous.
+        frames[:, 140:148, 318:324] = 25
+        self.assertIsNone(timing._timing(frames, 24., VIEW))
+
+    def test_visible_aperture_held_wide_is_not_a_reliable_end(self):
+        frames = sequence()
+        frames[22:, 247:262, 362:438] = 40
+        cue, local = timing.measurement(frames, 100, 24., VIEW)
+        self.assertIsNone(local)
+        self.assertEqual((cue.state, cue.frames), ("uncertain", []))
+
+    def test_endpoint_is_a_visible_transition_not_a_fixed_lag_correction(self):
+        # The four-frame cycle aliases one of the lags. At stop 21 it has
+        # already returned to rest on frame 20, so no later change is visible.
+        for stop, expected in [(21, 20), (22, 22), (24, 24)]:
+            frames = sequence(stop=stop, drift=True)
+            for fps in (12, 23.976, 24, 30, 48, 60):
+                with self.subTest(stop=stop, fps=fps):
+                    offset, onset, lift, _ = timing._timing(frames, fps, VIEW)
+                    self.assertEqual((offset, onset, lift), (expected, 40, 40))
+
+    def test_thin_last_edge_with_noise_exposure_and_a_short_pause(self):
+        # One final pixel row changes over only half the lip width. This
+        # produces little mean change but a clear transition into stillness.
+        rng = np.random.default_rng(71)
+        for contrast in (18, 55, 112):
+            with self.subTest(contrast=contrast):
+                mouth = np.full((64, 32, 96), 155, np.int16)
+                anchor = np.full((64, 26, 36), 130, np.int16)
+                for i, patch in enumerate(mouth):
+                    h = (3, 24, 24, 3)[i % 4] if i < 28 else max(4, 18-2*(i-28))
+                    patch[2:2+h, 8:88] -= contrast
+                    if i < 38:
+                        patch[2+h, 24:72] -= contrast
+                    exposure = 6*(i % 3)
+                    patch += exposure+rng.integers(-1, 2, patch.shape, dtype=np.int16)
+                    anchor[i] += exposure+rng.integers(-1, 2, anchor[i].shape, dtype=np.int16)
+                self.assertEqual(timing._mouth_endpoint(mouth, anchor, 24, 6), 38)
+
+    def test_full_quiet_hold_required_after_last_change(self):
+        frames = sequence(stop=22)
+        _, _, mouth, anchor = (np.stack(group) for group in zip(*timing._aligned(frames, VIEW), strict=True))
+        self.assertIsNone(timing._mouth_endpoint(mouth[:28], anchor[:28], 24, 6))
+        self.assertEqual(timing._mouth_endpoint(mouth[:29], anchor[:29], 24, 6), 22)
+        # A small transient compression spot cannot move the timestamp.
+        mouth[25, 2:4, 1:3] += 85
+        self.assertEqual(timing._mouth_endpoint(mouth, anchor, 24, 6), 22)
+
     def test_delayed_sustained_change_and_absolute_citations(self):
         for drift in (False, True):
             frames = sequence(drift=drift)
@@ -39,7 +118,8 @@ class TestAgentTiming(unittest.TestCase):
                 out = timing.examine("synthetic", 100, 164, 24., VIEW)
             self.assertEqual((out.kind, out.state), ("timing", "flag"))
             self.assertIn(140, out.frames)
-            self.assertTrue(119 <= min(out.frames) <= 122)
+            self.assertEqual(min(out.frames), 121)
+            self.assertIn("mouth-region movement near F122", out.note)
             self.assertTrue(all(100 <= f < 164 for f in out.frames))
 
     def test_same_time_short_delay_and_earlier_shift(self):

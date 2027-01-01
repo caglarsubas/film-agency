@@ -59,6 +59,33 @@ def _aligned(frames, spec):
         yield tuple(frame[yy+dy:bb+dy, xx+dx:rr+dx] for xx, yy, rr, bb in boxes+[(x, y, r, b)])
 
 
+def _compact_feature(eye, hold):
+    """A dark crop border can beat the mean of a row containing bright eye whites.
+    Accept a compact, isolated dark feature only if it remains spatially resolved.
+    """
+    import numpy as np
+
+    _, height, width = eye.shape
+    low, high = np.percentile(eye[:hold], [2, 90])
+    if high-low < 40:
+        return None
+    dark = eye <= low+.15*(high-low)
+
+    def bounds(counts, size):
+        active = counts >= max(3, round(.05*size))
+        return active.argmax(axis=1), active.shape[1]-1-active[:, ::-1].argmax(axis=1)
+
+    top, bottom = bounds(dark.sum(axis=2), width)
+    left, right = bounds(dark.sum(axis=1), height)
+    h, w = bottom-top+1, right-left+1
+    valid = ((top > 0) & (bottom < height-1) & (left > 0) & (right < width-1)
+             & (h >= 4) & (w >= 4) & (h <= .5*height) & (w <= .5*width)
+             & (h <= 2*w) & (w <= 2*h) & (dark.sum(axis=(1, 2)) >= .45*h*w))
+    if not valid.all():
+        return None
+    return (top+bottom)/2
+
+
 def _rise(eye, hold):
     """Vertical location of the central dark band, which can include lids and lashes."""
     import numpy as np
@@ -70,6 +97,11 @@ def _rise(eye, hold):
     row = profile.argmin(axis=1)+1
     baseline = np.median(row[:hold])
     visible = np.ptp(profile, axis=1) >= 12
+    if baseline < .15*h or baseline > .85*h:
+        row = _compact_feature(eye, hold)
+        if row is None:
+            return None
+        baseline = np.median(row[:hold])
     if not .3*h <= baseline <= .8*h or np.ptp(row[:hold]) > 3 or not visible[:hold].all():
         return None
     return (baseline-row >= max(3, .16*h)) & visible, row, visible
@@ -91,6 +123,68 @@ def _departure(row, visible, lift, hold):
     while frame > start+hold and level-row[frame-1] >= noise:
         frame -= 1
     return frame
+
+
+def _held_open(mouth, offset, hold):
+    """Abstain if a resolved central aperture settles near its open extreme.
+    Ignore unbounded dark areas such as shadow or facial hair at either crop edge.
+    """
+    import numpy as np
+
+    _, h, w = mouth.shape
+    profile = mouth[:offset+hold+1, :, w//3:2*w//3].mean(axis=2)
+    low, high = np.percentile(profile, [5, 95])
+    if high-low < 30:
+        return False
+    dark = profile <= low+.25*(high-low)
+    above = (~dark[:, h//2::-1]).argmax(axis=1)
+    below = (~dark[:, h//2:]).argmax(axis=1)
+    span = np.where((above > 0) & (below > 0), above+below-1, 0)
+    small, large = np.percentile(span, [10, 90])
+    return large-small >= .12*h and np.median(span[offset:]) >= small+.75*(large-small)
+
+
+def _mouth_endpoint(mouth, anchor, fps, hold):
+    """Locate the last visible transition into rest, dated on the receiving frame."""
+    import numpy as np
+
+    def change(region, step):
+        return np.abs(region[step:]-region[:-step]).mean(axis=(1, 2))
+
+    # A lagged comparison establishes a motion bout, not its endpoint.
+    # Also check adjacent steps so a periodic aperture cannot alias the lag.
+    lag = max(1, round(.08*fps))
+    active = change(mouth, lag)-change(anchor, lag) > 4
+    if lag > 1:
+        adjacent = change(mouth, 1)-change(anchor, 1) > 4
+        active |= adjacent[:len(active)]
+    indices = np.flatnonzero(active)
+    if len(indices) < hold or indices[-1]-indices[0] < hold:
+        return None
+
+    def residual(region, n):
+        delta = region[n]-region[n-1]
+        return np.abs(delta-np.median(delta))
+
+    # A thin moving lip edge can cover too few pixels to cross a whole-box
+    # mean threshold. Require lateral extent and excess over common motion.
+    # Compare each frame only to its predecessor, then confirm a quiet hold.
+    last = int(indices[-1])
+    contrast = np.ptp(np.percentile(mouth[last-hold:last+1], [5, 95]))
+    threshold = np.clip(.5*contrast, 10, 20)
+    offset = None
+    for n in range(last+1, len(mouth)):
+        lips = residual(mouth, n)
+        face = residual(anchor, n)
+        edge = lips >= threshold
+        broad = edge.any(axis=0).mean() >= .2
+        if (broad and edge.mean()-(face >= threshold).mean() >= .005) or lips.mean()-face.mean() > 4:
+            offset = n
+        if offset is None and n >= last+lag:
+            return None
+        if offset is not None and n-offset >= hold:
+            return None if _held_open(mouth, offset, hold) else offset
+    return None
 
 
 def _timing(frames, fps, spec):
@@ -121,24 +215,17 @@ def _timing(frames, fps, spec):
     lstart, rstart = _departure(ay, av, lift, hold), _departure(by, bv, lift, hold)
     if None in (lstart, rstart) or abs(lstart-rstart) > max(2, round(.13*fps)):
         return None
-    lag = max(1, round(.08*fps))
-
-    def change(region):
-        return np.abs(region[lag:]-region[:-lag]).mean(axis=(1, 2))
-
-    # Suppress residual face movement and illumination shared with the reference.
-    activity = change(mouth)-change(anchor)
-    active = np.flatnonzero(activity > 4)
-    if len(active) < hold or active[-1]-active[0] < hold or len(activity)-active[-1] <= hold:
+    offset = _mouth_endpoint(mouth, anchor, fps, hold)
+    if offset is None:
         return None
-    offset = int(active[-1])+lag//2
     return offset, max(lstart, rstart), lift, hold
 
 
-def measure(frames, start, fps, spec) -> Signal:
+def measurement(frames, start, fps, spec) -> tuple[Signal, tuple[int, int, int, int] | None]:
+    """Return a signal on the source clock and optional local timing indices in one pass."""
     cues = _timing(frames, fps, spec)
     if cues is None:
-        return unknown("timing", "Need a steady face, clear mouth motion followed by rest and a sustained bilateral eye shift.")
+        return unknown("timing", "Need a steady face, a visible mouth movement ending and a sustained bilateral eye shift."), None
     offset, onset, lift, hold = cues
     gap = (onset-offset)/fps
     coincident = onset-.15*fps <= offset <= lift+.15*fps
@@ -147,7 +234,11 @@ def measure(frames, start, fps, spec) -> Signal:
                                     start+lift, start+lift+hold-1],
                   f"Last clear mouth-region movement near F{start+offset}. Both eye bands began rising "
                   f"near F{start+onset} ({gap:+.2f} s), sustained from F{start+lift}. Lids and "
-                  "head angle can affect the signal. No speech or gaze target is inferred.")
+                  "head angle can affect the signal. No speech or gaze target is inferred."), cues
+
+
+def measure(frames, start, fps, spec) -> Signal:
+    return measurement(frames, start, fps, spec)[0]
 
 
 def examine(path, start, end, fps, spec: TimingView) -> Signal:
