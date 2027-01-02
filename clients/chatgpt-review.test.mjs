@@ -15,7 +15,7 @@ globalThis.fetch=async()=>{ unexpected++;throw Error('No external requests') }
 after(()=>{ globalThis.fetch=original;assert.equal(unexpected,0) })
 const {recordLimits,store}=await import('./chatgpt-catalog.mjs')
 const {offlineResponse}=await import('./chatgpt-response.mjs')
-const {simulate,subscription,syncCatalog}=await import('./chatgpt-review.mjs')
+const {simulate,subscription,syncCatalog,singleTurn}=await import('./chatgpt-review.mjs')
 const subject=randomUUID(), client='oaiapp_test', bearer=randomUUID()
 const auth='https://auth.openai.com', api='https://api.openai.com/v1'
 const {privateKey,publicKey}=await generateKeyPair('RS256')
@@ -60,6 +60,31 @@ function fixture(t,limits={},age=1000) {
   }}
   return {id,job,io,actions}
 }
+
+test('one network attempt even on lost replies, without disclosing any input',async()=>{
+  for (const lost of [false,true]) {
+    const trace=[]
+    let calls=0
+    const send=singleTurn(async()=>{
+      calls++
+      if (lost) throw Error('response lost')
+      return new Response(bearer)
+    },event=>trace.push(event))
+    const url=api+'/responses'
+    const options={method:'POST',redirect:'error',headers:{Authorization:bearer},body:subject}
+    await assert.rejects(send(url+'?extra',options))
+    await assert.rejects(send(url,{...options,redirect:'follow'}))
+    await assert.rejects(send(url,{...options,method:'GET'}))
+    const first=send(url,options)
+    if (lost) await assert.rejects(first)
+    else await first
+    await assert.rejects(send(url,options))
+    assert.equal(calls,1)
+    const expected=[{stage:'review',state:'started'}]
+    if (!lost) expected.push({stage:'review',state:'returned',status:200})
+    assert.deepEqual(trace,expected)
+  }
+})
 
 test('sync projects only picker fields and simulation never uses a grant or external transport',async t=>{
   const {io,id,actions,job}=fixture(t)

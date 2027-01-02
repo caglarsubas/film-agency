@@ -60,6 +60,8 @@ function eventData(block) {
   const data=[]
   for (const line of block.split('\n')) {
     if (line.startsWith(':') || !line) continue
+    // SSE metadata is inert. Never resume a stream or honor a retry interval.
+    if (/^id: ?[a-zA-Z0-9_.:-]{0,128}$/.test(line) || /^retry: ?[0-9]{1,9}$/.test(line)) continue
     const field=/^(event|data): ?(.*)$/.exec(line)
     check(field)
     if (field[1]==='data') data.push(field[2])

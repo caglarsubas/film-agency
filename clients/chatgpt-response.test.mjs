@@ -96,6 +96,14 @@ test('fragmented UTF-8 and CRLF stream is checked through the complete terminal 
   assert.equal(await requestCorrection(options,async()=>stream(body)),'right_hand')
 })
 
+test('bounded event IDs and retry hints do not cause reconnects or replace a terminal event',async()=>{
+  const metadata='id: event-1\nretry: 1000\n'
+  assert.equal(await requestCorrection(options,async()=>stream(metadata+complete())),'right_hand')
+  for (const invalid of [metadata+'\n','retry: -1\n'+complete(),'id: '+'a'.repeat(129)+'\n'+complete()]) {
+    await blocked(()=>stream(invalid),'invalid_response')
+  }
+})
+
 test('no partial, malformed, mismatched or interrupted stream can produce a pending review',async()=>{
   const prefix=frame('response.output_text.delta',{delta:'show_shoes'})
   for (const raw of [

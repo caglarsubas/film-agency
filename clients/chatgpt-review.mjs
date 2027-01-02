@@ -93,10 +93,33 @@ export async function simulate(request_id,io) {
   return runOnce(snapshot,io,'simulation','offline-fixture')
 }
 
+// A second independent limit at the network boundary. Report only fixed stages to
+// the operator, never request or response bodies, account identifiers, or URLs.
+export function singleTurn(transport,notify) {
+  let attempted=false
+  const stages=new Map([
+    ['https://auth.openai.com/api/accounts/oauth/token','grant'],
+    ['https://auth.openai.com/.well-known/jwks.json','identity'],
+    ['https://api.openai.com/v1/models','catalog'],
+    ['https://api.openai.com/v1/responses','review'],
+  ])
+  return async (url,init)=>{
+    const stage=stages.get(url)
+    check(stage && !attempted && init.redirect==='error')
+    check(init.method===(stage==='grant' || stage==='review' ? 'POST' : 'GET'))
+    if (stage==='review') attempted=true
+    notify({stage,state:'started'})
+    const response=await transport(url,init)
+    notify({stage,state:'returned',status:response.status})
+    return response
+  }
+}
+
 // Only the explicit terminal path supplies a network transport. The ordinary catalog flow
 // cannot pass a grant to this worker. Check identity, the live model list and the same job again.
-export async function subscription(request_id,io,{confirm,transport}) {
+export async function subscription(request_id,io,{confirm,transport,notify=()=>{}}) {
   check(typeof transport==='function' && typeof confirm==='function')
+  const send=singleTurn(transport,notify)
   const snapshot=await readJob(request_id,io,true)
   const local=store(io.home)
   check(await confirm(snapshot.job,snapshot.context.brief)===true,'not_confirmed')
@@ -105,8 +128,8 @@ export async function subscription(request_id,io,{confirm,transport}) {
     check(isDeepStrictEqual(current,snapshot))
     const listed=models.find(m=>m.slug===current.job.model)
     check(listed && isDeepStrictEqual(listed,current.view.models.find(m=>m.slug===current.job.model)))
-    return runOnce(current,io,'subscription',accessToken,transport)
-  },transport)
+    return runOnce(current,io,'subscription',accessToken,send)
+  },send)
 }
 
 async function director(job,brief) {
@@ -130,7 +153,8 @@ async function main(args) {
   if (args.length===2 && args[0]==='--simulate') return simulate(args[1],io)
   check(args.length===2 && args[0]==='--subscription' && process.stdin.isTTY && process.stdout.isTTY &&
     process.env.PICTAL_CHATGPT_SINGLE_REVIEW==='1','live_disabled')
-  const session=await subscription(args[1],io,{confirm:director,transport:fetch})
+  const session=await subscription(args[1],io,{confirm:director,transport:fetch,
+    notify:event=>console.error(JSON.stringify(event))})
   console.log('Open the one-time sign-in address on this Mac. Do not share it.')
   console.log(session.url)
   const outcome=await session.finished
