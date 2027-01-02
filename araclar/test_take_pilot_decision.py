@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from araclar import loopling_mcp, pilot_approval, pilot_brief, pilot_decision
+from araclar import brioi_pricing, loopling_mcp, pilot_approval, pilot_brief, pilot_decision
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -340,6 +340,64 @@ class DecisionTests(TestCase):
         data = dict(scope=pilot_quotes.scope(access.report()), offer=row)
         write(loopling_mcp._file(), data)
         return data
+
+    def budget(self, **changes):
+        data = dict(pilot_id=self.observation["pilot_id"], observed_at=self.now.isoformat(),
+                    base_usd_per_second="0.04936", group_multiplier="0.5",
+                    groups=["HappyWan | Budget"], strategy="custom", quota_usd="0.13", remaining_usd="0.13",
+                    support_confirmed_pre_execution_limit=True, price_locked=False)
+        brioi_pricing.record(BytesIO(draft_pilot.request_bytes(dict(data, **changes))+b"\n"))
+
+    def test_budget_observation_only_confirms_terms_and_never_authorizes(self):
+        data = self.mcp_offer()
+        data["offer"].update(billing_key="pilot")
+        write(loopling_mcp._file(dedicated=True), data)
+        self.budget()
+        packet = pilot_decision.build(self.data)
+        self.assertFalse(packet["brioi_terms"]["price_locked"])
+        self.assertFalse(packet["brioi_terms"]["allowed"])
+        self.assertNotIn("remaining_usd", packet["brioi_terms"])
+        self.assertIn("Live rate only", pilot_brief.render(packet))
+        self.assertIn("no price lock", pilot_brief.render(packet))
+        self.assertFalse(packet["allowed"])
+        self.assertEqual(packet["max_live_spend_usd"], "0")
+        self.assertEqual(brioi_pricing._file().stat().st_mode & 0o777, 0o600)
+        for dedicated in (True, False):
+            loopling_mcp._file(dedicated=dedicated).unlink()
+            self.assertIn("no price lock", pilot_brief.render(pilot_decision.build(self.data)))
+        self.limits.unlink()
+        self.assertNotIn("brioi_terms", pilot_decision.build(self.data))
+
+    def test_changed_terms_routing_or_headroom_retire_check(self):
+        self.mcp_offer()
+        for change in (dict(quota_usd="0.14"), dict(remaining_usd="0.10"), dict(groups=[]),
+                       dict(groups=["HappyWan | Budget", "HappyWan | Official"]),
+                       dict(strategy="auto"), dict(group_multiplier="0.51"), dict(allowed=True),
+                       dict(price_locked=True), dict(support_confirmed_pre_execution_limit=1),
+                       dict(observed_at=(self.now-timedelta(seconds=1)).isoformat())):
+            self.budget()
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.budget(**change)
+            self.assertNotIn("brioi_terms", pilot_decision.build(self.data))
+
+    def test_worker_reads_the_original_private_limits_and_blocks_a_changed_document(self):
+        from araclar.loopling_dispatch import pilot_limit
+        from decimal import Decimal
+
+        self.approve()
+        for provider, value in self.director["approved_caps_usd"].items():
+            self.assertEqual(pilot_limit(provider), Decimal(value))
+        self.original.write_bytes(self.original.read_bytes() + b"changed")
+        with self.assertRaises(ValueError):
+            pilot_limit("loopling")
+
+    def test_budget_observation_cannot_be_carried_to_new_access_check(self):
+        self.mcp_offer()
+        self.budget()
+        self.clock.return_value += timedelta(seconds=1)
+        self.refresh()
+        self.observe_limits(observed_at=self.clock.return_value.isoformat())
+        self.assertNotIn("brioi_terms", pilot_decision.build(self.data))
 
     def test_mcp_offer_never_replaces_a_rest_rate_or_cap(self):
         self.mcp_offer()

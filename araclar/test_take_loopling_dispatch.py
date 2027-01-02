@@ -212,6 +212,24 @@ class DispatchTests(TestCase):
             self.worker.submit(self.new_take())
         self.assertEqual(len(self.events), 3)
 
+    def test_pending_charge_counts_across_accounts_and_transports(self):
+        from backend.tests.test_submission_queue import approval
+
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        other = replace(self.new_take(), account="separate-rest", loopling_mcp=False)
+        gate = Mock()
+        gate.check.return_value = None
+        with self.assertRaisesRegex(ValueError, "limit exceeded"):
+            ledger.claim(*approval(other), gate, ceiling=self.limit)
+        gate.check.assert_not_called()
+
+    def test_single_clip_handle_cannot_be_reused_even_with_headroom(self):
+        self.cents = 5
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        with self.assertRaisesRegex(ValueError, "reused clip quote"):
+            self.worker.step(self.new_take())
+        self.assertEqual(sum(e["name"] == "clip_make" for e in self.events), 1)
+
     def test_handle_and_account_substitution(self):
         offer = loopling_dispatch.prepare(self.request, self.client, Decimal("0.20"))
         self.assertNotIn(self.handle, repr(offer))

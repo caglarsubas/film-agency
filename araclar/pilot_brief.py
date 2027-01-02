@@ -90,10 +90,25 @@ def _take(n, item, director, packet):
 <details><summary>{digest_label}</summary><code>{_text(digest)}</code></details></article>"""
 
 
+def _brioi(packet):
+    terms = packet.get("brioi_terms")
+    if not terms:
+        return """<strong>Brioi · Firm price pending</strong><br>
+The public estimate matches the account rate. The estimate guard does not guarantee the final charge."""
+    cap = _usd(packet["director"]["approved_caps_usd"]["brioi"])
+    return f"""<strong>Brioi · Live rate only</strong><br>
+Support confirmed there is no price lock. The current calculation is
+{_usd(terms["base_usd_per_second"])}/s × {_text(terms["group_multiplier"])} × 5 seconds.
+The dedicated key routes only to HappyWan Budget. Its full {cap} quota was available at the check.
+Support says the key rejects charges above the remaining quota before execution.
+The worker still requires a binding price. A capped route would need a separate decision."""
+
+
 def _pricing(packet):
     quote = packet.get("loopling_mcp")
+    extra = "</p><p>" + _brioi(packet) if packet.get("brioi_terms") else ""
     if not quote:
-        return "The paid routes have no binding transaction quotes. Key limits do not authorize spending."
+        return "The paid routes have no binding transaction quotes. Key limits do not authorize spending." + extra
     price = _usd(quote["price_usd"])
     end = _text(quote["expires_at"])
     if route := packet.get("loopling_route"):
@@ -109,15 +124,14 @@ def _pricing(packet):
 {status} Quoted until <time>{end}</time> or an earlier price change.
 No funds were reserved. The worker needs a fresh quote and a separate director decision.
 No automatic retry or REST fallback.</p>
-<p><strong>Brioi · Firm price pending</strong><br>
-The public estimate matches the account rate. The estimate guard does not guarantee the final charge."""
+<p>{_brioi(packet)}"""
     return f"""<strong>Loopling MCP · {price} for one clip with audio</strong><br>
 Kling 4.5 · 5 s · 480p · 16:9. Quoted until <time>{end}</time> or an earlier price change.
 This offer uses the Playground key. The REST key limit above does not apply.
 A fresh quote is required before use. No funds were reserved.</p>
 <p><strong>REST submission remains blocked</strong><br>
 Loopling accepts this quote only through MCP. Brioi checks the public estimate and settles on usage.
-Neither REST submission has a binding price. Key limits do not authorize spending."""
+Neither REST submission has a binding price. Key limits do not authorize spending.{extra}"""
 
 
 def render(packet: dict) -> str:

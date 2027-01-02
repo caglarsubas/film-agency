@@ -12,7 +12,7 @@ import os
 import sys
 from tempfile import NamedTemporaryFile
 
-from araclar import loopling_mcp, pilot_approval
+from araclar import brioi_pricing, loopling_mcp, pilot_approval
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -79,6 +79,9 @@ def build(observation):
     decision = pilot_approval.summary(pilot, display, preparation)
     if decision:
         brief["director"] = decision
+        terms = brioi_pricing.matched(pilot, preparation, decision)
+        if terms:
+            brief["brioi_terms"] = terms
         offer = (loopling_mcp.matched(pilot, preparation, now, dedicated=True)
                  or loopling_mcp.matched(pilot, preparation, now))
         if offer and offer["billing_key"] == "pilot":

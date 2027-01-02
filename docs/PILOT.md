@@ -194,6 +194,14 @@ profile_dir="$(.venv/bin/python -B -c 'from araclar.loopling_reader import profi
 
 Güncel hesap denetiminden sonra `.venv/bin/python -B -m araclar.loopling_mcp --pilot-quote` yalnız onaylanan sentetik metinle iki okuma yapar. Anahtar zincirine erişimi macOS yönetir. Uygulama fiyatı ve ayarları döndürür. Anahtar ve kullanılabilir teklif kodu dışarı çıkmaz. Panel raporu aynı hesap denetimine ait geçerli özel teklifi öncelikli gösterir. Fiyat farklıysa toplam gizlenir. Limit uyuşmazlığı ve süre sonu çekimi engeller. [Gönderim işçisi](SUBMISSION_WORKER.md#limitli-loopling-mcp-gönderimi) yeni bir teklif ve o işleme özel karar ister.
 
+#### Brioi fiyat ve rota denetimi
+
+[HappyWan](https://brioi.com/en/docs/happywan/) için T02 fiyatı, taban saniye fiyatı × grup çarpanı × klip süresidir. [MCP tahmin sınırı](https://brioi.com/en/mcp/) işlem tutarını sabitlemez. Sağlayıcının bildirdiği anahtar kotası ayrı bir korumadır. Kalan kotayı aşan işin yürütme öncesi reddedilmesi, teklifin sabit olduğu veya bloke yapılmayacağı anlamına gelmez.
+
+Mac üzerinde, sağlayıcının koşulları ve anahtar konsolu denetlendikten sonra `.venv/bin/python -B -m araclar.brioi_pricing --record` standart girdiden tek satır alır. [Gözlem şeması](../araclar/brioi_pricing.py) pilot kimliği, UTC gözlem zamanı, saniye fiyatı, grup çarpanı, özel yönlendirme, seçili gruplar, kota, kalan kota ve fiyat koşullarını denetler. Özel rota yalnız HappyWan Budget grubunu içermelidir. Resmî gruba geçiş, kullanılmış kota veya tutar farkı önceki doğrulamayı düşürür. Hesap yenilendiğinde yeni gözlem gerekir. Saklanan özette anahtar, ham yazışma veya bakiye yoktur.
+
+Bu sonuç yalnız yönetmen dosyasında gösterilir. Bağlayıcı işlem teklifi koşulu yürürlüktedir. Bu koşulu değiştirmek ayrı bir karar gerektirir. Yönetmen kararı olmadan fiyat, kota ve panel incelemesi çekim başlatamaz.
+
 #### Bağlı paneli salt okunur doğrulama
 
 `.venv/bin/python -B -m araclar.pilot_decision --stdio` her adımda standart çıktıya bir adet `tool` ve `arguments` nesnesi yazar. Güvenilen istemci yalnız aşağıdaki kapsamları kabul eder ve bağlı panelin yapılandırılmış yanıtını standart girdiye tek JSON satırı olarak iletir. Ham yanıtı ekrana, komut satırı argümanına veya dosyaya taşımayın.
