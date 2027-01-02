@@ -9,7 +9,7 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 | Hedef | Gönderim ve durum | İşlem başına koşul |
 | --- | --- | --- |
 | Higgsfield Seedance 2.5 | MCP `generate_video` ve bilinen iş için `jobs_wait` | Tam ayarlarla Unlimited kapsamı ve sıfır USD. Kredi ve limit aşımı kapalı |
-| Brioi HappyWan | `POST /v1/videos` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Video yalnızca aynı işin Brioi içerik yolundan alınır |
+| Brioi HappyWan | `POST /v1/videos` ve işe özgü GET | T02 için güncel Budget tahmini, doğrulanmış tek grup ve ayrılmış tam kota. Diğer yollarda kesin fiyat gerekir. Video yalnızca aynı işin Brioi içerik yolundan alınır |
 | Loopling Kling 4.5 · pilot | MCP `clip_models`, `clip_quote`, tek `clip_make`, bilinen iş için `clip_get` | Özel pilot anahtarı, süreli kesin tutar ve bağımsız yönetmen kararı |
 | Loopling Kling 4.5 · ayrı REST rotası | `POST /v1/video/generations` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Deneme kimliği aynı anahtar kapsamında Idempotency-Key olarak ayrılır |
 
@@ -21,6 +21,18 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 2. İşçi yeni istekte önce etkin yerel başvuruyu, yönlendirmeyi, özel v3 dosyasını, makbuzu ve eşlemeyi doğrular. Bu belgeler ilk başvurunun kimliğini gösterir. Güncel çekim iznini her defasında panelden okumak gerekir. Sıfır veya prova dönem kodu kabul edilmez. Geçerli panel kararı yoksa fiyat, anahtar ve yönetmen çağrılarından önce durur.
 3. Panelin aynı çalışma için bildirdiği izin kimliği ve planlar fiyat kontrolünden işleme kadar korunur. Güncel fiyat ve yönetmen kararı sonrasında tam işlem özetiyle bir ön kontrol yapılır. Öncesinde ve sonrasında izin tekrar karşılaştırılır. Bağlantı kurulduktan sonra da yerel dosya, kapsam, kota ve izin doğrulanır. Değişiklikte gönderim durur. Kaydedilmiş bir deneme belirsizse otomatik tekrar yapılmaz.
 4. Özel anahtarlar ve basılı kontrol listeleri işçi yetkisi vermez. Geçici PostgreSQL kümesindeki v3 uygulaması, sahte onaylar ve sentetik dosyalar yalnız çevrimdışı test içindir. Kalıcı başvuruyu güncellemek için doğrulanmış güncel kayıt ve gerçek dönem kodu gerekir.
+
+## Güvenilen süreçte pilot işçisi
+
+[Mac süreci](../araclar/pilot_host.py) üç ayrı aşama sunar. Kurucu ağ, veritabanı veya anahtar zinciri okuması yapmaz. Sunucu, komut satırı ve tarayıcı üzerinden gönderim açılamaz. Sürece önbelleksiz panel istemcisi, tek hesaba bağlı ve yeniden denemeyen Higgsfield istemcisi, her ücretli rota için ayrı ve sabit anahtar okuyucusu, Budget fiyat gözlemi, yönetmen kararı ve kesin hesap hareketi ayrı ayrı sağlanır. Bu bağımlılıkların herhangi biri eksikse süreç kurulmaz.
+
+1. `bind()` yalnız doğrulanmış panel izninden sonra çalışmayı yeni sürüme bağlar. İzin kimliği veya sahte dönem üretmez.
+2. `prepare(provider, request_id=...)` ayrı bir canlı okumayı yerel etkin sürüm ve dönemle karşılaştırır. Sağlayıcıdan çekim kodunu seçer. İstem, model ve yönlendirme sabittir. İstek kimlikleri birbirinden farklı olmalıdır. Bu aşama sağlayıcıya iş göndermez.
+3. `step(request)` yalnız güvenilen süreçte açıkça çağrılabilir. İnsan kararı her güncel teklife ve tek isteğe aittir. Panel denetimi karardan sonra gelmelidir. Yeni deneme başlatmak için kayıtlı fiyat veya yönetmen raporu kullanılamaz. Aynı istek için belirsizlik varsa sadece takip ve mutabakat yapılır.
+
+[Higgsfield bağlantısı](../araclar/pilot_higgsfield.py) model ve hesap kapsamını iki kez denetler. Kesirli kredi dahil sıfır maliyet, tam ayarlar ve tek kullanımlık teklif gerekir. Teklif için yerel geçerlilik süresi en çok bir dakikadır. Üretim isteği yalnız bu teklifin referansını taşır. Kuyruk hem özgün ayarların hem gönderilecek kesin gövdenin özetini doğrular. İşçi teklif kimliğini diske yazmaz. T01 için sıfır üzerindeki yönetmen tavanı da reddedilir.
+
+[Ücretli bağlantılar](../araclar/pilot_paid.py) anahtarları ilk okumada sabitler. Brioi fiyat kanıtı o anda istenen denetim koduyla ve aynı anahtarla eşleşmelidir. Loopling yalnızca ayrılmış MCP rotasını kullanır. Genel REST yolu kullanılamaz. Devam eden bir kontrolde hesap veya anahtar değişirse işlem durur.
 
 ## Limitli Loopling MCP gönderimi
 
@@ -82,7 +94,7 @@ Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, 
 
 ## Canlı bağlantı için açık kalan işler
 
-- Güvenilen Mac süreci gerçek hesap ve kimlik eşlemesini sağlamalı. `Transports` için tek çağrılı, yeniden göndermeyen Higgsfield köprüsü ve yalnız seçilen hesap için REST anahtarı çözümleyicisi gerekir.
+- Bağlantı bileşenleri çevrimdışı doğrulandı. Mac sürecinin gerçek çağrı ve hesap bağları henüz etkin değil. Salt okunur Anahtar Zinciri yardımcıları yalnız fiyat ve kota döndürür. İşlem sırasında kullanıma izin verilmiş hesap istemcileri ve yerel kuyruğa erişen güvenilen süreç ayrıca gerekir. Anahtarları Studio kapsayıcısına taşımayın.
 - Brioi değişken fiyat kararı yalnız bu pilot için geçerlidir. Salt okunur kota denetimi ve anahtar kısıtları işlem sırasında yeniden denetlenmelidir. Canlı işçi bağlantısı henüz etkinleştirilmedi.
 - `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
 - `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.

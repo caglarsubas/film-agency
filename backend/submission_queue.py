@@ -137,10 +137,13 @@ def pilot_paid(request):
     return pilot_scope.selected(request.scope) and request.provider in ("loopling", "brioi")
 
 
+def quoted_mcp(request):
+    return request.loopling_mcp or (request.provider == "higgsfield" and pilot_scope.selected(request.scope))
+
+
 def _bound_intent(request, fingerprint):
-    # Keep pre-existing REST and Higgsfield identities stable. Bind the exact
-    # credential-free digest of the one-use MCP payload to its original intent.
-    return digest([request.identity, fingerprint]) if request.loopling_mcp else request.identity
+    # The intent covers the complete settings and the exact one-use MCP dispatch.
+    return digest([request.identity, fingerprint]) if quoted_mcp(request) else request.identity
 
 
 def validate_quote(request, quote):
@@ -154,7 +157,7 @@ def validate_quote(request, quote):
               and type(quote.reference) is str and 0 < len(quote.reference.strip()) <= 256,
               "No current quote for this request")
     m.require(money(quote.usd) <= money(quote.available_usd), "Insufficient verified limit")
-    if request.loopling_mcp:
+    if quoted_mcp(request):
         m.require(type(quote.dispatch_sha) is str and re.fullmatch("[a-f0-9]{64}", quote.dispatch_sha)
                   and re.fullmatch("[a-f0-9]{64}", quote.reference), "Missing clip quote binding")
     else:
@@ -181,6 +184,8 @@ def verify(request, quote, grant):
                   "Explicit approval of live pricing and full ceiling required")
     else:
         m.require(type(grant) is Grant, "Unexpected live-rate grant")
+    if request.provider == "higgsfield" and pilot_scope.selected(request.scope):
+        m.require(grant.ceiling_usd == 0, "Zero-credit pilot only")
     _uuid(grant.decision_id)
     _fresh(grant.expires)
 
@@ -243,7 +248,7 @@ def locked(conn, request):
     if row is not None:
         m.require(queue._scope(row) == request.scope and row["job_id"] == request.job
                   and row["intent_sha"] == _bound_intent(request, row["fingerprint"])
-                  and (request.loopling_mcp or row["fingerprint"] == request.fingerprint)
+                  and (quoted_mcp(request) or row["fingerprint"] == request.fingerprint)
                   and row["provider"] == request.provider and row["account_alias"] == request.account
                   and row["model_id"] == request.target[3] and row["tool"] == request.wire["operation"]
                   and row["correction_of"] == request.parent, "Stored request changed")

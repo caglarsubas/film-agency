@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from araclar import brioi_budget as budget
 from araclar.loopling_wire import LooplingWire
+from araclar.pilot_higgsfield import HiggsfieldWire
 from araclar.submission_transport import Transports
 from araclar.submission_worker import Worker
 from araclar.test_take_submission_gate import panel_fixture
@@ -16,6 +17,7 @@ from araclar.test_take_submission_loop import Exchange
 from araclar.test_take_submission_review import _pixels, make_fixture
 from backend import db, draft_pilot, local, pilot_queue, pilot_record, submission_queue as ledger
 from backend.tests.test_submission_queue import approval
+from backend.tests.test_provider_checks import model, balance
 
 
 def uid():
@@ -399,8 +401,28 @@ class BudgetTests(TestCase):
                                  request_id=uid(), loopling_mcp=name == "loopling")
         exchange = Exchange(request, self.root / (uid() + ".mp4"))
         panel = panel_fixture(replace(request.scope, work=request.remote_work), active_count=70)
-        transport = Transports(rest_key=self.denied, mcp_call=exchange.mcp, https=exchange.https)
-        worker = Worker(panel_call=panel, quote=lambda r: approval(r)[1],
+        def higgsfield(account, tool, args):
+            self.assertEqual(account, alias)
+            if tool == "models_get":
+                self.assertEqual(args, {"model_id": "seedance_2_5"})
+                return model()
+            if tool == "balance":
+                self.assertEqual(args, {})
+                return balance()
+            if tool == "estimate_video_cost":
+                self.assertEqual(args, request.wire["payload"])
+                return dict(quote_ref="quote:fixture", cost=dict(credits=0, credits_exact=0))
+            if tool == "generate_video":
+                self.assertEqual(args, {"params": {"ref": "quote:fixture"}})
+                exchange.calls.append(tool)
+                return dict(results=[dict(id=exchange.job, type="video", model="seedance_2_5",
+                                          status="queued", params={"prompt": request.prompt})])
+            return exchange.mcp(account, tool, args)
+
+        bridge = HiggsfieldWire(alias, higgsfield) if name == "higgsfield" else None
+        transport = Transports(rest_key=self.denied, mcp_call=bridge.call if bridge else self.denied,
+                               https=exchange.https)
+        worker = Worker(panel_call=panel, quote=self.denied, higgsfield=bridge,
                         director=lambda r, h: ledger.Grant(uid(), h.identity, h.usd, h.expires),
                         settlement=lambda r, job: ledger.Settlement(r.identity, job, Decimal(0)),
                         transports=transport, loopling=self.kling_client(exchange) if name == "loopling" else None)
@@ -448,5 +470,9 @@ class BudgetTests(TestCase):
                          [("T01", "higgsfield", "generate_video"), ("T02", "brioi", "POST /v1/videos"),
                           ("T03", "loopling", "clip_make")])
         self.assertEqual({r["sha"] for r in rows}, proofs)
+        with db.connect() as conn:
+            trial = ledger.locked(conn, runs[0][0])
+            self.assertEqual(trial["fingerprint"], ledger.digest({"params": {"ref": "quote:fixture"}}))
+            self.assertNotEqual(trial["fingerprint"], runs[0][0].fingerprint)
         self.assertEqual([r["estimate"] for r in rows], [0, self.cap, self.kling])
         self.assertEqual([r["actual_usd"] for r in rows], [0, self.expected, self.kling])

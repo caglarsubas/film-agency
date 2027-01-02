@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 from araclar import draft_archive as archive
 from araclar import brioi_budget, loopling_dispatch, loopling_result, pilot_review, submission_review
 from araclar.loopling_wire import LooplingWire
+from araclar.pilot_higgsfield import HiggsfieldWire
 from araclar.submission_gate import PanelGate
 from araclar.submission_transport import Transports, _job_path
 from backend import db, draft_pilot, pilot_scope, pilot_videos, queue_service as queue, submission_queue as ledger
@@ -195,7 +196,7 @@ class Worker:
     """Invoke from a trusted host process. A correction is a proposal, never a queued send."""
 
     def __init__(self, *, panel_call, quote, director, settlement, transports: Transports,
-                 loopling: LooplingWire | None = None, budget_check=None):
+                 loopling: LooplingWire | None = None, budget_check=None, higgsfield: HiggsfieldWire | None = None):
         require(all(callable(f) for f in (panel_call, quote, director, settlement))
                 and isinstance(transports, Transports), "Missing trusted host bindings")
         self.gate = PanelGate(panel_call)
@@ -206,6 +207,8 @@ class Worker:
         require(loopling is None or isinstance(loopling, LooplingWire), "Dedicated MCP transport required")
         self.loopling = loopling
         self.budget_check = budget_check
+        require(higgsfield is None or isinstance(higgsfield, HiggsfieldWire), "Expected an account-bound bridge")
+        self.higgsfield = higgsfield
 
     def submit(self, request):
         """Only this method can create a provider job. Existing requests are never sent again."""
@@ -224,7 +227,12 @@ class Worker:
             if request.loopling_mcp:
                 require(client is not None, "Dedicated Loopling MCP transport unavailable")
                 offer = loopling_dispatch.prepare(request, client, limit)
-            if request.budget_key_sha is not None:
+            seedance = None
+            if pilot and request.provider == "higgsfield":
+                require(self.higgsfield is not None, "Dedicated Unlimited bridge unavailable")
+                seedance = self.higgsfield.prepare(request)
+                quote = seedance.quote
+            elif request.budget_key_sha is not None:
                 quote = brioi_budget.inspect(request, self.budget_check, limit)
                 require(self.transports.verify_budget_quota(request, limit) is None, "Brioi quota unavailable")
             else:
@@ -257,7 +265,9 @@ class Worker:
                         gate.recheck()
                         ledger.verify(request, quote, grant)
 
-                if offer:
+                if seedance:
+                    response = self.higgsfield.submit(request, seedance, before_send=check)
+                elif offer:
                     response = client.call(request.account, "clip_make", offer.payload(request), before_send=check)
                 else:
                     response = self.transports.submit(request.provider, request.account, request.payload,
@@ -300,6 +310,10 @@ class Worker:
         if request.loopling_mcp:
             return self.loopling.call(request.account, "clip_get", dict(id=loopling_result.job_id(job), wait_s=0))
         _job_path(request.provider, job)
+        if request.provider == "higgsfield" and pilot_scope.selected(request.scope):
+            require(self.higgsfield is not None, "Dedicated Unlimited bridge unavailable")
+            return self.higgsfield.call(request.account, "jobs_wait",
+                                        dict(jobs=[dict(index=0, job_id=job)], timeout_seconds=0))
         return self.transports.poll(request.provider, request.account, job, **_key_binding(request))
 
     def reconcile(self, request, *, lookup):
