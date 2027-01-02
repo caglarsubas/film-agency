@@ -40,9 +40,9 @@ Aynı kimlik ve içerik aynı makbuzu döndürür. Değişen istek, aynı düzel
 
 | Aşama | Çıkış kanıtı | Durum |
 | --- | --- | --- |
-| M0 · Kalıcı kayıt | 011 ek tablosu, yedekten ayrı kurulum, önceki kayıtların karşılaştırılması | Yerel kontrol |
+| M0 · Kalıcı kayıt | 011 ek tablosu, yedekten ayrı kurulum, önceki kayıtların karşılaştırılması | Yedek ayrı kopyada doğrulandı. 011 yerel Studio’da. Önceki 18 tablonun içeriği eşleşti |
 | M1 · Çekim Öncesi | Eski panel ve Studio'da aynı plan, sürüm, kural kapsamı ve izin dönemi. Eksik, farklı veya geri alınmış izinle durma | Pilot eşlemesi korunuyor. Eski panel açık |
-| M2 · İstemci geçişi | İki istemcide yeni oturum, tekrar, eski sürüm ve kota kesintisi provası. Hesap ve arayüz kabulü ayrıca kaydedilir | Yalnız sentetik kapsam |
+| M2 · İstemci geçişi | İki istemcide yeni oturum, tekrar, eski sürüm ve kota kesintisi provası. Hesap ve arayüz kabulü ayrıca kaydedilir | İki yerel çalışma zamanı geçti. Yalnız sentetik kapsam. Oturum açılmış arayüzde kabul bekliyor |
 | M3 · Üretim | Mevcut denetimler ve arşiv, tekil yönetmen kararı ve her işte güncel izin. Video ücretleri ayrı bütçede | Canlı gönderim kapalı |
 | M4 · Geçiş kararı | Tüm kayıtlar ve istemciler taşınmış, sayılar ve içerik özetleri uzlaşmış, kayıtlar ve karar geçmişi geri yüklenebilir, eski rotaya dönüş denenmiş, yönetmen onayı alınmış | Bekliyor |
 
@@ -61,3 +61,9 @@ node clients/pictal.mjs desktop-context
 ```
 
 Prova, her istemci için geçici PostgreSQL, rastgele yerel port, ayrı yapılandırma ve dört geçici oturum kullanır. İlk öneri ikinci oturumda okunur. Aynı istek iki kayıt yaratamaz. Sürüm yalnız test veritabanında ilerletilir. Eski kimlik yeni bağlamda reddedilir. İstemci yokken 85 kural okunur. Kota kesintisi yerel duraklatma ile temsil edilir. Gerçek plan kotası tüketilmez. Son iki komut çalışan Studio üzerinden salt okumadır. Bu denetimlerde model çağrısı, video işi, aktarım veya harcama yoktur.
+
+### İlk kurulumda doğrulananlar
+
+- ChatGPT uygulamasının yerleşik çalışma zamanı ve Mac Codex, geçici sunucuda ayrı ayrı dört oturumdan geçti. İlk oturumda iki ayakkabının kadrajda kalması önerildi. Yeni oturumda öneri Pictal’dan okundu. Aynı isteğin tekrarı tek kayıtta kaldı. v3’e geçişten sonra v2 önerisi reddedildi. Duraklatmada okuma korundu ve yazma kapandı. Bu prova gerçek hesap kotasını ölçmez.
+- Yerel kurulumda her iki istemcinin paylaşılan kaydı yalnız okuma aracına izin veriyor. Her çalışma zamanı ayrı yapılandırmayla 8777 portundan güncel sentetik bağlamı okudu. Örnek öneriler geçici veritabanlarında kaldı. Studio’da otomatik onay ya da sağlayıcı işi oluşmadı.
+- Açık kalan adım, oturum açılmış masaüstü arayüzünde yeni bir yerel konuşmada `/mcp` ile araç listesinin ve hesap sınırlarının kontrolüdür. Çalışma zamanı deneyi tek başına bu adımı karşılamaz. Model kullanan deneme, kredi kullanmayacağı doğrulanana kadar bekler.
