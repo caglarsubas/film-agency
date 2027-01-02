@@ -169,3 +169,7 @@ groups.json
 **/assignments.json
 **/provider-jobs.json
 **/Pictal History.app/
+
+# Yerel plan kaydı ve hesap denetimi
+chatgpt-plan/
+**/catalog-check.json
