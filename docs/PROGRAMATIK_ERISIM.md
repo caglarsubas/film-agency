@@ -6,6 +6,12 @@
 
 [Kurulum, veri sınırı, prova ve geçiş planı](DESKTOP_MVP.md). `node clients/mcp.mjs --desktop` yalnız sentetik güncel planı açar. CLI ile aynı görünüm `node clients/pictal.mjs desktop-context` komutundadır. Bağlantı yerel olsa da model yanıtları buluta taşıyabilir. Aşağıdaki genel profil özel arşivi okuyabildiği için masaüstü yapılandırmasında kullanılmaz.
 
+## Studio içinde ChatGPT incelemesi
+
+[Mac işçisi ve veri sınırı](CHATGPT_PLAN.md#studio-içinde-inceleme). `GET /api/v1/desktop/review` başlığında UUID olarak `X-Session-Id` kullanılır. Kapsam yalnız sentetik pilotun güncel sürümüdür. Sorgu parametresi kabul edilmez. `mode=offline` yerel hazırlığı, `unavailable` eksik katalog veya kapalı bağlantıyı gösterir.
+
+Aynı adrese aynı başlıkla `POST` için yeni bir UUIDv4 `request_id`, okunan `context_id`, `revision`, `catalog_checked_at`, `base_version` olarak `proposal_version`, `model` olarak listedeki `slug` ve `focus` olarak `framing`, `continuity` veya `motion` gerekir. `POST /api/v1/desktop/review/cancel` yalnız `request_id` alır. Yanıt kaybolursa önce güncel durumu okuyun. `latest.source` alanı `simulation` veya `subscription` olabilir. `pending` insan kararı bekler. Hazırlık uçları canlı çağrı yapamaz. Modeli çalıştırma yetkisi MCP’ye verilmez.
+
 ## İlk okuma
 
 Depo kökünde Node.js 20 veya üstüyle çalıştırın. Düzeltme komutları ve MCP için `clients` paketindeki bağımlılıklar gerekir. Varsayılan çıktı JSON’dur.

@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import { finish, makeAttempt, policy, timeout } from './chatgpt-plan.mjs'
+import { finish, finishReview, makeAttempt, policy, timeout } from './chatgpt-plan.mjs'
 
 function privatePath(file, directory) {
   const st=lstatSync(file)
@@ -215,12 +215,24 @@ export function exportReport(home) {
   return join(dir,file)
 }
 
-export async function listen(local, fetcher=fetch) {
+export function listen(local, fetcher=fetch) {
+  return startListener(local,fetcher,null)
+}
+
+// Explicit single-use Mac worker only. Keep the earlier catalog and matching limits intact.
+export function listenForReview(local, review, fetcher=fetch) {
+  if (!local.registration || typeof review!=='function') throw Error('registration_required')
+  return startListener(local,fetcher,review)
+}
+
+async function startListener(local, fetcher, review) {
   const entry='/connect/'+randomBytes(24).toString('hex')
   const receipt='/result/'+randomBytes(24).toString('hex')
-  let attempt, origin, started=false, busy=false, result, timer
+  let attempt, origin, started=false, busy=false, result, timer, complete
+  const finished=new Promise(resolve=>{complete=resolve})
   function stop() {
     clearTimeout(timer)
+    complete(result?.state ?? 'expired')
     server.close()
     server.closeAllConnections()
   }
@@ -244,7 +256,11 @@ export async function listen(local, fetcher=fetch) {
       return reply(res,303,'Continue with ChatGPT',attempt.url)
     }
     if (result && req.url===receipt) {
-      showResult(res,result)
+      if (review) {
+        reply(res,200,result.state==='review_pending'
+          ? 'Pictal Studio · Suggestion saved for director review. Refresh the shot in Studio.'
+          : 'Pictal Studio · Review stopped. Check Studio before taking further action.')
+      } else showResult(res,result)
       clearTimeout(timer)
       timer=setTimeout(stop,1500)
       return
@@ -255,12 +271,18 @@ export async function listen(local, fetcher=fetch) {
     }
     busy=true
     clearTimeout(timer)
-    try {
-      const verified=await finish(attempt,origin+req.url,{fetcher,saveRegistration:local.saveRegistration})
-      result=record({...verified,state:'checked'})
-    } catch (e) {
-      result=record({...policy,state:e.message})
+    if (review) {
+      try { result=await finishReview(attempt,origin+req.url,{fetcher,review}) }
+      catch { result={state:'review_blocked'} }
+    } else {
+      try {
+        const verified=await finish(attempt,origin+req.url,{fetcher,saveRegistration:local.saveRegistration})
+        result=record({...verified,state:'checked'})
+      } catch (e) {
+        result=record({...policy,state:e.message})
+      }
     }
+    complete(result.state)
     reply(res,303,'Return to Pictal Studio.',origin+receipt)
     timer=setTimeout(stop,30000)
   })
@@ -269,9 +291,9 @@ export async function listen(local, fetcher=fetch) {
     const port=server.address().port
     origin='http://127.0.0.1:'+port
     attempt=makeAttempt(local.host,port,local.registration)
-    local.saveReport({state:'waiting_for_consent',...policy})
-    timer=setTimeout(()=>{ record({state:'expired',...policy}); stop() },timeout)
-    return {url:origin+entry,stop}
+    if (!review) local.saveReport({state:'waiting_for_consent',...policy})
+    timer=setTimeout(()=>{ if (!review) record({state:'expired',...policy}); stop() },timeout)
+    return {url:origin+entry,stop,finished}
   } catch (e) { stop(); throw e }
 }
 

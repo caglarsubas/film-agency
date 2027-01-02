@@ -1,12 +1,28 @@
 # Pictal içinde ChatGPT planıyla değerlendirme
 
-**MVP kararı** · Öncelik [yerel MCP istemcisinde](PROGRAMATIK_ERISIM.md). Pictal içinden doğrudan model çağrısı kapalı. Hesap sahibinin izniyle Pictal’a açık model listesi ve ChatGPT ayarlarında uygulamaya ait kullanım sınırı ayrı ayrı doğrulandı. Kayıt tek başına üretime ya da kredi kullanımına izin vermez. Hesap denetiminin ayrıntıları yalnız yerel kabul kaydında tutulur.
+**MVP kararı** · Öncelik [yerel MCP istemcisinde](PROGRAMATIK_ERISIM.md). Studio içindeki metin incelemesi çevrimdışı kullanılabilir. Canlı çağrı varsayılan olarak kapalıdır. Hesap sahibinin izniyle Pictal’a açık model listesi ve ChatGPT ayarlarında uygulamaya ait kullanım sınırı ayrı ayrı doğrulandı. Kayıt tek başına üretime ya da kredi kullanımına izin vermez. Hesap denetiminin ayrıntıları yalnız yerel kabul kaydında tutulur.
 
 ## İki bağımsız bağlantı
 
 Masaüstü istemcisi Pictal araçlarını çağırabilir. Yerel bağlantıdaki metin buluttaki modele ulaşabilir. Yalnızca seçili planın gerekli bağlamı paylaşılır. Oturum kapanınca Pictal kayıtları, yerel kontroller ve kuyruk korunur. Model gerektiren adım bekler.
 
 İkinci seçenek kullanıcının kendi Mac’inde çalışan Pictal için OpenAI’ın belgelediği yerel uygulama akışıdır. Bu yol ayrı izinle plan hakkını kullanabilir. Geçmiş konuşmalar ve anılar aktarılmaz. Ücretli veya uzaktan barındırılan sürüm için uygunluk ayrıca değerlendirilir. [Yerel uygulama kapsamı](https://developers.openai.com/siwc/token-sharing-open-source)
+
+## Studio içinde inceleme
+
+1. Mac’te [katalog](#tek-seferlik-model-listesi-denetimi) ve [kullanım ayarları](#kişisel-hesapta-uygulama-sınırını-kaydetme) birbiriyle eşleşmelidir. Yerel Docker kurulumu çalışırken proje dizininde `node clients/chatgpt-review.mjs --sync` komutuyla yalnız model adlarını, kodlarını, katalog zamanını ve %10 sınırını Studio’ya aktarın. Hesap, kullanım oranı ve izin dosyaları Mac’te kalır. Bu komut ağdan katalog yenilemez. Studio’daki değerler son eşitlemeyi gösterir.
+2. [Sentetik pilot](http://127.0.0.1:8777/#work=demo-D01-S04) içinde **ChatGPT review** bölümünü açın. Bir model ve kadraj, devamlılık veya hareket odağı seçin. **Prepare review** bu plan sürümüne bağlı tek bir yerel istek oluşturur. **Cancel review** çalışmaya başlamamış isteği iptal eder.
+3. Çevrimdışı prova için Studio’nun verdiği `node clients/chatgpt-review.mjs --simulate <istek-kimliği>` komutunu proje dizininde çalıştırın. **Refresh** ile sonucu okuyun. Prova örnek bir akış yanıtı kullanır. Ekranda benzetim olarak işaretlenir. Bir modelin kalitesini veya gerçek kullanım hakkını kanıtlamaz.
+4. Sonuç yalnızca beş sınırlı öneriden biri olabilir. Geniş kadrajı sabitleme, ayakkabıların görünmesi, bileti tutan el, vapur yönü veya güvenlik çizgisinin korunması. Öneri yönetmen değerlendirmesi bekler. Çekim talimatını, önceki kararları, panel iznini, bütçeyi veya üretim kuyruğunu değiştirmez.
+
+### İleride tek bir canlı inceleme
+
+Bu sürümde canlı deneme yapılmadı. Haftalık sınırı onaylamak veya bir istek hazırlamak tek başına modele veri göndermez. Canlı kullanım için yönetmen ayrıca o çağrıya izin vermelidir. Mac’te çalışma zamanı anahtarı `PICTAL_CHATGPT_SINGLE_REVIEW=1` yalnız o işlem için verildiğinde `--subscription <istek-kimliği>` yolu açılabilir. Yerel terminalde sürüm, model, odak ve metin gösterilir. İstek kimliğiyle birlikte onay ifadesi elle girilir. Her işlemde yeni tarayıcı oturumu, aynı kayıt, aynı hesap, açık plan izni ve güncel model listesi doğrulanır. Yetki belirteci yalnız bellektedir. Web sayfası ve MCP bu yolu çalıştıramaz.
+
+- Pictal, uygulama sınırı gözlemi 15 dakikadan eskiyse, pay tükenmişse, plan kullanımı kapalıysa veya kredi izinleri açıksa durur. Bu süre Pictal’ın yerel önlemidir. Ayar ekranı tekrar kontrol edilerek yeni gözlem kaydedilir. Model listesi canlı olarak sınanabilir. Kullanım yüzdesi ve uygulama sınırına ait anlık bir API denetimi yoktur.
+- Sunucuya gönderilebilecek yaratıcı veri yalnız sentetik metin, odak, ilgili kural başlıkları ve önceki bulgu kodlarıdır. Dosya, görüntü, kullanıcı metni, geçmiş sohbet, çalışma kimliği ve araç verilmez. Pictal sabit talimatlarla yalnız bir öneri kodu kabul eder. Akışta bildirilen ek işlemler reddedilir.
+- İstek kimliği yalnız bir kez çalışır. Sürüm, öneri sayısı, model kaydı veya izin dönemi değişirse eski sonuç kullanılamaz. Açık sonuç alınamazsa kayıt durdurulur. İşçi çalışırken kapanırsa önce kaydı inceleyin. `running` durumunu yeniden göndermeyin. Yeni katalog eski denemeyi görünümden kaldırır, geçmişi silmez.
+- Bu yol modelin Mac üzerinde çalıştığı anlamına gelmez. İleride izin verilen metin OpenAI’a gider ve dahil olan plan hakkından tüketebilir. Ek ücretli API anahtarı, araç, otomatik tekrar, ücretli yedek model ve video sağlayıcısı yoktur.
 
 ## Tek seferlik model listesi denetimi
 
@@ -46,7 +62,7 @@ Yalnız [ChatGPT kullanım ayarlarında](https://chatgpt.com/settings/usage) kay
   "catalog_checked_at": "2026-01-01T10:00:00.000Z",
   "observed_at": "2026-01-01T10:03:00.000Z",
   "plan_enabled": true,
-  "weekly_limit_pct": 20,
+  "weekly_limit_pct": 10,
   "used_pct": 5,
   "allow_app_credits": false,
   "automatic_reload": false
@@ -61,6 +77,6 @@ Yalnız [ChatGPT kullanım ayarlarında](https://chatgpt.com/settings/usage) kay
 
 Video, ses ve transkripsiyon bu akışta desteklenmiyor. Uygun modele metin, görüntü veya dosya girdisi verilebilir. Dosya yükleme API’si, barındırılan MCP, dosya arama, kod yorumlayıcı, görüntü üretimi ve yerleşik bilgisayar kullanımı kapsam dışıdır. Modelin desteklediği özel işlevler ad alanlarında tanımlanabilir. İlk denemede araçlar ve web araması kapalı tutulur. [Önizleme sınırları](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
 
-Önce sentetik kesitte [yerel ölçümlerden](../backend/review_scan.py) kare numarası ve zamanlama farkı seçilir. Görüntü destekleniyorsa yalnız paylaşımı onaylı sentetik sınır kareleri eklenir. Ham video, özel kareler ve tanımlayıcılar Mac’te kalır. Sonuç yalnız güncel sürüme bağlı bir düzeltme önerisi olabilir. İnsan onayı, 85 kural, bütçe ve sağlayıcı işlemleri bu yoldan değiştirilemez.
+İleride görüntü desteği açılırsa önce sentetik kesitte [yerel ölçümlerden](../backend/review_scan.py) kare numarası ve zamanlama farkı seçilir. Görüntü destekleniyorsa yalnız paylaşımı onaylı sentetik sınır kareleri eklenir. Ham video, özel kareler ve tanımlayıcılar Mac’te kalır. Sonuç yalnız güncel sürüme bağlı bir düzeltme önerisi olabilir. İnsan onayı, 85 kural, bütçe ve sağlayıcı işlemleri bu yoldan değiştirilemez.
 
 Akış ortasında bile hata oluşabilir. Yalnız `response.completed` ardından doğrulanmış içerik öneriye dönüşebilir. İzin reddi, bağlantı kaybı, yarım yanıt, 429 kota sınırı veya 503 kullanım bilgisinin alınamaması halinde değerlendirme durur. Kayıt korunur. Otomatik tekrar, kredi satın alma, ücretli modele geçiş ve video gönderimi yoktur. Video sağlayıcılarının bütçesi ayrıdır. [Hata ve kurtarma](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery)

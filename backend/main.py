@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, collected, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
-from backend import desktop, pilot_board
+from backend import desktop, native_review, pilot_board
 from backend import director, draft_pilot, pilot_preparation, pilot_snapshot, pilot_videos, provider_access, providers, repairs, studio
 from m3 import contract as m
 
@@ -226,6 +226,7 @@ def simulate(project_id: str, work_id: str, session: Session, body: Rehearsal):
 
 
 app.include_router(desktop.router)
+app.include_router(native_review.router)
 app.include_router(collected.router)
 app.include_router(director.router)
 app.include_router(repairs.router)

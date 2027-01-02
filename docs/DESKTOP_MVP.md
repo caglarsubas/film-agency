@@ -2,7 +2,7 @@
 
 **Kabul edilen mimari** · Pictal tek operasyon platformudur. Proje geçmişi, senaryo sürümleri, 85 kural, inceleme bulguları, yönetmen kararları, yetki, bütçe, kuyruk ve arşiv Pictal'da kalır. Mevcut Çekim Öncesi panelinin canlı izin kontrolü, eşdeğer kontroller kanıtlanana kadar korunur. Masaüstü bir konuşma istemcisidir. Sohbet geçmişi kalıcı kayıt olarak kullanılmaz.
 
-Yönetmen kararının gerekli olduğu noktada öneri bekler. Bağlantı kesildiğinde mevcut yerel incelemeler ve kayıtlar kullanılabilir. Konuşma gerektiren adım uygun istemci gelene kadar durur. Böylece sürekli açık bir model gereksinimi kalkar. Mevcut yerel ölçümler, denetim ajanları, işlem öncesi izin ve ücret mutabakatı değişmez. [İsteğe bağlı yerel plan kullanımı](CHATGPT_PLAN.md) ayrı bir araştırma koludur ve kapalıdır.
+Yönetmen kararının gerekli olduğu noktada öneri bekler. Bağlantı kesildiğinde mevcut yerel incelemeler ve kayıtlar kullanılabilir. Konuşma gerektiren adım uygun istemci gelene kadar durur. Böylece sürekli açık bir model gereksinimi kalkar. Mevcut yerel ölçümler, denetim ajanları, işlem öncesi izin ve ücret mutabakatı değişmez. [Studio içinde inceleme](CHATGPT_PLAN.md#studio-içinde-inceleme) ayrı bir Mac işçisiyle çalışır. Yerel prova açıktır. Canlı çıkarım kapalıdır.
 
 ## İlk bağlantı
 
@@ -40,15 +40,15 @@ Aynı kimlik ve içerik aynı makbuzu döndürür. Değişen istek, aynı düzel
 
 | Aşama | Çıkış kanıtı | Durum |
 | --- | --- | --- |
-| M0 · Kalıcı kayıt | 011 ek tablosu, yedekten ayrı kurulum, önceki kayıtların karşılaştırılması | Yedek ayrı kopyada doğrulandı. 011 yerel Studio’da. Önceki 18 tablonun içeriği eşleşti |
+| M0 · Kalıcı kayıt | 011 ve 012 ek tabloları, yedekten ayrı kurulum, önceki kayıtların karşılaştırılması | Yedek ayrı kopyada doğrulandı. 012 yerel Studio’da. Önceki 19 tablonun içeriği eşleşti |
 | M1 · Çekim Öncesi | Eski panel ve Studio'da aynı plan, sürüm, kural kapsamı ve izin dönemi. Eksik, farklı veya geri alınmış izinle durma | Pilot eşlemesi korunuyor. Eski panel açık |
-| M2 · İstemci geçişi | İki istemcide yeni oturum, tekrar, eski sürüm ve kota kesintisi provası. Hesap ve arayüz kabulü ayrıca kaydedilir | İki yerel çalışma zamanı geçti. Yalnız sentetik kapsam. Oturum açılmış arayüzde kabul bekliyor |
+| M2 · İstemci geçişi | İki istemcide yeni oturum, tekrar, eski sürüm ve kota kesintisi provası. Hesap ve arayüz kabulü ayrıca kaydedilir | İki yerel çalışma zamanı ve Studio’daki sentetik inceleme provası geçti. Oturum açılmış arayüzde kabul bekliyor |
 | M3 · Üretim | Mevcut denetimler ve arşiv, tekil yönetmen kararı ve her işte güncel izin. Video ücretleri ayrı bütçede | Canlı gönderim kapalı |
 | M4 · Geçiş kararı | Tüm kayıtlar ve istemciler taşınmış, sayılar ve içerik özetleri uzlaşmış, kayıtlar ve karar geçmişi geri yüklenebilir, eski rotaya dönüş denenmiş, yönetmen onayı alınmış | Bekliyor |
 
 Kapsamı genişletmeden önce her çalışma için açık paylaşım kapsamı, izinli alanlar ve kimlik eşlemesi gerekir. Paneli devreden çıkarmak ayrı bir karardır. İzin yenileme ve iptali, işlem başına tek kullanımlık denetim, harcama sınırları, denetim geçmişi ve tüm 85 kural için eşdeğerlik ölçülür. Kaynak ile Pictal arasında çözülemeyen fark varken geçiş durur. Çift gönderim yapılmaz.
 
-Geri dönüşte masaüstü yazmayı kapatın, istemci kaydını devre dışı bırakın ve eski paneli yetki kaynağı olarak koruyun. 011 ek bir tablodur. Geçiş kayıtları özetle korunur. Eski uygulama yalnız eşleşen şemaya sahip, ayrı geri yüklenmiş ve doğrulanmış veri kopyasıyla çalıştırılır. Canlı veritabanının üzerine yazılmaz. Yeni öneriler ve aradaki tüm değişiklikler korunup karşılaştırılır.
+Geri dönüşte masaüstü yazmayı kapatın, istemci kaydını devre dışı bırakın ve eski paneli yetki kaynağı olarak koruyun. 011 ve 012 yalnız yeni tablolar ve dizinler ekler. Geçiş kayıtları özetle korunur. Eski uygulama yalnız eşleşen şemaya sahip, ayrı geri yüklenmiş ve doğrulanmış veri kopyasıyla çalıştırılır. Canlı veritabanının üzerine yazılmaz. Yeni öneriler ve aradaki tüm değişiklikler korunup karşılaştırılır.
 
 ## Çevrimdışı kabul
 

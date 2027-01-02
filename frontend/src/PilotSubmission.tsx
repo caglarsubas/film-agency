@@ -6,6 +6,7 @@ import { Loading } from './shared'
 import harbour from './art/harbour.svg'
 import englishRules from './rules.en.json'
 import { PilotPreview } from './Review'
+import { ChatGPTReview, type Correction } from './ChatGPTReview'
 
 interface Decision {id: string; title: string; answer: string; ref: string}
 interface Submission {
@@ -66,8 +67,8 @@ function PilotWorker() {
   </section>
 }
 
-type Correction = 'lock_wide' | 'show_shoes' | 'right_hand' | 'ferry_direction' | 'hold_line'
 interface DesktopContext {
+  context_id: string
   synthetic: boolean
   project: string
   work: string
@@ -98,7 +99,7 @@ function DesktopProposals() {
     data.proposals.every((p, i) => p?.status === 'pending' && p.version === data.proposal_version - i &&
       typeof p.correction === 'string' && Object.hasOwn(labels, p.correction)) &&
     new Set(data.proposals.map(p => p.correction)).size === data.proposal_version
-  return <section data-desktop-proposals aria-labelledby="desktop-title" className="border-b border-silver py-5">
+  return <><section data-desktop-proposals aria-labelledby="desktop-title" className="border-b border-silver py-5">
     <div className="row flex-wrap justify-between gap-2">
       <h2 id="desktop-title">{t('Desktop proposals', 'Masaüstü önerileri')}</h2>
       <button className="secondary text-sm" type="button" onClick={reload} disabled={loading}
@@ -127,6 +128,8 @@ function DesktopProposals() {
         : t('Studio could not verify the current proposals.', 'Stüdyo güncel önerileri doğrulayamadı.')}</p>}
     </div>
   </section>
+    {current && <ChatGPTReview key={data.context_id} context={data} labels={labels} refreshContext={reload}/>}
+  </>
 }
 
 export default function PilotSubmission() {

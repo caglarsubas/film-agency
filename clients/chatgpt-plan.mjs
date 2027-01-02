@@ -1,4 +1,4 @@
-// One-shot Pictal catalog check. No API key, refresh, model turn, or billing endpoint.
+// Single-use Pictal grant. The catalog path never starts a model turn.
 import { createHash, randomBytes } from 'node:crypto'
 import { createLocalJWKSet, jwtVerify } from 'jose'
 
@@ -53,7 +53,7 @@ async function readJSON(fetcher, stage, url, options={}) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-async function authorize(a, callbackURL, fetcher, saveRegistration) {
+async function authorize(a, callbackURL, fetcher, saveRegistration, review) {
   requireCheck(pending.delete(a) && Date.now()<a.expires, 'attempt_expired')
   const cb=new URL(callbackURL)
   const q=cb.searchParams
@@ -93,6 +93,12 @@ async function authorize(a, callbackURL, fetcher, saveRegistration) {
     return {slug,display_name}
   })
   requireCheck(new Set(models.map(m=>m.slug)).size===models.length,'invalid_catalog')
+  if (review) {
+    // The browser and Studio never receive the bearer or the provider payload.
+    const outcome = await review({accessToken:token.access_token,models})
+    requireCheck(outcome?.status==='pending', 'review_blocked')
+    return {state:'review_pending'}
+  }
   return {...policy,plan_permission:'verified',catalog:models.length?'listed':'empty',models}
 }
 
@@ -102,5 +108,17 @@ export async function finish(a, callbackURL, {fetcher=fetch,saveRegistration}) {
   } catch (err) {
     // Network exceptions and OAuth payloads may carry private details.
     throw new Error(err instanceof Stop ? err.message : 'check_failed')
+  }
+}
+
+// Separate from the read-only catalog entry point. No first-time registration here.
+export async function finishReview(a, callbackURL, {fetcher=fetch,review}) {
+  try {
+    requireCheck(a.registration && typeof review==='function','registration_required')
+    return await authorize(a,callbackURL,fetcher,()=>{},review)
+  } catch (err) {
+    // Only fixed, non-sensitive outcomes may reach the terminal. No upstream payloads.
+    const safe=['quota_exceeded','usage_unavailable','recheck_usage','check_app_limits']
+    return {state:safe.includes(err?.message) ? err.message : 'review_blocked'}
   }
 }
