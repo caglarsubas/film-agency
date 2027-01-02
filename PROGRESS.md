@@ -1,10 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-03T00:10:59+08:00
+Son güncelleme • 2027-01-03T00:13:55+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M2 • Masaüstü istemcileri ve öneriler
+
+- [İlk abonelik incelemesi](docs/CHATGPT_PLAN.md#inceleme-sonucunu-doğrulama) • Sentetik v3 planında tek bir devamlılık isteği gönderildi. Yetki, kimlik, katalog ve inceleme HTTP 200 döndürdü. İşçi geçerli öneri kaydetmedi. Studio, API ve yerel veritabanında aynı istek için `subscription`, `blocked`, boş öneri doğrulandı. 19 eski tablo değişmedi. Tekrar, kredi harcaması veya video üretimi yok. İki dilde kaynak ayrımı ve onay uyarısı eklendi. 34 istemci, iki tarayıcı sınaması ve çalışan arayüzün yeniden yükleme denetimi geçti.
 
 - İlk abonelik incelemesinden önce Mac işçisi ağ katmanında da tek istekle sınırlandı. Yanıt kaybında yeniden bağlanmıyor. Terminal yalnız sabit aşama ve HTTP durumlarını bildiriyor. Akışta tekrar ipucu ve olay kimliği ile kesik yanıt denetimleri dahil 34 çevrimdışı sınama geçti.
 
@@ -599,7 +601,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Masaüstü** · Tek sentetik inceleme için izin verildi. Sonuç ve Studio kaydı doğrulanacak. Video, ücretli API ve otomatik tekrar kapalı.
+**Masaüstü** · Tek kullanımlık canlı inceleme izni tüketildi. Doğrulanmış öneri yok. Ham yanıt tutulmadığından kesin durma nedeni belirlenemedi. Yeni canlı inceleme için yeniden yönetmen izni gerekir. Video gönderimi ve ücretli API kapalı.
 
 **Üretim döngüsü** · Üç işçi bağlantısı salt okunur doğrulandı. Brioi günlükleri operatör oturumunda erişilebilir. Gerçek ücret satırı yok. Görev kimliği ile kesin ücretin birlikte okunabildiği henüz kanıtlanmadı. Eksik kanıt ayrılan bütçeyi açık bırakır. Kısa Unlimited yanıtında ücret alanları yoksa ek makbuz gerekir. Her işlem öncesinde yeniden fiyat, kapasite, kota, yönetmen kararı ve tek kullanımlık işlem doğrulaması gerekli. Üretim ve harcama kapalı.
 

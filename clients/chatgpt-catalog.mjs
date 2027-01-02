@@ -192,11 +192,11 @@ function receiptHTML(r) {
     a:focus-visible{outline:2px solid white;outline-offset:4px}</style>
     <header>Pictal Studio &nbsp; / &nbsp; ChatGPT</header><main><h1>${heading}</h1>
     ${r.historical?'<p class="stamp">Private snapshot · Catalog retrieved '+date(r.checked_at)+'</p>':''}
-    <p>Native inference is off. No generation or purchases.</p>
+    <p>Native inference is off during this catalog check. This page shows account settings only.</p>
     <aside>${controls(r.app_limits)}
     <a href="https://chatgpt.com/settings/usage" rel="noreferrer">Open ChatGPT usage settings →</a></aside>
-    ${detail}<p class="stamp">Catalog visibility only. Model execution has not been tested.</p>
-    <a href="http://127.0.0.1:8777/" rel="noreferrer">Return to Studio</a></main></html>`
+    ${detail}<p class="stamp">For the latest review outcome, open ChatGPT review in the synthetic pilot.</p>
+    <a href="http://127.0.0.1:8777/#work=demo-D01-S04" rel="noreferrer">Return to Studio</a></main></html>`
 }
 
 function showResult(res,r) {

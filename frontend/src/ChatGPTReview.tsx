@@ -46,8 +46,11 @@ function matches(r: Review, {context, labels}: Props) {
   return typeof last?.request_id === 'string' && uuid.test(last.request_id) &&
     slug(last.model) && focuses.includes(last.focus) &&
     ['prepared','running','pending','blocked','cancelled'].includes(last.status) &&
+    (last.status === 'prepared' || last.status === 'cancelled'
+      ? last.source === null
+      : last.source === 'simulation' || last.source === 'subscription') &&
     (last.status === 'pending'
-      ? !!last.correction && Object.hasOwn(labels,last.correction) && ['simulation','subscription'].includes(last.source ?? '')
+      ? !!last.correction && Object.hasOwn(labels,last.correction)
       : last.correction === null)
 }
 
@@ -95,7 +98,9 @@ export function ChatGPTReview(props: Props) {
     prepared: t('Ready for offline simulation', 'Çevrimdışı denemeye hazır'),
     running: t('Review in progress', 'İnceleme sürüyor'),
     cancelled: t('Review cancelled', 'İnceleme iptal edildi'),
-    blocked: t('Review blocked', 'İnceleme durduruldu'),
+    blocked: last?.source === 'subscription'
+      ? t('ChatGPT subscription review blocked', 'ChatGPT aboneliğiyle inceleme durduruldu')
+      : t('Offline simulation blocked', 'Çevrimdışı deneme durduruldu'),
     pending: last?.source === 'simulation'
       ? t('Simulated suggestion · No model call', 'Örnek öneri · Model çağrısı yapılmadı')
       : t('ChatGPT suggestion · Awaiting director review', 'ChatGPT önerisi · Yönetmen incelemesini bekliyor'),
@@ -165,6 +170,13 @@ export function ChatGPTReview(props: Props) {
             <p className="note mt-1 break-all text-sm">{view.models.find(m => m.slug === last.model)?.display_name ?? last.model}
               {' · '}{topics[last.focus]}</p>
             {last.correction && <p className="mt-1">{props.labels[last.correction]}</p>}
+            {last.status === 'blocked' && <p className="mt-2 text-sm">
+              {last.source === 'subscription' ? t(
+                'No suggestion was accepted. Studio won’t retry automatically. A new live review needs separate director approval.',
+                'Öneri kabul edilmedi. Stüdyo otomatik olarak yeniden denemeyecek. Yeni bir canlı inceleme için yönetmenin ayrıca onay vermesi gerekir.')
+                : t('No model was called. Studio won’t retry automatically.',
+                  'Model çağrısı yapılmadı. Stüdyo otomatik olarak yeniden denemeyecek.')}
+            </p>}
             {available && last.status === 'prepared' && <>
               <p className="note mt-2 text-sm">{t(
                 'Use a fixed example for this focus. No model call or credits.',
