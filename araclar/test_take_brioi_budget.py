@@ -107,7 +107,8 @@ class BudgetTests(TestCase):
         self.assertNotIn(self.key.return_value, str(r.wire))
         for change in (dict(account="other"), dict(provider="loopling"), dict(parent=uid()),
                        dict(scope=replace(r.scope, plan="other")), dict(scope=replace(r.scope, take="T03")),
-                       dict(scope=replace(r.scope, attempt=3)), dict(budget_key_sha=None),
+                       dict(scope=replace(r.scope, attempt=3)), dict(scope=replace(r.scope, attempt=3, revision="v3")),
+                       dict(budget_key_sha=None),
                        dict(prompt=r.prompt + " Change."), dict(remote_work="other")):
             with self.subTest(fields=list(change)), self.assertRaises(ValueError):
                 replace(r, **change).wire

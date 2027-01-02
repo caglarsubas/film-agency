@@ -240,6 +240,14 @@ Onaylanan imzasız taslak panele bir kez gönderildi. Tekrar göndermeyin. Studi
 
 Doğrulanan `.v3.mapping.json` ve HTML raporu Mac'te kullanıcıya özel tutulur. Özgün yaratıcı karar ve bütçe kaydının bağlı olduğu v2 kopyası korunur. v3 panel kaydının kabulü, 70 önerinin insan tarafından onaylandığı anlamına gelmez. Bu okuyucu gönderim, işlem öncesi izin, üretim veya ödeme çağrısı yapamaz. İşçiyi açmadan önce aynı sürüm için insan kararı, etkin çekim izni, güncel sağlayıcı kanıtları ve ayrı bir nihai yönetmen kararı gerekir.
 
+#### v3 yönetmen kontrol listesi
+
+`pilot_review` HTML raporuyla aynı özete bağlı bir `<özet>.review.json` dosyası oluşturur. Bu özel dosyada onaylanan metnin kendisi, anahtar, hesap kimliği, ham teklif ve çalıştırılabilir istek yoktur. Her satırdaki çekim numarası, sağlayıcı, model, bağlantı türü, ayar özeti ve tavan özgün öneriye göre doğrulanır. Her çekim ayrı yönetmen kararı gerektirir.
+
+- `provider_check` yalnız rapor zamanındaki kanıtı gösterir. Fiyatsız görünümde üçü de kapalıdır. Ücretli rotalarda anahtara ait güncel kota zorunludur. Loopling için aynı anahtarın tek klip teklifini, Brioi için yalnız Budget grubunu kontrol edin.
+- `panel_checked_at` son inceleme okumasıdır. `expires_at` en eski sağlayıcı veya panel gözleminin süresini ve varsa daha erken teklif sonunu hesaba katar. Fiyat değiştiğinde veya süre dolduğunda dosyayı yenileyin.
+- `budget_revision_matches` mevcut [Brioi işçisinin](../backend/submission_queue.py) sürüm kontrolünü gösterir. v2 provası v3 isteğini reddeder. v3 için insan incelemesi ve güncel çekim izni alındıktan sonra işçi ile panel eşlemesini ayrıca doğrulayın. Eski kaydı yeniden etiketlemeyin.
+
 #### Canlı kota doğrulaması
 
 `sh araclar/install_loopling_price.sh --quota` Mac'te ayrı **Pictal Quota** aracını kurar. Önce çevrimdışı örnekleri sınar. Mevcut Pictal Quote uygulamasını değiştirmez. Anahtar Zinciri, ilk okumada her sağlayıcı için yerel onay isteyebilir. Anahtarı kopyalamayın. Yalnız Mac üzerinde, güncel erişim raporundan, iki konsolun limit kontrolünden, Brioi rota denetiminden ve yerel bütçe kararından sonra çalıştırın.

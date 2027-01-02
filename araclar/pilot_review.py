@@ -1,5 +1,6 @@
 """Read back the submitted pilot amendment without ever calling submit, preflight or a provider."""
 from datetime import datetime, timezone
+from decimal import Decimal
 import json
 import os
 import sys
@@ -60,6 +61,51 @@ def _verified(observation):
     return display, dict(display, revision="v3", submitted_at=sent, decisions=decisions), mapping
 
 
+def _checklist(packet):
+    """Hand the director a non-executable index of this revision and its exact take settings."""
+    pilot = draft_pilot.build_pilot()
+    mapping, proposal = packet["panel_v3"], packet["review_proposal"]
+    amendment = packet["budget_amendment"]
+    require(amendment["proposal_sha256"] == pilot_approval._digest(proposal)
+            and amendment["pilot_id"] == pilot["pilot_id"] and packet["review"]["prompt"] == pilot["prompt"]
+            and proposal["retry"] is False and proposal["fallback"] is False, "Different approved proposal")
+    priced = packet.get("purpose") != "review_only"
+    route = packet.get("loopling_route", {})
+    checks = packet.get("quota_checks", {})
+    verified = {
+        "higgsfield": priced and packet["preparation"]["items"][0].get("quote") == "zero_credit_quote",
+        "brioi": priced and bool(packet.get("brioi_terms")) and "brioi" in checks,
+        "loopling": priced and route.get("within_cap") is True and route.get("rate_match") is True
+                    and "loopling" in checks,
+    }
+    takes = []
+    for variant, request, item in zip(pilot["variants"], proposal["requests"], packet["preparation"]["items"],
+                                      strict=True):
+        name = variant["provider"]
+        require(name == request["provider"] == item["provider"]
+                and request["settings_sha256"] == variant["payload_sha256"]
+                and request["take"] == f"T{variant['take']:02d}" and request["count"] == 1,
+                "Different take settings")
+        evidence = verified[name]
+        if name != "higgsfield":
+            evidence = (evidence and packet["director"]["console_match"] is True
+                        and item["limit"] != "insufficient"
+                        and Decimal(item["required_headroom_usd"]) <= Decimal(request["cap_usd"]))
+        takes.append(dict(request, model=variant["model_id"], provider_check=evidence,
+                          requires_director=True, allowed=False))
+    require(len(takes) == 3 and sum(Decimal(t["cap_usd"]) for t in takes)
+            == Decimal(amendment["combined_cap_usd"]), "Different combined cap")
+    # PILOT is also the binding checked by Request.wire for T02. Do not rewrite it from a panel receipt.
+    binding_matches = (PILOT.attempt, PILOT.revision) == (mapping["attempt"], mapping["revision"])
+    return dict(version=1, purpose="director_review_only", work=mapping["work"], plan=mapping["plan"],
+                revision=mapping["revision"], attempt=mapping["attempt"], draft_sha256=mapping["draft_sha256"],
+                receipt_sha256=mapping["receipt_sha256"], panel_stage=mapping["stage"],
+                panel_checked_at=packet["panel_checked_at"], expires_at=packet["expires_at"],
+                takes=takes, combined_cap_usd=amendment["combined_cap_usd"], retry=False, fallback=False,
+                budget_worker_revision=PILOT.revision, budget_revision_matches=binding_matches,
+                release="no_release", allowed=False, requires_director=True, submissions=0, max_live_spend_usd="0")
+
+
 def build(observation, *, review_only=False):
     original, review, mapping = _verified(observation)
     packet = (pilot_decision._review_only(observation, original) if review_only
@@ -69,14 +115,21 @@ def build(observation, *, review_only=False):
             and datetime.fromisoformat(packet["budget_amendment"]["recorded_at"]) <=
             datetime.fromisoformat(mapping["sent"]), "No scope match")
     # Keep the two original decisions bound to v2. Only this verified panel record is submitted.
-    packet.update(review=review, panel_v3=mapping, version=3, panel_submitted=True)
+    packet.update(review=review, panel_v3=mapping, version=3, panel_submitted=True,
+                  panel_checked_at=observation["checked_at"])
+    packet["checklist"] = _checklist(packet)
     return dict(packet, brief_sha256=pilot_approval._digest(packet))
 
 
 def publish(packet):
+    digest = packet["brief_sha256"]
+    require(digest == pilot_approval._digest({k: v for k, v in packet.items() if k != "brief_sha256"})
+            and pilot_record._same(packet["checklist"], _checklist(packet)), "Changed director packet")
     mapping = packet["panel_v3"]
     path = pilot_approval._folder() / (mapping["draft_sha256"] + ".v3.mapping.json")
     pilot_revision._publish(path, draft_pilot.request_bytes(mapping))
+    pilot_revision._publish(path.with_name(digest + ".review.json"),
+                            draft_pilot.request_bytes(dict(packet["checklist"], brief_sha256=digest)))
     pilot_decision.publish(packet)
 
 

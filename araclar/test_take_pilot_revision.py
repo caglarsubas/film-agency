@@ -7,7 +7,8 @@ import json
 import subprocess
 from unittest import TestCase
 
-from araclar import pilot_approval, pilot_decision, pilot_review, pilot_revision, test_take_pilot_decision as fixtures
+from araclar import pilot_approval, pilot_decision, pilot_quota, pilot_review, pilot_revision
+from araclar import test_take_pilot_decision as fixtures
 from backend import db, draft_pilot, pilot_snapshot
 
 
@@ -214,3 +215,42 @@ process.stdout.write(JSON.stringify(d))
         self.receipt.write_text(json.dumps(data["inbox"]["works"][0]))
         with self.assertRaisesRegex(ValueError, "No scope match"):
             pilot_review.build(data, review_only=True)
+
+    def test_checklist_distinguishes_key_evidence_from_worker_and_director(self):
+        data = self.submitted()
+        f = self.fixture
+        f.refresh(price="0.57")
+        f.observe_limits()
+        f.budget()
+        for provider in ("brioi", "loopling"):
+            pilot_quota.collect(provider, reader=f._native_read)
+        for review_only in (False, True):
+            packet = pilot_review.build(data, review_only=review_only)
+            pilot_review.publish(packet)
+            path = self.draft.with_name(packet["brief_sha256"] + ".review.json")
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            sidecar = pilot_snapshot._read(path)
+            self.assertEqual(sidecar.pop("brief_sha256"), packet["brief_sha256"])
+            self.assertEqual(sidecar, packet["checklist"])
+            self.assertEqual([r["provider_check"] for r in sidecar["takes"]], [not review_only] * 3)
+            self.assertEqual([r["transport"] for r in sidecar["takes"]], ["mcp", "rest", "mcp"])
+            self.assertEqual([r["cap_usd"] for r in sidecar["takes"]], ["0", "0.13", "0.57"])
+            self.assertTrue(all(r["requires_director"] and not r["allowed"] for r in sidecar["takes"]))
+            self.assertFalse(sidecar["budget_revision_matches"] or sidecar["allowed"])
+            self.assertEqual((sidecar["budget_worker_revision"], sidecar["revision"]), ("v2", "v3"))
+            for secret in ("quote_ref", "prompt", "balance", "account", "challenge", "api_key"):
+                self.assertNotIn(secret, path.read_text())
+            self.assertIn("It will reject this revision", path.with_suffix("").with_suffix(".html").read_text())
+        pilot_quota._file("loopling").write_text("{}")
+        row = pilot_review.build(data)["checklist"]
+        self.assertEqual([t["provider_check"] for t in row["takes"]], [True, True, False])
+
+    def test_mutated_sheet_cannot_publish_another_plan_or_decision(self):
+        packet = pilot_review.build(self.submitted(), review_only=True)
+        packet["checklist"]["allowed"] = True
+        with self.assertRaises(ValueError):
+            pilot_review.publish(packet)
+        packet["review_proposal"]["requests"][2]["transport"] = "rest"
+        with self.assertRaises(ValueError):
+            pilot_review._checklist(packet)
+        self.assertFalse(list(self.draft.parent.glob("*.review.json")))

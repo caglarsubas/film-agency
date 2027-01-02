@@ -255,6 +255,24 @@ Stop if any price, routing, quota or entitlement check fails.</li></ul>
 <p class="accent">16.2 · {action}</p></section>"""
 
 
+def _review_status(packet):
+    row = packet.get("checklist")
+    if not row:
+        return ""
+    pending = [t["take"] for t in row["takes"] if not t["provider_check"]]
+    evidence = ("Provider checks still needed for " + ", ".join(pending) + "." if pending else
+                "All three provider checks matched at the time of this snapshot.")
+    worker = ("Verify the worker binding before production." if row["budget_revision_matches"] else
+              f"The Brioi worker still requires {_text(row['budget_worker_revision'])}. "
+              "It will reject this revision. Verify a new binding after panel release.")
+    return f"""<section><small>Decision checklist · v3</small>
+<h2>Before final approval</h2>
+<ul><li>Complete the human review and verify a release for v3. Panel checked at {_text(row['panel_checked_at'])}.</li>
+<li>{worker}</li>
+<li>{evidence} Recheck the limits, rates and available capacity at submission.</li>
+<li>Obtain a separate director decision for T01, T02 and T03. No take is authorized.</li></ul></section>"""
+
+
 def render(packet: dict) -> str:
     """Render a fixed snapshot without reading a clock, fetching resources or recording decisions."""
     prep, review = packet["preparation"], packet["review"]
@@ -300,7 +318,7 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <p class="muted">Log frame numbers and timestamps for breaks in contact, identity, motion or continuity.</p></div></div>
 <a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
 {providers}
-{_amendment(packet)}
+{_amendment(packet)}{_review_status(packet)}
 <section><small>03 · Creative record</small><details>
 <summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
 <p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>
