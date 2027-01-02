@@ -6,6 +6,7 @@ A transport error never means that a job was not created.
 """
 from collections.abc import Callable
 from contextlib import closing
+from hashlib import sha256
 from http.client import HTTPSConnection
 import os
 from pathlib import Path
@@ -120,9 +121,11 @@ class Transports:
         self._https = https
 
     def submit(self, provider: str, account: str, payload: bytes, replay_key: str, *,
-               before_send: Callable[[], None]) -> dict:
+               before_send: Callable[[], None], budget_key_sha=None) -> dict:
         """Recheck the one-use grant after setup. Only a normal None return permits dispatch."""
         _check(provider, account)
+        if budget_key_sha is not None and provider != "brioi":
+            raise ValueError("Wrong Budget route")
         if not callable(before_send):
             raise ValueError("missing_send_check")
         body = _body(provider, payload)
@@ -131,22 +134,27 @@ class Transports:
         if provider == "loopling" and (type(replay_key) is not str or not _ID.fullmatch(replay_key)):
             raise ValueError("invalid_replay_key")
         return self._rest(provider, account, "POST", _ROUTES[provider][1], payload, replay_key,
-                          before_send=before_send)
+                          before_send=before_send, budget_key_sha=budget_key_sha)
 
-    def poll(self, provider: str, account: str, job: str) -> dict:
+    def poll(self, provider: str, account: str, job: str, *, budget_key_sha=None) -> dict:
         _check(provider, account)
         path = _job_path(provider, job)
         if provider == "higgsfield":
             return self._mcp(account, "jobs_wait", dict(jobs=[dict(index=0, job_id=job)], timeout_seconds=0))
-        return self._rest(provider, account, "GET", path)
+        return self._rest(provider, account, "GET", path, budget_key_sha=budget_key_sha)
 
-    def _bearer(self, provider, account):
+    def _bearer(self, provider, account, budget_key_sha=None):
         key = self._rest_key(provider, account)
         if type(key) is not str or not re.fullmatch(r"[!-~]{1,4096}", key):
             raise ValueError
+        if account == "brioi-budget-pilot" or budget_key_sha is not None:
+            if (provider != "brioi" or account != "brioi-budget-pilot" or type(budget_key_sha) is not str
+                    or sha256(key.encode()).hexdigest() != budget_key_sha):
+                raise ValueError("Changed Budget key")
         return "Bearer " + key
 
-    def download(self, provider: str, account: str, job: str, url: str, path: Path, *, loopling_mcp=False) -> None:
+    def download(self, provider: str, account: str, job: str, url: str, path: Path, *,
+                 loopling_mcp=False, budget_key_sha=None) -> None:
         """Write only to the worker's empty private staging file. Worker verifies before publishing."""
         _check(provider, account)
         try:
@@ -160,7 +168,7 @@ class Transports:
                     raise ValueError
                 headers = {"Accept-Encoding": "identity", "Cache-Control": "no-store"}
                 if provider == "brioi":
-                    headers["Authorization"] = self._bearer(provider, account)
+                    headers["Authorization"] = self._bearer(provider, account, budget_key_sha)
                 with closing(self._https(host, timeout=45)) as conn:
                     conn.set_debuglevel(0)
                     conn.request("GET", target, headers=headers)
@@ -185,10 +193,11 @@ class Transports:
             pass
         raise ValueError("transport_uncertain")
 
-    def _rest(self, provider, account, method, path, payload=None, replay_key=None, *, before_send=None):
+    def _rest(self, provider, account, method, path, payload=None, replay_key=None, *, before_send=None,
+              budget_key_sha=None):
         try:
             headers = {"Accept": "application/json", "Accept-Encoding": "identity",
-                       "Authorization": self._bearer(provider, account), "Cache-Control": "no-store"}
+                       "Authorization": self._bearer(provider, account, budget_key_sha), "Cache-Control": "no-store"}
             if method == "POST":
                 headers["Content-Type"] = "application/json"
                 if provider == "loopling":

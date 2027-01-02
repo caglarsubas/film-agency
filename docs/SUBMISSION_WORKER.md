@@ -21,6 +21,16 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 2. İki ücretli sağlayıcıda ayrı ayrı, aynı yapım, iş ve plan için gerçekleşen harcamalar ile sonuçlanmamış tutarlar toplanır. Hesap, çekim, deneme veya taşıma değişimi toplamı sıfırlamaz. PostgreSQL kilidi altında hem ilk kayıtta hem bağlantı kurulduktan sonra özel yönetmen belgesindeki tavan denetlenir. Eksik tavan, aşım ve yinelenen teklif reddedilir. Belge yalnızca sınırı düşürebilir. Çekime yetki vermez.
 3. [MCP taşıması](../araclar/loopling_wire.py) tek HTTPS isteği kullanır. Yanıt belirsizse yeni çekim açılmaz. REST'e otomatik geçiş yoktur. [İş sonucu](../araclar/loopling_result.py) bilinen kimlikle eşleşmelidir. Kesinleşen ücret kaydedilir. İndirme kesilirse aynı işin görüntüsü aranır. Doğrulanmış yerel dosya olmadan inceleme başlamaz. Düzeltme önerisi ikinci bir MCP çekimine çevrilmez.
 
+## Brioi için kota önerisi
+
+Varsayılan Brioi rotası hâlâ bağlayıcı teklif ister. Ayrı bir fiyat politikasını çevrimdışı sınamak için [kota denetimi](../araclar/brioi_budget.py) geliştirildi. Bu seçenek canlı kullanıma açılmadı. Tarife, konsol gözlemi, inceleme raporu ve yaratıcı onay tek başına kullanılamaz.
+
+- Yalnız özgün metin, pilot eşlemesi, v2 kapsamı, T02 ve özel `brioi-budget-pilot` takma adı kabul edilir. Güvenilen Mac bileşeni anahtarı bellekte doğrulamalıdır. Anahtarın SHA-256 değeri istek kimliğinin hesabına girer. Kuyruğa ayrıca yazılmaz. Gönderim, sorgulama ve medya indirme aynı anahtarı gerektirir.
+- `budget_check(request, challenge)` her okumada aynı anahtar ve istek için yeni bir `Observation` döndürmelidir. Tek grup HappyWan Budget, yönlendirme özel, kalan kota tam ve aşım yürütme öncesi engellenmiş olmalıdır. Saniye fiyatı ile grup katsayısının çarpımı bağımsız klip tahminini doğrulamalıdır. İkinci okuma bağlantı kurulduğunda yapılır. Tarife, kota, anahtar veya süre değişirse gönderim durur.
+- `BudgetHold` tahmini ayrıca tutar. Kuyrukta tavanın tamamı ayrılır. Sağlayıcıya para aktarılmaz. Yönetmen, değişken fiyat riskini ve bu işin tahmini ile tavanını ayrıca kabul etmelidir. Sıradan bir `Grant` veya kayıtlı fiyat özeti `BudgetGrant` yerine geçmez. Normal teklif yolunda da bu özel karar kabul edilmez. Panel kararı ve işlem ön kontrolü aynen korunur.
+- Tahmin ile tavan arasındaki doğrulanmış tutar kayda geçebilir. Tavan aşılırsa işlem mutabakat bekler. Kayıp yanıt, iade ve sıfır tutarlı başarısızlık yeni bir denemeye izin vermez. Düzeltme yalnız öneridir. Desteklenen bir iş için çelişkili grup veya geçiş bilgisi gelirse inceleme durur.
+- [Birleşik prova](../araclar/test_take_brioi_budget.py) ağ bağlantılarını engeller. Aynı geçici PostgreSQL üzerinde T01 için Unlimited, T02 için kota ve T03 için özel MCP teklifi kullanır. Üç ayrı yerel test görüntüsünün kaynak özeti, maliyet kaydı ve inceleme sonucu karşılaştırılır. Gerçek sağlayıcı koşullarını, fiyatlarını veya görüntü kalitesini doğrulamaz.
+
 ## Bir isteğin yaşam döngüsü
 
 1. [Kuyruk](../backend/submission_queue.py) içindeki `prepare` mevcut kapsamdan işi bulur veya açar. Aynı isteği kurtarmak için çağıran süreç özgün kapsamı, istemi, istek UUID'sini ve varsa üst denemeyi özel kayıtlarında tutar. Talep özeti işe, denemeye, sürümlere, hesaba, rotaya ve gövdeye bağlıdır. İş oluşturmak gönderime izin vermez.
@@ -48,6 +58,7 @@ Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, 
 ## Canlı bağlantı için açık kalan işler
 
 - Güvenilen Mac süreci gerçek hesap ve kimlik eşlemesini sağlamalı. `Transports` için tek çağrılı, yeniden göndermeyen Higgsfield köprüsü ve yalnız seçilen hesap için REST anahtarı çözümleyicisi gerekir.
+- Kota önerisi için aynı anahtarı ve güncel fiyatı doğrulayabilen güvenilir bir okuma kaynağı ile yönetmenin açık fiyat kararı gerekir. Bu canlı kaynak kurulmadı.
 - `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
 - `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.
 - Bu değişiklik kalıcı veritabanına uygulanmadı. Gerçek hizmeti açmadan önce çalışan sürüm ve şema birlikte güncellenmeli. Pilot onayı, maliyet ve erişim ayrı doğrulanmalı.
@@ -60,7 +71,7 @@ Geliştirme kökünde kurulu PostgreSQL, FFmpeg, FFprobe ve aynı Python sürüm
 .venv/bin/python -B -m backend.local test backend.tests.test_submission_queue
 py_version=$(.venv/bin/python -B -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
 PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
-  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py araclar/test_take_loopling_*.py
+  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py araclar/test_take_loopling_*.py araclar/test_take_brioi_budget.py
 ```
 
 [Tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.

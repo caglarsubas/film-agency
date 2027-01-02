@@ -153,13 +153,45 @@ class DecisionTests(TestCase):
                 dict(review, chunk=first, next_offset=len(first)),
                 dict(review, chunk=second, next_offset=None), rows["second_inbox"], rows["after"]]
 
-    def stream(self, rows, code=0):
+    def stream(self, rows, code=0, *, review_only=False):
         body = b"".join(draft_pilot.request_bytes(row)+b"\n" for row in rows)
         out = StringIO()
         with redirect_stdout(out):
-            self.assertEqual(pilot_decision.main(BytesIO(body), ["--stdio"]), code)
+            args = ["--stdio", "--review-only"] if review_only else ["--stdio"]
+            self.assertEqual(pilot_decision.main(BytesIO(body), args), code)
         self.assertNotIn("private", out.getvalue())
         return [json.loads(s) for s in out.getvalue().splitlines()]
+
+    def test_expired_prices_never_appear_in_policy_review(self):
+        self.mcp_offer()
+        self.clock.return_value += timedelta(minutes=45)
+        self.data["checked_at"] = self.clock.return_value.isoformat()
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data)
+        with patch.object(access, "report", side_effect=AssertionError("no pricing in policy review")):
+            reply = self.stream(self.bridge(), review_only=True)[-1]
+            packet = pilot_decision.build(self.data, review_only=True)
+        self.assertEqual(reply["brief_sha256"], packet["brief_sha256"])
+        self.assertEqual(packet["pricing"], "recheck_required")
+        self.assertFalse(packet["live_rate_approved"] or reply["allowed"])
+        self.assertEqual((reply["max_live_spend_usd"], reply["submissions"]), ("0", 0))
+        html = pilot_brief.render(packet)
+        self.assertIn("Approved limits · $0.70 combined", html)
+        self.assertIn("Decision pending · Brioi", html)
+        for claim in ("$0.1234", "$0.5678", "$0.20", "Indicative total", "Verified in console"):
+            self.assertNotIn(claim, html)
+        self.assertNotIn("loopling_mcp", packet)
+
+    def test_policy_review_still_requires_creative_approval_and_current_panel(self):
+        self.stream(self.bridge(), 2, review_only=True)
+        self.approve()
+        for part, change in ((0, dict(reason="replaced")), (2, dict(total=1)), (-1, dict(allowed=True))):
+            rows = self.bridge()
+            rows[part].update(change)
+            self.assertNotIn("brief_sha256", self.stream(rows, 2, review_only=True)[-1])
+        self.clock.return_value += timedelta(minutes=20)
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data, review_only=True)
 
     def test_bridge_requests_only_read_operations_for_one_work(self):
         self.data["checked_at"] = self.now.isoformat()

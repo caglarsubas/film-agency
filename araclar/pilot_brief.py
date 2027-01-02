@@ -134,6 +134,53 @@ Loopling accepts this quote only through MCP. Brioi checks the public estimate a
 Neither REST submission has a binding price. Key limits do not authorize spending.{extra}"""
 
 
+def _policy_section(items, caps):
+    checks = {
+        "higgsfield": ("MCP", "Zero credits only", "Recheck Unlimited for this exact clip. Keep paid fallback off."),
+        "brioi": ("REST", _usd(caps["brioi"]), "HappyWan Budget only. No price lock. Check the unused quota "
+                  "and current rate for this key before approval and again before submission."),
+        "loopling": ("MCP", _usd(caps["loopling"]), "Get a new one-clip quote on the dedicated key. "
+                     "Keep audio muted. Do not switch to REST."),
+    }
+    cards = []
+    for n, item in enumerate(items, 1):
+        name = item["provider"]
+        method, amount, detail = checks[name]
+        cards.append(f"""<article><small>T{n:02d} · {_text(name.capitalize())} · {method}</small>
+<h3>{_text(item["model"])}</h3><div class="amount">{amount}</div>
+<p class="muted">{detail}</p></article>""")
+    total = _usd(sum(Decimal(x) for x in caps.values()))
+    return f"""<section><small>02 · Pricing policy only</small><h2>Approved limits · {total} combined</h2>
+<p>These limits show your prior decision. Current prices, balances and access require new checks.</p>
+<div class="grid">{"".join(cards)}</div>
+<aside><h3>Decision pending · Brioi</h3>
+<p>Keep the fixed-price requirement and hold this take, or accept a variable price up to {_usd(caps["brioi"])}
+for one Budget take. Brioi may charge more than its estimate within this limit.</p>
+<p>Under the proposed policy, any change in routing, rate or available quota stops the submission.
+A failed or refunded take cannot trigger another attempt.</p>
+<p class="accent">This choice alone cannot start a job. The panel must release the shot and the director
+must approve each take against fresh evidence.</p></aside></section>"""
+
+
+def _provider_section(packet):
+    prep = packet["preparation"]
+    director = packet.get("director")
+    if packet.get("purpose") == "review_only":
+        return _policy_section(prep["items"], director["approved_caps_usd"])
+    route = packet.get("loopling_route")
+    consistent = not route or route["rate_match"]
+    total = _usd(prep["total_usd"]) if consistent else "Recheck pricing"
+    headroom = _usd(prep["headroom_usd"]) if consistent else "Recheck pricing"
+    takes = "".join(_take(i, item, director, packet) for i, item in enumerate(prep["items"], 1))
+    return f"""<section><small>02 · Provider evidence</small><h2>Three proposed takes</h2>
+<div class="grid">{takes}</div>
+<aside><div class="bar"><strong>Indicative total (USD) · {total}</strong>
+<strong>Combined key headroom · {headroom}</strong></div>
+<p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.</p><p>{_pricing(packet)}</p>
+<p>Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release.
+The director must separately authorize the three takes and the total spend.</p></aside></section>"""
+
+
 def render(packet: dict) -> str:
     """Render a fixed snapshot without reading a clock, fetching resources or recording decisions."""
     prep, review = packet["preparation"], packet["review"]
@@ -143,11 +190,7 @@ def render(packet: dict) -> str:
     if director:
         heading = "Creative brief approved"
         note = f"Recorded {_text(director['recorded_at'])}. Pre-production Review still awaits a human decision."
-    route = packet.get("loopling_route")
-    consistent = not route or route["rate_match"]
-    total = _usd(prep["total_usd"]) if consistent else "Recheck pricing"
-    headroom = _usd(prep["headroom_usd"]) if consistent else "Recheck pricing"
-    takes = "".join(_take(i, item, director, packet) for i, item in enumerate(prep["items"], 1))
+    providers = _provider_section(packet)
     proposals = "".join(
         f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
 <p>{_text(row['answer'])}</p><code>{_text(row['ref'])}</code></li>"""
@@ -177,13 +220,7 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <li>Track the white ferry moving steadily left to right behind the passenger. Check for text or logos.</li></ul>
 <p class="muted">Log frame numbers and timestamps for breaks in contact, identity, motion or continuity.</p></div></div>
 <a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
-<section><small>02 · Provider evidence</small><h2>Three proposed takes</h2>
-<div class="grid">{takes}</div>
-<aside><div class="bar"><strong>Indicative total (USD) · {total}</strong>
-<strong>Combined key headroom · {headroom}</strong></div>
-<p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.</p><p>{_pricing(packet)}</p>
-<p>Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release.
-The director must separately authorize the three takes and the total spend.</p></aside></section>
+{providers}
 <section><small>03 · Creative record</small><details>
 <summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
 <p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>

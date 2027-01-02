@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 
 from araclar import draft_archive as archive
-from araclar import loopling_dispatch, loopling_result, submission_review
+from araclar import brioi_budget, loopling_dispatch, loopling_result, submission_review
 from araclar.loopling_wire import LooplingWire
 from araclar.submission_gate import PanelGate
 from araclar.submission_transport import Transports, _job_path
@@ -67,6 +67,11 @@ def _response(request, response, known):
                 and not any(record.get(k) for k in ("adjustments", "unlim_choice", "next_step"))
                 and (decoded["status"] == "failed" or not record.get("error")), "Conflicting result")
         require(record.get("job_id", job) == job, "Unexpected job identity")
+        if request.budget_key_sha is not None:
+            for source in (record, record.get("metadata", {}), record.get("request", {}), record.get("params", {})):
+                require(type(source) is dict and source.get("fallback", False) is False
+                        and all(source[k] in ("HappyWan", "HappyWan | Budget")
+                                for k in ("group", "routing_group") if k in source), "Changed Budget routing")
         # Check all echoed controls, including the Unlimited switches. True and 1 differ.
         for echo in (record, record.get("request", {}), record.get("params", {})):
             require(type(echo) is dict, "Invalid request echo")
@@ -118,12 +123,16 @@ def _file(request, media):
     return path
 
 
+def _key_binding(request):
+    return {"budget_key_sha": request.budget_key_sha} if request.budget_key_sha is not None else {}
+
+
 def _capture(request, job, url, transport):
     """Publish an atomic, content-addressed verified MP4 even if final billing is pending."""
     folder = _folder(request)
     with archive.temporary(folder) as tmp:
         options = {"loopling_mcp": True} if request.loopling_mcp else {}
-        transport.download(request.provider, request.account, job, url, tmp, **options)
+        transport.download(request.provider, request.account, job, url, tmp, **options, **_key_binding(request))
         info = archive.fingerprint(tmp)
         media = pilot_videos.Media(size=info["bytes"], sha256=info["sha256"], **archive.probe(tmp))
         dest = folder / media.sha256
@@ -186,7 +195,7 @@ class Worker:
     """Invoke from a trusted host process. A correction is a proposal, never a queued send."""
 
     def __init__(self, *, panel_call, quote, director, settlement, transports: Transports,
-                 loopling: LooplingWire | None = None):
+                 loopling: LooplingWire | None = None, budget_check=None):
         require(all(callable(f) for f in (panel_call, quote, director, settlement))
                 and isinstance(transports, Transports), "Missing trusted host bindings")
         self.gate = PanelGate(panel_call)
@@ -196,6 +205,7 @@ class Worker:
         self.transports = transports
         require(loopling is None or isinstance(loopling, LooplingWire), "Dedicated MCP transport required")
         self.loopling = loopling
+        self.budget_check = budget_check
 
     def submit(self, request):
         """Only this method can create a provider job. Existing requests are never sent again."""
@@ -209,7 +219,10 @@ class Worker:
             if request.loopling_mcp:
                 require(client is not None, "Dedicated Loopling MCP transport unavailable")
                 offer = loopling_dispatch.prepare(request, client, limit)
-            quote = offer.quote if offer else self.quote(request)
+            if request.budget_key_sha is not None:
+                quote = brioi_budget.inspect(request, self.budget_check, limit)
+            else:
+                quote = offer.quote if offer else self.quote(request)
             ledger.validate_quote(request, quote)
             require(limit is None or quote.usd <= limit, "Pilot limit exceeded")
             grant = self.director(request, quote)
@@ -221,12 +234,18 @@ class Worker:
             with db.connect() as conn:
                 def check():
                     ledger.before_send(conn, request, trial, quote, grant, ceiling=loopling_dispatch.pilot_limit)
+                    if request.budget_key_sha is not None:
+                        refreshed = brioi_budget.inspect(request, self.budget_check, limit, previous=quote)
+                        # Both the grant and the second observation can expire while waiting for locks or I/O.
+                        require(loopling_dispatch.pilot_limit(request.provider) == limit, "Changed pilot ceiling")
+                        ledger.validate_quote(request, refreshed)
+                        ledger.verify(request, quote, grant)
 
                 if offer:
                     response = client.call(request.account, "clip_make", offer.payload(request), before_send=check)
                 else:
                     response = self.transports.submit(request.provider, request.account, request.payload,
-                                                      trial, before_send=check)
+                                                      trial, before_send=check, **_key_binding(request))
         except Exception:
             # No credential, signed URL, prompt or arbitrary transport exception leaves the host.
             return _uncertain(request)
@@ -265,7 +284,7 @@ class Worker:
         if request.loopling_mcp:
             return self.loopling.call(request.account, "clip_get", dict(id=loopling_result.job_id(job), wait_s=0))
         _job_path(request.provider, job)
-        return self.transports.poll(request.provider, request.account, job)
+        return self.transports.poll(request.provider, request.account, job, **_key_binding(request))
 
     def reconcile(self, request, *, lookup):
         """Resolve a lost acknowledgment by exact account evidence. No prompt/time matching."""
@@ -359,7 +378,8 @@ class Worker:
         """Build the next immutable request for director review. Never submit it."""
         from dataclasses import replace
 
-        require(not request.loopling_mcp, "A new MCP clip needs a separately scoped pilot")
+        require(not request.loopling_mcp and request.budget_key_sha is None,
+                "A new clip needs a separately scoped pilot")
         report = self.review(request, view=view)
         require(report["state"] == "revise" and report["correction"], "No corrective proposal")
         return ledger.prepare(replace(request.scope, take=take), request.provider, request.account,

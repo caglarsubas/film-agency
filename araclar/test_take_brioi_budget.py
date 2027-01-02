@@ -1,0 +1,267 @@
+"""Single-take Budget policy with disposable PostgreSQL, synthetic MP4s and no network."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from hashlib import sha256
+from unittest import TestCase
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+from araclar import brioi_budget as budget
+from araclar.loopling_wire import LooplingWire
+from araclar.submission_transport import Transports
+from araclar.submission_worker import Worker
+from araclar.test_take_submission_gate import panel_fixture
+from araclar.test_take_submission_loop import Exchange
+from araclar.test_take_submission_review import _pixels, make_fixture
+from backend import db, draft_pilot, local, pilot_queue, submission_queue as ledger
+from backend.tests.test_submission_queue import approval
+
+
+def uid():
+    return str(uuid4())
+
+
+class BudgetTests(TestCase):
+    # Alternative amounts make the rehearsal independent of private account limits.
+    cap, unit, multiplier = Decimal("0.24"), Decimal("0.08"), Decimal("0.5")
+    kling = Decimal("0.30")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.network = cls.enterClassContext(patch("socket.socket.connect", side_effect=AssertionError("offline")))
+        cls.root = cls.enterClassContext(local.temporary_cluster())
+        with db.connect() as conn:
+            pilot_queue._temporary_only(conn)
+            conn.execute("""UPDATE applications SET epoch='offline-budget'
+                            WHERE project_id='D01' AND work_id='D01-S04' AND attempt=2""")
+            cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
+
+    def setUp(self):
+        self.limit = self.enterContext(patch("araclar.loopling_dispatch.pilot_limit",
+            side_effect={"brioi": self.cap, "loopling": self.kling}.__getitem__))
+        self.key = Mock(return_value=uid())
+        self.expected = self.unit * self.multiplier * 5
+        self.request = ledger.prepare(replace(self.scope, take="T02"), "brioi", "brioi-budget-pilot",
+                                      draft_pilot.PROMPT, request_id=uid(),
+                                      budget_key_sha=sha256(self.key.return_value.encode()).hexdigest())
+        self.video = self.root / (uid() + ".mp4")
+        self.exchange = Exchange(self.request, self.video)
+        self.panel = Mock(side_effect=panel_fixture(replace(self.request.scope, work=self.request.remote_work)))
+        self.denied = Mock(side_effect=AssertionError("no fallback"))
+        self.transport = Transports(rest_key=self.key, mcp_call=self.denied, https=self.exchange.https)
+        self.check = Mock(side_effect=self.observe)
+        self.decision = Mock(side_effect=self.accept)
+        self.bill = Mock(return_value=ledger.Settlement(self.request.identity, self.exchange.job, self.expected))
+        self.worker = Worker(panel_call=self.panel, quote=self.denied, director=self.decision,
+                             settlement=self.bill, transports=self.transport, budget_check=self.check)
+
+    def tearDown(self):
+        self.network.assert_not_called()
+        self.denied.assert_not_called()
+        with db.connect() as conn:
+            pilot_queue._temporary_only(conn)
+            for table in ("output_receipts", "submission_media"):
+                conn.execute(f"DELETE FROM {table} WHERE trial_id IN (SELECT trial_id FROM queue_trials "
+                             "WHERE intent_sha IS NOT NULL)")
+            conn.execute("DELETE FROM queue_trials WHERE intent_sha IS NOT NULL")
+
+    def observe(self, request, challenge):
+        now = datetime.now(timezone.utc)
+        return budget.Observation(challenge, request.identity, self.request.budget_key_sha, now,
+                                  now + timedelta(minutes=2), "custom", ("HappyWan | Budget",),
+                                  True, self.cap, self.cap, self.unit, self.multiplier, self.expected)
+
+    def accept(self, request, hold):
+        return ledger.BudgetGrant(uid(), hold.identity, self.cap, hold.expires, True, self.expected)
+
+    def test_requires_key_specific_route_and_original_request(self):
+        r = self.request
+        self.assertNotIn(r.budget_key_sha, repr(r))
+        self.assertNotIn(self.key.return_value, str(r.wire))
+        for change in (dict(account="other"), dict(provider="loopling"), dict(parent=uid()),
+                       dict(scope=replace(r.scope, plan="other")), dict(scope=replace(r.scope, take="T03")),
+                       dict(scope=replace(r.scope, attempt=3)), dict(budget_key_sha=None),
+                       dict(prompt=r.prompt + " Change."), dict(remote_work="other")):
+            with self.subTest(fields=list(change)), self.assertRaises(ValueError):
+                replace(r, **change).wire
+
+    def test_default_and_display_evidence_cannot_opt_in(self):
+        for read in (None, Mock(return_value=dict(budget_only=True, allowed=False)),
+                     Mock(return_value=approval(self.request)[1])):
+            self.worker.budget_check = read
+            with self.assertRaises(ValueError):
+                self.worker.submit(self.request)
+        self.decision.assert_not_called()
+        self.panel.assert_not_called()
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_wrong_quota_group_key_or_timestamp_stops_before_grant(self):
+        now = datetime.now(timezone.utc)
+        for change in (dict(challenge=uid()), dict(intent="other"), dict(key_sha="0"*64),
+                       dict(observed_at=now-timedelta(seconds=90)), dict(expires=now),
+                       dict(expires=now+timedelta(minutes=30)), dict(strategy="auto"),
+                       dict(groups=("HappyWan | Budget", "Other")), dict(pre_execution_limit=1),
+                       dict(cap_usd=self.cap+1), dict(remaining_usd=self.cap-Decimal("0.01")),
+                       dict(estimated_usd=Decimal("NaN")), dict(estimated_usd=self.expected+1),
+                       dict(unit_usd=Decimal("1"), estimated_usd=5*self.multiplier)):
+            self.check.side_effect = lambda *args: replace(self.observe(*args), **change)
+            with self.subTest(fields=list(change)), self.assertRaises(ValueError):
+                self.worker.submit(self.request)
+        self.decision.assert_not_called()
+        self.panel.assert_not_called()
+        self.key.assert_not_called()
+
+    def test_ordinary_grant_or_only_estimated_cost_cannot_authorize(self):
+        def ordinary(r, h):
+            return ledger.Grant(uid(), h.identity, h.usd, h.expires)
+        for fn in (ordinary, lambda r, h: replace(self.accept(r, h), accept_live_rate=False),
+                   lambda r, h: replace(self.accept(r, h), expected_usd=self.expected+1),
+                   lambda r, h: replace(self.accept(r, h), ceiling_usd=self.expected)):
+            self.decision.side_effect = fn
+            with self.assertRaises(ValueError):
+                self.worker.submit(self.request)
+        self.panel.assert_not_called()
+        self.key.assert_not_called()
+
+    def test_changed_terms_after_connection_prevent_post(self):
+        def reprice(*args):
+            row = self.observe(*args)
+            return row if self.check.call_count == 1 else replace(
+                row, unit_usd=self.unit/2, estimated_usd=self.expected/2)
+        self.check.side_effect = reprice
+        result = self.worker.step(self.request)
+        self.assertEqual(result["action"], "reconcile")
+        self.assertEqual(self.check.call_count, 2)
+        self.assertNotEqual(*(c.args[1] for c in self.check.call_args_list))
+        self.assertEqual(self.worker.step(self.request), result)
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_different_key_cannot_submit_or_poll(self):
+        self.key.return_value = uid()
+        self.assertEqual(self.worker.step(self.request)["action"], "reconcile")
+        with self.assertRaises(ValueError):
+            self.worker._poll(self.request, self.exchange.job)
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_lost_acknowledgment_never_repeats_post(self):
+        with patch.object(self.exchange, "respond", side_effect=TimeoutError) as send:
+            result = self.worker.step(self.request)
+            self.assertEqual(result["action"], "reconcile")
+            self.assertEqual(self.worker.step(self.request), result)
+            send.assert_called_once()
+
+    def test_wrong_group_echo_is_reconciled_without_a_new_attempt(self):
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        changed = dict(id=self.exchange.job, model="happywan", status="completed",
+                       metadata=dict(routing_group="HappyWan | Official", url="https://example.invalid/x"))
+        with patch.object(self.transport, "poll", return_value=changed):
+            self.assertEqual(self.worker.step(self.request)["action"], "reconcile")
+        self.assertEqual(self.exchange.calls, ["POST"])
+        self.bill.assert_not_called()
+
+    def test_key_change_after_ack_cannot_rebind_the_request(self):
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        self.key.return_value = uid()
+        self.assertEqual(self.worker.step(self.request)["action"], "reconcile")
+        with self.assertRaisesRegex(ValueError, "Stored request changed"):
+            self.worker.step(replace(self.request, budget_key_sha=sha256(self.key.return_value.encode()).hexdigest()))
+        self.assertEqual(self.exchange.calls, ["POST"])
+
+    def test_refund_cannot_create_a_second_attempt(self):
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        self.bill.return_value = ledger.Settlement(self.request.identity, self.exchange.job, Decimal("0"))
+        failed = dict(id=self.exchange.job, model="happywan", status="failed")
+        with patch.object(self.transport, "poll", return_value=failed):
+            self.assertEqual(self.worker.step(self.request)["action"], "stop")
+        with self.assertRaisesRegex(ValueError, "already used"):
+            self.worker.step(replace(self.request, request_id=uid()))
+        self.assertEqual(self.exchange.calls, ["POST"])
+
+    @_pixels
+    def test_over_cap_bill_stays_unsettled_then_reconciles_within_the_cap(self):
+        make_fixture(self.video, variant=4)
+        self.assertEqual(self.worker.step(self.request)["action"], "poll")
+        self.bill.return_value = ledger.Settlement(self.request.identity, self.exchange.job, self.cap+1)
+        pending = self.worker.step(self.request)
+        self.assertEqual(pending["action"], "reconcile")
+        self.assertIsNone(pending["actual_usd"])
+        self.bill.return_value = ledger.Settlement(self.request.identity, self.exchange.job, self.cap)
+        done = self.worker.step(self.request)
+        self.assertEqual(done["action"], "revise")
+        self.assertEqual(Decimal(done["actual_usd"]), self.cap)
+        with self.assertRaises(ValueError):
+            self.worker.correction(self.request, take="T04", request_id=uid())
+        self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
+
+    def kling_client(self, exchange):
+        client = Mock(spec=LooplingWire)
+        end = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+        cents = int(self.kling * 100)
+        handle = uid()
+
+        def tool(alias, name, args, *, before_send=None):
+            self.assertEqual(alias, "loopling-pilot")
+            if name == "clip_models":
+                return dict(models=[dict(model="kling-4.5", audio="always", seconds=dict(min=3, max=10),
+                            aspect_ratios=["16:9"], rates=[dict(resolution="480p",
+                            usd_per_second="$" + str(self.kling / 5))])])
+            if name == "clip_quote":
+                return dict(price_cents=cents, price=f"${self.kling:.2f}", enough=True, quote=handle,
+                            quote_ends_at=end, priced_as=dict(model="kling-4.5", duration=5,
+                            resolution="480p", aspect_ratio="16:9", generate_audio=True))
+            if name == "clip_make":
+                self.assertEqual(args, dict(exchange.request.wire["payload"], quote=handle))
+                before_send()
+                return dict(id=exchange.job, status="queued", held_cents=cents)
+            self.assertEqual(name, "clip_get")
+            self.assertEqual(args["id"], exchange.job)
+            return dict(id=exchange.job, status="succeeded", charged_cents=cents, duration_s=5,
+                        video_url=f"https://media.loopling.ai/{exchange.job}.mp4?sig=synthetic",
+                        video_expires_at=end)
+        client.call.side_effect = tool
+        return client
+
+    def other_take(self, name, alias, take):
+        request = ledger.prepare(replace(self.scope, take=take), name, alias, draft_pilot.PROMPT,
+                                 request_id=uid(), loopling_mcp=name == "loopling")
+        exchange = Exchange(request, self.root / (uid() + ".mp4"))
+        panel = panel_fixture(replace(request.scope, work=request.remote_work))
+        transport = Transports(rest_key=self.denied, mcp_call=exchange.mcp, https=exchange.https)
+        worker = Worker(panel_call=panel, quote=lambda r: approval(r)[1],
+                        director=lambda r, h: ledger.Grant(uid(), h.identity, h.usd, h.expires),
+                        settlement=lambda r, job: ledger.Settlement(r.identity, job, Decimal(0)),
+                        transports=transport, loopling=self.kling_client(exchange) if name == "loopling" else None)
+        return request, exchange, worker
+
+    @_pixels
+    def test_three_provider_pilot_through_archive_and_review(self):
+        runs = [self.other_take("higgsfield", "included", "T01"),
+                (self.request, self.exchange, self.worker),
+                self.other_take("loopling", "loopling-pilot", "T03")]
+        proofs = set()
+        for variant, (request, exchange, worker) in enumerate(runs, 1):
+            digest = make_fixture(exchange.video, variant=variant)
+            self.assertEqual(request.scope.take, "T0" + str(variant))
+            self.assertEqual(worker.step(request)["action"], "poll")
+            done = worker.step(request)
+            self.assertEqual(done["action"], "revise")
+            self.assertTrue(done["requires_director"])
+            self.assertFalse(done["allowed"] or done["auto_retry"])
+            self.assertEqual(done["review"]["sha256"], digest)
+            self.assertEqual(done["review"]["media"]["frames"], 120)
+            proofs.add(digest)
+        self.assertEqual(len(proofs), 3)
+        self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
+        self.assertEqual([c.args[1] for c in runs[2][2].loopling.call.call_args_list],
+                         ["clip_models", "clip_quote", "clip_make", "clip_get"])
+        with db.connect() as conn:
+            rows = conn.execute("""SELECT j.take, t.provider, t.estimate, t.actual_usd, t.tool,
+                        r.receipt->>'sha' AS sha FROM queue_trials t JOIN queue_jobs j USING(job_id)
+                        JOIN output_receipts r USING(trial_id) WHERE t.intent_sha IS NOT NULL ORDER BY j.take""").fetchall()
+        self.assertEqual([(r["take"], r["provider"], r["tool"]) for r in rows],
+                         [("T01", "higgsfield", "generate_video"), ("T02", "brioi", "POST /v1/videos"),
+                          ("T03", "loopling", "clip_make")])
+        self.assertEqual({r["sha"] for r in rows}, proofs)
+        self.assertEqual([r["estimate"] for r in rows], [0, self.cap, self.kling])
+        self.assertEqual([r["actual_usd"] for r in rows], [0, self.expected, self.kling])

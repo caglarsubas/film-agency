@@ -55,9 +55,27 @@ def _match(observation, original, receipt, display):
                                                for row in display["decisions"]}), "Changed proposals")
 
 
-def build(observation):
+def _review_only(observation, display):
+    """A policy discussion can outlive the price window. Do not import any price claims."""
+    pilot = draft_pilot.build_pilot()
+    decision = pilot_approval._decision(pilot, display)
+    require(decision is not None, "No approved creative scope")
+    first = _instant(observation["checked_at"], provider_access._now())
+    scope = {key: display[key] for key in ("work", "plan", "revision")}
+    scope["items"] = [dict(provider=v["provider"], model=v["model"]) for v in pilot["variants"]]
+    brief = dict(version=2, purpose="review_only", review=display, preparation=scope,
+                 director={k: decision[k] for k in ("recorded_at", "brief_sha256", "approved_caps_usd")},
+                 checked_at=first.isoformat(), expires_at=(first+provider_access.LIFETIME).isoformat(),
+                 pricing="recheck_required", live_rate_approved=False, allowed=False, requires_director=True,
+                 release="no_release", submissions=0, max_live_spend_usd="0")
+    return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
+
+
+def build(observation, *, review_only=False):
     original, receipt, display = _documents()
     _match(observation, original, receipt, display)
+    if review_only:
+        return _review_only(observation, display)
     preparation = pilot_preparation.report()
     pilot = draft_pilot.build_pilot()
     require(preparation["state"] == "fresh" and preparation["pilot_id"] == pilot["pilot_id"]
@@ -183,8 +201,8 @@ def observe(source):
 
 def main(source, args):
     try:
-        require(args in ([], ["--stdio"]), "Unknown arguments")
-        packet = build(observe(source) if args else _read(source))
+        require(args in ([], ["--stdio"], ["--stdio", "--review-only"]), "Unknown arguments")
+        packet = build(observe(source) if args else _read(source), review_only="--review-only" in args)
         publish(packet)
         print(json.dumps({k: packet[k] for k in ("brief_sha256", "expires_at", "release", "allowed",
                                                  "requires_director", "submissions", "max_live_spend_usd")}))

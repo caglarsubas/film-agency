@@ -30,6 +30,7 @@ class Request:
     prompt: str = field(repr=False)
     parent: str | None = None
     loopling_mcp: bool = False
+    budget_key_sha: str | None = field(default=None, repr=False)
 
     @property
     def target(self):
@@ -46,6 +47,17 @@ class Request:
                                         code, self.prompt)
         m.require(type(self.loopling_mcp) is bool, "Invalid transport")
         m.require(self.account != "loopling-pilot" or self.loopling_mcp, "Dedicated key requires MCP")
+        if self.budget_key_sha is not None:
+            s = self.scope
+            m.require(provider == "brioi" and not self.loopling_mcp and self.account == "brioi-budget-pilot"
+                      and type(self.budget_key_sha) is str and re.fullmatch("[a-f0-9]{64}", self.budget_key_sha)
+                      and pilot_paid(self) and self.parent is None and self.prompt == draft_pilot.PROMPT
+                      and self.remote_work == PILOT.remote_work and s.take == "T02" and s.operation == "ai_video"
+                      and (s.attempt, s.revision, s.edition, s.scene, s.episode, s.production) ==
+                      (PILOT.attempt, PILOT.revision, PILOT.edition, PILOT.scene, PILOT.episode, PILOT.production),
+                      "Only the original Budget pilot is eligible")
+        else:
+            m.require(self.account != "brioi-budget-pilot", "Dedicated Budget key required")
         if self.loopling_mcp:
             m.require(provider == "loopling" and pilot_paid(self) and self.prompt == draft_pilot.PROMPT
                       and self.parent is None and self.account == "loopling-pilot",
@@ -64,9 +76,12 @@ class Request:
 
     @property
     def identity(self):
-        return digest(dict(scope=asdict(self.scope), remote=self.remote_work, job=self.job,
-                           request=self.request_id, provider=self.provider, account=self.account,
-                           parent=self.parent, wire=self.wire))
+        intent = dict(scope=asdict(self.scope), remote=self.remote_work, job=self.job,
+                      request=self.request_id, provider=self.provider, account=self.account,
+                      parent=self.parent, wire=self.wire)
+        if self.budget_key_sha is not None:
+            intent.update(pricing="hard_quota", key_sha=self.budget_key_sha)
+        return digest(intent)
 
 
 @dataclass(frozen=True)
@@ -96,6 +111,29 @@ class Grant:
 
 
 @dataclass(frozen=True)
+class BudgetHold:
+    """Reserve the entire approved key quota. The estimated live rate is evidence only."""
+    intent: str
+    reference: str = field(repr=False)
+    expected_usd: Decimal
+    usd: Decimal
+    expires: datetime
+    dispatch_sha: None = field(default=None, init=False)
+
+    @property
+    def identity(self):
+        return digest(["hard_quota", self.intent, self.reference, str(self.expected_usd),
+                       str(self.usd), self.expires.isoformat()])
+
+
+@dataclass(frozen=True)
+class BudgetGrant(Grant):
+    """Only an explicit final decision accepting live pricing up to the full quota."""
+    accept_live_rate: bool
+    expected_usd: Decimal
+
+
+@dataclass(frozen=True)
 class Settlement:
     intent: str
     provider_job: str
@@ -121,6 +159,12 @@ def _bound_intent(request, fingerprint):
 
 
 def validate_quote(request, quote):
+    if request.budget_key_sha is not None:
+        m.require(type(quote) is BudgetHold and quote.intent == request.identity
+                  and type(quote.reference) is str and re.fullmatch("[a-f0-9]{64}", quote.reference)
+                  and 0 < money(quote.expected_usd) <= money(quote.usd), "Invalid Budget reservation")
+        _fresh(quote.expires)
+        return
     m.require(isinstance(quote, Quote) and quote.intent == request.identity
               and type(quote.reference) is str and 0 < len(quote.reference.strip()) <= 256,
               "No current quote for this request")
@@ -146,6 +190,12 @@ def verify(request, quote, grant):
     validate_quote(request, quote)
     m.require(isinstance(grant, Grant) and grant.quote == quote.identity
               and money(grant.ceiling_usd) >= quote.usd, "Director decision missing or mismatched")
+    if request.budget_key_sha is not None:
+        m.require(type(grant) is BudgetGrant and grant.accept_live_rate is True
+                  and money(grant.expected_usd) == quote.expected_usd and grant.ceiling_usd == quote.usd,
+                  "Explicit approval of live pricing and full ceiling required")
+    else:
+        m.require(type(grant) is Grant, "Unexpected live-rate grant")
     _uuid(grant.decision_id)
     _fresh(grant.expires)
 
@@ -187,12 +237,14 @@ def _lineage(conn, request):
               "Changed proposal, provider or shot")
 
 
-def prepare(scope, provider, account, prompt, *, request_id, parent=None, loopling_mcp=False):
+def prepare(scope, provider, account, prompt, *, request_id, parent=None, loopling_mcp=False,
+            budget_key_sha=None):
     """Allocate the queue job before routing, without acquiring permission or reserving a slot."""
     with db.connect() as conn:
         remote = _binding(conn, scope)
         job = queue._job(conn, scope)
-        request = Request(scope, remote, job.uid, request_id, provider, account, prompt, parent, loopling_mcp)
+        request = Request(scope, remote, job.uid, request_id, provider, account, prompt, parent, loopling_mcp,
+                          budget_key_sha)
         _validate(request)
         _lineage(conn, request)
         return request
@@ -239,6 +291,8 @@ def _budget(conn, request, quote, grant, ceiling, reserved=None):
     key = digest([s.project, s.work, s.plan, request.provider])
     conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,2))", (key,))
     spent = conn.execute("""SELECT COALESCE(sum(COALESCE(t.actual_usd,t.estimate)),0) AS usd,
+                               count(*) AS previous,
+                               bool_or(t.account_alias='brioi-budget-pilot') AS budget_used,
                                bool_or(t.tool='clip_make' AND t.fingerprint=%s) AS replay
         FROM queue_trials t JOIN queue_jobs j USING(job_id)
         WHERE j.project_id=%s AND j.work_id=%s AND j.plan=%s AND t.provider=%s
@@ -246,6 +300,9 @@ def _budget(conn, request, quote, grant, ceiling, reserved=None):
                          (quote.dispatch_sha, s.project, s.work, s.plan, request.provider, reserved)).fetchone()
     m.require(callable(ceiling) and not spent["replay"], "Missing limit or reused clip quote")
     limit = money(ceiling(request.provider))
+    # A refund does not approve another take under this single-use policy.
+    m.require(not spent["budget_used"] and (request.budget_key_sha is None or
+              (not spent["previous"] and quote.usd == limit)), "Budget pilot already used or limit changed")
     m.require(0 < quote.usd <= grant.ceiling_usd <= limit and spent["usd"] + quote.usd <= limit,
               "Pilot spending limit exceeded")
 

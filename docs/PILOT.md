@@ -202,6 +202,12 @@ Mac üzerinde, sağlayıcının koşulları ve anahtar konsolu denetlendikten so
 
 Bu sonuç yalnız yönetmen dosyasında gösterilir. Bağlayıcı işlem teklifi koşulu yürürlüktedir. Bu koşulu değiştirmek ayrı bir karar gerektirir. Yönetmen kararı olmadan fiyat, kota ve panel incelemesi çekim başlatamaz.
 
+#### Teklif süresi dolduğunda yönetmen incelemesi
+
+`.venv/bin/python -B -m araclar.pilot_decision --stdio --review-only` aynı salt okunur panel akışını ve özgün yaratıcı onayı gerektirir. Fiyat kaynaklarına başvurmaz. Özel raporda yalnız onaylı anahtar tavanları, üç öneri, seçim gerektiren fiyat politikası ve insan incelemesi bekleyen yanıtlar görünür. Panel okumasının süresi ayrıca gösterilir. Tutarlar güncel tarife veya kullanılabilir bakiye değildir. Bu dosyayla gönderim, izin veya fiyat kilidi oluşturulamaz. Normal `--stdio` akışı güncel fiyat kanıtı aramaya devam eder.
+
+Studio'da **Pilot approval checklist** süre dolduğunda sağlayıcıları ve gerekli kontrolleri gösterir. Eski erişim ve ücret bilgileri gizlenir. [Kota esaslı alternatif](SUBMISSION_WORKER.md#brioi-için-kota-önerisi) yalnız ayrı fiyat kararıyla değerlendirilebilir.
+
 #### Bağlı paneli salt okunur doğrulama
 
 `.venv/bin/python -B -m araclar.pilot_decision --stdio` her adımda standart çıktıya bir adet `tool` ve `arguments` nesnesi yazar. Güvenilen istemci yalnız aşağıdaki kapsamları kabul eder ve bağlı panelin yapılandırılmış yanıtını standart girdiye tek JSON satırı olarak iletir. Ham yanıtı ekrana, komut satırı argümanına veya dosyaya taşımayın.
