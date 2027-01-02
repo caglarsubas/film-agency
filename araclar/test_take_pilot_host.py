@@ -96,3 +96,26 @@ class HostTests(TestCase):
         self.assertEqual(self.calls, ["models_get", "balance", "estimate_video_cost"])
         self.assertFalse(self.preflights)
         self.assertTrue(pilot_readiness.observe()["pilot_trials_clear"])
+
+    def test_local_activation_reopens_the_commit_and_verifies_an_independent_read(self):
+        from contextlib import nullcontext
+        from araclar import pilot_activate
+
+        read = Mock(side_effect=self.panel)
+        with patch.object(pilot_activate.pilot_socket, "studio", nullcontext):
+            result = pilot_activate.activate(read)
+        self.assertEqual(result["state"], "bound")
+        self.assertTrue(result["epoch_matches"] and result["slots_clear"])
+        self.assertFalse(result["allowed"] or result["submissions"])
+        self.assertEqual([a.args[0] for a in read.call_args_list],
+                         ["film_agency_status", "film_agency_inbox", "film_agency_status"] * 3)
+        self.assertFalse(self.preflights or self.calls)
+        self.brioi.assert_not_called()
+
+    def test_local_binding_rolls_back_if_release_disappears_during_activation(self):
+        from contextlib import nullcontext
+        from araclar import pilot_activate
+
+        with patch.object(pilot_activate.pilot_socket, "studio", nullcontext), self.assertRaises(ValueError):
+            pilot_activate.activate(Mock(side_effect=[*self.rows, *self.blocked]))
+        self.assertFalse(pilot_readiness.observe()["active_v3"])

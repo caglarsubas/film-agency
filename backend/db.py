@@ -1,8 +1,10 @@
 """Local PostgreSQL only. Use a private Unix socket, never ambient connection URLs."""
+from contextvars import ContextVar
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
+from threading import current_thread
 
 import psycopg
 from psycopg.rows import dict_row
@@ -14,6 +16,7 @@ RULES = json.loads((ROOT / "kurallar/kabul.json").read_text(encoding="utf-8"))["
 EDITION = sha256((ROOT / "kurallar/Film_Agency_Altin_Kurallar.md").read_bytes()).hexdigest()
 DATABASE = "film_agency"
 USER = "film_app"
+_socket_override = ContextVar("studio_db_socket", default=None)
 
 
 def data_root():
@@ -24,6 +27,9 @@ def data_root():
 
 
 def socket_dir():
+    override = _socket_override.get()
+    if override is not None and override[0] is current_thread():
+        return override[1]
     return Path(os.getenv("FILM_TEST_SOCKET") or os.getenv("FILM_SOCKET") or data_root() / "socket")
 
 

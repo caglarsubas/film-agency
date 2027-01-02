@@ -114,3 +114,9 @@ PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
 [Üç sağlayıcılı v3 pilot testi](../araclar/test_take_brioi_budget.py) yerel v2 kaydını korur ve üçüncü başvuruyu yalıtılmış kümede oluşturur. Her sağlayıcı için 120 karelik farklı bir dosyanın arşiv makbuzunu ve inceleme kararını sınar. Düzeltme önerisi yeni çekim başlatamaz.
 
 [Başka bir plan üzerindeki tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.
+
+## Studio veritabanına yerel erişim
+
+Mac işçisi yalnız `with pilot_socket.studio():` kapsamında Studio'nun var olan Compose soketine erişir. Docker Desktop bağlamı, uygulama kimliği, çalışır durumu ve proje dizini doğrulanır. Kısa ömürlü Unix soketi yalnız aynı süreçten bağlantı kabul eder. TCP bağlantısı açılmaz, PostgreSQL ayarları değişmez. Ortam değişkenleri ve sağlayıcı anahtarları kapsayıcıya iletilmez.
+
+Yerel yedekten sonra güvenilen istemci `python -B -m araclar.pilot_activate --stdio` komutunun üç tur salt okunur panel sorusunu yanıtlar. İşlem içinde iki bağımsız karşılaştırma yapılır. İşlem tamamlanınca üçüncü okuma ile kalıcı sürüm ve dönem tekrar karşılaştırılır. Son adımın doğrulanamaması önceki işlemi geri almaz. Durum yeniden okunmalıdır. Aynı eşleşme yeni sürüm oluşturmaz. Komut hiçbir iş, teklif, harcama yetkisi veya çekim başlatmaz.
