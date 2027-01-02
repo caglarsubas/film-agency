@@ -2,6 +2,8 @@
 
 Pictal Studio yerel bir yapım çalışma masasıdır. [Güncel durum ve testler](PROGRESS.md) · [Yapım düzeni ve model karşılaştırma](docs/YAPIM_MODELI.md) · [Yerel arşiv ve oynatma](docs/TASLAK_ARSIVI.md) · [Kuyruk sözleşmesi](docs/M3.md) · [Prova kanıtı](docs/CEVRIMDISI_PROVA.md)
 
+[ChatGPT Desktop ve Mac Codex](docs/DESKTOP_MVP.md) için sentetik planı okuyan yerel MCP profili kullanılır. Pictal kayıtları ve kararları saklar. [ChatGPT planını Pictal içinde kullanma](docs/CHATGPT_PLAN.md) araştırma aşamasında ve kapalıdır.
+
 **Studio'da çekim gönderimi kapalıdır.** [Üç sağlayıcılı gönderim işçisi](docs/SUBMISSION_WORKER.md) Studio dışında çalışır. İnceleme ve düzeltme döngüsü sentetik verilerle sınanır. Ayrı [sağlayıcı denetimi](docs/PILOT.md#salt-okunur-sağlayıcı-denetimi) katalog, genel tarife ve hesap kapsamını salt okunur sorgular. GEÇER sonucu çekim izni vermez. Uygulamada üretim, ücretli deneme, hesap girişi veya uzak panel yazımı için uç yoktur. İsteğe bağlı özel katalog yerel videoları salt okunur oynatır. Önceden üretilmiş taslakları koruyan komut, uygulamadan ayrı çalışır. Bu depo herkese açıktır. Özel paketleri ve kişisel verileri depoya eklemeyin.
 
 Özel katalog açıkken **Sample workspace** seçeneğiyle örneklere geçin. **Route test → Three-provider pilot preview** alanında ortak istemi, üç çekimi ve bağlantı öncesi eksikleri açabilirsiniz. Türkçe karşılığı **Rota provası → Üç sağlayıcılı pilot önizlemesi**. [Pilot](docs/PILOT.md) seçilen yapımdan bağımsız sentetik bir örnektir. Bu panel kayıt oluşturmaz. **Provider access and pricing** ile [son yerel denetimi](docs/PROGRAMATIK_ERISIM.md#pilotun-son-bağlantı-denetimi) açabilirsiniz.

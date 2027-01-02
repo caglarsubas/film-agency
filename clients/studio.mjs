@@ -331,7 +331,7 @@ function exchange(path, body) {
     const req = request({hostname:'127.0.0.1', port:Number(port), path, agent:false,
       method:payload ? 'POST' : 'GET', headers, signal:AbortSignal.timeout(120000)}, res => {
       const status = res.statusCode
-      const error = {404:'NOT_FOUND', 409:'CONFLICT', 422:'INVALID_INPUT', 503:'OFFLINE'}[status]
+      const error = {403:'WRITE_DISABLED', 404:'NOT_FOUND', 409:'CONFLICT', 422:'INVALID_INPUT', 503:'OFFLINE'}[status]
       if (status !== 200 || !/^application\/json(?:;|$)/i.test(res.headers['content-type'] ?? '')) {
         reject(problem(error ?? 'INVALID_RESPONSE'))
         res.destroy()
@@ -371,6 +371,11 @@ export async function callStudio(operation, args = {}) {
   const base = '/api/library/' + project + '/' + work + '/clips/' + clip
   let data
   switch (operation) {
+    case 'desktop_context':
+    case 'propose_correction': {
+      const { desktopRequest } = await import('./desktop.mjs')
+      return desktopRequest(exchange, operation, args)
+    }
     case 'productions':
       check([])
       data = await exchange('/api/v1/productions')

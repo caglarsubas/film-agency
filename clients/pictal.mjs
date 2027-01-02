@@ -4,6 +4,8 @@ import { callStudio } from './studio.mjs'
 
 const usage = `Pictal Studio · local commands
   productions
+  desktop-context
+  propose-correction --allow-local-writes < proposal.json
   shot-checks [--project ID [--work ID [--clip ID]]] [--table]
   shot-detail --project ID --work ID --clip ID --review-key KEY
   repair-plans [--project ID --work ID]
@@ -19,7 +21,8 @@ const usage = `Pictal Studio · local commands
   record-repair --allow-local-writes < change.json
 
 Output is JSON by default. The write commands accept one JSON object
-on stdin including project, work and request_id. Briefs and findings also
+on stdin. Synthetic proposals require revision, context_id, base_version,
+correction and request_id. Other writes include project, work and request_id. Briefs and findings also
 require clip and review_key. Repairs require plan, key, base_version, kind,
 frame and note. Use route for feedback, or outcome, take_id, take_key,
 take_frame, adjacent and preserved for a recheck.
@@ -66,7 +69,7 @@ async function main(argv) {
   const [name,...args]=argv
   if (!/^[a-z]+(?:-[a-z]+)*$/.test(name)) invalid()
   const operation=name.replaceAll('-','_')
-  const write=['save_brief','add_finding','record_repair'].includes(operation)
+  const write=['propose_correction','save_brief','add_finding','record_repair'].includes(operation)
   const opts=Object.fromEntries(['project','work','clip','review-key','provider','offset','limit','id','view']
     .map(k=>[k,{type:'string'}]))
   opts['allow-local-writes']={type:'boolean'}
@@ -91,7 +94,7 @@ async function main(argv) {
 }
 
 main(process.argv.slice(2)).catch(err=>{
-  const known=['INVALID_INPUT','CONFLICT','NOT_FOUND','INVALID_RESPONSE','OFFLINE','TIMEOUT']
+  const known=['WRITE_DISABLED','INVALID_INPUT','CONFLICT','NOT_FOUND','INVALID_RESPONSE','OFFLINE','TIMEOUT']
   const code=known.includes(err?.code) ? err.code : 'LOCAL_REQUEST_FAILED'
   process.stderr.write(JSON.stringify({allowed:false,error:code})+'\n')
   process.exitCode=code==='INVALID_INPUT'?2:1

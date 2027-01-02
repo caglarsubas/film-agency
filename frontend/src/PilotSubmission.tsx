@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaretDownIcon, CheckCircleIcon, ClockIcon, LockKeyIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, CaretDownIcon, CheckCircleIcon, ClockIcon, LockKeyIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useResource } from './api'
 import { useLanguage } from './language'
 import { Loading } from './shared'
@@ -66,19 +66,82 @@ function PilotWorker() {
   </section>
 }
 
+type Correction = 'lock_wide' | 'show_shoes' | 'right_hand' | 'ferry_direction' | 'hold_line'
+interface DesktopContext {
+  synthetic: boolean
+  project: string
+  work: string
+  shot: string
+  revision: string
+  allowed: boolean
+  proposals_enabled: boolean
+  proposal_version: number
+  proposals: {version: number; correction: Correction; status: 'pending'}[]
+}
+
+function DesktopProposals() {
+  const {t} = useLanguage()
+  const {data, error, reload} = useResource<DesktopContext>('/api/v1/desktop/context')
+  const loading = data === undefined && error === undefined
+  const labels: Record<Correction,string> = {
+    lock_wide: t('Hold one locked wide shot.', 'Geniş planı sabit tut.'),
+    show_shoes: t('Keep both shoes in frame throughout.', 'Her iki ayakkabıyı da plan boyunca kadrajda tut.'),
+    right_hand: t('Raise and lower the ticket with the right hand.', 'Bileti sağ elle kaldır ve indir.'),
+    ferry_direction: t('Keep the ferry moving from left to right.', 'Vapur soldan sağa ilerlesin.'),
+    hold_line: t('Keep the passenger behind the yellow line.', 'Yolcu sarı çizginin gerisinde kalsın.'),
+  }
+  // The archive above is v2. Only the separate, bounded context identifies the current shot.
+  const current = data?.synthetic === true && data.allowed === false && data.project === 'D01' &&
+    data.work === 'D01-S04' && data.shot === 'PILOT480' && typeof data.revision === 'string' &&
+    /^v[1-9]\d{0,9}$/.test(data.revision) && typeof data.proposals_enabled === 'boolean' &&
+    Array.isArray(data.proposals) && data.proposals.length <= 5 && data.proposal_version === data.proposals.length &&
+    data.proposals.every((p, i) => p?.status === 'pending' && p.version === data.proposal_version - i &&
+      typeof p.correction === 'string' && Object.hasOwn(labels, p.correction)) &&
+    new Set(data.proposals.map(p => p.correction)).size === data.proposal_version
+  return <section data-desktop-proposals aria-labelledby="desktop-title" className="border-b border-silver py-5">
+    <div className="row flex-wrap justify-between gap-2">
+      <h2 id="desktop-title">{t('Desktop proposals', 'Masaüstü önerileri')}</h2>
+      <button className="secondary text-sm" type="button" onClick={reload} disabled={loading}
+        aria-label={t('Refresh Desktop proposals', 'Masaüstü önerilerini yenile')}>
+        <ArrowClockwiseIcon size={17}/>{t('Refresh', 'Yenile')}
+      </button>
+    </div>
+    <div aria-live="polite" aria-busy={loading}>
+      {current ? <>
+        <p className="note numbers mt-1 text-sm">
+          <span className="text-accent">{data.shot} · {data.revision}</span>
+          {' · '}{t('Synthetic shot', 'Örnek plan')}
+          {!data.proposals_enabled && t(' · Read-only', ' · Salt okunur')}
+        </p>
+        {data.proposals.length ? <>
+          <p className="note mt-3 text-sm">{t('Awaiting your review. The shot is unchanged.',
+            'İncelemeniz bekleniyor. Planda değişiklik yapılmadı.')}</p>
+          <ol className="mt-2 divide-y divide-silver">
+            {data.proposals.map(p => <li key={p.version} className="flex items-baseline gap-3 py-2">
+              <span className="numbers text-sm text-accent">#{p.version}</span>{labels[p.correction]}
+            </li>)}
+          </ol>
+        </> : <p className="note mt-2">{t('No corrections proposed for this revision.',
+          'Bu sürüm için düzeltme önerisi yok.')}</p>}
+      </> : <p className="note mt-2">{loading ? t('Checking proposals…', 'Öneriler kontrol ediliyor…')
+        : t('Studio could not verify the current proposals.', 'Stüdyo güncel önerileri doğrulayamadı.')}</p>}
+    </div>
+  </section>
+}
+
 export default function PilotSubmission() {
   const {t, language} = useLanguage()
   const snapshot = useResource<Submission | {state:'unavailable'}>('/api/pilot/submission')
   const [query, setQuery] = useState('')
   const data = snapshot.data
-  if (!data) return <Loading {...snapshot}/>
+  if (!data) return <><Loading {...snapshot}/>{snapshot.error && <DesktopProposals/>}</>
   if (data.state !== 'available' || data.work !== 'demo-D01-S04' || data.revision !== 'v2' ||
       data.plan !== 'PILOT480' || data.allowed !== false || data.release_state !== 'no_release' ||
       data.stage !== 'AWAITING_HUMAN_REVIEW' || data.verdict !== 'GEÇER' || data.issues !== 0 ||
       typeof data.prompt !== 'string' || !data.prompt.trim() || data.active !== 70 || data.excluded !== 15 || !Array.isArray(data.decisions) ||
       data.decisions.length !== data.active || !Number.isFinite(Date.parse(data.submitted_at))) {
-    return <p role="alert">{t('No verified local copy of this submission is available.',
-      'Bu başvurunun doğrulanmış yerel kopyası bulunamadı.')}</p>
+    return <><p role="alert">{t('No verified local copy of this submission is available.',
+      'Bu başvurunun doğrulanmış yerel kopyası bulunamadı.')}</p><DesktopProposals/></>
   }
   const title = (rule: Decision) => language === 'en' ? titles.get(rule.id) ?? rule.title : rule.title
   const normalize = (s:string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı','i')
@@ -95,6 +158,7 @@ export default function PilotSubmission() {
       <div className="relative order-first h-28 md:order-last md:h-auto"><img alt="" src={harbour}/></div>
     </div>
     <PilotWorker/>
+    <DesktopProposals/>
     <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_19rem] md:gap-10">
       <section>
         <h2>{t('Pilot prompt','Pilot istemi')}</h2>

@@ -2,6 +2,10 @@
 
 Üç arayüz aynı FastAPI hizmetini ve PostgreSQL kayıtlarını kullanır. Üretim, ödeme ve yayın açılmaz. CLI ve MCP yalnız 127.0.0.1 adresine bağlanır. Standart port 8777’dir. Başka bir yerel port için istemci sürecine `PICTAL_PORT` verin. İstemciler oturum kimliğini kendileri oluşturur.
 
+## ChatGPT Desktop ve Mac Codex
+
+[Kurulum, veri sınırı, prova ve geçiş planı](DESKTOP_MVP.md). `node clients/mcp.mjs --desktop` yalnız sentetik güncel planı açar. CLI ile aynı görünüm `node clients/pictal.mjs desktop-context` komutundadır. Bağlantı yerel olsa da model yanıtları buluta taşıyabilir. Aşağıdaki genel profil özel arşivi okuyabildiği için masaüstü yapılandırmasında kullanılmaz.
+
 ## İlk okuma
 
 Depo kökünde Node.js 20 veya üstüyle çalıştırın. Düzeltme komutları ve MCP için `clients` paketindeki bağımlılıklar gerekir. Varsayılan çıktı JSON’dur.
@@ -460,6 +464,8 @@ Sorgu sırası `project`, `work`, `clip` şeklindedir. Bir alt düzey için üst
 - `panel=unchecked` panelin sorgulanmadığını gösterir. `allowed=false` kalır. Katalogdaki kabul veya prova durumu değiştirilmez.
 
 ## MCP kurulumu
+
+Bu bölüm yalnız güvenilen yerel arşiv istemcisi içindir. ChatGPT için [sınırlı profili](DESKTOP_MVP.md#ilk-bağlantı) kullanın.
 
 ```bash
 (cd clients && npm ci --offline --ignore-scripts --no-audit --no-fund)

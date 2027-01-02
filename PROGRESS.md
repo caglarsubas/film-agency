@@ -1,8 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T21:51:46+08:00
+Son güncelleme • 2027-01-02T22:33:25+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+
+## M2 • Masaüstü istemcileri ve öneriler
+
+- [Yerel MCP profili](docs/DESKTOP_MVP.md) • Yalnız sentetik planı okuyan istemci, sürüme ve istek kimliğine bağlı öneri kaydı ve iki dilli Studio görünümü eklendi. Beş geçiş testi ve 32 istemci testi geçti. Mac üzerinde ChatGPT ve Codex ayrı çalıştırıldı. Sekiz geçici oturumda kaydı geri okuma, tekrarlı istek, eski sürüm, bağlantı kesilmesi ve yerel kota duraklatması sınandı. Kararlar değişmedi. Model çağrısı, üretim ve ödeme yok. Özel yedek ayrı veritabanına geri yüklendi. 011 geçişi kopyada sınandı.
 
 ## M3 • Geçmiş planları doğrulama
 
@@ -568,12 +572,16 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Mimari kararlar
 
+- Pictal tek operasyon platformudur. Masaüstü bağlamı en dar sentetik kapsamla sınırlıdır. Model gerektiren adım istemci yoksa bekler. Ücretli model geçişi kapalıdır. Mevcut izin paneli eşdeğerlik, veri mutabakatı, istemci geçişi ve geri dönüş sınanana kadar korunur. [Geçiş planı](docs/DESKTOP_MVP.md)
+
 - Yapım, bölüm, çalışma, başvuru ve sürüm birlikte doğrulanır. Aynı S04 kodu iki yapımda farklı çalışmalara karşılık gelir. S04 ve S06 birbirinden bağımsızdır. Eski taslağa yazma girişimi HTTP 409 döndürür.
 - PostgreSQL tek iş kaynağıdır. Bir iç işin farklı sağlayıcı denemeleri olabilir. Sağlayıcı başına tek etkin iş sınırı bütün işçilere uygulanır. Aynı istek ikinci kayıt oluşturmaz.
 - Loopling tekrar anahtarı deneme ve hesap bağlamında sabittir. Brioi zaman aşımında otomatik gönderim yapılmaz. Kimlik veya ücret belirsizken yeniden gönderme ve otomatik rota değişimi kapalıdır. Bilinmeyen maliyet boş kalır.
 - QC ayrı çalışır. Bayt sayısı, özet, MP4 biçimi, çözünürlük ve kapsam doğrulanır. Kimliği doğrulanmış bir kaynak bağlantısı olmadan panel için kayıt oluşmaz. Kalite kararı ve teslim ayrıdır.
 
 ## Teknik engeller ve sonraki adım
+
+**Masaüstü** · Yerel uygulama kurulumu ve oturum açılmış arayüz ayrıca denetlenecek. [Yerel plan kullanımı](docs/CHATGPT_PLAN.md) için hesap uygunluğu, ayrı izin, model listesi ve kredi sınırları kanıtlanmadı. Bu yol kapalı.
 
 **Üretim döngüsü** · Üç işçi bağlantısı salt okunur doğrulandı. Brioi günlükleri operatör oturumunda erişilebilir. Gerçek ücret satırı yok. Görev kimliği ile kesin ücretin birlikte okunabildiği henüz kanıtlanmadı. Eksik kanıt ayrılan bütçeyi açık bırakır. Kısa Unlimited yanıtında ücret alanları yoksa ek makbuz gerekir. Her işlem öncesinde yeniden fiyat, kapasite, kota, yönetmen kararı ve tek kullanımlık işlem doğrulaması gerekli. Üretim ve harcama kapalı.
 
