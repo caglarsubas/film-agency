@@ -476,3 +476,47 @@ class BudgetTests(TestCase):
             self.assertNotEqual(trial["fingerprint"], runs[0][0].fingerprint)
         self.assertEqual([r["estimate"] for r in rows], [0, self.cap, self.kling])
         self.assertEqual([r["actual_usd"] for r in rows], [0, self.expected, self.kling])
+
+    @_pixels
+    def test_connected_billing_holds_until_the_exact_job_receipt_without_resubmission(self):
+        from araclar.brioi_receipt import BrioiReceipt, Logs, Task, Usage
+        from araclar.pilot_billing import Evidence, PilotBilling
+
+        def logs(req, job, challenge):
+            row = dict(account=req.account, key_sha=req.budget_key_sha, intent=req.identity,
+                       task_id=job, challenge=challenge, observed_at=datetime.now(timezone.utc), state="completed",
+                       model=req.target[3], group="HappyWan | Budget")
+            charge = Usage(**row, usage_id="synthetic", status="settled", units_per_usd=500_000,
+                           charged_units=int(self.expected * 500_000), held_units=0, refunded_units=0,
+                           adjustment_count=0)
+            return Logs(tasks=(Task(**row),), usage=(charge,), tasks_complete=True, usage_complete=True)
+
+        def final(req, job, challenge):
+            return Evidence(challenge, req.identity, req.provider, req.account, job, req.target[3], "completed",
+                            datetime.now(timezone.utc), dict(payment=dict(source="unlim", credits=None),
+                                                            charge=dict(outcome="not_charged", credits=0)))
+
+        hf = self.other_take("higgsfield", "included", "T01")
+        ll = self.other_take("loopling", "loopling-pilot", "T03")
+        receipt = Mock(side_effect=ValueError("waiting for task bill"))
+        billing = PilotBilling.from_connections(higgsfield=hf[2].higgsfield, loopling=ll[2].loopling,
+                                                 higgsfield_read=final, brioi_read=BrioiReceipt(receipt))
+        runs = (hf, (self.request, self.exchange, self.worker), ll)
+        for variant, (request, exchange, worker) in enumerate(runs, 1):
+            worker.settlement = billing
+            make_fixture(exchange.video, variant=variant)
+            self.assertEqual(worker.step(request)["action"], "poll")
+            done = worker.step(request)
+            if request.provider == "brioi":
+                self.assertEqual(done["action"], "reconcile")
+                self.assertIsNone(done["actual_usd"])
+                receipt.side_effect = logs
+                done = worker.step(request)
+            self.assertEqual(done["action"], "revise")
+            self.assertEqual(Decimal(done["actual_usd"]), (0, self.expected, self.kling)[variant-1])
+            self.assertFalse(done["auto_retry"] or done["allowed"])
+        self.assertEqual(receipt.call_count, 2)
+        self.assertEqual(hf[1].calls, ["generate_video", "jobs_wait", "GET", "jobs_wait"])
+        self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
+        self.assertEqual([c.args[1] for c in ll[2].loopling.call.call_args_list],
+                         ["clip_models", "clip_quote", "clip_make", "clip_get", "clip_get"])

@@ -119,3 +119,26 @@ class HostTests(TestCase):
         with patch.object(pilot_activate.pilot_socket, "studio", nullcontext), self.assertRaises(ValueError):
             pilot_activate.activate(Mock(side_effect=[*self.rows, *self.blocked]))
         self.assertFalse(pilot_readiness.observe()["active_v3"])
+
+    def test_read_only_mac_connection_does_not_allocate_jobs_or_invoke_director(self):
+        self.host.bind()
+        host = pilot_host.PilotHost.mac(panel_call=self.panel, higgsfield_call=self.hf, director=self.denied)
+        with db.connect() as conn:
+            count = conn.execute("SELECT count(*) FROM queue_jobs").fetchone()
+        self.assertEqual(host.inspect("higgsfield")["estimate_usd"], "0")
+        with db.connect() as conn:
+            self.assertEqual(count, conn.execute("SELECT count(*) FROM queue_jobs").fetchone())
+        self.assertEqual(self.calls, ["models_get", "balance", "estimate_video_cost"])
+        self.assertFalse(self.preflights)
+        request = host.prepare("higgsfield", request_id=uid())
+        with self.assertRaises(ValueError):
+            host.reconcile(request)
+        self.assertNotIn("generate_video", self.calls)
+
+    def test_connection_probe_rejects_moved_release_before_key_lookup(self):
+        self.host.bind()
+        self.rows = self.blocked
+        with self.assertRaises(ValueError):
+            self.host.inspect("brioi")
+        self.brioi.assert_not_called()
+        self.assertFalse(self.calls or self.preflights)

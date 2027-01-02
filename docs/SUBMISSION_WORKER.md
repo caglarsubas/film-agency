@@ -92,13 +92,20 @@ Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, 
 - Güvenilen süreç `pilot_binding.bind(lambda: pilot_release.current_release(call))` ile aynı v3 belgesinin güncel kararını iki kez doğrular. Her okuma aynı çalışmanın iki durum yanıtını ve aradaki başvuru listesini karşılaştırır. Yalnız etkin, tam eşleşen ve değişmemiş izinle yeni yerel sürüm eklenebilir. Eski kayıtlar değiştirilmez. Bu bağlama çekim emri oluşturmaz.
 - Karar yoksa, kapsam değişirse veya kuyrukta çakışma oluşursa etkin sürüm korunur. Çekim izni veritabanına kaydedilmez. Başarılı eşlemeden sonra bile işçi aynı izni ve tam işlemi yeniden denetler.
 
+## İşçi bağlantıları ve kesin hesap
+
+`PilotHost.mac` Mac'te çalışan işçiyi sabit hesaplara ve tek işlem için sağlanan istemcilere bağlar. Etkin sürüm veritabanından, izin ise yeniden panelden okunur. Güvenilen ana süreç panel ve Higgsfield araçlarını doğrudan çağırır. Anahtar Zinciri etkileşimi varsayılan olarak kapalıdır. Etkileşim açıkça istenirse macOS izin isteyebilir. Parolayı veya anahtarı başka bir araca vermeyin.
+
+- `python -B -m araclar.pilot_connections --stdio higgsfield` yerel kaydı güncel izinle karşılaştırır. Model, kapasite ve maliyet araçlarından başka bir Higgsfield çağrısı yapamaz. Aynı arayüzde `brioi` ve `loopling` seçenekleri ayrılmış anahtarları kullanır. Bu okuma için geçici bir istek kimliği oluşturulur. Kuyruk kaydı açılmaz. Teklif sonraki bir gönderime taşınamaz.
+- `PilotHost.reconcile(request)` yalnız mevcut işte takip ve mutabakat yapar. Eksik kayıt yeni gönderim başlatmaz. `PilotBilling` kesin tutarı aynı istek, hesap, sağlayıcı işi, model ve bitiş durumuyla karşılaştırır. Çelişki veya eksik kanıtta ayrılan tutar açık kalır. Yeni deneme ve otomatik ücretli düzeltme yoktur.
+- Higgsfield için Unlimited ve açık sıfır kredi kanıtı gerekir. Kısa durum yanıtında ödeme alanları olmayabilir. Bu durumda yalnız aynı işe ait bağımsız ve doğrulanmış son hesap kaydı kullanılabilir. Loopling için terminal yanıtı ayrı bir `clip_get` okumasıyla denetlenir. Bekleyen bloke veya tavan aşımı mutabakatı durdurur.
+- Brioi için `brioi_read=BrioiReceipt(read)` kullanılır. Doğrulanmış hesap okuyucusu görev ve ücret kayıtlarının eksiksiz izdüşümünü verir. İki kayıtta da aynı görev kimliği bulunmalıdır. İade, düzeltme, birden fazla kayıt veya eksik tutar insan incelemesi gerektirir. Anahtar bakiyesindeki değişim tek bir işin faturası sayılmaz. Kaynak sağlanmadan yönetmen kararı ve gönderim aşamasına geçilmez.
+
 ## Canlı bağlantı için açık kalan işler
 
-- Bağlantı bileşenleri çevrimdışı doğrulandı. Mac sürecinin gerçek çağrı ve hesap bağları henüz etkin değil. Salt okunur Anahtar Zinciri yardımcıları yalnız fiyat ve kota döndürür. İşlem sırasında kullanıma izin verilmiş hesap istemcileri ve yerel kuyruğa erişen güvenilen süreç ayrıca gerekir. Anahtarları Studio kapsayıcısına taşımayın.
-- Brioi değişken fiyat kararı yalnız bu pilot için geçerlidir. Salt okunur kota denetimi ve anahtar kısıtları işlem sırasında yeniden denetlenmelidir. Canlı işçi bağlantısı henüz etkinleştirilmedi.
-- `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
-- `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.
-- Kalıcı şema hazır. Etkin v3 izni, işçi erişimi, fiyat, kota ve yönetmenin çekim kararı ayrı ayrı doğrulanmalı.
+- Paneldeki etkin iznin ve durum şemasının eşleşmesi doğrulandı. Gerçek işlem öncesi tek kullanımlık yanıt ve sağlayıcı gönderimleri ancak yönetmenin açık işlem yetkisiyle sınanabilir.
+- Ayrılmış anahtarla kota ve fiyat okuması, işçi sürecinin söz konusu anahtara erişiminden bağımsızdır. Her ikisi de güncel olmalıdır.
+- İlk gerçek işe kadar sağlayıcıların kesin tutar alanları doğrulanamaz. Brioi hesap günlüklerinde henüz bir görev ve ücret çifti yok. Okuyucu sözleşmesi yerel ve sentetik verilerle sınandı. Tutarı veya kimliği eksik kayıtlara dayalı otomatik kapatma yapılmaz.
 
 ## Çevrimdışı kabul
 

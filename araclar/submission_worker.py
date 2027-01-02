@@ -13,6 +13,7 @@ from araclar import draft_archive as archive
 from araclar import brioi_budget, loopling_dispatch, loopling_result, pilot_review, submission_review
 from araclar.loopling_wire import LooplingWire
 from araclar.pilot_higgsfield import HiggsfieldWire
+from araclar.pilot_billing import PilotBilling
 from araclar.submission_gate import PanelGate
 from araclar.submission_transport import Transports, _job_path
 from backend import db, draft_pilot, pilot_scope, pilot_videos, queue_service as queue, submission_queue as ledger
@@ -296,6 +297,9 @@ class Worker:
                                                                 request.prompt)
             else:
                 job, event, url = _response(request, response, known)
+            # In the connected pilot even a terminal submission reply cannot clear a hold.
+            if isinstance(self.settlement, PilotBilling):
+                actual = None
             _save_event(request, job, event, actual)
         except Exception:
             return _uncertain(request)
@@ -352,7 +356,10 @@ class Worker:
             return ledger.snapshot(row)
         if row["actual_usd"] is None:
             try:
-                bill = self.settlement(request, row["provider_job"])
+                if isinstance(self.settlement, PilotBilling):
+                    bill = self.settlement(request, row["provider_job"], state=row["state"], ceiling=row["estimate"])
+                else:
+                    bill = self.settlement(request, row["provider_job"])
                 require(isinstance(bill, ledger.Settlement) and bill.intent == request.identity
                         and bill.provider_job == row["provider_job"]
                         and ledger.money(bill.actual_usd) <= row["estimate"], "Billing mismatch")
@@ -360,6 +367,8 @@ class Worker:
                 return ledger.snapshot(row)
             with db.connect() as conn:
                 saved = ledger.locked(conn, request)
+                require(all(saved[k] == row[k] for k in ("trial_id", "state", "provider_job", "estimate")),
+                        "Trial changed during settlement")
                 queue._event(conn, saved, row["state"], row["provider_job"], actual=bill.actual_usd)
         return _snapshot(_read(request))
 

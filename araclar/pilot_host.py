@@ -1,8 +1,11 @@
 """Mac process only. Compose the three v3 routes without enabling a service or a CLI send."""
 from dataclasses import replace
 from http.client import HTTPSConnection
+from uuid import uuid4
 
-from araclar import pilot_release
+from araclar import brioi_budget, loopling_dispatch, pilot_release, pilot_review
+from araclar.pilot_billing import PilotBilling
+from araclar.pilot_mac import MacPilotAccounts
 from araclar.pilot_higgsfield import HiggsfieldWire
 from araclar.pilot_paid import PaidBindings
 from araclar.submission_worker import Worker
@@ -34,6 +37,68 @@ class PilotHost:
         self._worker = Worker(panel_call=self._panel, quote=_no_fallback, director=director, settlement=settlement,
                               transports=self._paid.transports, loopling=self._paid.loopling,
                               budget_check=self._paid.budget_check, higgsfield=hf)
+
+    @classmethod
+    def mac(cls, *, panel_call, higgsfield_call, director, brioi_read=None,
+            higgsfield_read=None, allow_keychain_ui=False):
+        """Identity-bound worker. Supply trusted clients, never data from Studio or a saved grant."""
+        accounts = MacPilotAccounts(allow_keychain_ui=allow_keychain_ui)
+
+        def decide(request, quote):
+            require(request.provider != "brioi" or callable(brioi_read), "No Budget task ledger")
+            return director(request, quote)
+
+        require(callable(director) and (brioi_read is None or callable(brioi_read)), "Invalid pilot clients")
+        host = cls(panel_call=panel_call, higgsfield_account="included", higgsfield_call=higgsfield_call,
+                   brioi_key=accounts.brioi_key, loopling_key=accounts.loopling_key,
+                   budget_read=accounts.budget_read, director=decide, settlement=_no_fallback)
+        worker = host._worker
+        worker.settlement = PilotBilling.from_connections(
+            higgsfield=worker.higgsfield, loopling=worker.loopling, brioi_read=brioi_read,
+            higgsfield_read=higgsfield_read)
+        return host
+
+    def inspect(self, provider):
+        """Read-only connection check on a disposable host. No trial, grant or preflight.
+
+        The throwaway identity and price do not bind any future submission.
+        """
+        require(provider in self._accounts, "Unsupported provider")
+        live = self._current()
+        pilot_binding._evidence(lambda: live)
+        with db.connect() as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+            current = pilot_readiness._active(conn)
+            require(current and current.epoch == live["epoch"] and pilot_readiness._schema(conn) == "verified"
+                    and all(pilot_readiness._queue(conn, current).values()), "Pilot not clear")
+        scope = replace(current, take=pilot_scope.TAKES[provider])
+        request = ledger.Request(scope, PILOT.remote_work, str(uuid4()), str(uuid4()), provider,
+                                 self._accounts[provider], draft_pilot.PROMPT,
+                                 loopling_mcp=provider == "loopling",
+                                 budget_key_sha=self._paid.brioi_key_sha() if provider == "brioi" else None)
+        pilot_review.verify_worker_scope(request)
+        if provider == "higgsfield":
+            quote = self._worker.higgsfield.prepare(request).quote
+        else:
+            limit = loopling_dispatch.pilot_limit(provider)
+            if provider == "loopling":
+                quote = loopling_dispatch.prepare(request, self._paid.loopling, limit).quote
+            else:
+                quote = brioi_budget.inspect(request, self._paid.budget_check, limit)
+                require(self._paid.transports.verify_budget_quota(request, limit) is None, "Quota unavailable")
+        ledger.validate_quote(request, quote)
+        return dict(provider=provider, take=scope.take, expires=quote.expires.isoformat(),
+                    estimate_usd=str(getattr(quote, "expected_usd", quote.usd)),
+                    allowed=False, submissions=0, max_live_spend_usd="0")
+
+    def reconcile(self, request):
+        """Resume only a known durable trial. Never call submit even if the row is missing."""
+        require(type(request) is ledger.Request and self._accounts.get(request.provider) == request.account,
+                "Unknown account")
+        pilot_scope.route(request)
+        if request.provider == "brioi":
+            self._paid.verify(request)
+        return self._worker.advance(request)
 
     def _current(self):
         return pilot_release.current_release(self._call)
