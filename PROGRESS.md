@@ -1,10 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T22:37:16+08:00
+Son güncelleme • 2027-01-02T23:09:34+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M2 • Masaüstü istemcileri ve öneriler
+
+- [Kayıt ve bağlantı](docs/DESKTOP_MVP.md#kayıt-bağlantı-ve-ekran) • Mac üzerindeki iki istemcide gerçek kayıt denetlendi. Çalışan yerel uygulama sunucusunun yeni geçici oturumunda tek okuma aracı bağlandı. Sentetik v3 yanıtı Studio istemcisiyle eşleşti. Beş kayıt testi ve sekiz oturumlu prova geçti. Model çağrısı, canlı üretim ve harcama yok.
 
 - [Masaüstü kabulü](docs/DESKTOP_MVP.md#çevrimdışı-kabul) • 011 yerel Studio’ya uygulandı. Yedekten geri yüklenen kopya ve geçiş sonrası 18 eski tablonun tamamı başlangıçla eşleşti. ChatGPT ve Mac Codex için kayıt salt okunur. İki çalışma zamanı da 8777 üzerinden sentetik v3 bağlamını okudu. 798 doğrulama ve 1054 test geçti (16 sözleşme, 15 kalite, 32 istemci, 513 uygulama ve tarayıcı, 478 arşiv ve işçi). Model çağrısı, üretim ve harcama yok.
 
@@ -583,7 +585,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Masaüstü** · Oturum açılmış uygulamada araç listesinin doğrulanması bekliyor. [Yerel plan kullanımı](docs/CHATGPT_PLAN.md) için ayrı izin, model listesi ve uygulama kredi sınırı doğrulanmadı. Bu yol kapalı. Geçerli sağlayıcı kanıtları ve yönetmen kararı olmadan gönderim yapılamaz.
+**Masaüstü** · Yerel MCP bağlantısı doğrulandı. Oturum açılmış uygulama ekranı ayrıca doğrulanamadı. Pictal’a özgü plan izni, model listesi ve kredi sınırı denetleniyor. Çıkarım ve gönderim kapalı.
 
 **Üretim döngüsü** · Üç işçi bağlantısı salt okunur doğrulandı. Brioi günlükleri operatör oturumunda erişilebilir. Gerçek ücret satırı yok. Görev kimliği ile kesin ücretin birlikte okunabildiği henüz kanıtlanmadı. Eksik kanıt ayrılan bütçeyi açık bırakır. Kısa Unlimited yanıtında ücret alanları yoksa ek makbuz gerekir. Her işlem öncesinde yeniden fiyat, kapasite, kota, yönetmen kararı ve tek kullanımlık işlem doğrulaması gerekli. Üretim ve harcama kapalı.
 

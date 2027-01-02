@@ -56,8 +56,8 @@ Geri dönüşte masaüstü yazmayı kapatın, istemci kaydını devre dışı b�
 node clients/pictal.mjs desktop-context
 .venv/bin/python -B -m backend.local test backend.tests.test_desktop
 .venv/bin/python -B -m araclar.desktop_rehearsal
-.venv/bin/python -B -m araclar.desktop_host_check --client chatgpt
-.venv/bin/python -B -m araclar.desktop_host_check --client codex
+.venv/bin/python -B -m araclar.desktop_host_check --client chatgpt --registered
+.venv/bin/python -B -m araclar.desktop_host_check --client codex --registered
 ```
 
 Prova, her istemci için geçici PostgreSQL, rastgele yerel port, ayrı yapılandırma ve dört geçici oturum kullanır. İlk öneri ikinci oturumda okunur. Aynı istek iki kayıt yaratamaz. Sürüm yalnız test veritabanında ilerletilir. Eski kimlik yeni bağlamda reddedilir. İstemci yokken 85 kural okunur. Kota kesintisi yerel duraklatma ile temsil edilir. Gerçek plan kotası tüketilmez. Son iki komut çalışan Studio üzerinden salt okumadır. Bu denetimlerde model çağrısı, video işi, aktarım veya harcama yoktur.
@@ -67,3 +67,9 @@ Prova, her istemci için geçici PostgreSQL, rastgele yerel port, ayrı yapılan
 - ChatGPT uygulamasının yerleşik çalışma zamanı ve Mac Codex, geçici sunucuda ayrı ayrı dört oturumdan geçti. İlk oturumda iki ayakkabının kadrajda kalması önerildi. Yeni oturumda öneri Pictal’dan okundu. Aynı isteğin tekrarı tek kayıtta kaldı. v3’e geçişten sonra v2 önerisi reddedildi. Duraklatmada okuma korundu ve yazma kapandı. Bu prova gerçek hesap kotasını ölçmez.
 - Yerel kurulumda her iki istemcinin paylaşılan kaydı yalnız okuma aracına izin veriyor. Her çalışma zamanı ayrı yapılandırmayla 8777 portundan güncel sentetik bağlamı okudu. Örnek öneriler geçici veritabanlarında kaldı. Studio’da otomatik onay ya da sağlayıcı işi oluşmadı.
 - Açık kalan adım, oturum açılmış masaüstü arayüzünde yeni bir yerel konuşmada `/mcp` ile araç listesinin ve hesap sınırlarının kontrolüdür. Çalışma zamanı deneyi tek başına bu adımı karşılamaz. Model kullanan deneme, kredi kullanmayacağı doğrulanana kadar bekler.
+
+### Kayıt, bağlantı ve ekran
+
+`--registered` etkin istemci kaydını yalnız okur. Dışa giden ağ bağlantıları ve dosya yazma bu adımda kapalıdır. Node yolu, sunucu betiği, port, komut satırı ve araç listesi tam eşleşirse aynı ayarlarla yalıtılmış bir çalışma zamanı açılır. Öneri yazma açıkken veya farklı bir port seçildiğinde denetim durur.
+
+Ayrıca [yerel uygulama sunucusu](https://learn.chatgpt.com/docs/app-server) üzerinde yeni ve geçici bir oturumda `pictal_studio` için `mcpServerStatus/list` bağlantıyı doğruladı. Tek araç `pictal_desktop_context` idi. `mcpServer/tool/call` sonucu Studio CLI çıktısıyla eşleşti. Bu denetim model konuşması başlatmaz. Uygulamanın açık bir konuşmasında araçların görünmesi ve [Pictal’a verilen ayrı plan izni](CHATGPT_PLAN.md) bağımsız olarak denetlenir.

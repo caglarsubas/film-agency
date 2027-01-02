@@ -1,7 +1,8 @@
 """Probe either installed Mac host via its stdio app server, without a model turn.
 
-This tests the bundled runtime or PATH CLI in isolation. It cannot attest the
-signed-in desktop UI, subscription, user configuration or persistent registration.
+Use --registered to verify the client's effective read-only registration before
+replaying that exact transport in isolation. This cannot attest the signed-in UI
+or subscription.
 Only --rehearsal against a fresh synthetic test port can propose a correction.
 """
 import argparse
@@ -23,7 +24,7 @@ MCP = Path(__file__).resolve().parents[1] / "clients" / "mcp.mjs"
 BUNDLED = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 READ = "pictal_desktop_context"
 WRITE = "pictal_propose_correction"
-SERVER = "pictal"
+SERVER = "pictal_studio"
 POLICY = dict(allowed=False, requires_director=True, native_inference=False,
               paid_fallback=False, submissions=0, max_live_spend_usd="0")
 
@@ -35,6 +36,24 @@ def require(value):
 
 def _matches(data, expected):
     return type(data) is dict and all(type(data.get(k)) is type(v) and data[k] == v for k, v in expected.items())
+
+
+def _verify_registration(executable, node):
+    """Fail closed on an unexpected registration. Never execute fields from the CLI response."""
+    home = Path.home()
+    require(Path(os.getenv("CODEX_HOME", home / ".codex")).resolve() == (home / ".codex").resolve())
+    env = dict(HOME=str(home), PATH=f"{node.parent}:/usr/bin:/bin", LANG="en_US.UTF-8")
+    command = ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)(deny file-write*)",
+               str(executable), "mcp", "get", SERVER, "--json"]
+    raw = subprocess.check_output(command, cwd=MCP.parents[1], env=env, stdin=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, timeout=10)
+    require(len(raw) <= 16384)
+    transport = dict(type="stdio", command=str(node), args=[str(MCP), "--desktop"],
+                     env={"PICTAL_PORT": "8777"}, env_vars=[], cwd=None)
+    expected = dict(name=SERVER, enabled=True, disabled_reason=None, enabled_tools=[READ], disabled_tools=None,
+                    startup_timeout_sec=None, tool_timeout_sec=None, transport=transport)
+    entry = json.loads(raw)
+    require(_matches(entry, expected) and entry.keys() == expected.keys())
 
 
 class Protocol:
@@ -98,12 +117,15 @@ class Protocol:
 
 
 @contextmanager
-def _host(client, port, *, proposals=False):
+def _host(client, port, *, proposals=False, registered=False):
     require(sys.platform == "darwin" and client in ("chatgpt", "codex") and MCP.is_file())
     require(1024 <= port <= 65535 and (not proposals or port >= 10000))
+    require(not registered or (port == 8777 and not proposals))
     node = Path(shutil.which("node") or "").resolve(strict=True)
     executable = Path(BUNDLED if client == "chatgpt" else shutil.which("codex") or "").resolve(strict=True)
     require(node.is_file() and executable.is_file())
+    if registered:
+        _verify_registration(executable, node)
     tools = [READ, WRITE] if proposals else [READ]
     args = [str(MCP), "--desktop"] + (["--allow-proposals"] if proposals else [])
     with TemporaryDirectory(prefix="pictal-host-") as tmp:
@@ -121,8 +143,9 @@ command = {json.dumps(str(node))}
 args = {json.dumps(args)}
 env = {{PICTAL_PORT = "{port}"}}
 enabled_tools = {json.dumps(tools)}
-required = true
 """
+        if not registered:
+            config += "required = true\n"
         (home / "config.toml").write_text(config, encoding="utf-8")
         env = dict(HOME=str(root), CODEX_HOME=str(home), TMPDIR=str(root), LANG="en_US.UTF-8",
                    PATH=f"{node.parent}:/usr/bin:/bin")
@@ -146,9 +169,11 @@ required = true
                     proc.wait(timeout=3)
 
 
-def check(client, port, *, rehearsal=False):
-    with _host(client, port, proposals=rehearsal) as host:
+def check(client, port, *, rehearsal=False, registered=False):
+    with _host(client, port, proposals=rehearsal, registered=registered) as host:
         current = host.call(READ)
+        if registered:
+            require(current["proposals_enabled"] is False)
         if rehearsal:
             require(_matches(current, dict(revision="v2", proposal_version=0, proposals_enabled=True)))
             scope = dict(context_id=current["context_id"], revision=current["revision"],
@@ -163,6 +188,7 @@ def check(client, port, *, rehearsal=False):
                                               proposal_version=1))
                     and _matches(recovered["proposals"][0], dict(version=1, status="pending", correction="show_shoes")))
     return dict(client=client, host="bundled" if client == "chatgpt" else "path", ui_verified=False,
+                registration_verified=registered, isolated_runtime=True, server=SERVER, revision=current["revision"],
                 ephemeral_threads=2 if rehearsal else 1, model_turns=0, context_read=True,
                 proposal_recovered=rehearsal, **POLICY)
 
@@ -171,14 +197,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--client", choices=("chatgpt", "codex"), required=True)
     parser.add_argument("--port", type=int, default=8777)
-    parser.add_argument("--rehearsal", action="store_true",
-                        help="Write a pending proposal to a disposable v2 fixture on --port 10000..65535")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rehearsal", action="store_true",
+                      help="Write a pending proposal to a disposable v2 fixture on --port 10000..65535")
+    mode.add_argument("--registered", action="store_true", help="Verify the installed read-only entry on port 8777")
     args = parser.parse_args()
+    if args.registered and args.port != 8777:
+        parser.error("The registered Studio port must be 8777")
     if args.rehearsal and not 10000 <= args.port <= 65535:
         parser.error("A disposable test server on --port 10000..65535 is required for rehearsal")
     try:
-        print(json.dumps(check(args.client, args.port, rehearsal=args.rehearsal)))
-    except (OSError, ValueError, AttributeError, KeyError, TypeError, IndexError, subprocess.SubprocessError):
+        print(json.dumps(check(args.client, args.port, rehearsal=args.rehearsal, registered=args.registered)))
+    except (OSError, ValueError, AttributeError, KeyError, TypeError, IndexError, subprocess.SubprocessError,
+            RecursionError):
         print(json.dumps(dict(client=args.client, state="unverified", ui_verified=False, **POLICY)))
         return 1
     return 0
