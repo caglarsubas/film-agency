@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from araclar import pilot_amendment, pilot_approval, pilot_decision, pilot_revision
+from araclar import pilot_amendment, pilot_approval, pilot_decision, pilot_guide, pilot_revision
 from backend import db, draft_pilot, pilot_record, pilot_scope, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -146,6 +146,7 @@ def build(observation, *, review_only=False):
     # Keep the two original decisions bound to v2. Only this verified panel record is submitted.
     packet.update(review=review, panel_v3=mapping, version=3, panel_submitted=True,
                   panel_checked_at=observation["checked_at"])
+    packet["guide"] = pilot_guide.collect(original, review, observation["draft"])
     packet["checklist"] = _checklist(packet)
     return dict(packet, brief_sha256=pilot_approval._digest(packet))
 

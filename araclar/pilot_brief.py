@@ -293,6 +293,15 @@ def render(packet: dict) -> str:
         f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
 <p>{_text(row['answer'])}</p><code>{_text(row['ref'])}</code></li>"""
         for row in review["decisions"])
+    record = f"""<section><small>03 · Creative record</small><details>
+<summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
+<p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>
+<ol lang="tr">{proposals}</ol></details></section>"""
+    directions = ""
+    if panel:
+        from araclar import pilot_guide
+        directions = pilot_guide.directions(packet["guide"]) + "\n"
+        record = pilot_guide.review_sections(packet["guide"], review["decisions"])
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{_STYLE_HASH}'; base-uri 'none'; form-action 'none'; object-src 'none'">
@@ -310,7 +319,7 @@ No video jobs submitted. Authorized spend $0.</div></div></aside>
 <p class="muted">Checked (UTC) <time>{_text(packet['checked_at'])}</time> ·
 Expires (UTC) <time>{_text(packet['expires_at'])}</time><br>
 This snapshot does not refresh. Recheck all evidence after expiry and before any live request.</p>
-<section><div class="grid"><div><small>01 · Shared prompt</small><blockquote>{_text(review['prompt'])}</blockquote></div>
+{directions}<section><div class="grid"><div><small>01 · Shared prompt</small><blockquote>{_text(review['prompt'])}</blockquote></div>
 <div><h2>Compare the picture muted</h2><p>One take per provider. No retries or substitutions.</p>
 <ul><li>Watch the full shot. Check a fixed wide camera, uninterrupted framing and daylight.</li>
 <li>Follow the same passenger in the blue coat. Both shoes stay visible and still behind the yellow line.</li>
@@ -320,9 +329,6 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
 {providers}
 {_amendment(packet)}{_review_status(packet)}
-<section><small>03 · Creative record</small><details>
-<summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
-<p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>
-<ol lang="tr">{proposals}</ol></details></section>
+{record}
 <footer>Brief SHA-256 · Document scope only<code>{_text(packet['brief_sha256'])}</code></footer>
 </main></body></html>"""

@@ -248,6 +248,26 @@ Doğrulanan `.v3.mapping.json` ve HTML raporu Mac'te kullanıcıya özel tutulur
 - `panel_checked_at` son inceleme okumasıdır. `expires_at` en eski sağlayıcı veya panel gözleminin süresini ve varsa daha erken teklif sonunu hesaba katar. Fiyat değiştiğinde veya süre dolduğunda dosyayı yenileyin.
 - `budget_revision_matches` [v3 işçisinin](SUBMISSION_WORKER.md#v3-gönderim-koşulları) başvuru numarası, sürüm ve üç çekim için tanımlı sağlayıcılarla eşleşmesini gösterir. Bu alanın doğru olması etkin bir çekim izni sağlamaz. İşlem anındaki çalışma, kural kümesi, dönem ve panel izni ayrıca denetlenir.
 
+#### v3 onay rehberi
+
+`pilot_review --stdio --review-only` ile oluşturulan yerel HTML, üçüncü başvurudaki her yanıtın kaynak alanlarını, önceki sürümden değişen metinleri ve kapsam dışı kuralların gerekçelerini gösterir. Metinler ve karşılaştırmalar bu Mac’te kalır. JSON kontrol listesine aktarılmaz. Raporu açmak, katlanmış bölümleri okumak veya dosyayı yenilemek kararı değiştirmez.
+
+1. Pre-production Review panelinde **Oturum başvuruları** altında çalışma kodunu, **3. başvuru · v3** etiketini ve planı doğrulayın. **Yerel form** ayrı bir taslaktır.
+2. **Tek seferde onay** bölümünde **Kararları ve kaynakları incele (70)** listesini açın. **Proje beyanı ve planlar** içindeki tek planı, 16 bölümdeki bütün önerileri, kaynaklarını ve **Kapsam dışı gerekçeleri (15)** listesini inceleyin.
+3. Özellikle dış hizmetlere iletim ve kullanım koşullarını, ses sınırını, arşiv kararını ve deneme başına tavanları kontrol edin. Açık risk, eksik izin veya soru varsa imzalamadan **Soru bırak** ile belirtin. Yalnızca onay yetkisi olan ve beyanın tümünü doğrulayan kişi **70 maddeyi onayla ve oturumlara aç** seçeneğini kullanabilir. Bu işlem teslim, üretim veya harcama başlatmaz.
+
+Çekim iznini ayrıca [salt okunur panel istemcisiyle](#bağlı-paneli-salt-okunur-doğrulama) gözlemleyin. Komut, aynı çalışmaya filtrelenmiş `status → inbox (works) → status` isteklerini JSON satırlarıyla iletir. İstemci her adımda panelin güncel yanıtını döndürür.
+
+```bash
+.venv/bin/python -B -m araclar.pilot_release --stdio
+```
+
+- `no_release` iki durum okumasında da izin bulunmadığını ve başvurunun insan incelemesinde olduğunu gösterir.
+- `release_observed` için iki okumadaki etkin kararın, dönemin, kural sürümünün, planın ve iznin aynı başvuru ve panel kaydıyla eşleşmesi gerekir. Bu dal yalnızca sentetik olumlu yanıtlarla sınandı.
+- `unverified` eksik, değişen, çelişkili veya tanınmayan yanıtları belirtir. Güncel kaydı yeniden inceleyin.
+
+Üç durumda da araç izin saklamaz ve işçiyi açmaz. Her çekim öncesinde ayrı yönetmen onayı, güncel sağlayıcı kanıtları ve işlemle eşleşen canlı izin denetimi gerekir.
+
 #### Canlı kota doğrulaması
 
 `sh araclar/install_loopling_price.sh --quota` Mac'te ayrı **Pictal Quota** aracını kurar. Önce çevrimdışı örnekleri sınar. Mevcut Pictal Quote uygulamasını değiştirmez. Anahtar Zinciri, ilk okumada her sağlayıcı için yerel onay isteyebilir. Anahtarı kopyalamayın. Yalnız Mac üzerinde, güncel erişim raporundan, iki konsolun limit kontrolünden, Brioi rota denetiminden ve yerel bütçe kararından sonra çalıştırın.

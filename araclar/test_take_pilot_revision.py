@@ -6,6 +6,7 @@ from io import BytesIO, StringIO
 import json
 import subprocess
 from unittest import TestCase
+from unittest.mock import patch as mock_patch
 
 from araclar import pilot_approval, pilot_decision, pilot_quota, pilot_review, pilot_revision
 from araclar import test_take_pilot_decision as fixtures
@@ -17,7 +18,11 @@ class RevisionTests(TestCase):
         # Use the same isolated, approved synthetic proposal as the director sheet tests.
         self.fixture = fixture = fixtures.DecisionTests()
         self.addCleanup(fixture.doCleanups)
-        fixture.setUp()
+        sample = pilot_snapshot.pattern_fixture()
+        for row in sample["checks"].values():
+            row["ref"] = "PILOT480 v2 · c.v.source"
+        with mock_patch.object(pilot_snapshot, "pattern_fixture", return_value=sample):
+            fixture.setUp()
         fixture.approve_amendment(fixture.amendment())
         self.amendment = fixture.amendment_path
         self.source = fixture.folder / "pilot-v2.json"
@@ -290,3 +295,53 @@ process.stdout.write(JSON.stringify(d))
         self.draft.with_suffix(".mapping.json").write_text(json.dumps(dict(packet["panel_v3"], allowed=True)))
         with self.assertRaises(ValueError):
             pilot_review.verify_worker_scope(takes[1])
+
+    def test_reading_copy_covers_proposals_sources_and_exclusions_separately(self):
+        from araclar import pilot_brief
+
+        data = self.submitted()
+        packet = pilot_review.build(data, review_only=True)
+        guide = packet["guide"]
+        previous = json.loads(self.original)["t"]["checks"]
+        checks = data["draft"]["t"]["checks"]
+        changed = {k: v["answer"] for k, v in previous.items() if v["answer"] != checks[k]["answer"]}
+        self.assertEqual(guide["changes"], changed)
+        self.assertEqual(set(guide["sources"]), set(checks))
+        self.assertTrue(all(fields == [("c.v.source", draft_pilot.PROMPT)] for fields in guide["sources"].values()))
+        excluded = {r["id"] for r in guide["exclusions"]}
+        self.assertEqual(len(excluded), 15)
+        self.assertFalse(set(checks) & excluded)
+        self.assertEqual(set(checks) | excluded, {r["id"] for r in db.RULES})
+        self.assertNotIn("sources", packet["checklist"])
+        self.assertNotIn("guide", packet["checklist"])
+        page = pilot_brief.render(packet)
+        for text in ("Proje beyanı ve planlar", "Kararları ve kaynakları incele (70)",
+                     "Kapsam dışı gerekçeleri (15)", "70 maddeyi onayla ve oturumlara aç", "14.1", "15.4"):
+            self.assertIn(text, page)
+        for element in ("<button", "<form", "<script", "<input", "<iframe"):
+            self.assertNotIn(element, page)
+        self.assertEqual(page.count("View source fields ("), 70)
+        self.assertEqual(json.loads(self.draft.read_bytes()), data["draft"])
+
+    def test_guide_rejects_missing_references_and_escapes_text(self):
+        from araclar import pilot_brief, pilot_guide
+
+        data = self.submitted()
+        packet = pilot_review.build(data, review_only=True)
+        v2, v3, _, draft, _ = pilot_review._submitted()
+        for ref in ("PILOT480 v2 · c.v.source", "PILOT480 v3 · t.release", "PILOT480 v3 · c.v.unknown",
+                    "PILOT480 v3 · c.cast.1.face", "PILOT480 v3 · ../escape"):
+            altered = deepcopy(v3)
+            altered["decisions"][0]["ref"] = ref
+            with self.subTest(ref=ref), self.assertRaises((ValueError, KeyError)):
+                pilot_guide.collect(v2, altered, draft)
+        draft["c"]["reasons"]["voice"] = " "
+        with self.assertRaises(ValueError):
+            pilot_guide.collect(v2, v3, draft)
+        attack = "<script>untrusted()</script>"
+        packet["guide"]["exclusions"][0]["reason"] = attack
+        packet["guide"]["plan"]["camera"] = attack
+        packet["guide"]["sources"]["1.1"] = [("c.v.source", attack)]
+        html = pilot_brief.render(packet)
+        self.assertEqual(html.count("&lt;script&gt;untrusted()&lt;/script&gt;"), 3)
+        self.assertNotIn(attack, html)
