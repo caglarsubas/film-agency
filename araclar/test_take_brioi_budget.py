@@ -38,6 +38,7 @@ class BudgetTests(TestCase):
             cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
 
     def setUp(self):
+        self.policy = self.enterContext(patch("araclar.brioi_policy.check", return_value=None))
         self.limit = self.enterContext(patch("araclar.loopling_dispatch.pilot_limit",
             side_effect={"brioi": self.cap, "loopling": self.kling}.__getitem__))
         self.key = Mock(return_value=uid())
@@ -85,6 +86,20 @@ class BudgetTests(TestCase):
                        dict(prompt=r.prompt + " Change."), dict(remote_work="other")):
             with self.subTest(fields=list(change)), self.assertRaises(ValueError):
                 replace(r, **change).wire
+
+    def test_missing_policy_blocks_before_check_and_grant(self):
+        self.policy.side_effect = ValueError("unapproved")
+        with self.assertRaises(ValueError):
+            self.worker.submit(self.request)
+        self.check.assert_not_called()
+        self.decision.assert_not_called()
+        self.panel.assert_not_called()
+
+    def test_policy_invalidated_after_connection_prevents_post(self):
+        self.policy.side_effect = [None, ValueError("changed")]
+        self.assertEqual(self.worker.step(self.request)["action"], "reconcile")
+        self.assertEqual(self.exchange.calls, [])
+        self.assertEqual(self.policy.call_count, 2)
 
     def test_default_and_display_evidence_cannot_opt_in(self):
         for read in (None, Mock(return_value=dict(budget_only=True, allowed=False)),

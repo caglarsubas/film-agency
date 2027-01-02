@@ -169,7 +169,7 @@ Yönetmenin yaratıcı kararı yalnız bu Mac'teki imzalanmamış pilot belgesi 
 
 Kullanılmamış pilot anahtarlarında toplam limit ve kullanılabilir tutar aynıysa, konsollardan doğrulanan değerleri erişim denetiminde kullanılan aynı `--caps-stdin` satırıyla `.venv/bin/python -B -m araclar.pilot_approval --observe-limits` komutuna iletin. Anahtar, bakiye ve konsol görüntülerini rapora eklemeyin. Yerel eşleşme kaydı yalnız güncel tarife, zaman ve yönetmen kaydıyla geçerlidir. Çelişkili yeni okuma önceki eşleşmeyi kaldırır. Fiyat artarsa yeni tutarın yönetmenin seçtiği sınırı aşıp aşmadığı ayrıca gösterilir. Studio API'si, CLI ve MCP bu özel kaydı almaz. Yalnız Mac'te oluşturulan yeni HTML raporu iki konsoldaki eşleşmeyi gösterir.
 
-[Brioi hesaplayıcısı](https://brioi.com/en/mcp/) genel maliyet tahmini sağlar. [Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) kendi üretim aracı için süreli teklif verir. Bu teklif REST işçisine taşınamaz. [REST gönderimi](https://loopling.ai/developers/docs/billing) bakiyeye bloke koyabilir. Bu yüzden fiyat doğrulamak için gönderim yapılmaz. İki ücretli rotada kesin işlem fiyatı, panelde çekim izni ve ayrıca yönetmen kararı olmadan üretim kapalı kalır.
+[Brioi hesaplayıcısı](https://brioi.com/en/mcp/) genel maliyet tahmini sağlar. [Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) kendi üretim aracı için süreli teklif verir. Bu teklif REST işçisine taşınamaz. [REST gönderimi](https://loopling.ai/developers/docs/billing) bakiyeye bloke koyabilir. Bu yüzden fiyat doğrulamak için gönderim yapılmaz. Özel MCP teklifinin, Brioi için seçilen fiyat koşulunun, panel izninin ve ayrı yönetmen kararının güncel olması gerekir.
 
 #### Loopling MCP ile tek klip fiyatı
 
@@ -200,11 +200,17 @@ Güncel hesap denetiminden sonra `.venv/bin/python -B -m araclar.loopling_mcp --
 
 Mac üzerinde, sağlayıcının koşulları ve anahtar konsolu denetlendikten sonra `.venv/bin/python -B -m araclar.brioi_pricing --record` standart girdiden tek satır alır. [Gözlem şeması](../araclar/brioi_pricing.py) pilot kimliği, UTC gözlem zamanı, saniye fiyatı, grup çarpanı, özel yönlendirme, seçili gruplar, kota, kalan kota ve fiyat koşullarını denetler. Özel rota yalnız HappyWan Budget grubunu içermelidir. Resmî gruba geçiş, kullanılmış kota veya tutar farkı önceki doğrulamayı düşürür. Hesap yenilendiğinde yeni gözlem gerekir. Saklanan özette anahtar, ham yazışma veya bakiye yoktur.
 
-Bu sonuç yalnız yönetmen dosyasında gösterilir. Bağlayıcı işlem teklifi koşulu yürürlüktedir. Bu koşulu değiştirmek ayrı bir karar gerektirir. Yönetmen kararı olmadan fiyat, kota ve panel incelemesi çekim başlatamaz.
+Gözlem yalnız yönetmen dosyasında gösterilir. Normal gönderim için bağlayıcı teklif gereklidir. [Genel fiyat aracı](https://brioi.com/en/mcp/) için anahtarsız `https://mcp.brioi.com/public` adresinde yalnız `estimate_cost` kullanılır. Bu araç işlem fiyatını sabitlemez.
+
+#### Pilota özel değişken fiyat kararı
+
+Yönetmen, tek bir HappyWan Budget çekimi için değişken fiyatı özel bir üst sınırla kabul edebilir. Güvenilen Mac istemcisi, açık kararı `.venv/bin/python -B -m araclar.brioi_policy --record` komutuna standart girdiden tek satır JSON olarak aktarır. [Karar şeması](../araclar/brioi_policy.py) özgün yaratıcı onay, çalışma, başvuru, sürüm, plan, T02 isteği, grup, adet ve Brioi tavanını karşılaştırır. Özel dosya bir kez oluşturulur. İçeriği veya yetkisi değişen belge reddedilir. Gözlem yenilenince aynı kapsamdaki fiyat kararı korunur. Yeni bir sürüme, başka anahtar tavanına, yedek rotaya veya tekrara taşınmaz.
+
+Özel yönetmen dosyası fiyat kararı ile son işlem iznini ayrı gösterir. v2 eşlemesinde 12.3 ve 13.2 maddelerine göre aktarım, çekim ve harcama yetkisi sıfırdır. 16.5 gereği bütçe değişikliği yeniden incelenir. Dosyada üç ayrı tavanı, rotaları ve ayar özetlerini bağlayan yerel bir öneri hazırlanır. Öneri panele gönderilmez. Sürüm değişirse isteklerin ve kararların kapsamı yeniden doğrulanmalıdır. 16.2 için panel izni ve her bir işleme özgü yönetmen kararı gerekir. Tavanlar arasında aktarım yapılamaz. Özel Loopling anahtarına ait güncel MCP teklifi yoksa yalnız hesap tarifesi gösterilir. Otomatik REST geçişi kapalıdır.
 
 #### Teklif süresi dolduğunda yönetmen incelemesi
 
-`.venv/bin/python -B -m araclar.pilot_decision --stdio --review-only` aynı salt okunur panel akışını ve özgün yaratıcı onayı gerektirir. Fiyat kaynaklarına başvurmaz. Özel raporda yalnız onaylı anahtar tavanları, üç öneri, seçim gerektiren fiyat politikası ve insan incelemesi bekleyen yanıtlar görünür. Panel okumasının süresi ayrıca gösterilir. Tutarlar güncel tarife veya kullanılabilir bakiye değildir. Bu dosyayla gönderim, izin veya fiyat kilidi oluşturulamaz. Normal `--stdio` akışı güncel fiyat kanıtı aramaya devam eder.
+`.venv/bin/python -B -m araclar.pilot_decision --stdio --review-only` aynı salt okunur panel akışını ve özgün yaratıcı onayı gerektirir. Fiyat kaynaklarına başvurmaz. Özel raporda yalnız onaylı anahtar tavanları, üç öneri, varsa pilota özgü fiyat kararı ve yerel bütçe önerisi ve insan incelemesi bekleyen yanıtlar görünür. Panel okumasının süresi ayrıca gösterilir. Tutarlar güncel tarife veya kullanılabilir bakiye değildir. Bu dosyayla gönderim, izin veya fiyat kilidi oluşturulamaz. Normal `--stdio` akışı güncel fiyat kanıtı aramaya devam eder.
 
 Studio'da **Pilot approval checklist** süre dolduğunda sağlayıcıları ve gerekli kontrolleri gösterir. Eski erişim ve ücret bilgileri gizlenir. [Kota esaslı alternatif](SUBMISSION_WORKER.md#brioi-için-kota-önerisi) yalnız ayrı fiyat kararıyla değerlendirilebilir.
 
@@ -237,7 +243,7 @@ set -o pipefail
 .venv/bin/python -B -m backend.pilot_quotes --export | docker compose exec -T app python -B -m backend.pilot_quotes --import
 ```
 
-Her ücretli anahtar için tek denemenin hesap tarifesi yukarıya tam sente yuvarlanır. Önerilen tutar anahtarda **kalan** gerekli tutardır. Mevcut limite eklenecek tutar, toplam bütçe veya ödeme izni değildir. [Loopling toplam sınırında](https://loopling.ai/developers/docs/billing) önceki harcamalar ve açık blokeler ayrıca hesaba katılır. Okuma komutları anahtar limitlerini değiştirmez. Kesin işlem teklifi doğrulanmadıkça, gerçek taşıma ve izin koşulları sağlanmadıkça çekim kapalı kalır. Otomatik tekrar ve ücretli geçiş yoktur.
+Her ücretli anahtar için tek denemenin hesap tarifesi yukarıya tam sente yuvarlanır. Önerilen tutar anahtarda **kalan** gerekli tutardır. Mevcut limite eklenecek tutar, toplam bütçe veya ödeme izni değildir. [Loopling toplam sınırında](https://loopling.ai/developers/docs/billing) önceki harcamalar ve açık blokeler ayrıca hesaba katılır. Okuma komutları anahtar limitlerini değiştirmez. Seçilen yolun fiyat koşulu, gerçek taşıma ve izinler doğrulanana kadar çekim kapalı kalır. Otomatik tekrar ve ücretli geçiş yoktur.
 
 ### Yanıt kesilirse
 

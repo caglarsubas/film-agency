@@ -305,8 +305,8 @@ function Preparation({pilot}: {pilot:Pilot}) {
   const checks: Record<string, string> = {
     higgsfield: t('Verify Unlimited coverage at zero credits. Keep paid fallback off.',
       'Sıfır kredilik Unlimited teklifini doğrulayın. Ücretli geçişi kapalı tutun.'),
-    brioi: t('No price lock. Verify Budget-only routing with no fallback. Using a hard quota requires separate approval.',
-      'Fiyat sabitlenemiyor. Yalnızca Budget grubunu kullanın. Başka gruba geçişin kapalı olduğunu doğrulayın. Kota sınırıyla çekim için ayrı onay gerekir.'),
+    brioi: t('No price lock. Verify Budget-only routing with no fallback. Check that the hard cap matches the pilot limit and the full quota is unused.',
+      'Fiyat sabitlenemiyor. Yalnızca Budget grubunu kullanın ve diğer gruplara geçişi kapalı tutun. Anahtarın harcama sınırının pilot limitiyle eşleştiğini ve kotanın hiç kullanılmadığını doğrulayın.'),
     loopling: t('Check a fresh MCP quote for one clip against the remaining quota on the dedicated pilot key.',
       'Tek klip için güncel MCP teklifini pilota ayrılan anahtarın kalan kotasıyla karşılaştırın.'),
   }
@@ -321,6 +321,8 @@ function Preparation({pilot}: {pilot:Pilot}) {
         'Güncel sağlayıcı kontrolü yok. Yerel yenilemeden sonra tekrar açın.')}</p>
       : <p className="note numbers">{t('Local checks expire','Yerel kontrolün bitişi')} · {
           new Date(Date.parse(data.checked_at!) + 15 * 60 * 1000).toISOString().slice(11, 19)} UTC</p>}
+    <p>{t('Find the approved limits in the private director sheet for this pilot on this Mac.',
+      'Bu pilot için onaylanan limitleri Mac’teki özel yönetmen dosyasından kontrol edin.')}</p>
     <ol className="divide-y divide-silver border-y border-silver" aria-label={t('Required checks by take','Çekim bazında gerekli kontroller')}>
       {pilot.variants.map(({provider: id, model, take}, index) => {
         const row = current ? data.items[index] : null
@@ -344,13 +346,13 @@ function Preparation({pilot}: {pilot:Pilot}) {
       {data.total_usd && data.headroom_usd && <p className="numbers font-medium">
         {t('Estimated total','Tahmini toplam')} {price(data.total_usd)} · {t('Required quota across keys','Anahtarlar için toplam gerekli kota')} {price(data.headroom_usd)}
       </p>}
-      <p className="note">{t('Required quota is the minimum that must be available on each key. Any increase depends on the remaining balance.',
-        'Her anahtarda belirtilen tutar kadar kullanılabilir kota gerekir. Artış miktarı kalan kotaya göre değişir.')}</p>
+      <p className="note">{t('Required quota is the minimum available balance each key needs at the estimated rate.',
+        'Gerekli kota, tahmini tarifeye göre her anahtarda bulunması gereken en düşük kullanılabilir tutardır.')}</p>
     </>}
     <p>{t('10.1 · Kling audio is always on. Review muted and log any audio. Audio use and delivery require separate approval.',
       '10.1 · Kling her zaman ses üretir. Sesi kapatarak inceleyin ve varsa sesi kayda geçirin. Ses kullanımı ve teslimi ayrı onay gerektirir.')}</p>
-    <p className="note">{t('Confirm capacity and final prices, then obtain a fresh decision and preflight for each take.',
-      'Kapasiteyi ve son fiyatları doğrulayın. Her deneme için güncel karar ve ön kontrol gerekir.')}</p>
+    <p className="note">{t('Before each take, check capacity and pricing, obtain final director approval and run preflight.',
+      'Her çekimden önce kapasiteyi ve fiyatı doğrulayın, yönetmenin nihai onayını alın ve ön kontrolü çalıştırın.')}</p>
   </div>
 }
 

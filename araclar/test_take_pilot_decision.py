@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from araclar import brioi_pricing, loopling_mcp, pilot_approval, pilot_brief, pilot_decision
+from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_approval, pilot_brief, pilot_decision
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -379,6 +379,108 @@ class DecisionTests(TestCase):
                     groups=["HappyWan | Budget"], strategy="custom", quota_usd="0.13", remaining_usd="0.13",
                     support_confirmed_pre_execution_limit=True, price_locked=False)
         brioi_pricing.record(BytesIO(draft_pilot.request_bytes(dict(data, **changes))+b"\n"))
+
+    def policy(self):
+        pilot = draft_pilot.build_pilot()
+        row = brioi_policy._expected(pilot, pilot_snapshot.report(), self.now.isoformat())
+        raw = draft_pilot.request_bytes(row) + b"\n"
+        brioi_policy.record(BytesIO(raw))
+        brioi_policy.record(BytesIO(raw))
+        path = brioi_policy._file(pilot)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        return row, path
+
+    def test_approved_variable_price_is_bound_to_one_take_and_never_a_grant(self):
+        from decimal import Decimal
+        from backend import submission_queue as ledger
+
+        data = self.mcp_offer()
+        data["offer"].update(billing_key="pilot")
+        write(loopling_mcp._file(dedicated=True), data)
+        self.budget()
+        before = pilot_decision.build(self.data)
+        decision, _ = self.policy()
+        packet = pilot_decision.build(self.data)
+        self.assertNotEqual(before["brief_sha256"], packet["brief_sha256"])
+        self.assertTrue(packet["live_rate_approved"])
+        self.assertEqual(packet["brioi_policy"]["count"], 1)
+        self.assertEqual(packet["brioi_policy"]["take"], "T02")
+        self.assertFalse(packet["allowed"] or decision["allowed"])
+        self.assertEqual(packet["max_live_spend_usd"], "0")
+        page = pilot_brief.render(packet)
+        self.assertIn("Variable rate approved for T02 only", page)
+        self.assertIn("Combined ceiling · $0.70", page)
+        amendment = packet["review_proposal"]
+        self.assertFalse(amendment["allowed"] or amendment["submitted"] or amendment["retry"] or amendment["fallback"])
+        self.assertTrue(amendment["requires_new_review"])
+        self.assertEqual(amendment["max_live_spend_usd"], "0")
+        self.assertEqual(amendment["combined_cap_usd"], "0.70")
+        self.assertEqual([(v["take"], v["cap_usd"], v["count"]) for v in amendment["requests"]],
+                         [("T01", "0", 1), ("T02", "0.13", 1), ("T03", "0.57", 1)])
+        self.assertEqual([v["transport"] for v in amendment["requests"]], ["mcp", "rest", "mcp"])
+        self.assertEqual(amendment["requests"][2]["settings_sha256"], packet["loopling_route"]["settings_sha256"])
+        self.assertNotIn("review_proposal", before)
+        self.assertIn("16.5 requires a new review", page)
+        self.assertIn("Maximum total $0.70", page)
+        self.assertNotIn("requires a binding price", page)
+        r = Mock(provider="brioi", wire=draft_pilot.build_pilot()["variants"][1]["request"])
+        r.scope.take = "T02"
+        brioi_policy.check(r, Decimal("0.13"))
+        with self.assertRaises(ValueError):
+            brioi_policy.check(r, Decimal("0.14"))
+        r.scope.take = "T03"
+        with self.assertRaises(ValueError):
+            brioi_policy.check(r, Decimal("0.13"))
+        with self.assertRaises(ValueError):
+            ledger.validate_quote(r, decision)
+        self.limits.unlink()
+        self.assertIn("Recheck Budget-only routing", pilot_brief.render(pilot_decision.build(self.data)))
+        self.clock.return_value += timedelta(minutes=25)
+        case = dict(self.data, checked_at=self.clock.return_value.isoformat())
+        self.assertIn("Variable rate approved for T02 only", pilot_brief.render(
+            pilot_decision.build(case, review_only=True)))
+
+    def test_approved_budget_cannot_turn_account_rate_into_dedicated_mcp_quote(self):
+        self.approve()
+        self.refresh()
+        self.observe_limits()
+        self.budget()
+        self.policy()
+        packet = pilot_decision.build(self.data)
+        self.assertNotIn("loopling_route", packet)
+        html = pilot_brief.render(packet)
+        self.assertIn("T03 · Loopling · MCP planned", html)
+        self.assertIn("Account rate only · dedicated pilot quote pending", html)
+        self.assertIn("No REST fallback", html)
+        self.assertNotIn("Single-clip quote", html)
+        self.assertFalse(packet["allowed"])
+
+    def test_policy_conflicts_cannot_replace_or_expand_a_decision(self):
+        self.approve()
+        row, path = self.policy()
+        original = path.read_bytes()
+        self.clock.return_value += timedelta(seconds=1)
+        for change in (dict(cap_usd="0.14"), dict(take="T03"), dict(count=True), dict(count=2),
+                       dict(revision="v3"), dict(fallback=True), dict(retry=True), dict(allowed=True),
+                       dict(max_live_spend_usd="0.13"), dict(creative_sha256="0"*64),
+                       dict(request_sha256="1"*64), dict(group="auto"), dict(pilot_id="2"*64),
+                       dict(recorded_at=(self.now-timedelta(seconds=1)).isoformat()),
+                       dict(recorded_at=(self.now+timedelta(seconds=3)).isoformat())):
+            other = dict(row, **change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                brioi_policy.record(BytesIO(draft_pilot.request_bytes(other)+b"\n"))
+            self.assertEqual(path.read_bytes(), original)
+            write(path, other)
+            with self.assertRaises(ValueError):
+                pilot_decision.build(self.data, review_only=True)
+            path.write_bytes(original)
+        duplicate = dict(row, recorded_at=self.clock.return_value.isoformat())
+        with self.assertRaises(ValueError):
+            brioi_policy.record(BytesIO(draft_pilot.request_bytes(duplicate)+b"\n"))
+        self.assertEqual(path.read_bytes(), original)
+        path.chmod(0o644)
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data, review_only=True)
 
     def test_budget_observation_only_confirms_terms_and_never_authorizes(self):
         data = self.mcp_offer()

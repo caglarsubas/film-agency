@@ -1,9 +1,10 @@
-"""Opt-in pilot risk calculation. No credentials, network, stored evidence or activation."""
+"""Opt-in pilot risk calculation. Requires the private T02 policy. No network or activation."""
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import uuid4
 
+from araclar import brioi_policy
 from backend import draft_pilot, provider_access, submission_queue as ledger
 from m3.contract import require
 
@@ -30,6 +31,7 @@ def inspect(request, read, limit, *, previous=None):
     """Compare the billing group with an independent estimate and reserve the full ceiling."""
     require(callable(read) and request.budget_key_sha is not None and
             request.wire == draft_pilot.build_pilot()["variants"][1]["request"], "Unverified Budget route")
+    brioi_policy.check(request, limit)
     challenge = str(uuid4())
     start = datetime.now(timezone.utc).replace(microsecond=0)
     row = read(request, challenge)

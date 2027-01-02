@@ -460,7 +460,10 @@ class BrowserTests(unittest.TestCase):
             expect(checklist.locator("[data-preparation-provider=loopling]")).to_contain_text("Covered by API key")
             checks = checklist.get_by_role("list", name="Required checks by take")
             expect(checks.get_by_role("listitem")).to_have_count(3)
-            expect(checks).to_contain_text("Using a hard quota requires separate approval.")
+            expect(checks.locator("[data-preparation-provider=brioi]")).to_contain_text(
+                "Check that the hard cap matches the pilot limit and the full quota is unused.")
+            expect(checklist).to_contain_text("private director sheet for this pilot on this Mac")
+            expect(checklist).to_contain_text("Before each take, check capacity and pricing, obtain final director approval")
             self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
             self.assertEqual(reads, [("GET", preparation_url)])
             review.remove_listener("request", record_read)
@@ -473,7 +476,8 @@ class BrowserTests(unittest.TestCase):
             # Never show totals or quote claims from mismatched settings or rounded-down key limits.
             for change in [dict(allowed=True), dict(pilot_id="a" * 64), dict(headroom_usd="0.43"),
                            dict(headroom_usd="0.440"), dict(checked_at="2020-01-01T00:00:00.123Z"),
-                           dict(total_usd="0.42"), dict(release="approved"), dict(unexpected=True)]:
+                           dict(total_usd="0.42"), dict(release="approved"), dict(live_rate_approved=True),
+                           dict(unexpected=True)]:
                 open_checklist(dict(preparation(), **change))
                 expect(checklist.get_by_role("alert")).to_be_visible()
                 expect(checklist).not_to_contain_text("USD")
@@ -487,6 +491,8 @@ class BrowserTests(unittest.TestCase):
                 expect(checks).to_have_count(0)
             open_checklist(dict(preparation(), checked_at="2020-01-01T00:00:00+00:00"))
             expect(checklist).to_contain_text("No current provider checks.")
+            expect(checklist).to_contain_text("private director sheet for this pilot on this Mac")
+            expect(checklist).to_contain_text("obtain final director approval and run preflight")
             # Expiry hides all evidence but keeps the proposed route and required checks for each take.
             for phrase in ("USD", "Insufficient key quota", "Covered by API key", "Zero-credit quote"):
                 expect(checklist).not_to_contain_text(phrase)
@@ -524,7 +530,11 @@ class BrowserTests(unittest.TestCase):
             expect(checklist).not_to_contain_text("USD")
             tr_checks = checklist.get_by_role("list", name="Çekim bazında gerekli kontroller")
             expect(tr_checks).to_contain_text("Sıfır kredilik Unlimited teklifini doğrulayın.")
-            expect(tr_checks).to_contain_text("Kota sınırıyla çekim için ayrı onay gerekir.")
+            brioi_check = tr_checks.locator("[data-preparation-provider=brioi]")
+            expect(brioi_check).to_contain_text("diğer gruplara geçişi kapalı tutun")
+            expect(brioi_check).to_contain_text("pilot limitiyle eşleştiğini ve kotanın hiç kullanılmadığını")
+            expect(checklist).to_contain_text("Mac’teki özel yönetmen dosyasından")
+            expect(checklist).to_contain_text("yönetmenin nihai onayını alın ve ön kontrolü çalıştırın")
             expect(tr_checks).to_contain_text("Tek klip için güncel MCP teklifini")
             self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
             review.route(endpoint, lambda route: route.fulfill(json=dict(snapshot, prompt="Different shot.")), times=1)

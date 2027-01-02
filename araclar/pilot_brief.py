@@ -73,6 +73,10 @@ def _take(n, item, director, packet):
     method = "MCP" if provider == "higgsfield" else "REST"
     evidence = _LABELS[item["quote"]]
     digest_label, digest = "Request SHA-256", item["request_sha256"]
+    if provider == "loopling" and director and not packet.get("loopling_route"):
+        method = "MCP planned"
+        evidence = "Account rate only · dedicated pilot quote pending"
+        digest_label = "Reference request SHA-256"
     if provider == "loopling" and (route := packet.get("loopling_route")):
         method = "MCP"
         price = room = _usd(packet["loopling_mcp"]["price_usd"])
@@ -92,23 +96,31 @@ def _take(n, item, director, packet):
 
 def _brioi(packet):
     terms = packet.get("brioi_terms")
+    policy = packet.get("brioi_policy")
+    if policy and not terms:
+        return f"""<strong>Brioi · Variable rate approved for T02 only</strong><br>
+Hard cap {_usd(policy["cap_usd"])}. Recheck Budget-only routing, the rate and the full unused quota."""
     if not terms:
         return """<strong>Brioi · Firm price pending</strong><br>
 The public estimate matches the account rate. The estimate guard does not guarantee the final charge."""
     cap = _usd(packet["director"]["approved_caps_usd"]["brioi"])
+    status = (f"Variable rate approved for T02 only. Hard cap {cap}. No fallback or retry."
+              if policy else "The worker still requires a binding price. A capped route would need a separate decision.")
     return f"""<strong>Brioi · Live rate only</strong><br>
 Support confirmed there is no price lock. The current calculation is
 {_usd(terms["base_usd_per_second"])}/s × {_text(terms["group_multiplier"])} × 5 seconds.
 The dedicated key routes only to HappyWan Budget. Its full {cap} quota was available at the check.
 Support says the key rejects charges above the remaining quota before execution.
-The worker still requires a binding price. A capped route would need a separate decision."""
+{status}"""
 
 
 def _pricing(packet):
     quote = packet.get("loopling_mcp")
-    extra = "</p><p>" + _brioi(packet) if packet.get("brioi_terms") else ""
+    extra = "</p><p>" + _brioi(packet) if packet.get("brioi_terms") or packet.get("brioi_policy") else ""
     if not quote:
-        return "The paid routes have no binding transaction quotes. Key limits do not authorize spending." + extra
+        return ("The paid routes have no binding transaction quotes. Key limits do not authorize spending. "
+                "Loopling needs a fresh MCP quote on the dedicated pilot key. "
+                "The total uses the account rate. No REST fallback." + extra)
     price = _usd(quote["price_usd"])
     end = _text(quote["expires_at"])
     if route := packet.get("loopling_route"):
@@ -134,7 +146,13 @@ Loopling accepts this quote only through MCP. Brioi checks the public estimate a
 Neither REST submission has a binding price. Key limits do not authorize spending.{extra}"""
 
 
-def _policy_section(items, caps):
+def _policy_section(items, caps, policy):
+    choice = (f"""<h3>Variable rate approved for T02 only</h3>
+<p>One HappyWan Budget take, up to {_usd(caps["brioi"])}. No fallback or retry.
+The rate can change within the ceiling. Final production approval is still pending.</p>"""
+              if policy else f"""<h3>Decision pending · Brioi</h3>
+<p>Keep the fixed-price requirement and hold this take, or accept a variable price up to {_usd(caps["brioi"])}
+for one Budget take. Brioi may charge more than its estimate within this limit.</p>""")
     checks = {
         "higgsfield": ("MCP", "Zero credits only", "Recheck Unlimited for this exact clip. Keep paid fallback off."),
         "brioi": ("REST", _usd(caps["brioi"]), "HappyWan Budget only. No price lock. Check the unused quota "
@@ -153,10 +171,8 @@ def _policy_section(items, caps):
     return f"""<section><small>02 · Pricing policy only</small><h2>Approved limits · {total} combined</h2>
 <p>These limits show your prior decision. Current prices, balances and access require new checks.</p>
 <div class="grid">{"".join(cards)}</div>
-<aside><h3>Decision pending · Brioi</h3>
-<p>Keep the fixed-price requirement and hold this take, or accept a variable price up to {_usd(caps["brioi"])}
-for one Budget take. Brioi may charge more than its estimate within this limit.</p>
-<p>Under the proposed policy, any change in routing, rate or available quota stops the submission.
+<aside>{choice}
+<p>Any change in routing, rate or available quota after final approval stops the submission.
 A failed or refunded take cannot trigger another attempt.</p>
 <p class="accent">This choice alone cannot start a job. The panel must release the shot and the director
 must approve each take against fresh evidence.</p></aside></section>"""
@@ -166,19 +182,46 @@ def _provider_section(packet):
     prep = packet["preparation"]
     director = packet.get("director")
     if packet.get("purpose") == "review_only":
-        return _policy_section(prep["items"], director["approved_caps_usd"])
+        return _policy_section(prep["items"], director["approved_caps_usd"], packet.get("brioi_policy"))
     route = packet.get("loopling_route")
     consistent = not route or route["rate_match"]
     total = _usd(prep["total_usd"]) if consistent else "Recheck pricing"
     headroom = _usd(prep["headroom_usd"]) if consistent else "Recheck pricing"
+    next_step = "Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release."
+    if packet.get("brioi_policy"):
+        caps = director["approved_caps_usd"]
+        ceiling = _usd(sum(Decimal(x) for x in caps.values()))
+        next_step = (f"<strong>Combined ceiling · {ceiling}</strong> for this pilot only. Each cap applies separately. "
+                     "The estimate can change. "
+                     "Obtain the panel release, recheck Unlimited and both keys, and refresh the single-clip MCP quote.")
     takes = "".join(_take(i, item, director, packet) for i, item in enumerate(prep["items"], 1))
     return f"""<section><small>02 · Provider evidence</small><h2>Three proposed takes</h2>
 <div class="grid">{takes}</div>
 <aside><div class="bar"><strong>Indicative total (USD) · {total}</strong>
 <strong>Combined key headroom · {headroom}</strong></div>
 <p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.</p><p>{_pricing(packet)}</p>
-<p>Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release.
+<p>{next_step}
 The director must separately authorize the three takes and the total spend.</p></aside></section>"""
+
+
+def _amendment(packet):
+    proposal = packet.get("review_proposal")
+    if not proposal:
+        return ""
+    first, second, third = proposal["requests"]
+    return f"""<section><small>Pre-production Review · Local proposal only</small>
+<h2>Budget amendment for review</h2>
+<p>12.3 and 13.2 · The current mapping allows zero jobs, zero transfers and $0 in spending.
+16.5 requires a new review before the budget can change. This proposal has not been submitted.</p>
+<ul><li>Keep the shared synthetic prompt and framing. Send no private files.
+Compare one five-second take per provider, with no retries or substitutions.</li>
+<li>{_text(first["take"])} · Unlimited only, zero credits.
+{_text(second["take"])} · Budget only, variable up to {_usd(second["cap_usd"])}.
+{_text(third["take"])} · Dedicated MCP key up to {_usd(third["cap_usd"])}.</li>
+<li>Maximum total {_usd(proposal["combined_cap_usd"])}. Unused amounts cannot move between keys.
+Stop if any price, routing, quota or entitlement check fails.</li></ul>
+<p class="accent">16.2 · Review the revised scope and obtain a panel release. Revalidate each request
+and obtain the director’s final authorization before production. The current receipt cannot release a revised shot.</p></section>"""
 
 
 def render(packet: dict) -> str:
@@ -221,6 +264,7 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <p class="muted">Log frame numbers and timestamps for breaks in contact, identity, motion or continuity.</p></div></div>
 <a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
 {providers}
+{_amendment(packet)}
 <section><small>03 · Creative record</small><details>
 <summary>{len(review['decisions'])} proposals for human review · {_text(review['excluded'])} criteria excluded</summary>
 <p>The document passed with zero unresolved issues. These proposed answers remain unsigned. Review the declaration, decisions and sources in Pre-production Review.</p>

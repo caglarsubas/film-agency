@@ -12,7 +12,7 @@ import os
 import sys
 from tempfile import NamedTemporaryFile
 
-from araclar import brioi_pricing, loopling_mcp, pilot_approval
+from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_approval
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -68,6 +68,7 @@ def _review_only(observation, display):
                  checked_at=first.isoformat(), expires_at=(first+provider_access.LIFETIME).isoformat(),
                  pricing="recheck_required", live_rate_approved=False, allowed=False, requires_director=True,
                  release="no_release", submissions=0, max_live_spend_usd="0")
+    brioi_policy.annotate(brief, pilot, display)
     return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
 
 
@@ -97,6 +98,7 @@ def build(observation, *, review_only=False):
     decision = pilot_approval.summary(pilot, display, preparation)
     if decision:
         brief["director"] = decision
+        brioi_policy.annotate(brief, pilot, display)
         terms = brioi_pricing.matched(pilot, preparation, decision)
         if terms:
             brief["brioi_terms"] = terms
