@@ -458,6 +458,9 @@ class BrowserTests(unittest.TestCase):
             expect(checklist.get_by_role("link", name="Pilot results")).to_have_attribute("href", "#pilot-videos")
             expect(checklist.locator("[data-preparation-provider=brioi]")).to_contain_text("Insufficient key quota")
             expect(checklist.locator("[data-preparation-provider=loopling]")).to_contain_text("Covered by API key")
+            checks = checklist.get_by_role("list", name="Required checks by take")
+            expect(checks.get_by_role("listitem")).to_have_count(3)
+            expect(checks).to_contain_text("Using a hard quota requires separate approval.")
             self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
             self.assertEqual(reads, [("GET", preparation_url)])
             review.remove_listener("request", record_read)
@@ -481,9 +484,21 @@ class BrowserTests(unittest.TestCase):
                 open_checklist(invalid)
                 expect(checklist.get_by_role("alert")).to_be_visible()
                 expect(checklist).not_to_contain_text("USD")
+                expect(checks).to_have_count(0)
             open_checklist(dict(preparation(), checked_at="2020-01-01T00:00:00+00:00"))
             expect(checklist).to_contain_text("No current provider checks.")
-            expect(checklist).not_to_contain_text("USD")
+            # Expiry hides all evidence but keeps the proposed route and required checks for each take.
+            for phrase in ("USD", "Insufficient key quota", "Covered by API key", "Zero-credit quote"):
+                expect(checklist).not_to_contain_text(phrase)
+            for provider, name, instruction in (
+                ("higgsfield", "Higgsfield · Seedance 2.5", "Verify Unlimited coverage at zero credits."),
+                ("brioi", "Brioi · HappyWan Budget", "No price lock. Verify Budget-only routing with no fallback."),
+                ("loopling", "Loopling · Kling 4.5", "Check a fresh MCP quote for one clip"),
+            ):
+                check = checks.locator(f"[data-preparation-provider={provider}]")
+                expect(check).to_contain_text(name)
+                expect(check).to_contain_text(instruction)
+            expect(checklist.get_by_role("button", name="Production locked")).to_be_disabled()
             heading.click()
             review.get_by_role("searchbox").fill(decisions[-1]["answer"].replace("Ö", "o"))
             expect(rows).to_have_count(1)
@@ -499,6 +514,19 @@ class BrowserTests(unittest.TestCase):
             expect(checklist).to_contain_text("bütçe değişirse yeni inceleme gerekir.")
             expect(checklist).to_contain_text("Tahmini toplam 0,42101 USD")
             expect(checklist.get_by_role("button", name="Üretim kapalı")).to_be_disabled()
+            expired = preparation()
+            expired.update(state="stale", checked_at="2020-01-01T00:00:00+00:00", total_usd=None, headroom_usd=None)
+            for row in expired["items"]:
+                row.update(access="unverified", quote="unverified", price_usd=None, required_headroom_usd=None,
+                           limit="not_applicable" if row["provider"] == "higgsfield" else "unverified")
+            open_checklist(expired)
+            expect(checklist).to_contain_text("Güncel sağlayıcı kontrolü yok.")
+            expect(checklist).not_to_contain_text("USD")
+            tr_checks = checklist.get_by_role("list", name="Çekim bazında gerekli kontroller")
+            expect(tr_checks).to_contain_text("Sıfır kredilik Unlimited teklifini doğrulayın.")
+            expect(tr_checks).to_contain_text("Kota sınırıyla çekim için ayrı onay gerekir.")
+            expect(tr_checks).to_contain_text("Tek klip için güncel MCP teklifini")
+            self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
             review.route(endpoint, lambda route: route.fulfill(json=dict(snapshot, prompt="Different shot.")), times=1)
             review.reload()
             expect(review.get_by_role("alert")).to_contain_text("Çevrimdışı pilot doğrulanamadı.")

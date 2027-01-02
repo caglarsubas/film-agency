@@ -301,34 +301,52 @@ function Preparation({pilot}: {pilot:Pilot}) {
     unlimited:t('Unlimited','Unlimited'), model_list:t('Listed for this key','Anahtarın model listesinde'),
     catalog_key:t('Covered by API key','API anahtarı kapsamında'), unverified:t('Access unverified','Erişim doğrulanmadı'),
   }
+  const current = data.state === 'fresh' && !stale
+  const checks: Record<string, string> = {
+    higgsfield: t('Verify Unlimited coverage at zero credits. Keep paid fallback off.',
+      'Sıfır kredilik Unlimited teklifini doğrulayın. Ücretli geçişi kapalı tutun.'),
+    brioi: t('No price lock. Verify Budget-only routing with no fallback. Using a hard quota requires separate approval.',
+      'Fiyat sabitlenemiyor. Yalnızca Budget grubunu kullanın. Başka gruba geçişin kapalı olduğunu doğrulayın. Kota sınırıyla çekim için ayrı onay gerekir.'),
+    loopling: t('Check a fresh MCP quote for one clip against the remaining quota on the dedicated pilot key.',
+      'Tek klip için güncel MCP teklifini pilota ayrılan anahtarın kalan kotasıyla karşılaştırın.'),
+  }
   return <div className="space-y-3 text-sm">
     <p>{data.review === 'awaiting_human_review'
       ? t('Human review pending. No shooting release verified.', 'İnsan incelemesi bekleniyor. Çekim izni doğrulanmadı.')
       : t('Review and shooting release unverified.', 'İnceleme ve çekim izni doğrulanmadı.')}</p>
     <p className="note">{t('13.2 · The v2 mapping test allows zero jobs and no spending. Under 16.5, a change to the budget needs a new review.',
       '13.2 · v2 eşleme testinde üretim ve harcama sınırı sıfırdır. 16.5 uyarınca bütçe değişirse yeni inceleme gerekir.')}</p>
-    {stale || data.state !== 'fresh'
+    {!current
       ? <p className="note">{t('No current provider checks. Reopen after a local refresh.',
         'Güncel sağlayıcı kontrolü yok. Yerel yenilemeden sonra tekrar açın.')}</p>
-      : <>
-        <p className="note numbers">{t('Local checks expire','Yerel kontrolün bitişi')} · {
-          new Date(Date.parse(data.checked_at!) + 15 * 60 * 1000).toISOString().slice(11, 19)} UTC</p>
-        <ul className="divide-y divide-silver border-y border-silver">
-          {data.items.map(row => <li key={row.provider} className="py-2" data-preparation-provider={row.provider}>
-            <p className="font-medium">{provider(row.provider)} · {row.model} · {grants[row.access]}</p>
-            <p className="numbers note">{quotes[row.quote]}{row.price_usd && ' · ' + price(row.price_usd)}
-              {row.required_headroom_usd && <> · {t('Required quota','Gerekli kota')} {price(row.required_headroom_usd)}</>}</p>
-            {row.limit !== 'not_applicable' && <p className={row.limit === 'insufficient' ? 'text-accent' : 'note'}>
-              {row.limit === 'insufficient' ? t('Insufficient key quota','Anahtar kotası yetersiz') :
-                t('Key quota unverified','Anahtar kotası doğrulanmadı')}</p>}
-          </li>)}
-        </ul>
-        {data.total_usd && data.headroom_usd && <p className="numbers font-medium">
-          {t('Estimated total','Tahmini toplam')} {price(data.total_usd)} · {t('Required quota across keys','Anahtarlar için toplam gerekli kota')} {price(data.headroom_usd)}
-        </p>}
-        <p className="note">{t('Required quota is the minimum that must be available on each key. Any increase depends on the remaining balance.',
-          'Her anahtarda belirtilen tutar kadar kullanılabilir kota gerekir. Artış miktarı kalan kotaya göre değişir.')}</p>
-      </>}
+      : <p className="note numbers">{t('Local checks expire','Yerel kontrolün bitişi')} · {
+          new Date(Date.parse(data.checked_at!) + 15 * 60 * 1000).toISOString().slice(11, 19)} UTC</p>}
+    <ol className="divide-y divide-silver border-y border-silver" aria-label={t('Required checks by take','Çekim bazında gerekli kontroller')}>
+      {pilot.variants.map(({provider: id, model, take}, index) => {
+        const row = current ? data.items[index] : null
+        return <li key={id} className="grid grid-cols-[auto_1fr] gap-3 py-3" data-preparation-provider={id}>
+          <span className="numbers text-accent">T{String(take).padStart(2, '0')}</span>
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">{provider(id)} · {model}{id === 'brioi' && ' Budget'}</p>
+            <p>{checks[id]}</p>
+            {row && <>
+              <p className="numbers note">{grants[row.access]} · {quotes[row.quote]}{row.price_usd && ' · ' + price(row.price_usd)}
+                {row.required_headroom_usd && <> · {t('Required quota','Gerekli kota')} {price(row.required_headroom_usd)}</>}</p>
+              {row.limit !== 'not_applicable' && <p className={row.limit === 'insufficient' ? 'text-accent' : 'note'}>
+                {row.limit === 'insufficient' ? t('Insufficient key quota','Anahtar kotası yetersiz') :
+                  t('Key quota unverified','Anahtar kotası doğrulanmadı')}</p>}
+            </>}
+          </div>
+        </li>
+      })}
+    </ol>
+    {current && <>
+      {data.total_usd && data.headroom_usd && <p className="numbers font-medium">
+        {t('Estimated total','Tahmini toplam')} {price(data.total_usd)} · {t('Required quota across keys','Anahtarlar için toplam gerekli kota')} {price(data.headroom_usd)}
+      </p>}
+      <p className="note">{t('Required quota is the minimum that must be available on each key. Any increase depends on the remaining balance.',
+        'Her anahtarda belirtilen tutar kadar kullanılabilir kota gerekir. Artış miktarı kalan kotaya göre değişir.')}</p>
+    </>}
     <p>{t('10.1 · Kling audio is always on. Review muted and log any audio. Audio use and delivery require separate approval.',
       '10.1 · Kling her zaman ses üretir. Sesi kapatarak inceleyin ve varsa sesi kayda geçirin. Ses kullanımı ve teslimi ayrı onay gerektirir.')}</p>
     <p className="note">{t('Confirm capacity and final prices, then obtain a fresh decision and preflight for each take.',
