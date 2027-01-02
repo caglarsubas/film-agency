@@ -33,6 +33,11 @@ func boolean(_ value: Any?) -> Bool? {
     return n.boolValue
 }
 
+// Disabling the local URL cache does not rule out an intermediary serving an old response.
+func acceptsAge(_ age: String?) -> Bool {
+    age == nil || age == "0"
+}
+
 // Match one exact request, then build the outgoing body from trusted constants.
 func request(_ bytes: Data) -> (String, Data)? {
     guard bytes.count <= 2048, bytes.last == 10, !bytes.dropLast().contains(10),
@@ -111,15 +116,23 @@ func project(_ data: Object, _ name: String) -> Data? {
 
 #if QUOTA_VERIFY
 // Integer units only. Never serialize raw responses, key labels, identifiers or wallet balances.
-func quotaCheck(_ input: Object, brioi: Bool, cents: Int) -> Bool {
+func quotaCheck(_ input: Object, brioi: Bool, cents: Int, keyPrefix: String) -> Bool {
     guard (1...10000).contains(cents), input["error"] == nil,
           input["success"] == nil || boolean(input["success"]) == true else { return false }
     if brioi {
         guard input["data"] == nil || input["data"] is Object else { return false }
-        let row = input["data"] as? Object ?? input
+        let row: Object
+        if let nested = input["data"] {
+            let fields = ["unlimited_quota", "total_used", "total_granted", "total_available", "expires_at"]
+            guard let data = nested as? Object, fields.allSatisfy({ input[$0] == nil }) else { return false }
+            row = data
+        } else {
+            row = input
+        }
         // Brioi represents a dollar as 500,000 units. Never round to a display price.
         let units = cents * 5000
-        guard row["error"] == nil, boolean(row["unlimited_quota"]) == false,
+        guard row["error"] == nil, row["success"] == nil || boolean(row["success"]) == true,
+              boolean(row["unlimited_quota"]) == false,
               integer(row["total_used"]) == 0, integer(row["total_granted"]) == units,
               integer(row["total_available"]) == units else { return false }
         if let value = row["expires_at"], !(value is NSNull) {
@@ -130,8 +143,12 @@ func quotaCheck(_ input: Object, brioi: Bool, cents: Int) -> Bool {
         }
         return true
     }
+    // Match LooplingWire.verify_quota. The provider may omit prefix but never contradict it.
     guard input["object"] as? String == "account", let key = input["key"] as? Object,
-          (key["id"] as? String)?.isEmpty == false, let wallet = input["ink"] as? Object,
+          let user = input["user_id"] as? String, !user.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          let id = key["id"] as? String, !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+          key["prefix"] == nil || key["prefix"] as? String == keyPrefix,
+          let wallet = input["ink"] as? Object,
           let balance = integer(wallet["balance"]), balance >= cents,
           integer(key["ink_limit"]) == cents, integer(key["ink_charged"]) == 0,
           integer(key["ink_reserved"]) == 0 else { return false }
@@ -140,6 +157,8 @@ func quotaCheck(_ input: Object, brioi: Bool, cents: Int) -> Bool {
 #endif
 #if PRICE_TEST
 // Offline fixture build excludes both networking and keychain access.
+precondition(acceptsAge(nil) && acceptsAge("0"))
+for age in ["1", "-1", "0, 1", "invalid", ""] { precondition(!acceptsAge(age)) }
 let synthetic = settings.merging(["prompt": prompt]) { old, _ in old }
 let quoteInput = encode(["arguments": synthetic, "name": "clip_quote"])! + Data([10])
 let modelsInput = Data("{\"name\":\"clip_models\",\"arguments\":{}}\n".utf8)
@@ -177,27 +196,50 @@ let model: Object = ["model": "kling-4.5", "audio": "always", "seconds": ["min":
 precondition(project(["models": [model]], "clip_models") != nil)
 precondition(project(["models": [model, model]], "clip_models") == nil)
 #if QUOTA_VERIFY
+func acceptsQuota(_ input: Object, brioi: Bool, cents: Int = 20) -> Bool {
+    quotaCheck(input, brioi:brioi, cents:cents, keyPrefix:"mock-prefix1")
+}
 let capped: Object = ["unlimited_quota": false, "total_used": 0, "total_granted": 100000, "total_available": 100000]
 let keyInfo: Object = ["id":"mock", "ink_limit":20, "ink_reserved":0, "ink_charged":0]
-let account: Object = ["object":"account", "key":keyInfo, "ink":["balance":21]]
+let account: Object = ["object":"account", "user_id":"fixture", "key":keyInfo, "ink":["balance":21]]
 for brioi in [false,true] {
     let input: Object = brioi ? ["success":true, "data":capped] : account
-    precondition(quotaCheck(object(encode(input)!)!, brioi:brioi, cents:20))
-    for cents in [0,19,21] { precondition(!quotaCheck(input, brioi:brioi, cents:cents)) }
+    precondition(acceptsQuota(object(encode(input)!)!, brioi:brioi))
+    for cents in [0,19,21] { precondition(!acceptsQuota(input, brioi:brioi, cents:cents)) }
     for name in (brioi ? Array(capped.keys) : Array(keyInfo.keys)) {
-        for bad in [nil, NSNull(), true, 1, ""] as [Any?] {
+        for bad in [nil, NSNull(), true, 1, "", " \n"] as [Any?] {
             var row = brioi ? capped : keyInfo
             row[name] = bad
             var changed = input
             changed[brioi ? "data" : "key"] = row
-            precondition(!quotaCheck(changed, brioi:brioi, cents:20))
+            precondition(!acceptsQuota(changed, brioi:brioi))
         }
     }
 }
-for change in [["total_available":99999],["total_granted":100001],["expires_at":1]] {
-    precondition(!quotaCheck(capped.merging(change) { _, next in next }, brioi:true, cents:20))
+for data in [capped, NSNull(), 0, "other"] as [Any] {
+    var ambiguous = capped
+    ambiguous["data"] = data
+    precondition(!acceptsQuota(ambiguous, brioi:true))
 }
-precondition(!quotaCheck(account.merging(["ink":["balance":19]]) { _, next in next }, brioi:false, cents:20))
+for change in [["total_available":99999],["total_granted":100001],["expires_at":1]] {
+    precondition(!acceptsQuota(capped.merging(change) { _, next in next }, brioi:true))
+}
+for bad in [nil, NSNull(), 1, false, " \n"] as [Any?] {
+    var changed = account
+    changed["user_id"] = bad
+    precondition(!acceptsQuota(changed, brioi:false))
+}
+for prefix in ["mock-prefix1", "mock-prefix2", "", NSNull(), 1] as [Any] {
+    var changed = account
+    changed["key"] = keyInfo.merging(["prefix":prefix]) { _, next in next }
+    precondition(acceptsQuota(changed, brioi:false) == (prefix as? String == "mock-prefix1"))
+}
+for result in [true, false, NSNull(), 1, "true"] as [Any] {
+    let nested = capped.merging(["success":result]) { _, next in next }
+    let ok = acceptsQuota(["success":true, "data":nested], brioi:true)
+    precondition(ok == (boolean(result) == true))
+}
+precondition(!acceptsQuota(account.merging(["ink":["balance":19]]) { _, next in next }, brioi:false))
 print("Pictal quota offline checks passed")
 #endif
 print("Pictal Quote offline checks passed")
@@ -237,6 +279,7 @@ final class PriceRead: NSObject, URLSessionDataDelegate {
         if [401, 403].contains(http.statusCode) { code = 4 }
         if http.statusCode == 429 { code = 5 }
         guard http.statusCode == 200, http.expectedContentLength <= limit,
+              acceptsAge(http.value(forHTTPHeaderField: "Age")),
               (http.value(forHTTPHeaderField: "Content-Encoding") ?? "identity") == "identity",
               let type = http.mimeType, ["application/json", "text/event-stream"].contains(type)
         else { completionHandler(.cancel); return }
@@ -299,7 +342,7 @@ func run() -> Int32 {
     let reply = fetch(url, nil, key)
     guard reply.code == 0 else { return reply.code }
     guard reply.mime == "application/json", let data = object(reply.bytes),
-          quotaCheck(data, brioi:brioi, cents:cents) else { return 6 }
+          quotaCheck(data, brioi:brioi, cents:cents, keyPrefix:String(key.prefix(12))) else { return 6 }
     let check: Object = ["provider":brioi ? "brioi" : "loopling", "challenge":nonce, "cents":cents,
                          "unused":true, "allowed":false]
     FileHandle.standardOutput.write(encode(check)! + Data([10]))

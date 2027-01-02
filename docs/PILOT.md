@@ -272,6 +272,8 @@ Doğrulanan `.v3.mapping.json` ve HTML raporu Mac'te kullanıcıya özel tutulur
 
 `sh araclar/install_loopling_price.sh --quota` Mac'te ayrı **Pictal Quota** aracını kurar. Önce çevrimdışı örnekleri sınar. Mevcut Pictal Quote uygulamasını değiştirmez. Anahtar Zinciri, ilk okumada her sağlayıcı için yerel onay isteyebilir. Anahtarı kopyalamayın. Yalnız Mac üzerinde, güncel erişim raporundan, iki konsolun limit kontrolünden, Brioi rota denetiminden ve yerel bütçe kararından sonra çalıştırın.
 
+Yeni Swift derlemesi önbellekten gelen yaşlı yanıtları, çelişkili Brioi kota zarflarını, boş Loopling hesap ve anahtar kimliklerini ve gönderilen anahtardan farklı bir öneki reddeder. Kurulu uygulamaların yerini kendiliğinden almaz. Ağ ve Anahtar Zinciri kullanmadan her iki yapılandırmayı da sınamak için `swift -D PRICE_TEST araclar/loopling_price.swift` ve `swift -D PRICE_TEST -D QUOTA_VERIFY araclar/loopling_price.swift` çalıştırılabilir.
+
 ```bash
 .venv/bin/python -B -m araclar.pilot_quota --loopling
 .venv/bin/python -B -m araclar.pilot_quota --brioi
