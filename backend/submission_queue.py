@@ -7,6 +7,7 @@ import re
 from uuid import UUID, uuid4
 
 from backend import db, draft_pilot, queue_service as queue
+from backend.pilot_mapping import PILOT, PLAN
 from m3 import contract as m
 
 
@@ -28,6 +29,7 @@ class Request:
     account: str
     prompt: str = field(repr=False)
     parent: str | None = None
+    loopling_mcp: bool = False
 
     @property
     def target(self):
@@ -40,8 +42,17 @@ class Request:
         route = m.choose(model, 480, mode)
         m.require(route["provider"] == provider and route["origin"] == "M3"
                   and route["model_id"] == (None if provider == "higgsfield" else code), "Changed route")
-        return draft_pilot.text_request(dict(provider=provider, model=model, mode=mode, height=480),
+        wire = draft_pilot.text_request(dict(provider=provider, model=model, mode=mode, height=480),
                                         code, self.prompt)
+        m.require(type(self.loopling_mcp) is bool, "Invalid transport")
+        m.require(self.account != "loopling-pilot" or self.loopling_mcp, "Dedicated key requires MCP")
+        if self.loopling_mcp:
+            m.require(provider == "loopling" and pilot_paid(self) and self.prompt == draft_pilot.PROMPT
+                      and self.parent is None and self.account == "loopling-pilot",
+                      "Only the scoped pilot key and original clip are eligible")
+            # The quote handle only exists in the host while authorizing one dispatch.
+            return dict(transport="mcp", operation="clip_make", payload=wire["payload"])
+        return wire
 
     @property
     def payload(self):
@@ -62,15 +73,17 @@ class Request:
 class Quote:
     """A binding per-operation quote from the host, never a displayed rate or a forecast."""
     intent: str
-    reference: str
+    reference: str = field(repr=False)
     kind: str
     usd: Decimal
     available_usd: Decimal
     expires: datetime
+    dispatch_sha: str | None = None
 
     @property
     def identity(self):
-        return digest([self.intent, self.reference, self.kind, str(self.usd), self.expires.isoformat()])
+        parts = [self.intent, self.reference, self.kind, str(self.usd), self.expires.isoformat()]
+        return digest(parts if self.dispatch_sha is None else parts + [self.dispatch_sha])
 
 
 @dataclass(frozen=True)
@@ -95,11 +108,28 @@ def money(n):
     return n
 
 
+def pilot_paid(request):
+    s = request.scope
+    return (s.project, s.work, s.plan) == (PILOT.project, PILOT.local_work, PLAN) and request.provider in (
+        "loopling", "brioi")
+
+
+def _bound_intent(request, fingerprint):
+    # Keep pre-existing REST and Higgsfield identities stable. Bind the exact
+    # credential-free digest of the one-use MCP payload to its original intent.
+    return digest([request.identity, fingerprint]) if request.loopling_mcp else request.identity
+
+
 def validate_quote(request, quote):
     m.require(isinstance(quote, Quote) and quote.intent == request.identity
               and type(quote.reference) is str and 0 < len(quote.reference.strip()) <= 256,
               "No current quote for this request")
     m.require(money(quote.usd) <= money(quote.available_usd), "Insufficient verified limit")
+    if request.loopling_mcp:
+        m.require(type(quote.dispatch_sha) is str and re.fullmatch("[a-f0-9]{64}", quote.dispatch_sha)
+                  and re.fullmatch("[a-f0-9]{64}", quote.reference), "Missing clip quote binding")
+    else:
+        m.require(quote.dispatch_sha is None, "MCP offer cannot authorize this route")
     if request.provider == "higgsfield":
         m.require(quote.kind == "unlimited" and quote.usd == 0, "Unlimited coverage required")
     else:
@@ -151,17 +181,18 @@ def _lineage(conn, request):
     m.require(parent and parent["state"] == "completed" and parent["actual_usd"] is not None
               and parent["proposal_sha"] == sha256(request.prompt.encode()).hexdigest()
               and parent["account_alias"] == request.account and parent["provider"] == request.provider
+              and parent["tool"] == request.wire["operation"]
               and parent["take"] != request.scope.take
               and replace(queue._scope(parent), take=request.scope.take) == request.scope,
               "Changed proposal, provider or shot")
 
 
-def prepare(scope, provider, account, prompt, *, request_id, parent=None):
+def prepare(scope, provider, account, prompt, *, request_id, parent=None, loopling_mcp=False):
     """Allocate the queue job before routing, without acquiring permission or reserving a slot."""
     with db.connect() as conn:
         remote = _binding(conn, scope)
         job = queue._job(conn, scope)
-        request = Request(scope, remote, job.uid, request_id, provider, account, prompt, parent)
+        request = Request(scope, remote, job.uid, request_id, provider, account, prompt, parent, loopling_mcp)
         _validate(request)
         _lineage(conn, request)
         return request
@@ -172,7 +203,8 @@ def locked(conn, request):
                        FOR UPDATE OF t""", (request.request_id,)).fetchone()
     if row is not None:
         m.require(queue._scope(row) == request.scope and row["job_id"] == request.job
-                  and row["intent_sha"] == request.identity and row["fingerprint"] == request.fingerprint
+                  and row["intent_sha"] == _bound_intent(request, row["fingerprint"])
+                  and (request.loopling_mcp or row["fingerprint"] == request.fingerprint)
                   and row["provider"] == request.provider and row["account_alias"] == request.account
                   and row["model_id"] == request.target[3] and row["tool"] == request.wire["operation"]
                   and row["correction_of"] == request.parent, "Stored request changed")
@@ -198,7 +230,27 @@ def guard(conn, request, *, reserved=None):
     m.require(not conflict, "Separate fixture jobs and reconcile unresolved submissions first")
 
 
-def before_send(conn, request, trial, quote, grant):
+def _budget(conn, request, quote, grant, ceiling, reserved=None):
+    if not pilot_paid(request):
+        return
+    # This pilot has one aggregate allowance per provider, across accounts,
+    # takes, epochs, attempts and transports. Include all unresolved holds.
+    s = request.scope
+    key = digest([s.project, s.work, s.plan, request.provider])
+    conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,2))", (key,))
+    spent = conn.execute("""SELECT COALESCE(sum(COALESCE(t.actual_usd,t.estimate)),0) AS usd,
+                               bool_or(t.tool='clip_make' AND t.fingerprint=%s) AS replay
+        FROM queue_trials t JOIN queue_jobs j USING(job_id)
+        WHERE j.project_id=%s AND j.work_id=%s AND j.plan=%s AND t.provider=%s
+          AND t.intent_sha IS NOT NULL AND t.trial_id IS DISTINCT FROM %s""",
+                         (quote.dispatch_sha, s.project, s.work, s.plan, request.provider, reserved)).fetchone()
+    m.require(callable(ceiling) and not spent["replay"], "Missing limit or reused clip quote")
+    limit = money(ceiling(request.provider))
+    m.require(0 < quote.usd <= grant.ceiling_usd <= limit and spent["usd"] + quote.usd <= limit,
+              "Pilot spending limit exceeded")
+
+
+def before_send(conn, request, trial, quote, grant, *, ceiling=None):
     """Re-check the committed reservation after transport setup. Hold through the single send."""
     m.require(not conn.autocommit and _binding(conn, request.scope) == request.remote_work,
               "Panel mapping changed")
@@ -206,12 +258,14 @@ def before_send(conn, request, trial, quote, grant):
     row = locked(conn, request)
     m.require(row and row["trial_id"] == trial and row["state"] == "claimed"
               and str(row["director_request"]) == grant.decision_id
-              and row["quote_version"] == quote.identity and row["estimate"] == quote.usd,
+              and row["quote_version"] == quote.identity and row["estimate"] == quote.usd
+              and row["fingerprint"] == (quote.dispatch_sha or request.fingerprint),
               "Reservation changed")
+    _budget(conn, request, quote, grant, ceiling, trial)
     verify(request, quote, grant)
 
 
-def claim(request, quote, grant, gate):
+def claim(request, quote, grant, gate, *, ceiling=None):
     """Commit a one-use reservation before the first byte leaves for a provider."""
     _validate(request)
     verify(request, quote, grant)
@@ -223,6 +277,8 @@ def claim(request, quote, grant, gate):
         m.require(not scope.epoch.startswith("demo-"), "Rehearsal decision cannot authorize a submission")
         _lineage(conn, request)
         guard(conn, request)
+        _budget(conn, request, quote, grant, ceiling)
+        fingerprint = quote.dispatch_sha or request.fingerprint
         provider, model, mode, model_id, _ = request.target
         tool = request.wire["operation"]
         queue._update(conn, """
@@ -232,13 +288,13 @@ def claim(request, quote, grant, gate):
             VALUES (%s,%s,%s,%s,%s,%s,%s,480,'text','USD',%s,%s,%s,%s,%s,
                     'claimed',clock_timestamp(),%s,%s,%s,%s)""",
             (trial, request.job, request.request_id, provider, model, model_id, mode,
-             quote.identity, quote.usd, tool, request.account, request.fingerprint,
-             preflight, request.identity, grant.decision_id, request.parent))
+             quote.identity, quote.usd, tool, request.account, fingerprint,
+             preflight, _bound_intent(request, fingerprint), grant.decision_id, request.parent))
         verify(request, quote, grant)
         active = conn.execute("""SELECT cardinality(active) AS n FROM applications
             WHERE project_id=%s AND work_id=%s AND attempt=%s""",
             (scope.project, scope.work, scope.attempt)).fetchone()["n"]
-        result = gate.check(replace(scope, work=request.remote_work), tool, request.fingerprint,
+        result = gate.check(replace(scope, work=request.remote_work), tool, fingerprint,
                             preflight, active_count=active)
         m.require(result is None, "Invalid preflight response")
         verify(request, quote, grant)

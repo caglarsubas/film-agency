@@ -14,6 +14,7 @@ from stat import S_ISREG
 from urllib.parse import urlsplit
 
 from araclar import draft_archive as archive, rest_history
+from araclar import loopling_result
 from backend import draft_pilot, draft_wire, provider_http
 
 
@@ -62,8 +63,14 @@ def _job_path(provider, job):
     return path
 
 
-def _media_target(provider, job, url):
-    path = _job_path(provider, job)
+def _media_target(provider, job, url, *, loopling_mcp=False):
+    if loopling_mcp:
+        if provider != "loopling":
+            raise ValueError("Wrong MCP provider")
+        loopling_result.job_id(job)
+        path = None
+    else:
+        path = _job_path(provider, job)
     if type(url) is not str:
         raise ValueError
     if provider == "higgsfield":
@@ -139,11 +146,11 @@ class Transports:
             raise ValueError
         return "Bearer " + key
 
-    def download(self, provider: str, account: str, job: str, url: str, path: Path) -> None:
+    def download(self, provider: str, account: str, job: str, url: str, path: Path, *, loopling_mcp=False) -> None:
         """Write only to the worker's empty private staging file. Worker verifies before publishing."""
         _check(provider, account)
         try:
-            host, target = _media_target(provider, job, url)
+            host, target = _media_target(provider, job, url, loopling_mcp=loopling_mcp)
             if not path.is_absolute() or path.resolve().is_relative_to(archive.CODE):
                 raise ValueError
             with os.fdopen(os.open(path, os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "wb") as output:

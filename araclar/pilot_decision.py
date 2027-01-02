@@ -5,6 +5,7 @@ Only the matched local application and the redacted provider summaries may
 reach the renderer. No worker imports, provider calls, release or grant here.
 """
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from hashlib import sha256
 import json
 import os
@@ -78,7 +79,16 @@ def build(observation):
     decision = pilot_approval.summary(pilot, display, preparation)
     if decision:
         brief["director"] = decision
-        offer = loopling_mcp.matched(pilot, preparation, now)
+        offer = (loopling_mcp.matched(pilot, preparation, now, dedicated=True)
+                 or loopling_mcp.matched(pilot, preparation, now))
+        if offer and offer["billing_key"] == "pilot":
+            payload = pilot["variants"][2]["request"]["payload"]
+            cost = Decimal(offer["price_usd"])
+            brief["loopling_route"] = dict(
+                settings_sha256=sha256(draft_pilot.request_bytes(payload)).hexdigest(),
+                within_cap=cost <= Decimal(decision["approved_caps_usd"]["loopling"]),
+                rate_match=cost == Decimal(preparation["items"][2]["price_usd"]),
+            )
         if offer:
             brief["loopling_mcp"] = offer
             end = min(datetime.fromisoformat(offer["expires_at"]), first + provider_access.LIFETIME)

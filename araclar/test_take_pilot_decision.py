@@ -357,6 +357,37 @@ class DecisionTests(TestCase):
         self.clock.return_value += timedelta(minutes=4)
         self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
 
+    def test_dedicated_offer_replaces_playground_only_for_the_mcp_route(self):
+        data = self.mcp_offer()
+        self.refresh(price="0.57")
+        self.observe_limits()
+        data.update(scope=pilot_quotes.scope(access.report()))
+        write(loopling_mcp._file(), data)
+        data["offer"].update(billing_key="pilot", price_usd="0.57")
+        write(loopling_mcp._file(dedicated=True), data)
+        packet = pilot_decision.build(self.data)
+        page = pilot_brief.render(packet)
+        self.assertIn("T03 · Loopling · MCP", page)
+        self.assertIn("fits the verified key limit", page)
+        self.assertIn("Quote settings SHA-256", page)
+        self.assertIn("Firm price pending", page)
+        self.assertNotIn("Playground", page)
+        self.assertFalse(packet["allowed"])
+        self.assertEqual(packet["max_live_spend_usd"], "0")
+        self.limits.unlink()
+        self.assertIn("Check the key limits", pilot_brief.render(pilot_decision.build(self.data)))
+
+    def test_dedicated_price_conflict_never_displays_stale_total(self):
+        data = self.mcp_offer()
+        for price, warning in (("0.56", "differs from"), ("0.58", "Exceeds approved cap")):
+            data["offer"].update(billing_key="pilot", price_usd=price)
+            write(loopling_mcp._file(dedicated=True), data)
+            page = pilot_brief.render(pilot_decision.build(self.data))
+            self.assertIn(warning, page)
+            self.assertNotIn("$0.6912", page)
+            self.assertNotIn("fits the verified key limit", page)
+            self.assertIn("Production on hold", page)
+
     def test_edited_or_different_account_offer_hidden(self):
         data = self.mcp_offer()
         for change in (dict(rest_compatible=True), dict(allowed=True), dict(billing_key="pilot"),

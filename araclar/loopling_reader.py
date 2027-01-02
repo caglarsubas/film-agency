@@ -116,3 +116,31 @@ def connect():
                 proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 proc.kill()
+
+
+@contextmanager
+def dedicated():
+    """The local macOS helper verifies two fixed pilot reads in one Keychain session."""
+    bundle = Path.home() / "FilmAgencyData" / "Pictal Quote.app"
+    exe = bundle / "Contents/MacOS/Pictal Quote"
+    for path in (bundle, exe):
+        st = path.stat()
+        require(path.resolve() == path and st.st_uid == os.getuid() and not st.st_mode & 0o022,
+                "Private price companion required")
+    try:
+        result = subprocess.run([str(exe), "--pilot-quote"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=180, cwd=bundle, env={"PATH": "/usr/bin:/bin"})
+    except subprocess.TimeoutExpired:
+        raise ValueError("Price helper unavailable") from None
+    require(result.returncode == 0 and len(result.stdout) <= 4098, "No pilot key quote")
+    models, offer = map(_parse, result.stdout.splitlines())
+    require(offer.get("quote") == "observed", "Only redacted price evidence expected")
+    draft = draft_pilot.build_pilot()["variants"][2]["request"]["payload"]
+
+    def read(name, args):
+        if name == "clip_models" and args == {}:
+            return models
+        require(name == "clip_quote" and pilot_record._same(args, draft), "Unmatched pilot quote")
+        return offer
+
+    yield read

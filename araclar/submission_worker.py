@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 from psycopg.types.json import Jsonb
 
 from araclar import draft_archive as archive
-from araclar import submission_review
+from araclar import loopling_dispatch, loopling_result, submission_review
+from araclar.loopling_wire import LooplingWire
 from araclar.submission_gate import PanelGate
 from araclar.submission_transport import Transports, _job_path
 from backend import db, draft_pilot, pilot_videos, queue_service as queue, submission_queue as ledger
@@ -121,7 +122,8 @@ def _capture(request, job, url, transport):
     """Publish an atomic, content-addressed verified MP4 even if final billing is pending."""
     folder = _folder(request)
     with archive.temporary(folder) as tmp:
-        transport.download(request.provider, request.account, job, url, tmp)
+        options = {"loopling_mcp": True} if request.loopling_mcp else {}
+        transport.download(request.provider, request.account, job, url, tmp, **options)
         info = archive.fingerprint(tmp)
         media = pilot_videos.Media(size=info["bytes"], sha256=info["sha256"], **archive.probe(tmp))
         dest = folder / media.sha256
@@ -143,16 +145,26 @@ def _capture(request, job, url, transport):
                          (row["trial_id"], media.sha256, media.size))
 
 
+def _snapshot(row):
+    result = ledger.snapshot(row)
+    if result["action"] == "review":
+        with db.connect() as conn:
+            if not _media(conn, row["trial_id"]):
+                return dict(result, action="reconcile_media")
+    return result
+
+
 def _uncertain(request):
     with db.connect() as conn:
         ledger.lock_shot(conn, request.scope)
         row = ledger.locked(conn, request)
         if row["state"] in ("claimed", "sent", "running"):
             queue._event(conn, row, "uncertain", row["provider_job"])
-        return ledger.snapshot(ledger.locked(conn, request))
+        row = ledger.locked(conn, request)
+    return _snapshot(row)
 
 
-def _save_event(request, job, event):
+def _save_event(request, job, event, actual=None):
     with db.connect() as conn:
         ledger.lock_shot(conn, request.scope)
         row = ledger.locked(conn, request)
@@ -167,13 +179,14 @@ def _save_event(request, job, event):
             row = ledger.locked(conn, request)
         if row["state"] in ("running", "uncertain") and event == "sent":
             return
-        queue._event(conn, row, event, job)
+        queue._event(conn, row, event, job, actual=actual)
 
 
 class Worker:
     """Invoke from a trusted host process. A correction is a proposal, never a queued send."""
 
-    def __init__(self, *, panel_call, quote, director, settlement, transports: Transports):
+    def __init__(self, *, panel_call, quote, director, settlement, transports: Transports,
+                 loopling: LooplingWire | None = None):
         require(all(callable(f) for f in (panel_call, quote, director, settlement))
                 and isinstance(transports, Transports), "Missing trusted host bindings")
         self.gate = PanelGate(panel_call)
@@ -181,25 +194,39 @@ class Worker:
         self.director = director
         self.settlement = settlement
         self.transports = transports
+        require(loopling is None or isinstance(loopling, LooplingWire), "Dedicated MCP transport required")
+        self.loopling = loopling
 
     def submit(self, request):
         """Only this method can create a provider job. Existing requests are never sent again."""
         existing = _read(request)
         if existing:
-            return ledger.snapshot(existing)
+            return _snapshot(existing)
         try:
-            quote = self.quote(request)
+            limit = loopling_dispatch.pilot_limit(request.provider) if ledger.pilot_paid(request) else None
+            offer = None
+            client = self.loopling
+            if request.loopling_mcp:
+                require(client is not None, "Dedicated Loopling MCP transport unavailable")
+                offer = loopling_dispatch.prepare(request, client, limit)
+            quote = offer.quote if offer else self.quote(request)
             ledger.validate_quote(request, quote)
+            require(limit is None or quote.usd <= limit, "Pilot limit exceeded")
             grant = self.director(request, quote)
         except Exception:
             raise ValueError("Quote or director decision unavailable") from None
-        trial = ledger.claim(request, quote, grant, self.gate)
+        trial = ledger.claim(request, quote, grant, self.gate, ceiling=loopling_dispatch.pilot_limit)
         try:
             ledger.verify(request, quote, grant)
             with db.connect() as conn:
-                response = self.transports.submit(
-                    request.provider, request.account, request.payload, trial,
-                    before_send=lambda: ledger.before_send(conn, request, trial, quote, grant))
+                def check():
+                    ledger.before_send(conn, request, trial, quote, grant, ceiling=loopling_dispatch.pilot_limit)
+
+                if offer:
+                    response = client.call(request.account, "clip_make", offer.payload(request), before_send=check)
+                else:
+                    response = self.transports.submit(request.provider, request.account, request.payload,
+                                                      trial, before_send=check)
         except Exception:
             # No credential, signed URL, prompt or arbitrary transport exception leaves the host.
             return _uncertain(request)
@@ -218,8 +245,13 @@ class Worker:
 
     def _receive(self, request, response, known):
         try:
-            job, event, url = _response(request, response, known)
-            _save_event(request, job, event)
+            actual = None
+            if request.loopling_mcp:
+                job, event, url, actual = loopling_result.parse(response, known, _read(request)["estimate"],
+                                                                request.prompt)
+            else:
+                job, event, url = _response(request, response, known)
+            _save_event(request, job, event, actual)
         except Exception:
             return _uncertain(request)
         if url:
@@ -228,6 +260,12 @@ class Worker:
             except Exception:
                 return dict(ledger.snapshot(_read(request)), action="reconcile_media")
         return self._finish(request)
+
+    def _poll(self, request, job):
+        if request.loopling_mcp:
+            return self.loopling.call(request.account, "clip_get", dict(id=loopling_result.job_id(job), wait_s=0))
+        _job_path(request.provider, job)
+        return self.transports.poll(request.provider, request.account, job)
 
     def reconcile(self, request, *, lookup):
         """Resolve a lost acknowledgment by exact account evidence. No prompt/time matching."""
@@ -238,8 +276,7 @@ class Worker:
             proof = lookup(request, row["trial_id"])
             require(type(proof) is JobReceipt and proof.intent == request.identity
                     and proof.trial_id == row["trial_id"], "Unbound receipt")
-            _job_path(request.provider, proof.provider_job)
-            response = self.transports.poll(request.provider, request.account, proof.provider_job)
+            response = self._poll(request, proof.provider_job)
         except Exception:
             return ledger.snapshot(row)
         return self._receive(request, response, proof.provider_job)
@@ -255,7 +292,7 @@ class Worker:
         if not row["provider_job"]:
             return ledger.snapshot(row)
         try:
-            response = self.transports.poll(request.provider, request.account, row["provider_job"])
+            response = self._poll(request, row["provider_job"])
         except Exception:
             return _uncertain(request)
         return self._receive(request, response, row["provider_job"])
@@ -275,7 +312,7 @@ class Worker:
             with db.connect() as conn:
                 saved = ledger.locked(conn, request)
                 queue._event(conn, saved, row["state"], row["provider_job"], actual=bill.actual_usd)
-        return ledger.snapshot(_read(request))
+        return _snapshot(_read(request))
 
     def review(self, request, *, view=None):
         """Re-measure the archived bytes. A stored proposal cannot change under a different view."""
@@ -297,7 +334,7 @@ class Worker:
                 and report["sha256"] == media["sha"], "Unbound review")
         receipt = dict(**asdict(request.scope), trial=trial_id, local_job=request.job,
                        provider=request.provider, model=row["model"], provider_job=row["provider_job"],
-                       actual_usd=str(row["actual_usd"]), fingerprint=request.fingerprint,
+                       actual_usd=str(row["actual_usd"]), fingerprint=row["fingerprint"],
                        sha=media["sha"], bytes=media["size_bytes"], quality="director_required",
                        allowed=False, review_sha256=report["review_sha256"])
         with db.connect() as conn:
@@ -322,6 +359,7 @@ class Worker:
         """Build the next immutable request for director review. Never submit it."""
         from dataclasses import replace
 
+        require(not request.loopling_mcp, "A new MCP clip needs a separately scoped pilot")
         report = self.review(request, view=view)
         require(report["state"] == "revise" and report["correction"], "No corrective proposal")
         return ledger.prepare(replace(request.scope, take=take), request.provider, request.account,

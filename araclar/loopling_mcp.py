@@ -44,7 +44,7 @@ def _summary(pilot, cents, checked, expires):
                 allowed=False, max_live_spend_usd="0")
 
 
-def quote(call, pilot, now):
+def _read_quote(call, pilot, now):
     """Request the approved synthetic text only. Validate every effective setting."""
     try:
         require(pilot_record._same(pilot, draft_pilot.build_pilot()), "Wrong pilot")
@@ -62,21 +62,26 @@ def quote(call, pilot, now):
                 and type(response["price_cents"]) is int and response["price_cents"] == cents
                 and response["price"] == f"${cents // 100}.{cents % 100:02d}"
                 and pilot_record._same(response["priced_as"], priced), "Invalid quote")
-        return _summary(pilot, cents, now() if callable(now) else now, _time(response["quote_ends_at"]))
+        return (_summary(pilot, cents, now() if callable(now) else now, _time(response["quote_ends_at"])),
+                response["quote"])
     except pilot_snapshot.INVALID:
         raise ValueError("Unverified Loopling quote") from None
 
 
-def _file():
+def quote(call, pilot, now):
+    return _read_quote(call, pilot, now)[0]
+
+
+def _file(*, dedicated=False):
     folder = db.data_root() / "pilot" / "approval"
     require(folder.resolve() == folder, "Private folder required")
-    return folder / "loopling-mcp.json"
+    return folder / ("loopling-key-mcp.json" if dedicated else "loopling-mcp.json")
 
 
-def matched(pilot, preparation, now):
+def matched(pilot, preparation, now, *, dedicated=False):
     """Replay only a filtered observation for the current checks. No REST authority."""
     try:
-        data = pilot_snapshot._read(_file())
+        data = pilot_snapshot._read(_file(dedicated=dedicated))
         current = provider_access.report()
         row = data["offer"]
         start, end = _time(row["checked_at"]), _time(row["expires_at"])
@@ -84,6 +89,8 @@ def matched(pilot, preparation, now):
                 and _time(current["checked_at"]) <= start <= now < end
                 and re.fullmatch(r"[0-9]{1,5}\.[0-9]{2}", row["price_usd"]), "Stale result")
         expected = _summary(pilot, int(row["price_usd"].replace(".", "")), start, end)
+        if dedicated:
+            expected["billing_key"] = "pilot"
         require(pilot_record._same(data, dict(scope=pilot_quotes.scope(current), offer=expected)),
                 "Different scope")
         return expected
@@ -91,30 +98,34 @@ def matched(pilot, preparation, now):
         return None
 
 
-def collect(reader):
+def collect(reader, *, dedicated=False):
     from araclar import pilot_approval
 
     pilot = draft_pilot.build_pilot()
     require(pilot_approval._decision(pilot, pilot_snapshot.report()) is not None, "Missing creative approval")
-    path = _file()
+    path = _file(dedicated=dedicated)
     provider_access._store(path, dict(allowed=False, state="unverified"))
     scope = pilot_quotes.scope(provider_access.report())
     with reader() as call:
         offer = quote(call, pilot, provider_access._now)
     require(_time(offer["checked_at"]) <= provider_access._now() < _time(offer["expires_at"])
             and scope == pilot_quotes.scope(provider_access.report()), "Evidence changed")
+    if dedicated:
+        offer["billing_key"] = "pilot"
     provider_access._store(path, dict(scope=scope, offer=offer))
     return offer
 
 
 if __name__ == "__main__":
-    from araclar.loopling_reader import connect, profile
+    from araclar.loopling_reader import connect, dedicated, profile
 
     os.umask(0o077)
     try:
         if sys.argv[1:] == ["--configure"]:
             profile(create=True)
             print("Local quote profile configured. OAuth requires separate login.")
+        elif sys.argv[1:] == ["--pilot-quote"]:
+            print(draft_pilot.request_bytes(collect(dedicated, dedicated=True)).decode())
         else:
             require(sys.argv[1:] == ["--quote"], "Explicit command required")
             print(draft_pilot.request_bytes(collect(connect)).decode())

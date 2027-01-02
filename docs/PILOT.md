@@ -173,7 +173,7 @@ Kullanılmamış pilot anahtarlarında toplam limit ve kullanılabilir tutar ayn
 
 #### Loopling MCP ile tek klip fiyatı
 
-[Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) aracılığıyla hesap fiyatı doğrulanabilir. Bu bağlantı yalnızca Mac üzerinde çalışır. Studio'nun REST işçisine yeni gönderim yolu eklemez. OAuth profili proje ve depo dışında tutulur. Kurulumda kullanıcıya özel veri kökünde ayrı bir Codex profili açılır. Kod var olan farklı ayarları değiştirmez.
+[Loopling MCP](https://loopling.ai/developers/guides/seedance-mcp-claude) aracılığıyla hesap fiyatı doğrulanabilir. Bu bağlantı yalnızca Mac üzerinde çalışır. Playground bağlantısı yalnız okuma içindir. OAuth profili proje ve depo dışında tutulur. Kurulumda kullanıcıya özel veri kökünde ayrı bir Codex profili açılır. Kod var olan farklı ayarları değiştirmez.
 
 ```bash
 .venv/bin/python -B -m araclar.loopling_mcp --configure
@@ -187,6 +187,12 @@ profile_dir="$(.venv/bin/python -B -c 'from araclar.loopling_reader import profi
 2. Hesaba özel saniye fiyatı tam klip için yukarı yuvarlanır. Tutar, süre, model, en boy oranı, çözünürlük, zorunlu ses, yeterlilik yanıtı ve teklif süresi sınanır. Panel için hazırlanan yerel HTML güncel teklif özetini REST tarifesinden ayrı gösterir. Ham yanıt, kullanılabilir bakiye ve işlem yapılabilen teklif kodu saklanmaz.
 3. Bu teklif yalnız MCP üzerinde bir klip ve Playground anahtarı için geçerlidir. Fiyat değişirse veya en geç 30 dakika sonra yeniden alınır. Saklanan özetle çekim yapılamaz. Uygulamanın 15 dakikalık kontrol süresi ayrıca geçerlidir. REST anahtarı için seçilen limit Playground sınırını belirlemez. [REST sözleşmesinde](https://loopling.ai/v1/openapi.json) MCP teklifini kullanacak bir alan yoktur.
 4. [Brioi maliyet denetimi](https://brioi.com/en/mcp/) genel tahmini sınar. [HappyWan grup tarifesi](https://brioi.com/en/docs/happywan/) hesaplamayı destekler. Bunlar işlem fiyatını sabitlemez. Sağlayıcıdan açık bir fiyat garantisi gelmeden tahmin, anahtar limiti veya süreli MCP özeti işçinin beklediği bağlayıcı teklif yerine kullanılamaz.
+
+#### Özel pilot anahtarıyla MCP teklifi
+
+[Resmî MCP istemcisi](https://github.com/loopling-ai/loopling-plugins/blob/main/mcp/README.md) için özel anahtar ile OAuth profili ayrı tutulur. Mac'te önceden ayrılmış pilot anahtarı için ilk kurulumda `sh araclar/install_loopling_price.sh` yerel Pictal Quote uygulamasını derler, çevrimdışı sınar ve imzasını denetler. Mevcut kurulumu değiştirmez. Anahtar oluşturmaz, yetki veya limit ayarlamaz.
+
+Güncel hesap denetiminden sonra `.venv/bin/python -B -m araclar.loopling_mcp --pilot-quote` yalnız onaylanan sentetik metinle iki okuma yapar. Anahtar zincirine erişimi macOS yönetir. Uygulama fiyatı ve ayarları döndürür. Anahtar ve kullanılabilir teklif kodu dışarı çıkmaz. Panel raporu aynı hesap denetimine ait geçerli özel teklifi öncelikli gösterir. Fiyat farklıysa toplam gizlenir. Limit uyuşmazlığı ve süre sonu çekimi engeller. [Gönderim işçisi](SUBMISSION_WORKER.md#limitli-loopling-mcp-gönderimi) yeni bir teklif ve o işleme özel karar ister.
 
 #### Bağlı paneli salt okunur doğrulama
 

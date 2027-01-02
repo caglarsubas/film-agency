@@ -20,7 +20,7 @@ from backend import db
 from m3.contract import Scope, require
 
 
-_TOOLS = ("generate_video", "POST /v1/videos", "POST /v1/video/generations")
+_TOOLS = ("clip_make", "generate_video", "POST /v1/videos", "POST /v1/video/generations")
 
 
 def _text(value):

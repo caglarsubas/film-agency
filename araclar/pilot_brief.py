@@ -58,7 +58,7 @@ def _usd(value):
     return "Unverified" if value is None else "$" + _text(value)
 
 
-def _take(n, item, director):
+def _take(n, item, director, packet):
     provider = item["provider"]
     price = "0 credits" if item["quote"] == "zero_credit_quote" else _usd(item["price_usd"])
     room = "Not applicable" if provider == "higgsfield" else _usd(item["required_headroom_usd"])
@@ -70,14 +70,24 @@ def _take(n, item, director):
         if Decimal(item["required_headroom_usd"]) > Decimal(cap):
             status = "Exceeds approved cap"
         label = f"{amount} approved · {status}"
-    return f"""<article><small>T{n:02d} · {_text(provider.capitalize())} · {"MCP" if provider == "higgsfield" else "REST"}</small>
+    method = "MCP" if provider == "higgsfield" else "REST"
+    evidence = _LABELS[item["quote"]]
+    digest_label, digest = "Request SHA-256", item["request_sha256"]
+    if provider == "loopling" and (route := packet.get("loopling_route")):
+        method = "MCP"
+        price = room = _usd(packet["loopling_mcp"]["price_usd"])
+        evidence = "Single-clip quote · dedicated pilot key"
+        digest_label, digest = "Quote settings SHA-256", route["settings_sha256"]
+        if not route["within_cap"]:
+            label = f"{amount} approved · Exceeds approved cap"
+    return f"""<article><small>T{n:02d} · {_text(provider.capitalize())} · {method}</small>
 <h3>{_text(item['model'])}</h3><div class="amount">{price}</div>
 <dl><dt>Access evidence</dt><dd>{_LABELS[item['access']]}</dd>
-<dt>Price evidence</dt><dd>{_LABELS[item['quote']]}</dd>
+<dt>Price evidence</dt><dd>{evidence}</dd>
 <dt>Key headroom needed</dt><dd>{room}</dd>
 <dt>Key cap</dt><dd class="accent">{label}</dd></dl>
 <p class="muted">{_NOTES[provider]}</p>
-<details><summary>Request SHA-256</summary><code>{_text(item['request_sha256'])}</code></details></article>"""
+<details><summary>{digest_label}</summary><code>{_text(digest)}</code></details></article>"""
 
 
 def _pricing(packet):
@@ -86,6 +96,21 @@ def _pricing(packet):
         return "The paid routes have no binding transaction quotes. Key limits do not authorize spending."
     price = _usd(quote["price_usd"])
     end = _text(quote["expires_at"])
+    if route := packet.get("loopling_route"):
+        if not route["within_cap"]:
+            status = "Over the approved limit. Submission blocked."
+        elif not route["rate_match"]:
+            status = "Quote differs from the account rate. Recheck pricing."
+        elif not packet["director"]["console_match"]:
+            status = "Check the key limits in both consoles again."
+        else:
+            status = "Matches the account rate and fits the verified key limit."
+        return f"""<strong>Loopling MCP · {price} for one clip with audio</strong><br>
+{status} Quoted until <time>{end}</time> or an earlier price change.
+No funds were reserved. The worker needs a fresh quote and a separate director decision.
+No automatic retry or REST fallback.</p>
+<p><strong>Brioi · Firm price pending</strong><br>
+The public estimate matches the account rate. The estimate guard does not guarantee the final charge."""
     return f"""<strong>Loopling MCP · {price} for one clip with audio</strong><br>
 Kling 4.5 · 5 s · 480p · 16:9. Quoted until <time>{end}</time> or an earlier price change.
 This offer uses the Playground key. The REST key limit above does not apply.
@@ -104,7 +129,11 @@ def render(packet: dict) -> str:
     if director:
         heading = "Creative brief approved"
         note = f"Recorded {_text(director['recorded_at'])}. Pre-production Review still awaits a human decision."
-    takes = "".join(_take(i, item, director) for i, item in enumerate(prep["items"], 1))
+    route = packet.get("loopling_route")
+    consistent = not route or route["rate_match"]
+    total = _usd(prep["total_usd"]) if consistent else "Recheck pricing"
+    headroom = _usd(prep["headroom_usd"]) if consistent else "Recheck pricing"
+    takes = "".join(_take(i, item, director, packet) for i, item in enumerate(prep["items"], 1))
     proposals = "".join(
         f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
 <p>{_text(row['answer'])}</p><code>{_text(row['ref'])}</code></li>"""
@@ -136,8 +165,8 @@ This snapshot does not refresh. Recheck all evidence after expiry and before any
 <a href="http://127.0.0.1:8777/#pilot-rehearsal" rel="noreferrer">Open local timing patterns · Rehearsal only</a></section>
 <section><small>02 · Provider evidence</small><h2>Three proposed takes</h2>
 <div class="grid">{takes}</div>
-<aside><div class="bar"><strong>Indicative total (USD) · {_usd(prep['total_usd'])}</strong>
-<strong>Combined key headroom · {_usd(prep['headroom_usd'])}</strong></div>
+<aside><div class="bar"><strong>Indicative total (USD) · {total}</strong>
+<strong>Combined key headroom · {headroom}</strong></div>
 <p class="muted">Each paid key needs its own headroom, rounded up to the next cent before addition.</p><p>{_pricing(packet)}</p>
 <p>Obtain firm prices for the selected submission methods. Recheck Unlimited, key limits and the panel release.
 The director must separately authorize the three takes and the total spend.</p></aside></section>

@@ -10,9 +10,16 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 | --- | --- | --- |
 | Higgsfield Seedance 2.5 | MCP `generate_video` ve bilinen iş için `jobs_wait` | Tam ayarlarla Unlimited kapsamı ve sıfır USD. Kredi ve limit aşımı kapalı |
 | Brioi HappyWan | `POST /v1/videos` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Video yalnızca aynı işin Brioi içerik yolundan alınır |
-| Loopling Kling 4.5 | `POST /v1/video/generations` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Deneme kimliği aynı anahtar kapsamında Idempotency-Key olarak ayrılır |
+| Loopling Kling 4.5 · pilot | MCP `clip_models`, `clip_quote`, tek `clip_make`, bilinen iş için `clip_get` | Özel pilot anahtarı, süreli kesin tutar ve bağımsız yönetmen kararı |
+| Loopling Kling 4.5 · ayrı REST rotası | `POST /v1/video/generations` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Deneme kimliği aynı anahtar kapsamında Idempotency-Key olarak ayrılır |
 
-Bunlar yerel kabul koşullarıdır. Mevcut hesapların bu koşulları sağladığı bu provada sınanmadı.
+## Limitli Loopling MCP gönderimi
+
+`ledger.prepare(..., account="loopling-pilot", loopling_mcp=True)` yalnız özgün pilot planını ve onaylı sentetik metni kabul eder. Özel anahtar takma adı başka plana veya REST'e taşınamaz. [İşçi](../araclar/submission_worker.py) için güvenilen Mac süreci `loopling=LooplingWire(key)` bağımlılığını sağlamalıdır. `key` yalnız o takma ada ayrılmış limitli anahtarı döndürür. İstemci anahtar değişirse durur. Canlı anahtar bağlantısı varsayılan olarak kapalıdır.
+
+1. [Teklif](../araclar/loopling_dispatch.py) klip ayarları, zorunlu ses, tutar, kullanılabilirlik ve süreyi doğrular. Kod yalnız bellekte kalır. Yönetmen kararı bu teklife, panel işlemi kod dahil gönderilecek tüm argümanların özetine bağlanır. Rapor, tahmin veya Playground sonucu kullanılamaz.
+2. İki ücretli sağlayıcıda ayrı ayrı, aynı yapım, iş ve plan için gerçekleşen harcamalar ile sonuçlanmamış tutarlar toplanır. Hesap, çekim, deneme veya taşıma değişimi toplamı sıfırlamaz. PostgreSQL kilidi altında hem ilk kayıtta hem bağlantı kurulduktan sonra özel yönetmen belgesindeki tavan denetlenir. Eksik tavan, aşım ve yinelenen teklif reddedilir. Belge yalnızca sınırı düşürebilir. Çekime yetki vermez.
+3. [MCP taşıması](../araclar/loopling_wire.py) tek HTTPS isteği kullanır. Yanıt belirsizse yeni çekim açılmaz. REST'e otomatik geçiş yoktur. [İş sonucu](../araclar/loopling_result.py) bilinen kimlikle eşleşmelidir. Kesinleşen ücret kaydedilir. İndirme kesilirse aynı işin görüntüsü aranır. Doğrulanmış yerel dosya olmadan inceleme başlamaz. Düzeltme önerisi ikinci bir MCP çekimine çevrilmez.
 
 ## Bir isteğin yaşam döngüsü
 
@@ -53,7 +60,7 @@ Geliştirme kökünde kurulu PostgreSQL, FFmpeg, FFprobe ve aynı Python sürüm
 .venv/bin/python -B -m backend.local test backend.tests.test_submission_queue
 py_version=$(.venv/bin/python -B -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
 PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
-  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py
+  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py araclar/test_take_loopling_*.py
 ```
 
 [Tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.

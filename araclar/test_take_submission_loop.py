@@ -1,5 +1,6 @@
 """Exercise the host worker with real PostgreSQL, video and review, fake MCP and HTTPS only."""
 from dataclasses import replace
+from decimal import Decimal
 from io import BytesIO
 import json
 from unittest import TestCase
@@ -74,6 +75,7 @@ class Exchange:
 class SubmissionLoop(TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch("araclar.loopling_dispatch.pilot_limit", return_value=Decimal("0.20")))
         cls.network = cls.enterClassContext(patch("socket.socket.connect", side_effect=AssertionError("offline")))
         cls.root = cls.enterClassContext(local.temporary_cluster())
         with db.connect() as conn:
