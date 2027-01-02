@@ -214,6 +214,22 @@ Güvenilen Mac istemcisi, yönetmenin açıkça kabul ettiği bütçe değişikl
 
 Karar yalnız bütçe kapsamını belirtir. Önceki panel gözlemini, kota okumasını veya süresi dolan fiyatı yenilemez. Ayrı bir insan incelemesi, güncel panel izni ve nihai yönetmen kararı gerekir. Belgeyi kaydetmek panele hiçbir şey göndermez.
 
+#### Canlı kota doğrulaması
+
+`sh araclar/install_loopling_price.sh --quota` Mac'te ayrı **Pictal Quota** aracını kurar. Önce çevrimdışı örnekleri sınar. Mevcut Pictal Quote uygulamasını değiştirmez. Anahtar Zinciri, ilk okumada her sağlayıcı için yerel onay isteyebilir. Anahtarı kopyalamayın. Yalnız Mac üzerinde, güncel erişim raporundan, iki konsolun limit kontrolünden, Brioi rota denetiminden ve yerel bütçe kararından sonra çalıştırın.
+
+```bash
+.venv/bin/python -B -m araclar.pilot_quota --loopling
+.venv/bin/python -B -m araclar.pilot_quota --brioi
+.venv/bin/python -B -m araclar.pilot_decision --stdio
+```
+
+Son komut [salt okunur panel istemcisini](#bağlı-paneli-salt-okunur-doğrulama) gerektirir. Her sorguda yeni bir doğrulama kodu kullanılır. Hatalı veya yarıda kalan okuma eski doğrulamayı düşürür. Yalnız sınırlı, bütçeyle bire bir eşleşen ve tamamen kullanılmamış anahtarı kabul edin.
+
+- [Brioi resmî istemcisi](https://github.com/brioi-ai/brioi-mcp/blob/178051a51e3528530ab04337f5ae0faf0602ce95/src/brioi-client.mjs#L255-L283) ile aynı `GET /api/usage/token/` yolu kullanılır. USD başına 500.000 birim üzerinden tam sayılar karşılaştırılır. Grup seçimi ayrıca konsolda kontrol edilir.
+- [Loopling hesap okuması](https://loopling.ai/developers/docs/get-account) `GET /v1/me` üzerinden sınırı, kullanımı, açık blokeleri ve kullanılabilir tutarı sent olarak denetler. Aynı anahtarla yalnız `clip_models` ve `clip_quote` çağrılır. Klip için geçerli ayarlar ve kesin fiyat eşleştirilir. Teklif kodu, hesap kimliği ve bakiye araçtan çıkmaz.
+- Studio ortak görünümünde yalnız tarife bilgisi bulunur. Anahtar doğrulamasının sonucu Mac'teki özel yönetmen dosyasındadır. Teklif, tarife, kapsam veya süre değiştiğinde yeniden okuyun. Dosya gönderim yetkisi vermez.
+
 #### Teklif süresi dolduğunda yönetmen incelemesi
 
 `.venv/bin/python -B -m araclar.pilot_decision --stdio --review-only` aynı salt okunur panel akışını ve özgün yaratıcı onayı gerektirir. Fiyat kaynaklarına başvurmaz. Özel raporda yalnız onaylı anahtar tavanları, üç öneri, varsa pilota özgü fiyat kararı ve yerel bütçe önerisi ve insan incelemesi bekleyen yanıtlar görünür. Panel okumasının süresi ayrıca gösterilir. Tutarlar güncel tarife veya kullanılabilir bakiye değildir. Bu dosyayla gönderim, izin veya fiyat kilidi oluşturulamaz. Normal `--stdio` akışı güncel fiyat kanıtı aramaya devam eder.

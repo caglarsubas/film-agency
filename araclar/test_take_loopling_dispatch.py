@@ -32,6 +32,8 @@ class DispatchTests(TestCase):
         self.limit = self.enterContext(patch("araclar.loopling_dispatch.pilot_limit", return_value=Decimal("0.20")))
         self.request = self.new_take()
         self.events = []
+        self.quota = dict(id="mock-key", ink_limit=20, ink_charged=0, ink_reserved=0)
+        self.quota_reads = []
         self.clip = "clip_" + str(uuid4())
         self.handle = "ephemeral-synthetic-" + str(uuid4())
         self.issued = datetime.now(timezone.utc)
@@ -67,13 +69,19 @@ class DispatchTests(TestCase):
         conn = Mock()
         if self.on_send and len(self.events) == 2:
             conn.connect.side_effect = self.on_send
+            self.on_send = None
         def reply():
+            response = Mock(status=200)
+            response.getheader.side_effect = {"Content-Type": "application/json"}.get
+            if conn.request.call_args.args == ("GET", "/v1/me"):
+                self.quota_reads.append(len(self.events))
+                response.read.return_value = json.dumps(dict(
+                    object="account", user_id="mock-account", key=self.quota, ink=dict(balance=20))).encode()
+                return response
             self.assertEqual(conn.request.call_args.args, ("POST", "/mcp"))
             op = json.loads(conn.request.call_args.kwargs["body"])["params"]
             self.events.append(op)
             data = self.respond(op["name"])
-            response = Mock(status=200)
-            response.getheader.side_effect = {"Content-Type": "application/json"}.get
             response.read.return_value = json.dumps(dict(jsonrpc="2.0", id=1,
                                                        result=dict(structuredContent=data))).encode()
             return response
@@ -116,6 +124,7 @@ class DispatchTests(TestCase):
         ack = self.worker.step(self.request)
         self.assertEqual(ack["action"], "poll")
         self.assertEqual(self.events[-1]["name"], "clip_make")
+        self.assertEqual(self.quota_reads, [0, 2])
         exact = dict(self.events[1]["arguments"], quote=self.handle)
         self.assertEqual(self.events[2]["arguments"], exact)
         check = self.panel.call_args_list[1].args[1]
@@ -175,6 +184,29 @@ class DispatchTests(TestCase):
         self.director.assert_not_called()
         self.panel.assert_not_called()
         self.assertEqual([e["name"] for e in self.events], ["clip_models", "clip_quote"])
+
+    def test_charged_key_blocks_even_free_quote_and_director_decision(self):
+        self.quota["ink_charged"] = 1
+        with self.assertRaises(ValueError):
+            self.worker.submit(self.request)
+        self.assertEqual(self.quota_reads, [0])
+        self.assertFalse(self.events)
+        self.director.assert_not_called()
+        self.panel.assert_not_called()
+
+    def test_new_hold_after_connect_blocks_send_and_stays_on_hold(self):
+        self.on_send = lambda: self.quota.update(ink_reserved=1)
+        result = self.worker.submit(self.request)
+        self.assertEqual(result["action"], "reconcile")
+        self.assertEqual(self.worker.step(self.request), result)
+        self.assertEqual(self.quota_reads, [0, 2])
+        self.assertEqual([item["name"] for item in self.events], ["clip_models", "clip_quote"])
+
+    def test_key_rotated_during_connection_cannot_send(self):
+        self.on_send = lambda: setattr(self.key, "return_value", "lpl_" + "Y"*21)
+        self.assertEqual(self.worker.submit(self.request)["action"], "reconcile")
+        self.assertEqual(self.quota_reads, [0])
+        self.assertEqual([item["name"] for item in self.events], ["clip_models", "clip_quote"])
 
     def test_no_approval_no_send_or_claim(self):
         self.director.side_effect = None

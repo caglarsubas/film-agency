@@ -1,4 +1,5 @@
 """Offline wire contract. Every credential, quote, job and server here is synthetic."""
+from decimal import Decimal
 import json
 from unittest import TestCase
 from unittest.mock import Mock, patch
@@ -30,6 +31,74 @@ class WireTests(TestCase):
 
     def submit(self):
         return self.client.call("fixture", "clip_make", self.make, before_send=self.before)
+
+    def quota(self, **changes):
+        key = dict(id="mock-key", prefix=self.key.return_value[:12], ink_limit=20, ink_charged=0, ink_reserved=0)
+        data = dict(object="account", user_id="mock-user", key=key, ink=dict(balance=20))
+        data.update(changes)
+        return data
+
+    def check(self):
+        return self.client.verify_quota("loopling-pilot", Decimal("0.20"))
+
+    def test_quota_is_uncached_same_key_get_with_no_raw_return(self):
+        self.reply.read.return_value = json.dumps(self.quota()).encode()
+        self.assertIsNone(self.check())
+        self.assertIsNone(self.check())
+        self.assertEqual(self.conn.request.call_count, 2)
+        self.assertEqual(self.conn.close.call_count, 2)
+        for call in self.conn.request.call_args_list:
+            self.assertEqual(call.args, ("GET", "/v1/me"))
+            self.assertNotIn("body", call.kwargs)
+            headers = call.kwargs["headers"]
+            self.assertEqual(headers["Authorization"], "Bearer " + self.key.return_value)
+            self.assertIn("no-cache", headers["Cache-Control"])
+        for changed in (self.quota(user_id="different"), self.quota(key=dict(self.quota()["key"], id="other"))):
+            self.reply.read.return_value = json.dumps(changed).encode()
+            with self.assertRaisesRegex(ValueError, "^quota_unverified$"):
+                self.check()
+        self.key.return_value = "lpl_" + "Z"*22
+        with self.assertRaises(ValueError):
+            self.client.call("loopling-pilot", "clip_models", {})
+        self.assertEqual(self.conn.request.call_count, 4)
+
+    def test_quota_rejects_incomplete_ambiguous_or_unavailable_account(self):
+        row = self.quota()["key"]
+        invalid = [self.quota(user_id=""), self.quota(error="private"), self.quota(success=False),
+                   self.quota(object="wallet"), self.quota(ink={}), self.quota(key={})]
+        for field in ("ink_limit", "ink_reserved", "ink_charged"):
+            for value in (None, 1, -1, False, float(row[field]), str(row[field])):
+                invalid.append(self.quota(key=dict(row, **{field: value})))
+        for changes in (dict(prefix="unexpected"), dict(id=""), dict(ink_limit=21), dict(ink_limit=19)):
+            invalid.append(self.quota(key=dict(row, **changes)))
+        for value in (True, -1, 19, 20.0, "21", None):
+            invalid.append(self.quota(ink=dict(balance=value)))
+        for data in invalid:
+            self.reply.read.return_value = json.dumps(data).encode()
+            with self.assertRaisesRegex(ValueError, "^quota_unverified$") as error:
+                self.check()
+            self.assertIsNone(error.exception.__context__)
+        raw = json.dumps(self.quota()).encode()
+        self.reply.read.return_value = raw.replace(b'"ink_limit": 20', b'"ink_limit": 21,"ink_limit": 20')
+        with self.assertRaises(ValueError):
+            self.check()
+        self.reply.read.return_value = raw
+        self.headers["Content-Type"] = "text/event-stream"
+        with self.assertRaises(ValueError):
+            self.check()
+        self.headers["Content-Type"] = "application/json"
+        self.reply.status = 302
+        with self.assertRaises(ValueError):
+            self.check()
+
+    def test_reject_wrong_quota_scope_before_reading_key(self):
+        with self.assertRaises(ValueError):
+            self.client.verify_quota("playground", Decimal("0.20"))
+        for limit in (None, True, 0.2, "0.20", Decimal("-1"), Decimal("NaN"), Decimal("0.201"), Decimal(0)):
+            with self.assertRaises(ValueError):
+                self.client.verify_quota("loopling-pilot", limit)
+        self.key.assert_not_called()
+        self.https.assert_not_called()
 
     def test_one_fixed_endpoint_and_dispatch_check_after_connect(self):
         log = []

@@ -321,8 +321,8 @@ function Preparation({pilot}: {pilot:Pilot}) {
         'Güncel sağlayıcı kontrolü yok. Yerel yenilemeden sonra tekrar açın.')}</p>
       : <p className="note numbers">{t('Local checks expire','Yerel kontrolün bitişi')} · {
           new Date(Date.parse(data.checked_at!) + 15 * 60 * 1000).toISOString().slice(11, 19)} UTC</p>}
-    <p>{t('Find the approved limits in the private director sheet for this pilot on this Mac.',
-      'Bu pilot için onaylanan limitleri Mac’teki özel yönetmen dosyasından kontrol edin.')}</p>
+    <p>{t('The private director sheet for this pilot on this Mac shows approved limits, key usage and Loopling quote status.',
+      'Onaylanan limitleri, anahtar kullanımını ve Loopling teklifinin durumunu bu Mac’teki özel yönetmen dosyasından kontrol edin.')}</p>
     <ol className="divide-y divide-silver border-y border-silver" aria-label={t('Required checks by take','Çekim bazında gerekli kontroller')}>
       {pilot.variants.map(({provider: id, model, take}, index) => {
         const row = current ? data.items[index] : null
@@ -336,7 +336,7 @@ function Preparation({pilot}: {pilot:Pilot}) {
                 {row.required_headroom_usd && <> · {t('Required quota','Gerekli kota')} {price(row.required_headroom_usd)}</>}</p>
               {row.limit !== 'not_applicable' && <p className={row.limit === 'insufficient' ? 'text-accent' : 'note'}>
                 {row.limit === 'insufficient' ? t('Insufficient key quota','Anahtar kotası yetersiz') :
-                  t('Key quota unverified','Anahtar kotası doğrulanmadı')}</p>}
+                  t('Quota check in private sheet','Kota kontrolü özel dosyada')}</p>}
             </>}
           </div>
         </li>

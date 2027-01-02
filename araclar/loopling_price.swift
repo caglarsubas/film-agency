@@ -1,4 +1,4 @@
-// Mac-only, read-only price check for the existing dedicated Loopling pilot key.
+// Mac-only read-only price check. QUOTA_VERIFY also checks the two pilot key limits.
 // The quote handle never leaves this process. No submission or key-management path.
 import Foundation
 #if !PRICE_TEST
@@ -109,6 +109,35 @@ func project(_ data: Object, _ name: String) -> Data? {
                    "enough": enough, "priced_as": effective, "quote_ends_at": end, "quote": "observed"])
 }
 
+#if QUOTA_VERIFY
+// Integer units only. Never serialize raw responses, key labels, identifiers or wallet balances.
+func quotaCheck(_ input: Object, brioi: Bool, cents: Int) -> Bool {
+    guard (1...10000).contains(cents), input["error"] == nil,
+          input["success"] == nil || boolean(input["success"]) == true else { return false }
+    if brioi {
+        guard input["data"] == nil || input["data"] is Object else { return false }
+        let row = input["data"] as? Object ?? input
+        // Brioi represents a dollar as 500,000 units. Never round to a display price.
+        let units = cents * 5000
+        guard row["error"] == nil, boolean(row["unlimited_quota"]) == false,
+              integer(row["total_used"]) == 0, integer(row["total_granted"]) == units,
+              integer(row["total_available"]) == units else { return false }
+        if let value = row["expires_at"], !(value is NSNull) {
+            guard let n = value as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+                  ["s", "i", "q", "l"].contains(String(cString: n.objCType)),
+                  n.int64Value == -1 || n.int64Value == 0 || n.doubleValue > Date().timeIntervalSince1970 + 900
+            else { return false }
+        }
+        return true
+    }
+    guard input["object"] as? String == "account", let key = input["key"] as? Object,
+          (key["id"] as? String)?.isEmpty == false, let wallet = input["ink"] as? Object,
+          let balance = integer(wallet["balance"]), balance >= cents,
+          integer(key["ink_limit"]) == cents, integer(key["ink_charged"]) == 0,
+          integer(key["ink_reserved"]) == 0 else { return false }
+    return true
+}
+#endif
 #if PRICE_TEST
 // Offline fixture build excludes both networking and keychain access.
 let synthetic = settings.merging(["prompt": prompt]) { old, _ in old }
@@ -147,26 +176,52 @@ let model: Object = ["model": "kling-4.5", "audio": "always", "seconds": ["min":
                      "aspect_ratios": ["16:9"], "rates": [["resolution": "480p", "usd_per_second": "$0.0400"]]]
 precondition(project(["models": [model]], "clip_models") != nil)
 precondition(project(["models": [model, model]], "clip_models") == nil)
+#if QUOTA_VERIFY
+let capped: Object = ["unlimited_quota": false, "total_used": 0, "total_granted": 100000, "total_available": 100000]
+let keyInfo: Object = ["id":"mock", "ink_limit":20, "ink_reserved":0, "ink_charged":0]
+let account: Object = ["object":"account", "key":keyInfo, "ink":["balance":21]]
+for brioi in [false,true] {
+    let input: Object = brioi ? ["success":true, "data":capped] : account
+    precondition(quotaCheck(object(encode(input)!)!, brioi:brioi, cents:20))
+    for cents in [0,19,21] { precondition(!quotaCheck(input, brioi:brioi, cents:cents)) }
+    for name in (brioi ? Array(capped.keys) : Array(keyInfo.keys)) {
+        for bad in [nil, NSNull(), true, 1, ""] as [Any?] {
+            var row = brioi ? capped : keyInfo
+            row[name] = bad
+            var changed = input
+            changed[brioi ? "data" : "key"] = row
+            precondition(!quotaCheck(changed, brioi:brioi, cents:20))
+        }
+    }
+}
+for change in [["total_available":99999],["total_granted":100001],["expires_at":1]] {
+    precondition(!quotaCheck(capped.merging(change) { _, next in next }, brioi:true, cents:20))
+}
+precondition(!quotaCheck(account.merging(["ink":["balance":19]]) { _, next in next }, brioi:false, cents:20))
+print("Pictal quota offline checks passed")
+#endif
 print("Pictal Quote offline checks passed")
 #else
 import Dispatch
 
-func pilotKey() -> String? {
+func pilotKey(brioi: Bool = false) -> String? {
     let query: Object = [kSecClass as String: kSecClassGenericPassword,
                          kSecAttrService as String: "Pictal Studio · pilot reads",
-                         kSecAttrAccount as String: "Loopling · Kling 4.5",
+                         kSecAttrAccount as String: brioi ? "Brioi · HappyWan Budget" : "Loopling · Kling 4.5",
                          kSecMatchLimit as String: kSecMatchLimitOne,
                          kSecReturnData as String: true]
     var item: CFTypeRef?
     guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
           let bytes = item as? Data, (20...512).contains(bytes.count),
-          let key = String(data: bytes, encoding: .utf8), key.hasPrefix("lpl_"),
+          let key = String(data: bytes, encoding: .utf8), key.hasPrefix(brioi ? "sk-" : "lpl_"),
           bytes.allSatisfy({ (33...126).contains($0) }) else { return nil }
     return key
 }
 
 let endpoint = URL(string: "https://loopling.ai/mcp")!
 final class PriceRead: NSObject, URLSessionDataDelegate {
+    let expected: URL
+    init(_ url: URL) { expected = url }
     let done = DispatchSemaphore(value: 0)
     var bytes = Data()
     var mime = ""
@@ -178,7 +233,7 @@ final class PriceRead: NSObject, URLSessionDataDelegate {
     }
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-        guard let http = response as? HTTPURLResponse, http.url == endpoint else { completionHandler(.cancel); return }
+        guard let http = response as? HTTPURLResponse, http.url == expected else { completionHandler(.cancel); return }
         if [401, 403].contains(http.statusCode) { code = 4 }
         if http.statusCode == 429 { code = 5 }
         guard http.statusCode == 200, http.expectedContentLength <= limit,
@@ -198,25 +253,31 @@ final class PriceRead: NSObject, URLSessionDataDelegate {
     }
 }
 
-func price(_ name: String, _ body: Data, _ key: String) -> Int32 {
+func fetch(_ url: URL, _ body: Data?, _ key: String) -> PriceRead {
     let config = URLSessionConfiguration.ephemeral
     config.httpCookieStorage = nil
     config.urlCredentialStorage = nil
     config.urlCache = nil
     config.connectionProxyDictionary = [:]
     config.timeoutIntervalForResource = 18
-    let reader = PriceRead()
+    let reader = PriceRead(url)
     let session = URLSession(configuration: config, delegate: reader, delegateQueue: nil)
     defer { session.invalidateAndCancel() }
-    var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
-    request.httpMethod = "POST"
+    var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
+    request.httpMethod = body == nil ? "GET" : "POST"
     request.httpBody = body
+    request.setValue("no-cache, no-store", forHTTPHeaderField: "Cache-Control")
     request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
     request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
     session.dataTask(with: request).resume()
-    guard reader.done.wait(timeout: .now() + 20) == .success else { return 3 }
+    guard reader.done.wait(timeout: .now() + 20) == .success else { return PriceRead(url) }
+    return reader
+}
+
+func price(_ name: String, _ body: Data, _ key: String) -> Int32 {
+    let reader = fetch(endpoint, body, key)
     guard reader.code == 0 else { return reader.code }
     guard let result = message(reader.bytes, reader.mime), let safe = project(result, name),
           safe.count <= 2048, safe.range(of: Data(key.utf8)) == nil else { return 3 }
@@ -225,9 +286,29 @@ func price(_ name: String, _ body: Data, _ key: String) -> Int32 {
 }
 // Explicit interactive invocation only. The OS owns the access prompt.
 func run() -> Int32 {
+    #if QUOTA_VERIFY
+    let options = Array(CommandLine.arguments.dropFirst())
+    guard options == ["--brioi"] || options == ["--loopling"] else { return 3 }
+    let brioi = options == ["--brioi"]
+    let line = FileHandle.standardInput.readData(ofLength: 1025)
+    guard line.count <= 1024, let input = object(line), input.count == 2,
+          let cents = integer(input["cents"]), (1...10000).contains(cents),
+          let nonce = input["challenge"] as? String, UUID(uuidString:nonce) != nil else { return 3 }
+    guard let key = pilotKey(brioi:brioi) else { return 2 }
+    let url = URL(string:brioi ? "https://vip.brioi.com/api/usage/token/" : "https://loopling.ai/v1/me")!
+    let reply = fetch(url, nil, key)
+    guard reply.code == 0 else { return reply.code }
+    guard reply.mime == "application/json", let data = object(reply.bytes),
+          quotaCheck(data, brioi:brioi, cents:cents) else { return 6 }
+    let check: Object = ["provider":brioi ? "brioi" : "loopling", "challenge":nonce, "cents":cents,
+                         "unused":true, "allowed":false]
+    FileHandle.standardOutput.write(encode(check)! + Data([10]))
+    if brioi { return 0 }
+    #else
     guard Array(CommandLine.arguments.dropFirst()) == ["--pilot-quote"] else { return 3 }
-    let args = settings.merging(["prompt": prompt]) { old, _ in old }
     guard let key = pilotKey() else { return 2 }
+    #endif
+    let args = settings.merging(["prompt": prompt]) { old, _ in old }
     for (tool, parameters) in [("clip_models", Object()), ("clip_quote", args)] {
         guard let raw = encode(["name": tool, "arguments": parameters]),
               let (name, body) = request(raw + Data([10])) else { return 3 }

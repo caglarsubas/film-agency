@@ -69,6 +69,12 @@ def _take(n, item, director, packet):
         status = "Verified in console" if director["console_match"] else label
         if Decimal(item["required_headroom_usd"]) > Decimal(cap):
             status = "Exceeds approved cap"
+        if "quota_checks" in packet:
+            stamp = packet["quota_checks"].get(provider)
+            if stamp:
+                status = f"Full quota verified by API · {_text(stamp)}"
+            else:
+                status += " · Live quota check pending"
         label = f"{amount} approved · {status}"
     method = "MCP" if provider == "higgsfield" else "REST"
     evidence = _LABELS[item["quote"]]
@@ -132,6 +138,9 @@ def _pricing(packet):
             status = "Check the key limits in both consoles again."
         else:
             status = "Matches the account rate and fits the verified key limit."
+            if "quota_checks" in packet:
+                status = ("Same key verified with zero charges and no outstanding holds."
+                          if "loopling" in packet["quota_checks"] else "Live key quota check pending.")
         return f"""<strong>Loopling MCP · {price} for one clip with audio</strong><br>
 {status} Quoted until <time>{end}</time> or an earlier price change.
 No funds were reserved. The worker needs a fresh quote and a separate director decision.

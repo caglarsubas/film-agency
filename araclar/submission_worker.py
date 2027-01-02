@@ -221,6 +221,7 @@ class Worker:
                 offer = loopling_dispatch.prepare(request, client, limit)
             if request.budget_key_sha is not None:
                 quote = brioi_budget.inspect(request, self.budget_check, limit)
+                require(self.transports.verify_budget_quota(request, limit) is None, "Brioi quota unavailable")
             else:
                 quote = offer.quote if offer else self.quote(request)
             ledger.validate_quote(request, quote)
@@ -234,8 +235,13 @@ class Worker:
             with db.connect() as conn:
                 def check():
                     ledger.before_send(conn, request, trial, quote, grant, ceiling=loopling_dispatch.pilot_limit)
+                    if offer:
+                        require(client.verify_quota(request.account, limit) is None, "Loopling quota unavailable")
+                        require(loopling_dispatch.pilot_limit(request.provider) == limit, "Changed pilot ceiling")
+                        ledger.verify(request, quote, grant)
                     if request.budget_key_sha is not None:
                         refreshed = brioi_budget.inspect(request, self.budget_check, limit, previous=quote)
+                        require(self.transports.verify_budget_quota(request, limit) is None, "Brioi quota unavailable")
                         # Both the grant and the second observation can expire while waiting for locks or I/O.
                         require(loopling_dispatch.pilot_limit(request.provider) == limit, "Changed pilot ceiling")
                         ledger.validate_quote(request, refreshed)

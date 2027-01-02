@@ -6,12 +6,14 @@ A transport error never means that a job was not created.
 """
 from collections.abc import Callable
 from contextlib import closing
+from decimal import Decimal
 from hashlib import sha256
 from http.client import HTTPSConnection
 import os
 from pathlib import Path
 import re
 from stat import S_ISREG
+from time import time
 from urllib.parse import urlsplit
 
 from araclar import draft_archive as archive, rest_history
@@ -27,6 +29,24 @@ _MODELS = {"higgsfield": ("Seedance 2.5", "unlimited", "seedance_2_5"),
            "brioi": ("HappyWan", "standard", "happywan"),
            "loopling": ("Kling 4.5", "text_or_frames", "kling-4.5")}
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
+_QUOTA = "/api/usage/token/"
+
+
+def _unused_quota(response, units):
+    """Compare raw Brioi key units. The wallet and rounded MCP display cannot verify this cap."""
+    row = response.get("data", response)
+    if (type(row) is not dict or any("error" in obj or obj.get("success", True) is not True
+                                     for obj in (response, row))):
+        return False
+    expected = {"total_granted": units, "total_available": units, "total_used": 0}
+    if row is not response and (expected.keys() | {"unlimited_quota", "expires_at"}) & response.keys():
+        return False
+    if row.get("unlimited_quota") is not False or any(
+            type(row.get(k)) is not int or row[k] != n for k, n in expected.items()):
+        return False
+    expires = row.get("expires_at")
+    return expires is None or (type(expires) is int and
+                               (expires in (-1, 0) or time() + 900 < expires <= 253402300799))
 
 
 def _check(provider, account):
@@ -153,6 +173,26 @@ class Transports:
                 raise ValueError("Changed Budget key")
         return "Bearer " + key
 
+    def verify_budget_quota(self, request, limit: Decimal) -> None:
+        """Read once with the exact T02 key. A match has no dispatch or routing authority."""
+        try:
+            if (request.provider != "brioi" or request.account != "brioi-budget-pilot"
+                    or request.budget_key_sha is None
+                    or request.wire != draft_pilot.build_pilot()["variants"][1]["request"]
+                    or type(limit) is not Decimal or not limit.is_finite()
+                    or not 0 < limit <= 100 or limit.as_tuple().exponent < -2):
+                raise ValueError
+            # The API uses 500,000 integer units per USD. Never round near a ceiling.
+            numerator, denominator = limit.as_integer_ratio()
+            units = numerator * 500_000 // denominator
+            if _unused_quota(self._rest("brioi", request.account, "GET", _QUOTA,
+                                        budget_key_sha=request.budget_key_sha), units):
+                return
+        except Exception:
+            # Keep the key, usage, account metadata and underlying exceptions private.
+            pass
+        raise ValueError("budget_quota_unverified")
+
     def download(self, provider: str, account: str, job: str, url: str, path: Path, *,
                  loopling_mcp=False, budget_key_sha=None) -> None:
         """Write only to the worker's empty private staging file. Worker verifies before publishing."""
@@ -197,7 +237,8 @@ class Transports:
               budget_key_sha=None):
         try:
             headers = {"Accept": "application/json", "Accept-Encoding": "identity",
-                       "Authorization": self._bearer(provider, account, budget_key_sha), "Cache-Control": "no-store"}
+                       "Authorization": self._bearer(provider, account, budget_key_sha),
+                       "Cache-Control": "no-cache, no-store" if path == _QUOTA else "no-store"}
             if method == "POST":
                 headers["Content-Type"] = "application/json"
                 if provider == "loopling":
@@ -213,6 +254,7 @@ class Transports:
                 response = conn.getresponse()
                 statuses = (200, 201, 202) if method == "POST" else (200,)
                 if (response.status not in statuses
+                        or (path == _QUOTA and response.getheader("Age", "0") != "0")
                         or response.getheader("Content-Type", "").split(";")[0].strip().lower() != "application/json"
                         or response.getheader("Content-Encoding", "identity").strip().lower() != "identity"):
                     raise ValueError

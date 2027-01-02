@@ -50,12 +50,37 @@ class BudgetTests(TestCase):
         self.exchange = Exchange(self.request, self.video)
         self.panel = Mock(side_effect=panel_fixture(replace(self.request.scope, work=self.request.remote_work)))
         self.denied = Mock(side_effect=AssertionError("no fallback"))
-        self.transport = Transports(rest_key=self.key, mcp_call=self.denied, https=self.exchange.https)
+        self.quota_reads = 0
+        self.quota_drop_at = None
+        self.transport = Transports(rest_key=self.key, mcp_call=self.denied, https=self.https)
         self.check = Mock(side_effect=self.observe)
         self.decision = Mock(side_effect=self.accept)
         self.bill = Mock(return_value=ledger.Settlement(self.request.identity, self.exchange.job, self.expected))
         self.worker = Worker(panel_call=self.panel, quote=self.denied, director=self.decision,
                              settlement=self.bill, transports=self.transport, budget_check=self.check)
+
+    def https(self, host, *, timeout):
+        conn = self.exchange.https(host, timeout=timeout)
+        regular = conn.getresponse.side_effect
+
+        def respond():
+            method, path = conn.request.call_args.args
+            if path != "/api/usage/token/":
+                return regular()
+            self.assertEqual((host, method), ("vip.brioi.com", "GET"))
+            self.assertIsNone(conn.request.call_args.kwargs["body"])
+            self.quota_reads += 1
+            units = int(self.cap * 500_000)
+            used = int(self.quota_reads == self.quota_drop_at)
+            body = dict(success=True, data=dict(unlimited_quota=False, total_granted=units,
+                                               total_used=used, total_available=units-used))
+            reply = Mock(status=200)
+            reply.getheader.side_effect = {"Content-Type": "application/json"}.get
+            reply.read.return_value = draft_pilot.request_bytes(body)
+            return reply
+
+        conn.getresponse.side_effect = respond
+        return conn
 
     def tearDown(self):
         self.network.assert_not_called()
@@ -137,7 +162,24 @@ class BudgetTests(TestCase):
             with self.assertRaises(ValueError):
                 self.worker.submit(self.request)
         self.panel.assert_not_called()
-        self.key.assert_not_called()
+        self.assertEqual(self.quota_reads, 4)
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_usage_on_the_dedicated_key_blocks_before_director(self):
+        self.quota_drop_at = 1
+        with self.assertRaises(ValueError):
+            self.worker.submit(self.request)
+        self.decision.assert_not_called()
+        self.panel.assert_not_called()
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_one_unit_of_usage_after_connection_stops_dispatch(self):
+        self.quota_drop_at = 2
+        result = self.worker.step(self.request)
+        self.assertEqual(result["action"], "reconcile")
+        self.assertEqual(self.worker.step(self.request), result)
+        self.assertEqual(self.quota_reads, 2)
+        self.assertEqual(self.exchange.calls, [])
 
     def test_changed_terms_after_connection_prevent_post(self):
         def reprice(*args):
@@ -154,7 +196,9 @@ class BudgetTests(TestCase):
 
     def test_different_key_cannot_submit_or_poll(self):
         self.key.return_value = uid()
-        self.assertEqual(self.worker.step(self.request)["action"], "reconcile")
+        with self.assertRaises(ValueError):
+            self.worker.submit(self.request)
+        self.decision.assert_not_called()
         with self.assertRaises(ValueError):
             self.worker._poll(self.request, self.exchange.job)
         self.assertEqual(self.exchange.calls, [])
@@ -211,6 +255,7 @@ class BudgetTests(TestCase):
 
     def kling_client(self, exchange):
         client = Mock(spec=LooplingWire)
+        client.verify_quota.return_value = None
         end = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
         cents = int(self.kling * 100)
         handle = uid()
@@ -267,6 +312,7 @@ class BudgetTests(TestCase):
             self.assertEqual(done["review"]["media"]["frames"], 120)
             proofs.add(digest)
         self.assertEqual(len(proofs), 3)
+        self.assertEqual(self.quota_reads, 2)
         self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
         self.assertEqual([c.args[1] for c in runs[2][2].loopling.call.call_args_list],
                          ["clip_models", "clip_quote", "clip_make", "clip_get"])

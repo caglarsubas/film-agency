@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval, pilot_brief, pilot_decision
+from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval, pilot_brief, pilot_decision, pilot_quota
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -620,11 +620,96 @@ class DecisionTests(TestCase):
                 self.budget(**change)
             self.assertNotIn("brioi_terms", pilot_decision.build(self.data))
 
+    def _quota_fixture(self):
+        self.approve_amendment(self.amendment())
+        self.refresh(price="0.57")
+        self.observe_limits()
+        self.budget()
+
+    def _native_read(self, provider, payload):
+        headers = dict(provider=provider, **payload, unused=True, allowed=False)
+        rows = [headers]
+        if provider == "loopling":
+            rows.extend([dict(models=[dict(model="kling-4.5", seconds=dict(min=3, max=15),
+                                           audio="always", aspect_ratios=["16:9"],
+                                           rates=[dict(resolution="480p", usd_per_second="$0.114")])]),
+                         dict(price_cents=57, price="$0.57", quote="observed", enough=True,
+                              priced_as=dict(model="kling-4.5", duration=5, resolution="480p",
+                                             aspect_ratio="16:9", generate_audio=True),
+                              quote_ends_at=(self.now + timedelta(minutes=20)).isoformat())])
+        return b"".join(draft_pilot.request_bytes(row) + b"\n" for row in rows)
+
+    def test_quota_reads_are_private_short_lived_and_only_match_the_same_offer(self):
+        self._quota_fixture()
+        for provider in ("brioi", "loopling"):
+            result = pilot_quota.collect(provider, reader=self._native_read)
+            self.assertFalse(result["allowed"])
+            self.assertTrue(result["unused_cap_match"])
+            path = pilot_quota._file(provider)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            for omitted in ("cents", "balance", "challenge", "key", "quote_ends", "observed"):
+                self.assertNotIn(omitted, path.read_text())
+        full = pilot_decision.build(self.data)
+        self.assertEqual(set(full["quota_checks"]), {"brioi", "loopling"})
+        self.assertFalse(full["allowed"])
+        self.assertEqual(full["max_live_spend_usd"], "0")
+        html = pilot_brief.render(full)
+        self.assertEqual(html.count("Full quota verified by API"), 2)
+        self.assertIn("Same key verified with zero charges", html)
+        self.assertNotIn("quota_checks", pilot_decision.build(self.data, review_only=True))
+        offer_path = loopling_mcp._file(dedicated=True)
+        record = json.loads(offer_path.read_text())
+        record["offer"]["expires_at"] = (self.now + timedelta(minutes=19)).isoformat()
+        write(offer_path, record)
+        packet = pilot_decision.build(self.data)
+        self.assertIn("loopling_route", packet)
+        self.assertEqual(set(packet["quota_checks"]), {"brioi"})
+        self.clock.return_value += timedelta(seconds=1)
+        self.refresh(price="0.57")
+        self.observe_limits(observed_at=self.clock.return_value.isoformat())
+        self.budget(observed_at=self.clock.return_value.isoformat())
+        self.assertFalse(pilot_decision.build(self.data)["quota_checks"])
+
+    def test_quota_invalid_responses_cannot_reuse_a_prior_success(self):
+        self._quota_fixture()
+        for changes in (dict(allowed=True), dict(unused=1), dict(cents=58), dict(provider="brioi"),
+                        dict(challenge="other"), dict(wallet="sensitive")):
+            def changed(provider, payload):
+                first, *other = self._native_read(provider, payload).splitlines()
+                return b"\n".join([draft_pilot.request_bytes(dict(json.loads(first), **changes)), *other]) + b"\n"
+
+            pilot_quota.collect("loopling", reader=self._native_read)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                pilot_quota.collect("loopling", reader=changed)
+            packet = pilot_decision.build(self.data)
+            self.assertEqual(packet["quota_checks"], {})
+            self.assertNotIn("loopling_mcp", packet)
+            self.assertNotIn("sensitive", pilot_brief.render(packet))
+
+    def test_quota_stops_on_missing_approval_or_expiry_during_key_access(self):
+        proposal = self.amendment()
+        read = Mock()
+        with self.assertRaises(ValueError):
+            pilot_quota.collect("brioi", reader=read)
+        read.assert_not_called()
+        self.approve_amendment(proposal)
+
+        def expired(provider, payload):
+            self.clock.return_value += timedelta(minutes=15)
+            return self._native_read(provider, payload)
+
+        with self.assertRaises(ValueError):
+            pilot_quota.collect("brioi", reader=expired)
+        self.assertEqual(json.loads(pilot_quota._file("brioi").read_text()), dict(allowed=False, state="unverified"))
+
     def test_worker_reads_the_original_private_limits_and_blocks_a_changed_document(self):
         from araclar.loopling_dispatch import pilot_limit
         from decimal import Decimal
 
-        self.approve()
+        proposal = self.amendment()
+        with self.assertRaises(ValueError):
+            pilot_limit("brioi")
+        self.approve_amendment(proposal)
         for provider, value in self.director["approved_caps_usd"].items():
             self.assertEqual(pilot_limit(provider), Decimal(value))
         self.original.write_bytes(self.original.read_bytes() + b"changed")

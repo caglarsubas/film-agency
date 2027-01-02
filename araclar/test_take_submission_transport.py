@@ -1,5 +1,7 @@
 """Synthetic transport contracts. Every external boundary is a test double."""
+from dataclasses import replace
 from decimal import Decimal
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,6 +10,9 @@ from unittest.mock import Mock, patch
 
 from araclar.submission_transport import Transports, archive
 from backend import draft_pilot, provider_http
+from backend.pilot_mapping import PILOT, PLAN
+from backend.submission_queue import Request
+from m3.contract import Scope
 
 
 ACCOUNT = "sample-1"
@@ -15,6 +20,12 @@ REPLAY = "7d8cd1e2-3882-403e-a627-10e9f22be431"
 REST = (("brioi", "vip.brioi.com", "/v1/videos", "task_sample"),
         ("loopling", "loopling.ai", "/v1/video/generations", "vgen_sample"))
 BODIES = {v["provider"]: v["request"]["payload"] for v in draft_pilot.build_pilot()["variants"]}
+SCOPE = Scope(PILOT.project, PILOT.episode, PILOT.production, PILOT.local_work, PILOT.attempt,
+              PILOT.revision, PILOT.edition, "fixture", PILOT.scene, PLAN, "T02", "ai_video")
+BUDGET = Request(SCOPE, PILOT.remote_work, "fixture", REPLAY, "brioi", "brioi-budget-pilot", draft_pilot.PROMPT,
+                 budget_key_sha=sha256(b"synthetic").hexdigest())
+CAP = Decimal("0.24")
+QUOTA = dict(unlimited_quota=False, total_granted=120000, total_available=120000, total_used=0)
 
 
 class TransportTests(TestCase):
@@ -33,6 +44,71 @@ class TransportTests(TestCase):
     def submit(self, provider, replay=REPLAY):
         return self.service.submit(provider, ACCOUNT, draft_pilot.request_bytes(BODIES[provider]), replay,
                                    before_send=self.before_send)
+
+    def quota_denied(self, request=BUDGET, limit=CAP):
+        with self.assertRaisesRegex(ValueError, "^budget_quota_unverified$") as err:
+            self.service.verify_budget_quota(request, limit)
+        self.assertIsNone(err.exception.__context__)
+        self.assertIsNone(err.exception.__cause__)
+
+    def test_budget_quota_is_a_fresh_pinned_read_with_no_private_result(self):
+        with patch("araclar.submission_transport.time", return_value=2000000000):
+            for row in [QUOTA, *(dict(QUOTA, expires_at=x) for x in (None, -1, 0, 2000000901))]:
+                self.https.reset_mock()
+                self.key.reset_mock()
+                data = dict(row, name="private", user_quota={"total_available": 123456})
+                self.reply.read.return_value = json.dumps(data if row is QUOTA else dict(success=True, data=data)).encode()
+                self.assertIsNone(self.service.verify_budget_quota(BUDGET, CAP))
+                self.key.assert_called_once_with("brioi", "brioi-budget-pilot")
+                self.https.assert_called_once_with("vip.brioi.com", timeout=30)
+                self.conn.request.assert_called_once_with("GET", "/api/usage/token/", body=None, headers={
+                    "Accept": "application/json", "Accept-Encoding": "identity",
+                    "Authorization": "Bearer synthetic", "Cache-Control": "no-cache, no-store"})
+                self.conn.set_debuglevel.assert_called_once_with(0)
+                self.conn.close.assert_called_once_with()
+        self.mcp.assert_not_called()
+
+    def test_invalid_budget_request_or_changed_key_never_connects(self):
+        for change in (dict(account=ACCOUNT), dict(provider="loopling"), dict(budget_key_sha=None),
+                       dict(scope=replace(SCOPE, take="T03")), dict(prompt="changed")):
+            self.quota_denied(replace(BUDGET, **change))
+        for value in (None, True, "0.24", Decimal("0"), Decimal("0.241"), Decimal("101"), Decimal("NaN")):
+            self.quota_denied(limit=value)
+        self.assert_no_calls()
+        self.key.return_value = "another"
+        self.quota_denied()
+        self.key.side_effect = ValueError("private key information")
+        self.quota_denied()
+        self.https.assert_not_called()
+
+    def test_budget_quota_rejects_any_drift_or_ambiguous_account_read(self):
+        with patch("araclar.submission_transport.time", return_value=2000000000):
+            for change in (dict(total_granted=120001), dict(total_available=119999), dict(total_used=1),
+                           dict(total_used=False), dict(total_used=0.0), dict(total_available="120000"),
+                           dict(unlimited_quota=True), dict(unlimited_quota=0), dict(expires_at=2000000900),
+                           dict(expires_at=-2), dict(expires_at=False), dict(expires_at=2000000901000),
+                           dict(error="private"), dict(success=False)):
+                self.reply.read.return_value = json.dumps(dict(success=True, data=dict(QUOTA, **change))).encode()
+                self.quota_denied()
+            for wrapper in (dict(user_quota=QUOTA), dict(success=False, data=QUOTA), dict(data=None),
+                            dict(total_used=1, data=QUOTA), dict(error="private", data=QUOTA)):
+                self.reply.read.return_value = json.dumps(wrapper).encode()
+                self.quota_denied()
+            self.reply.read.return_value = json.dumps(QUOTA).replace("{", '{"total_used":0,').encode()
+            self.quota_denied()
+
+    def test_budget_quota_errors_and_cached_or_redirected_reads_stop_without_retry(self):
+        self.reply.read.return_value = json.dumps(QUOTA).encode()
+        for status, age in ((302, "0"), (429, "0"), (403, "0"), (200, "1")):
+            self.https.reset_mock()
+            self.reply.status = status
+            self.headers["Age"] = age
+            self.quota_denied()
+            self.conn.request.assert_called_once()
+            self.reply.read.assert_not_called()
+            self.conn.close.assert_called_once()
+        self.conn.getresponse.side_effect = TimeoutError("private details")
+        self.quota_denied()
 
     def test_send_check_is_required_and_keyword_only(self):
         args = ("brioi", ACCOUNT, draft_pilot.request_bytes(BODIES["brioi"]), REPLAY)

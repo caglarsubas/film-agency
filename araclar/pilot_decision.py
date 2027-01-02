@@ -12,7 +12,7 @@ import os
 import sys
 from tempfile import NamedTemporaryFile
 
-from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval
+from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval, pilot_quota
 from backend import db, draft_pilot, pilot_preparation, pilot_record, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
@@ -109,6 +109,13 @@ def build(observation, *, review_only=False):
             brief["loopling_mcp"] = offer
             end = min(datetime.fromisoformat(offer["expires_at"]), first + provider_access.LIFETIME)
             brief["expires_at"] = end.isoformat()
+        if "budget_amendment" in brief:
+            brief["quota_checks"] = {}
+            for provider in ("brioi", "loopling"):
+                check = pilot_quota.matched(provider, pilot, preparation)
+                if check and (provider != "loopling" or
+                              check["quote_sha256"] == pilot_approval._digest(brief.get("loopling_mcp"))):
+                    brief["quota_checks"][provider] = check["checked_at"]
     return dict(brief, brief_sha256=sha256(draft_pilot.request_bytes(brief)).hexdigest())
 
 

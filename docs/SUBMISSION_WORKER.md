@@ -31,6 +31,14 @@ Varsayılan Brioi rotası bağlayıcı teklif ister. Yalnız T02 için [kota den
 - Tahmin ile tavan arasındaki doğrulanmış tutar kayda geçebilir. Tavan aşılırsa işlem mutabakat bekler. Kayıp yanıt, iade ve sıfır tutarlı başarısızlık yeni bir denemeye izin vermez. Düzeltme yalnız öneridir. Desteklenen bir iş için çelişkili grup veya geçiş bilgisi gelirse inceleme durur.
 - [Birleşik prova](../araclar/test_take_brioi_budget.py) ağ bağlantılarını engeller. Aynı geçici PostgreSQL üzerinde T01 için Unlimited, T02 için kota ve T03 için özel MCP teklifi kullanır. Üç ayrı yerel test görüntüsünün kaynak özeti, maliyet kaydı ve inceleme sonucu karşılaştırılır. Gerçek sağlayıcı koşullarını, fiyatlarını veya görüntü kalitesini doğrulamaz.
 
+## İşlem sırasında anahtar denetimi
+
+Ücretli pilot için [yerel bütçe kararı](PILOT.md#pilot-bütçe-değişikliği) gerekir. [Canlı kota doğrulaması](PILOT.md#canlı-kota-doğrulaması) ile özel raporda görülen sonuç, işçi için yetki veya yeniden kullanılabilir kota kanıtı oluşturmaz. İşçi iki ayrı okuma yapar. İlkini yönetmen kararı alınmadan önce, ikincisini gönderim bağlantısı kurulduğunda yapar. İkinci okumadan sonra tavanı, teklifi ve yönetmen kararının süresini yeniden doğrular.
+
+- T02 için Brioi anahtarı istek özetine bağlıdır. Gerçek kota, operatörün rota ve fiyat denetiminden bağımsız okunur. Tek bir birim kullanılmışsa bile gönderim durur.
+- T03 için Loopling anahtarı, hesap kimliği ve anahtar kimliği iki okumada da aynı olmalıdır. Aktif bloke, geçmiş kullanım, eksik bakiye veya farklı tavan gönderimi durdurur.
+- Bağlantı sonrasında doğrulama yapılamazsa iş mutabakata ayrılır. Otomatik tekrar yapılmaz. Hesap ve anahtar bilgileri kayda geçmez.
+
 ## Bir isteğin yaşam döngüsü
 
 1. [Kuyruk](../backend/submission_queue.py) içindeki `prepare` mevcut kapsamdan işi bulur veya açar. Aynı isteği kurtarmak için çağıran süreç özgün kapsamı, istemi, istek UUID'sini ve varsa üst denemeyi özel kayıtlarında tutar. Talep özeti işe, denemeye, sürümlere, hesaba, rotaya ve gövdeye bağlıdır. İş oluşturmak gönderime izin vermez.

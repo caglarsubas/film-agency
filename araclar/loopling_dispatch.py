@@ -3,15 +3,17 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from hashlib import sha256
 
-from araclar import loopling_mcp, pilot_approval
+from araclar import loopling_mcp, pilot_amendment, pilot_approval
 from backend import draft_pilot, pilot_snapshot, provider_access, submission_queue as ledger
 from m3.contract import require
 
 
 def pilot_limit(provider):
     """The director's private limit can only reduce dispatch authority."""
-    decision = pilot_approval._decision(draft_pilot.build_pilot(), pilot_snapshot.report())
-    require(decision and provider in ("brioi", "loopling"), "No approved pilot ceiling")
+    pilot, display = draft_pilot.build_pilot(), pilot_snapshot.report()
+    decision = pilot_approval._decision(pilot, display)
+    require(decision and provider in ("brioi", "loopling") and pilot_amendment.read(pilot, display),
+            "No approved pilot ceiling")
     return ledger.money(Decimal(decision["approved_caps_usd"][provider]))
 
 
@@ -36,6 +38,7 @@ def prepare(request, client, limit):
     pilot = draft_pilot.build_pilot()
     require(request.payload == draft_pilot.request_bytes(pilot["variants"][2]["request"]["payload"]),
             "Wrong clip")
+    require(client.verify_quota(request.account, limit) is None, "Loopling quota unavailable")
     info, handle = loopling_mcp._read_quote(lambda name, args: client.call(request.account, name, args),
                                            pilot, provider_access._now)
     require(handle != "observed" and len(handle) <= 200 and handle.isprintable()

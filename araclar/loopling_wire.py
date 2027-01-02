@@ -4,6 +4,7 @@ No ambient credentials, redirects, OAuth fallback, retries or logging. The host
 supplies the account resolver and must revalidate the dispatch at send time.
 """
 from contextlib import closing
+from decimal import Decimal
 from hashlib import sha256
 from http.client import HTTPSConnection
 from threading import Lock
@@ -81,18 +82,21 @@ def _decode(raw):
     return data
 
 
-def _read(response):
+def _read(response, *, account=False):
     mime = response.getheader("Content-Type", "").split(";")[0].strip().lower()
     encoding = response.getheader("Content-Encoding", "identity").lower()
     size = response.getheader("Content-Length")
     coding = response.getheader("Transfer-Encoding", "").lower()
-    require(response.status == 200 and mime in ("application/json", "text/event-stream")
+    require(response.status == 200 and (mime == "application/json" or not account and mime == "text/event-stream")
             and encoding == "identity" and coding in ("", "chunked")
             and (size is None or not coding and size.isdecimal() and 0 < int(size) <= provider_http.MAX_BYTES),
             "Unexpected response")
     raw = response.read(provider_http.MAX_BYTES + 1)
     require(0 < len(raw) <= provider_http.MAX_BYTES and (size is None or int(size) == len(raw)),
             "Incomplete response")
+    if account:
+        require(response.getheader("Age", "0") == "0", "Cached quota")
+        return provider_http.parse(raw)
     return _decode(_event(raw) if mime == "text/event-stream" else raw)
 
 
@@ -101,21 +105,61 @@ class LooplingWire:
         self._key = key
         self._https = https
         self._pin = None
+        self._identity = None
         self._lock = Lock()
+
+    def _pinned_key(self, account):
+        key = self._key(account)
+        require(type(key) is str and re.fullmatch(r"lpl_[!-~]{16,508}", key), "Invalid pilot key")
+        pin = (account, sha256(key.encode()).digest())
+        # The dispatch callback needs a second read on this same client.
+        # Never hold the pin lock across a network operation or a host callback.
+        with self._lock:
+            if self._pin is None:
+                self._pin = pin
+            require(self._pin == pin, "Changed provider account")
+        return key
+
+    def verify_quota(self, account, limit):
+        """Check the calling key's unused lifetime cap and spendable wallet in integer cents."""
+        try:
+            require(type(account) is str and account == "loopling-pilot"
+                    and type(limit) is Decimal and limit.is_finite() and 0 < limit <= 10**9
+                    and limit.as_tuple().exponent >= -2, "Wrong pilot limit")
+            cents = int(limit * 100)
+            key = self._pinned_key(account)
+            headers = {"Authorization": "Bearer " + key, "Accept": "application/json",
+                       "Cache-Control": "no-cache, no-store", "Accept-Encoding": "identity", "Connection": "close"}
+            with closing(self._https("loopling.ai", timeout=10)) as conn:
+                conn.set_debuglevel(0)
+                conn.connect()
+                conn.request("GET", "/v1/me", headers=headers)
+                data = _read(conn.getresponse(), account=True)
+            require(data["object"] == "account" and "error" not in data
+                    and data.get("success", True) is True, "Unknown account")
+            row = data["key"]
+            ids = dict(user=data["user_id"], key=row["id"])
+            require(all(type(v) is str and v.strip() for v in ids.values())
+                    and row.get("prefix", key[:12]) == key[:12], "Wrong key")
+            cap, spent, held, balance = row["ink_limit"], row["ink_charged"], row["ink_reserved"], data["ink"]["balance"]
+            require(all(type(v) is int for v in (cap, spent, held, balance))
+                    and cap == cents and spent == held == 0 and balance >= cents, "Quota unavailable")
+            identity = sha256(draft_pilot.request_bytes(ids)).digest()
+            with self._lock:
+                if self._identity is None:
+                    self._identity = identity
+                require(self._identity == identity, "Different billing identity")
+            return
+        except Exception:
+            pass
+        raise ValueError("quota_unverified")
 
     def call(self, account, name, args, *, before_send=None):
         try:
             require(type(account) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}", account),
                     "Invalid account")
             body = _body(name, args, before_send)
-            key = self._key(account)
-            require(type(key) is str and re.fullmatch(r"lpl_[!-~]{16,508}", key), "Invalid pilot key")
-            # Never switch the key used for the quote during the lifetime of this client.
-            with self._lock:
-                pin = (account, sha256(key.encode()).digest())
-                if self._pin is None:
-                    self._pin = pin
-                require(self._pin == pin, "Changed provider account")
+            key = self._pinned_key(account)
             headers = {"Authorization": "Bearer " + key, "Content-Type": "application/json",
                        "Accept": "application/json, text/event-stream", "Cache-Control": "no-store",
                        "Accept-Encoding": "identity", "Connection": "close"}

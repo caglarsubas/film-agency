@@ -463,6 +463,8 @@ class BrowserTests(unittest.TestCase):
             expect(checks.locator("[data-preparation-provider=brioi]")).to_contain_text(
                 "Check that the hard cap matches the pilot limit and the full quota is unused.")
             expect(checklist).to_contain_text("private director sheet for this pilot on this Mac")
+            expect(checks.get_by_text("Quota check in private sheet", exact=True)).to_have_count(1)
+            expect(checklist).not_to_contain_text("Key quota unverified")
             expect(checklist).to_contain_text("Before each take, check capacity and pricing, obtain final director approval")
             self.assertFalse(review.evaluate("document.body.scrollWidth > innerWidth"))
             self.assertEqual(reads, [("GET", preparation_url)])
