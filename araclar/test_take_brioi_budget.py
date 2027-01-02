@@ -66,6 +66,7 @@ class BudgetTests(TestCase):
         self.denied = Mock(side_effect=AssertionError("no fallback"))
         self.quota_reads = 0
         self.quota_drop_at = None
+        self.final_units = None
         self.transport = Transports(rest_key=self.key, mcp_call=self.denied, https=self.https)
         self.check = Mock(side_effect=self.observe)
         self.decision = Mock(side_effect=self.accept)
@@ -85,7 +86,7 @@ class BudgetTests(TestCase):
             self.assertIsNone(conn.request.call_args.kwargs["body"])
             self.quota_reads += 1
             units = int(self.cap * 500_000)
-            used = int(self.quota_reads == self.quota_drop_at)
+            used = int(self.quota_reads == self.quota_drop_at) if self.final_units is None else self.final_units
             body = dict(success=True, data=dict(unlimited_quota=False, total_granted=units,
                                                total_used=used, total_available=units-used))
             reply = Mock(status=200)
@@ -479,17 +480,16 @@ class BudgetTests(TestCase):
 
     @_pixels
     def test_connected_billing_holds_until_the_exact_job_receipt_without_resubmission(self):
-        from araclar.brioi_receipt import BrioiReceipt, Logs, Task, Usage
+        from araclar.brioi_console import BrioiConsole
         from araclar.pilot_billing import Evidence, PilotBilling
+        from araclar.test_take_brioi_console import console_reply
 
-        def logs(req, job, challenge):
-            row = dict(account=req.account, key_sha=req.budget_key_sha, intent=req.identity,
-                       task_id=job, challenge=challenge, observed_at=datetime.now(timezone.utc), state="completed",
-                       model=req.target[3], group="HappyWan | Budget")
-            charge = Usage(**row, usage_id="synthetic", status="settled", units_per_usd=500_000,
-                           charged_units=int(self.expected * 500_000), held_units=0, refunded_units=0,
-                           adjustment_count=0)
-            return Logs(tasks=(Task(**row),), usage=(charge,), tasks_complete=True, usage_complete=True)
+        # True charge differs from estimate and still fits under the dedicated cap.
+        units = int(self.expected * 500_000) + 1
+        actual = Decimal(units) / 500_000
+
+        def logs(query):
+            return console_reply(query, units=units)
 
         def final(req, job, challenge):
             return Evidence(challenge, req.identity, req.provider, req.account, job, req.target[3], "completed",
@@ -500,7 +500,8 @@ class BudgetTests(TestCase):
         ll = self.other_take("loopling", "loopling-pilot", "T03")
         receipt = Mock(side_effect=ValueError("waiting for task bill"))
         billing = PilotBilling.from_connections(higgsfield=hf[2].higgsfield, loopling=ll[2].loopling,
-                                                 higgsfield_read=final, brioi_read=BrioiReceipt(receipt))
+                                                 higgsfield_read=final, brioi_read=BrioiConsole(receipt).receipt(),
+                                                 brioi_transport=self.transport)
         runs = (hf, (self.request, self.exchange, self.worker), ll)
         for variant, (request, exchange, worker) in enumerate(runs, 1):
             worker.settlement = billing
@@ -511,12 +512,18 @@ class BudgetTests(TestCase):
                 self.assertEqual(done["action"], "reconcile")
                 self.assertIsNone(done["actual_usd"])
                 receipt.side_effect = logs
+                self.final_units = units - 1
+                drift = worker.advance(request)
+                self.assertEqual(drift["action"], "reconcile")
+                self.assertIsNone(drift["actual_usd"])
+                self.final_units = units
                 done = worker.step(request)
             self.assertEqual(done["action"], "revise")
-            self.assertEqual(Decimal(done["actual_usd"]), (0, self.expected, self.kling)[variant-1])
+            self.assertEqual(Decimal(done["actual_usd"]), (0, actual, self.kling)[variant-1])
             self.assertFalse(done["auto_retry"] or done["allowed"])
-        self.assertEqual(receipt.call_count, 2)
+        self.assertEqual(receipt.call_count, 5)
+        self.assertEqual(self.quota_reads, 4)
         self.assertEqual(hf[1].calls, ["generate_video", "jobs_wait", "GET", "jobs_wait"])
-        self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
+        self.assertEqual(self.exchange.calls, ["POST", "GET", "GET", "GET", "GET"])
         self.assertEqual([c.args[1] for c in ll[2].loopling.call.call_args_list],
                          ["clip_models", "clip_quote", "clip_make", "clip_get", "clip_get"])

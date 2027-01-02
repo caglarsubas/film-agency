@@ -4,6 +4,7 @@ from http.client import HTTPSConnection
 from uuid import uuid4
 
 from araclar import brioi_budget, loopling_dispatch, pilot_release, pilot_review
+from araclar.brioi_console import BrioiConsole
 from araclar.pilot_billing import PilotBilling
 from araclar.pilot_mac import MacPilotAccounts
 from araclar.pilot_higgsfield import HiggsfieldWire
@@ -40,12 +41,18 @@ class PilotHost:
 
     @classmethod
     def mac(cls, *, panel_call, higgsfield_call, director, brioi_read=None,
-            higgsfield_read=None, allow_keychain_ui=False):
+            higgsfield_read=None, brioi_console=None, allow_keychain_ui=False):
         """Identity-bound worker. Supply trusted clients, never data from Studio or a saved grant."""
         accounts = MacPilotAccounts(allow_keychain_ui=allow_keychain_ui)
 
+        if brioi_console is not None:
+            require(type(brioi_console) is BrioiConsole and brioi_read is None, "One Budget source required")
+            brioi_read = brioi_console.receipt()
+
         def decide(request, quote):
             require(request.provider != "brioi" or callable(brioi_read), "No Budget task ledger")
+            if request.provider == "brioi" and brioi_console is not None:
+                brioi_console.check_access()
             return director(request, quote)
 
         require(callable(director) and (brioi_read is None or callable(brioi_read)), "Invalid pilot clients")
@@ -55,7 +62,7 @@ class PilotHost:
         worker = host._worker
         worker.settlement = PilotBilling.from_connections(
             higgsfield=worker.higgsfield, loopling=worker.loopling, brioi_read=brioi_read,
-            higgsfield_read=higgsfield_read)
+            higgsfield_read=higgsfield_read, brioi_transport=host._paid.transports)
         return host
 
     def inspect(self, provider):

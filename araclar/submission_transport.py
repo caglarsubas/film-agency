@@ -32,13 +32,13 @@ _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")
 _QUOTA = "/api/usage/token/"
 
 
-def _unused_quota(response, units):
+def _matches_quota(response, units, used):
     """Compare raw Brioi key units. The wallet and rounded MCP display cannot verify this cap."""
     row = response.get("data", response)
     if (type(row) is not dict or any("error" in obj or obj.get("success", True) is not True
                                      for obj in (response, row))):
         return False
-    expected = {"total_granted": units, "total_available": units, "total_used": 0}
+    expected = {"total_granted": units, "total_available": units - used, "total_used": used}
     if row is not response and (expected.keys() | {"unlimited_quota", "expires_at"}) & response.keys():
         return False
     if row.get("unlimited_quota") is not False or any(
@@ -175,23 +175,36 @@ class Transports:
 
     def verify_budget_quota(self, request, limit: Decimal) -> None:
         """Read once with the exact T02 key. A match has no dispatch or routing authority."""
+        if not self._budget_matches(request, limit, Decimal(0)):
+            raise ValueError("budget_quota_unverified")
+
+    def verify_budget_usage(self, request, limit: Decimal, actual: Decimal) -> None:
+        """Corroborate an independent final T02 bill. Never derive a charge from key totals."""
+        if not self._budget_matches(request, limit, actual):
+            raise ValueError("budget_usage_unverified")
+
+    def _budget_matches(self, request, limit, actual):
         try:
             if (request.provider != "brioi" or request.account != "brioi-budget-pilot"
                     or request.budget_key_sha is None
                     or request.wire != draft_pilot.build_pilot()["variants"][1]["request"]
                     or type(limit) is not Decimal or not limit.is_finite()
-                    or not 0 < limit <= 100 or limit.as_tuple().exponent < -2):
-                raise ValueError
+                    or not 0 < limit <= 100 or limit.as_tuple().exponent < -2
+                    or type(actual) is not Decimal or not actual.is_finite()
+                    or not 0 <= actual <= limit or actual.as_tuple().exponent < -12):
+                return False
             # The API uses 500,000 integer units per USD. Never round near a ceiling.
             numerator, denominator = limit.as_integer_ratio()
             units = numerator * 500_000 // denominator
-            if _unused_quota(self._rest("brioi", request.account, "GET", _QUOTA,
-                                        budget_key_sha=request.budget_key_sha), units):
-                return
+            numerator, denominator = actual.as_integer_ratio()
+            used, remainder = divmod(numerator * 500_000, denominator)
+            if remainder:
+                return False
+            row = self._rest("brioi", request.account, "GET", _QUOTA, budget_key_sha=request.budget_key_sha)
+            return _matches_quota(row, units, used)
         except Exception:
             # Keep the key, usage, account metadata and underlying exceptions private.
-            pass
-        raise ValueError("budget_quota_unverified")
+            return False
 
     def download(self, provider: str, account: str, job: str, url: str, path: Path, *,
                  loopling_mcp=False, budget_key_sha=None) -> None:
@@ -236,9 +249,10 @@ class Transports:
     def _rest(self, provider, account, method, path, payload=None, replay_key=None, *, before_send=None,
               budget_key_sha=None):
         try:
+            fresh = path == _QUOTA or (method == "GET" and provider == "brioi" and budget_key_sha is not None)
             headers = {"Accept": "application/json", "Accept-Encoding": "identity",
                        "Authorization": self._bearer(provider, account, budget_key_sha),
-                       "Cache-Control": "no-cache, no-store" if path == _QUOTA else "no-store"}
+                       "Cache-Control": "no-cache, no-store" if fresh else "no-store"}
             if method == "POST":
                 headers["Content-Type"] = "application/json"
                 if provider == "loopling":
@@ -254,7 +268,7 @@ class Transports:
                 response = conn.getresponse()
                 statuses = (200, 201, 202) if method == "POST" else (200,)
                 if (response.status not in statuses
-                        or (path == _QUOTA and response.getheader("Age", "0") != "0")
+                        or (fresh and response.getheader("Age", "0") != "0")
                         or response.getheader("Content-Type", "").split(";")[0].strip().lower() != "application/json"
                         or response.getheader("Content-Encoding", "identity").strip().lower() != "identity"):
                     raise ValueError

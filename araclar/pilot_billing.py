@@ -148,10 +148,11 @@ class PilotBilling:
     def __init__(self, read):
         require(callable(read), "An authenticated billing reader is required")
         self._read = read
-        self._hf = self._ll = self._hf_read = None
+        self._hf = self._ll = self._hf_read = self._budget_transport = None
 
     @classmethod
-    def from_connections(cls, *, higgsfield, loopling, brioi_read=None, higgsfield_read=None):
+    def from_connections(cls, *, higgsfield, loopling, brioi_read=None, higgsfield_read=None,
+                         brioi_transport=None):
         """Reuse the exact worker wires. Call only with a locked trial's job, state and ceiling.
 
         Brioi needs an independently authenticated Evidence reader until a verified
@@ -161,6 +162,10 @@ class PilotBilling:
                 "Expected account-bound worker connections")
         client = cls(_unavailable if brioi_read is None else brioi_read)
         require(higgsfield_read is None or callable(higgsfield_read), "Invalid final receipt reader")
+        if brioi_transport is not None:
+            from araclar.submission_transport import Transports
+            require(isinstance(brioi_transport, Transports), "Expected the worker Budget connection")
+            client._budget_transport = brioi_transport
         client._hf, client._ll, client._hf_read = higgsfield, loopling, higgsfield_read
         return client
 
@@ -209,6 +214,11 @@ class PilotBilling:
                     and (state is None or row.state == state), "Wrong billing record")
             amount = ledger.money(_amount(row))
             require(ceiling is None or amount <= ceiling, "Over reservation")
+            if request.provider == "brioi" and self._budget_transport is not None:
+                from araclar.brioi_console import corroborate
+                corroborate(self._budget_transport, request, provider_job, state, ceiling, amount)
+                require(start <= datetime.now(timezone.utc) <= start + timedelta(minutes=1),
+                        "Expired Budget confirmation")
             return ledger.Settlement(intent, provider_job, amount)
         except BillingPending:
             pending = True

@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T21:43:59+08:00
+Son güncelleme • 2027-01-02T21:51:46+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Brioi için görev ve ücret eşleştirmesi](docs/SUBMISSION_WORKER.md#brioi-için-görev-ve-ücret-eşleştirmesi) • Üç Mac işçisinin ayrı salt okunur kontrolleri ve operatörün iki günlük okuması geçti. Canlı görev ve ücret satırı yok. Sentetik provada eksik makbuz ve tek birim fark ödemeyi açık tuttu. Doğru makbuz, görev ve ayrılmış anahtar sayaçları eşleşince aynı iş yeni gönderim olmadan kapandı. Yerel kanalın süre sınırı da sınandı. 798 kural ve 1047 test geçti (16 sözleşme, 15 kalite, 30 istemci, 508 uygulama ve tarayıcı, son tekrarda 478 arşiv ve işçi). Yönetmen kopyası canlı izne ve yerel kayda göre yenilendi. Üretim, işlem öncesi izin veya harcama yok.
 - [Onaylı v3 ve yönetmen dosyası](docs/PILOT.md#onaylı-v3-ve-yönetmen-dosyası) • Yeni rapor yalnızca canlı izin dönemi yerel Studio ile aynıysa, şema geçerliyse ve kuyruk uygunsa hazırlanıyor. 19 çevrimdışı test geçti. Yeni okumada eşleşme doğrulandı. Özel HTML ve JSON içerikleri, erişim izinleri ve özeti yerelde denetlendi. Üç ayrı karar bekliyor. İş, harcama ve işlem öncesi izin yok.
 - [Canlı kota doğrulaması](docs/PILOT.md#canlı-kota-doğrulaması) • Anahtar Zinciri yeniden denendi. Kurulu araç iki kullanılmamış özel kotayı ve tam ayarlar için özel MCP teklifini doğruladı. Süreli yönetmen kopyası yerelde oluşturuldu. Yeni Swift kaynağında çelişkili kota, hesap, anahtar ve önbellek yanıtları reddediliyor. İki çevrimdışı örnek grubu ve iki tip denetimi geçti. Kurulu uygulamalar değişmedi. İş, ödeme veya işlem izni yok.
 - [Koşullu pilot hazırlığı](docs/PILOT.md#eksik-hesap-kanıtı-varken-hazırlık) • İki konsol sınırı ve hesap tarifeleri yeniden doğrulandı. Playground teklifi özel anahtardan ayrı gösteriliyor. Mac'te iki ayrılmış kota kontrolü ve özel teklif süre aşımına uğradı. Çelişkili iki ücret gözlemi mutabakatı durduruyor. Üç bağlantı denetiminde de yeni iş açılmadığı sınandı. 798 kural kontrolü ve 1034 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 508 uygulama ve tarayıcı, 465 arşiv ve işçi). Üretim, işlem öncesi izin ve harcama yok.
@@ -574,7 +575,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Üretim döngüsü** · İki özel kota, hesap tarifeleri ve özel MCP teklifi doğrulandı. Brioi görev ve ücret kayıtlarını doğrulayan kaynak gerekli. Kısa Unlimited iş yanıtında ücret alanları yoksa kesin hesap kanıtı ayrıca gerekir. Bekleyen yerel borç kaydı yok. Her çekim için ayrıca güncel teklif, yönetmen kararı ve tek kullanımlık işlem denetimi gerekiyor. Üretim ve harcama kapalı.
+**Üretim döngüsü** · Üç işçi bağlantısı salt okunur doğrulandı. Brioi günlükleri operatör oturumunda erişilebilir. Gerçek ücret satırı yok. Görev kimliği ile kesin ücretin birlikte okunabildiği henüz kanıtlanmadı. Eksik kanıt ayrılan bütçeyi açık bırakır. Kısa Unlimited yanıtında ücret alanları yoksa ek makbuz gerekir. Her işlem öncesinde yeniden fiyat, kapasite, kota, yönetmen kararı ve tek kullanımlık işlem doğrulaması gerekli. Üretim ve harcama kapalı.
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 

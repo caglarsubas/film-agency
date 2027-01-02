@@ -1,6 +1,6 @@
 """Synthetic transport contracts. Every external boundary is a test double."""
 from dataclasses import replace
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -109,6 +109,60 @@ class TransportTests(TestCase):
             self.conn.close.assert_called_once()
         self.conn.getresponse.side_effect = TimeoutError("private details")
         self.quota_denied()
+
+    def test_budget_usage_corroborates_an_exact_bill_without_returning_account_data(self):
+        with localcontext() as ctx:
+            ctx.prec = 2
+            for actual, units in ((Decimal(0), 0), (Decimal("0.162002"), 81001), (CAP, 120000)):
+                self.https.reset_mock()
+                self.key.reset_mock()
+                row = dict(QUOTA, total_used=units, total_available=120000-units)
+                self.reply.read.return_value = json.dumps(dict(success=True, data=row)).encode()
+                self.assertIsNone(self.service.verify_budget_usage(BUDGET, CAP, actual))
+                self.key.assert_called_once_with("brioi", "brioi-budget-pilot")
+                self.conn.request.assert_called_once()
+                self.assertEqual(self.conn.request.call_args.args, ("GET", "/api/usage/token/"))
+                self.assertIsNone(self.conn.request.call_args.kwargs["body"])
+                self.conn.close.assert_called_once()
+        self.mcp.assert_not_called()
+
+    def test_budget_usage_rejects_unrepresentable_bills_and_changed_keys_before_connecting(self):
+        for value in (None, False, 0, 0.16, "0.16", Decimal("NaN"), Decimal("Infinity"), Decimal("-0.01"),
+                      Decimal("0.240002"), Decimal("0.162001"), Decimal("1e-100000")):
+            with self.assertRaisesRegex(ValueError, "^budget_usage_unverified$"):
+                self.service.verify_budget_usage(BUDGET, CAP, value)
+        with self.assertRaises(ValueError):
+            self.service.verify_budget_usage(replace(BUDGET, account=ACCOUNT), CAP, Decimal(0))
+        self.assert_no_calls()
+        self.key.return_value = "changed"
+        with self.assertRaisesRegex(ValueError, "^budget_usage_unverified$"):
+            self.service.verify_budget_usage(BUDGET, CAP, CAP)
+        self.https.assert_not_called()
+
+    def test_budget_usage_requires_all_three_single_key_counters_and_a_fresh_read(self):
+        row = dict(QUOTA, total_used=81001, total_available=38999)
+        for delta in (dict(total_used=81000), dict(total_granted=120001), dict(total_available=39000),
+                      dict(total_used=81000, total_available=39000), dict(total_used=81001.0),
+                      dict(expires_at=1), dict(error="private"), dict(success=False), {}):
+            self.https.reset_mock()
+            self.headers["Age"] = "0" if delta else "1"
+            self.reply.read.return_value = json.dumps(dict(row, **delta)).encode()
+            with self.assertRaisesRegex(ValueError, "^budget_usage_unverified$") as err:
+                self.service.verify_budget_usage(BUDGET, CAP, Decimal("0.162002"))
+            self.assertIsNone(err.exception.__context__)
+            self.assertIsNone(err.exception.__cause__)
+            self.conn.request.assert_called_once()
+
+    def test_budget_task_poll_rejects_cached_status_before_reading_any_body(self):
+        for age in ("1", "-1", "0, 1", "invalid"):
+            self.https.reset_mock()
+            self.headers["Age"] = age
+            with self.assertRaisesRegex(ValueError, "^transport_uncertain$"):
+                self.service.poll("brioi", BUDGET.account, "task_sample", budget_key_sha=BUDGET.budget_key_sha)
+            self.conn.request.assert_called_once()
+            self.assertEqual(self.conn.request.call_args.kwargs["headers"]["Cache-Control"], "no-cache, no-store")
+            self.reply.read.assert_not_called()
+            self.conn.close.assert_called_once()
 
     def test_send_check_is_required_and_keyword_only(self):
         args = ("brioi", ACCOUNT, draft_pilot.request_bytes(BODIES["brioi"]), REPLAY)
