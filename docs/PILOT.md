@@ -214,6 +214,19 @@ Güvenilen Mac istemcisi, yönetmenin açıkça kabul ettiği bütçe değişikl
 
 Karar yalnız bütçe kapsamını belirtir. Önceki panel gözlemini, kota okumasını veya süresi dolan fiyatı yenilemez. Ayrı bir insan incelemesi, güncel panel izni ve nihai yönetmen kararı gerekir. Belgeyi kaydetmek panele hiçbir şey göndermez.
 
+#### Yeni panel incelemesi için yerel taslak
+
+Yaratıcı kayıt ve bütçe değişikliği doğrulandığında [taslak aracı](../araclar/pilot_revision.py) v2 metni, planı ve kadrajı korunarak v3 önerisi hazırlar.
+
+```bash
+.venv/bin/python -B -m araclar.pilot_revision --check
+.venv/bin/python -B -m araclar.pilot_revision --write
+```
+
+İlk komut bellekte çalışır. İkinci komut Mac veri kökündeki `pilot/approval` dizininde `<özet>.v3.json` ile iki sürümü karşılaştıran `<özet>.v3.html` dosyalarını oluşturur. Var olan dosya farklıysa işlem durur. HTML yerel bir okuma kopyasıdır. Taslakta fiyat teklifi veya güncel kota saklanmaz. Değişen maddeler iki sütunda, korunan yanıtlar ayrı bir listede görünür.
+
+`BLOCKED` bu imzasız dosya için beklenen sonuçtur. Araç eksik müşteri alanı, kural uyuşmazlığı veya beklenmeyen engel varsa taslağı yazmaz. Önceki başvurudaki incelemeler, beyan ve izinler taşınmaz. Araç paneli çağırmaz. Paneldeki v2 eşlemesi değişmez. Yeni kayıt ayrı bir inceleme, sürüm eşlemesi ve son yönetmen kararı gerektirir.
+
 #### Canlı kota doğrulaması
 
 `sh araclar/install_loopling_price.sh --quota` Mac'te ayrı **Pictal Quota** aracını kurar. Önce çevrimdışı örnekleri sınar. Mevcut Pictal Quote uygulamasını değiştirmez. Anahtar Zinciri, ilk okumada her sağlayıcı için yerel onay isteyebilir. Anahtarı kopyalamayın. Yalnız Mac üzerinde, güncel erişim raporundan, iki konsolun limit kontrolünden, Brioi rota denetiminden ve yerel bütçe kararından sonra çalıştırın.
