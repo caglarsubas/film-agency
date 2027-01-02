@@ -225,7 +225,20 @@ Yaratıcı kayıt ve bütçe değişikliği doğrulandığında [taslak aracı](
 
 İlk komut bellekte çalışır. İkinci komut Mac veri kökündeki `pilot/approval` dizininde `<özet>.v3.json` ile iki sürümü karşılaştıran `<özet>.v3.html` dosyalarını oluşturur. Var olan dosya farklıysa işlem durur. HTML yerel bir okuma kopyasıdır. Taslakta fiyat teklifi veya güncel kota saklanmaz. Değişen maddeler iki sütunda, korunan yanıtlar ayrı bir listede görünür.
 
-`BLOCKED` bu imzasız dosya için beklenen sonuçtur. Araç eksik müşteri alanı, kural uyuşmazlığı veya beklenmeyen engel varsa taslağı yazmaz. Önceki başvurudaki incelemeler, beyan ve izinler taşınmaz. Araç paneli çağırmaz. Paneldeki v2 eşlemesi değişmez. Yeni kayıt ayrı bir inceleme, sürüm eşlemesi ve son yönetmen kararı gerektirir.
+`BLOCKED` bu imzasız dosya için beklenen sonuçtur. Araç eksik müşteri alanı, kural uyuşmazlığı veya beklenmeyen engel varsa taslağı yazmaz. Önceki başvurudaki incelemeler, beyan ve izinler taşınmaz. Araç paneli çağırmaz. Yerel v2 arşivi değişmez. Taslağın hazırlanması ile panele gönderimi ayrı adımlardır.
+
+#### v3 başvurusunu doğrulama
+
+Onaylanan imzasız taslak panele bir kez gönderildi. Tekrar göndermeyin. Studio içindeki v2 görüntüsü başvuru geçmişini gösterir. Etkin insan incelemesi Pre-production Review panelindedir. Yerel rapor için güvenilen istemci şu iki komuttan birinin istediği salt okunur yanıtları iletir.
+
+```bash
+.venv/bin/python -B -m araclar.pilot_review --stdio --review-only
+.venv/bin/python -B -m araclar.pilot_review --stdio
+```
+
+İlk komut fiyat ve kota kanıtı gerektirmez. İkinci komut güncel erişim ve fiyatlarla çalışır. Her iki modda da Mac üzerinde `pilot/approval` altında onaylanan taslak ve aynı özete ait `.v3.receipt.json` makbuzu gerekir. [Okuyucu](../araclar/pilot_review.py) üçüncü başvurunun açık maddelerini ve taslağın bütün parçalarını okur. İlk ve son kayıt listesini, iki durum yanıtını, bütçe onayının zamanını ve belge içeriğinin tamamını karşılaştırır. Sürüm, kapsam, cevaplar veya panel durumu değişmişse rapor yenilenmez. Değişen kararı ayrıca inceleyin.
+
+Doğrulanan `.v3.mapping.json` ve HTML raporu Mac'te kullanıcıya özel tutulur. Özgün yaratıcı karar ve bütçe kaydının bağlı olduğu v2 kopyası korunur. v3 panel kaydının kabulü, 70 önerinin insan tarafından onaylandığı anlamına gelmez. Bu okuyucu gönderim, işlem öncesi izin, üretim veya ödeme çağrısı yapamaz. İşçiyi açmadan önce aynı sürüm için insan kararı, etkin çekim izni, güncel sağlayıcı kanıtları ve ayrı bir nihai yönetmen kararı gerekir.
 
 #### Canlı kota doğrulaması
 
@@ -234,7 +247,7 @@ Yaratıcı kayıt ve bütçe değişikliği doğrulandığında [taslak aracı](
 ```bash
 .venv/bin/python -B -m araclar.pilot_quota --loopling
 .venv/bin/python -B -m araclar.pilot_quota --brioi
-.venv/bin/python -B -m araclar.pilot_decision --stdio
+.venv/bin/python -B -m araclar.pilot_review --stdio
 ```
 
 Son komut [salt okunur panel istemcisini](#bağlı-paneli-salt-okunur-doğrulama) gerektirir. Her sorguda yeni bir doğrulama kodu kullanılır. Hatalı veya yarıda kalan okuma eski doğrulamayı düşürür. Yalnız sınırlı, bütçeyle bire bir eşleşen ve tamamen kullanılmamış anahtarı kabul edin.

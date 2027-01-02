@@ -90,13 +90,16 @@ def _take(n, item, director, packet):
         digest_label, digest = "Quote settings SHA-256", route["settings_sha256"]
         if not route["within_cap"]:
             label = f"{amount} approved · Exceeds approved cap"
+    note = _NOTES[provider]
+    if provider == "brioi" and packet.get("panel_v3") and not packet.get("brioi_terms"):
+        note = "HappyWan · Budget-only routing needs verification."
     return f"""<article><small>T{n:02d} · {_text(provider.capitalize())} · {method}</small>
 <h3>{_text(item['model'])}</h3><div class="amount">{price}</div>
 <dl><dt>Access evidence</dt><dd>{_LABELS[item['access']]}</dd>
 <dt>Price evidence</dt><dd>{evidence}</dd>
 <dt>Key headroom needed</dt><dd>{room}</dd>
 <dt>Key cap</dt><dd class="accent">{label}</dd></dl>
-<p class="muted">{_NOTES[provider]}</p>
+<p class="muted">{note}</p>
 <details><summary>{digest_label}</summary><code>{_text(digest)}</code></details></article>"""
 
 
@@ -227,9 +230,20 @@ def _amendment(packet):
         status = (f"Recorded {_text(decision['recorded_at'])} for this pilot only. "
                   "16.5 requires a new human review. The amendment has not been submitted to the panel. "
                   "Final director authorization and permission to spend are pending.")
+    if packet.get("panel_v3"):
+        title = "Pre-production Review · v3 submitted"
+        status = ("The reviewed amendment was submitted with v3. Human review, panel release and final "
+                  "director authorization are pending. No spending is authorized.")
+    scope = ("v3 proposes one take per provider. Production is locked." if packet.get("panel_v3")
+             else "12.3 and 13.2 · The current mapping allows zero jobs, zero transfers and $0 in spending.")
+    action = ("Complete the human review for v3 and verify a release for this exact revision. "
+              "Refresh all three provider checks before asking for final director approval."
+              if packet.get("panel_v3") else
+              "Review the revised scope and obtain a panel release. Revalidate each request\n"
+              "and obtain the director’s final authorization before production. The current receipt cannot release a revised shot.")
     return f"""<section><small>{title}</small>
 <h2>{heading}</h2>
-<p>12.3 and 13.2 · The current mapping allows zero jobs, zero transfers and $0 in spending.
+<p>{scope}
 {status}</p>
 <ul><li>Keep the shared synthetic prompt and framing. Send no private files.
 Compare one five-second take per provider, with no retries or substitutions.</li>
@@ -238,8 +252,7 @@ Compare one five-second take per provider, with no retries or substitutions.</li
 {_text(third["take"])} · Dedicated MCP key up to {_usd(third["cap_usd"])}.</li>
 <li>Maximum total {_usd(proposal["combined_cap_usd"])}. Unused amounts cannot move between keys.
 Stop if any price, routing, quota or entitlement check fails.</li></ul>
-<p class="accent">16.2 · Review the revised scope and obtain a panel release. Revalidate each request
-and obtain the director’s final authorization before production. The current receipt cannot release a revised shot.</p></section>"""
+<p class="accent">16.2 · {action}</p></section>"""
 
 
 def render(packet: dict) -> str:
@@ -251,6 +264,11 @@ def render(packet: dict) -> str:
     if director:
         heading = "Creative brief approved"
         note = f"Recorded {_text(director['recorded_at'])}. Pre-production Review still awaits a human decision."
+    if panel := packet.get("panel_v3"):
+        heading = "v3 submitted · Document passed"
+        note = (f"Attempt 3 · {_text(panel['sent'])}. All 70 proposals matched the submitted draft. "
+                "Creative brief and pilot budget approved. Awaiting human review.")
+    studio = "Open archived v2 in Studio" if panel else "Open Studio review"
     providers = _provider_section(packet)
     proposals = "".join(
         f"""<li><strong>{_text(row['id'])} · {_text(row['title'])}</strong>
@@ -263,11 +281,11 @@ def render(packet: dict) -> str:
 <title>Ferry pier pilot · Pictal Studio</title><style>{_STYLE}</style></head>
 <body><main><header><strong>Pictal Studio</strong><small>Private · Offline snapshot</small></header>
 <h1>Ferry pier pilot</h1>
-<div class="bar"><small>{_text(prep['work'])} / {_text(prep['plan'])} / {_text(prep['revision'])}</small>
+<div class="bar"><small>{_text(prep['work'])} / {_text(prep['plan'])} / {_text(review['revision'])}</small>
 <span>5 s · Text only · 16:9 · 480p</span></div>
 <aside><div class="grid"><div><h3>{heading}</h3>
 {note}
-<a href="http://127.0.0.1:8777/#work=demo-D01-S04" rel="noreferrer">Open Studio review</a></div>
+<a href="http://127.0.0.1:8777/#work=demo-D01-S04" rel="noreferrer">{studio}</a></div>
 <div><h3 class="accent">Production on hold</h3>The panel reports no release.
 No video jobs submitted. Authorized spend $0.</div></div></aside>
 <p class="muted">Checked (UTC) <time>{_text(packet['checked_at'])}</time> ·

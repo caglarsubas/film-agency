@@ -50,7 +50,7 @@ export default function PilotSubmission() {
         <div className="numbers text-sm">{data.work} · {data.plan} · {data.revision}</div>
         <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.5rem)] leading-none">
           {t('Waiting at the pier', 'İskelede bekleyiş')}</h1>
-        <p>{t('Pre-production Review · Local copy', 'Çekim Öncesi · Yerel kopya')}</p>
+        <p>{t('Pre-production Review · Local archive', 'Çekim Öncesi · Yerel arşiv')}</p>
       </div>
       <div className="relative order-first h-28 md:order-last md:h-auto"><img alt="" src={harbour}/></div>
     </div>
@@ -62,9 +62,11 @@ export default function PilotSubmission() {
       <section className="space-y-2 border-l-2 border-accent pl-4">
         <p className="note text-sm">{t('Submitted', 'Başvuru tarihi')} <time dateTime={data.submitted_at}>
           {new Date(data.submitted_at).toLocaleString(language, {dateStyle:'medium',timeStyle:'short'})}</time></p>
-        <p className="row"><CheckCircleIcon size={18} className="text-accent"/>{t('Document passed','Belge geçti')}</p>
-        <p className="row"><ClockIcon size={18}/>{t('Awaiting human review','İnsan incelemesi bekleniyor')}</p>
-        <p className="row"><LockKeyIcon size={18}/>{t('No shooting release','Çekim izni yok')}</p>
+        <p className="row"><CheckCircleIcon size={18} className="text-accent"/>{t('v2 passed the document check','v2 belge kontrolünden geçti')}</p>
+        <p className="row"><ClockIcon size={18}/>{t('Review pending when archived','Kayıt sırasında inceleme bekleniyordu')}</p>
+        <p className="row"><LockKeyIcon size={18}/>{t('No shooting release for v2','v2 için çekim izni yok')}</p>
+        <p className="note text-sm">{t('Check the latest revision and decision in Pre-production Review.',
+          'Güncel sürümü ve kararı Çekim Öncesi panelinden kontrol edin.')}</p>
       </section>
     </div>
     <section className="mt-7" aria-label={t('Pilot readiness', 'Pilot hazırlığı')}>
@@ -73,7 +75,7 @@ export default function PilotSubmission() {
     <section className="mt-7 border-t border-silver pt-5">
       <div className="row flex-wrap justify-between gap-4">
         <div>
-          <h2>{t('Proposed decisions', 'Önerilen kararlar')}</h2>
+          <h2>{t('Proposed decisions · v2', 'Önerilen kararlar · v2')}</h2>
           <p className="note numbers mt-1">{data.active} {t('active rules','etkin kural')} · {data.excluded} {t('excluded','kapsam dışı')} · {data.issues} {t('open issues','açık madde')}</p>
         </div>
         <label className="relative w-full sm:w-72">

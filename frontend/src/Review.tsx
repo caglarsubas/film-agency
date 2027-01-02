@@ -312,8 +312,8 @@ function Preparation({pilot}: {pilot:Pilot}) {
   }
   return <div className="space-y-3 text-sm">
     <p>{data.review === 'awaiting_human_review'
-      ? t('Human review pending. No shooting release verified.', 'İnsan incelemesi bekleniyor. Çekim izni doğrulanmadı.')
-      : t('Review and shooting release unverified.', 'İnceleme ve çekim izni doğrulanmadı.')}</p>
+      ? t('The archived v2 record shows a pending review and no shooting release.', 'Arşivdeki v2 kaydında inceleme beklemede ve çekim izni yok.')
+      : t('Review and shooting release for v2 are unverified.', 'v2 için inceleme ve çekim izni doğrulanmadı.')}</p>
     <p className="note">{t('13.2 · The v2 mapping test allows zero jobs and no spending. Under 16.5, a change to the budget needs a new review.',
       '13.2 · v2 eşleme testinde üretim ve harcama sınırı sıfırdır. 16.5 uyarınca bütçe değişirse yeni inceleme gerekir.')}</p>
     {!current

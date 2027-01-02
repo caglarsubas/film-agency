@@ -1,16 +1,20 @@
 """Temporary synthetic v3 copies. No account, panel or real approval data."""
+from contextlib import redirect_stdout
+from copy import deepcopy
+from datetime import timedelta
+from io import BytesIO, StringIO
 import json
 import subprocess
 from unittest import TestCase
 
-from araclar import pilot_approval, pilot_decision, pilot_revision, test_take_pilot_decision as fixtures
+from araclar import pilot_approval, pilot_decision, pilot_review, pilot_revision, test_take_pilot_decision as fixtures
 from backend import db, draft_pilot, pilot_snapshot
 
 
 class RevisionTests(TestCase):
     def setUp(self):
         # Use the same isolated, approved synthetic proposal as the director sheet tests.
-        fixture = fixtures.DecisionTests()
+        self.fixture = fixture = fixtures.DecisionTests()
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()
         fixture.approve_amendment(fixture.amendment())
@@ -96,3 +100,117 @@ process.stdout.write(JSON.stringify(d))
         self.amendment.unlink()
         with self.assertRaises(ValueError):
             pilot_revision.build()
+
+    def submitted(self):
+        fixture = self.fixture
+        result = pilot_revision.prepare(write=True)
+        self.draft = pilot_approval._folder() / (result["draft_sha256"] + ".v3.json")
+        self.receipt = self.draft.with_suffix(".receipt.json")
+        data = deepcopy(fixture.data)
+        data["draft"] = pilot_revision.build()
+        receipt = data["review"].copy()
+        receipt.pop("items")
+        receipt.update(attempt=3, revision="v3", source="Pictal-M1-pilot-v3.json",
+                       sent=fixture.now.isoformat(timespec="milliseconds").replace("+00:00", "Z"))
+        pilot_revision._publish(self.receipt, draft_pilot.request_bytes(receipt))
+        data["review"] = dict(receipt, items=[])
+        for key in ("inbox", "second_inbox"):
+            data[key]["works"] = [deepcopy(receipt)]
+        return data
+
+    def test_review_replaces_every_proposal_without_elevating_authority(self):
+        data = self.submitted()
+        archive = self.fixture.reviewed.read_bytes()
+        for policy_only in (True, False):
+            packet = pilot_review.build(data, review_only=policy_only)
+            self.assertEqual(packet["review"]["revision"], "v3")
+            self.assertEqual(packet["panel_v3"]["attempt"], 3)
+            self.assertEqual(packet["release"], "no_release")
+            self.assertIs(packet["allowed"], False)
+            self.assertTrue(packet["requires_director"])
+            self.assertEqual((packet["submissions"], packet["max_live_spend_usd"]), (0, "0"))
+            self.assertEqual({r["id"]: dict(answer=r["answer"], ref=r["ref"], ok=False)
+                              for r in packet["review"]["decisions"]}, data["draft"]["t"]["checks"])
+            pilot_review.publish(packet)
+            pilot_review.publish(packet)
+            output = self.draft.with_name(packet["brief_sha256"] + ".html")
+            for path in (output, self.draft.with_suffix(".mapping.json")):
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            html = output.read_text()
+            self.assertIn("v3 submitted · Document passed", html)
+            self.assertIn("Open archived v2 in Studio", html)
+            self.assertNotIn("has not been submitted", html)
+            self.assertNotIn("<script", html)
+        self.assertEqual(self.fixture.reviewed.read_bytes(), archive)
+        self.assertEqual(self.source.read_bytes(), self.original)
+
+    def test_changed_response_or_expired_observation_holds_all_reports(self):
+        data = self.submitted()
+        for key, patch in (("before", dict(allowed=True)), ("after", dict(active_release="other")),
+                           ("after", dict(epoch="1")), ("review", dict(items=["unresolved"])),
+                           ("review", dict(total=False)), ("review", dict(next_offset=5)),
+                           ("review", dict(attempt=2)), ("review", dict(stage="RELEASED")),
+                           ("inbox", dict(next_works=3)), ("draft", dict(confirm=True))):
+            with self.subTest(key=key, patch=patch), self.assertRaises(ValueError):
+                pilot_review.build(dict(data, **{key: dict(data[key], **patch)}), review_only=True)
+        for key in ("inbox", "second_inbox"):
+            changed = deepcopy(data)
+            changed[key]["works"][0]["counts"]["proposed"] = 69
+            with self.assertRaises(ValueError):
+                pilot_review.build(changed, review_only=True)
+        for delta in (-1, 1):
+            timestamp = (self.fixture.now + timedelta(seconds=delta)).isoformat()
+            with self.assertRaises(ValueError):
+                pilot_review.build(dict(data, checked_at=timestamp), review_only=True)
+        self.fixture.clock.return_value += timedelta(hours=1)
+        with self.assertRaises(ValueError):
+            pilot_review.build(data, review_only=True)
+
+    def test_receipt_requires_exact_approved_draft_and_unique_submission(self):
+        data = self.submitted()
+        receipt = json.loads(self.receipt.read_bytes())
+        for patch in (dict(duplicate=True), dict(revision="v2"), dict(sent="bad"),
+                      dict(allowed=0), dict(source="other"), dict(attempt=4)):
+            self.receipt.write_text(json.dumps(dict(receipt, **patch)))
+            with self.assertRaises(ValueError):
+                pilot_review.build(data, review_only=True)
+        self.receipt.write_text(json.dumps(receipt))
+        data["draft"]["t"]["checks"]["13.2"]["answer"] += " changed"
+        self.draft.write_text(json.dumps(data["draft"]))
+        with self.assertRaises(ValueError):
+            pilot_review.build(data, review_only=True)
+
+    def test_only_read_tools_and_matching_attempt_on_each_page(self):
+        data = self.submitted()
+        text = json.dumps(data["draft"], ensure_ascii=False)
+        first, last = text[:2500], text[2500:]
+        offset = len(first.encode("utf-16-le")) // 2
+        rows = [data["before"], data["inbox"], data["review"],
+                dict(data["review"], chunk=first, next_offset=offset),
+                dict(data["review"], chunk=last, next_offset=None), data["second_inbox"], data["after"]]
+
+        def read():
+            stream = BytesIO(b"".join(draft_pilot.request_bytes(row) + b"\n" for row in rows))
+            return pilot_decision.observe(stream, version=3)
+
+        output = StringIO()
+        with redirect_stdout(output):
+            self.assertEqual(read(), data)
+        calls = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([r["tool"] for r in calls], ["film_agency_" + name for name in
+                         ("status", "inbox", "review", "review", "review", "inbox", "status")])
+        self.assertEqual([c["arguments"]["attempt"] for c in calls[2:5]], [3, 3, 3])
+        for patch in (dict(attempt=2), dict(allowed=True), dict(release="other"), dict(next_offset=2)):
+            rows[4] = dict(data["review"], chunk=last, next_offset=None)
+            rows[4].update(patch)
+            with redirect_stdout(StringIO()), self.assertRaises(ValueError):
+                read()
+
+    def test_submission_cannot_predate_amendment_even_if_panel_matches(self):
+        data = self.submitted()
+        early = (self.fixture.now - timedelta(seconds=1)).isoformat()
+        for row in [data["review"], data["inbox"]["works"][0], data["second_inbox"]["works"][0]]:
+            row["sent"] = early
+        self.receipt.write_text(json.dumps(data["inbox"]["works"][0]))
+        with self.assertRaisesRegex(ValueError, "No scope match"):
+            pilot_review.build(data, review_only=True)
