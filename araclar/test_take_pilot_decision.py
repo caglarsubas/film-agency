@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_approval, pilot_brief, pilot_decision
+from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval, pilot_brief, pilot_decision
 from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
@@ -454,6 +454,112 @@ class DecisionTests(TestCase):
         self.assertIn("No REST fallback", html)
         self.assertNotIn("Single-clip quote", html)
         self.assertFalse(packet["allowed"])
+
+    def amendment(self):
+        self.approve()
+        self.refresh()
+        self.observe_limits()
+        self.budget()
+        self.policy()
+        self.data["checked_at"] = self.now.isoformat()
+        reviewed = pilot_decision.build(self.data, review_only=True)
+        pilot_decision.publish(reviewed)
+        self.reviewed = self.original.with_name(reviewed["brief_sha256"] + ".html")
+        self.amendment_path = pilot_amendment._file(draft_pilot.build_pilot())
+        return dict(brief_sha256=reviewed["brief_sha256"], recorded_at=self.now.isoformat(),
+                    budget_approved=True, combined_cap_usd="0.70")
+
+    def approve_amendment(self, approval):
+        pilot_amendment.record(BytesIO(draft_pilot.request_bytes(approval) + b"\n"))
+
+    def test_budget_amendment_binds_reviewed_policy_and_preserves_zero_production_authority(self):
+        approval = self.amendment()
+        original = self.reviewed.read_bytes()
+        self.approve_amendment(approval)
+        self.approve_amendment(approval)
+        self.assertEqual(self.amendment_path.stat().st_mode & 0o777, 0o600)
+        receipt = pilot_amendment.read(draft_pilot.build_pilot(), pilot_snapshot.report())
+        self.assertEqual(receipt["html_sha256"], sha256(original).hexdigest())
+        self.assertEqual(receipt["creative_sha256"], pilot_approval._digest(self.director))
+        self.assertTrue(receipt["budget_approved"] and receipt["requires_new_review"])
+        self.assertFalse(receipt["submitted"])
+        for policy_only in (False, True):
+            packet = pilot_decision.build(self.data, review_only=policy_only)
+            self.assertEqual(packet["budget_amendment"], receipt)
+            self.assertEqual(receipt["proposal_sha256"], pilot_approval._digest(packet["review_proposal"]))
+            self.assertNotEqual(packet["brief_sha256"], approval["brief_sha256"])
+            self.assertEqual(packet["submissions"], 0)
+            for row in (packet, receipt):
+                self.assertFalse(row["allowed"])
+                self.assertTrue(row["requires_director"])
+                self.assertEqual((row["release"], row["max_live_spend_usd"]), ("no_release", "0"))
+            html = pilot_brief.render(packet)
+            self.assertIn("Budget amendment approved · $0.70", html)
+            self.assertIn("16.5 requires a new human review", html)
+            self.assertIn("Final director authorization and permission to spend are pending", html)
+            self.assertNotIn("Budget amendment for review", html)
+            self.assertIn("Production on hold", html)
+        self.assertEqual(self.reviewed.read_bytes(), original)
+
+    def test_approved_historical_terms_never_refresh_provider_evidence(self):
+        approval = self.amendment()
+        self.clock.return_value += timedelta(hours=3)
+        approval.update(recorded_at=self.clock.return_value.isoformat())
+        self.data["checked_at"] = approval["recorded_at"]
+        self.approve_amendment(approval)
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data)
+        with patch.object(access, "report", side_effect=AssertionError("no old quote")):
+            packet = pilot_decision.build(self.data, review_only=True)
+        self.assertEqual(packet["pricing"], "recheck_required")
+        self.assertNotIn("loopling_mcp", packet)
+        self.assertIn("Budget amendment approved", pilot_brief.render(packet))
+        self.assertNotIn("Verified in console", pilot_brief.render(packet))
+
+    def test_budget_amendment_requires_one_explicit_approval_of_the_exact_unpriced_sheet(self):
+        approval = self.amendment()
+        other = pilot_decision.build(self.data)
+        pilot_decision.publish(other)
+        for change in (dict(combined_cap_usd="0.71"), dict(combined_cap_usd=0.70), dict(budget_approved=1),
+                       dict(budget_approved=False), dict(brief_sha256="../other"), dict(allowed=True),
+                       dict(brief_sha256=self.director["brief_sha256"]), dict(brief_sha256=other["brief_sha256"]),
+                       dict(recorded_at=(self.now+timedelta(seconds=1)).isoformat()),
+                       dict(recorded_at=(self.now-timedelta(seconds=1)).isoformat())):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.approve_amendment(dict(approval, **change))
+        raw = draft_pilot.request_bytes(approval)
+        for malformed in (raw, raw+b"\n{}\n", raw[:-1]+b',"budget_approved":true}\n', b"x"*1025+b"\n"):
+            with self.assertRaises(ValueError):
+                pilot_amendment.record(BytesIO(malformed))
+        original = self.reviewed.read_bytes()
+        self.reviewed.write_bytes(original.replace(b"Maximum total $0.70", b"Maximum total $0.73"))
+        with self.assertRaises(ValueError):
+            self.approve_amendment(approval)
+        self.assertFalse(self.amendment_path.exists())
+
+    def test_amendment_never_overwrites_and_invalidates_on_source_or_scope_change(self):
+        approval = self.amendment()
+        self.approve_amendment(approval)
+        original = self.amendment_path.read_bytes()
+        self.clock.return_value += timedelta(seconds=1)
+        with self.assertRaises(ValueError):
+            self.approve_amendment(dict(approval, recorded_at=self.clock.return_value.isoformat()))
+        self.assertEqual(self.amendment_path.read_bytes(), original)
+        receipt = json.loads(original)
+        for change in (dict(proposal_sha256="a"*64), dict(policy_sha256="b"*64), dict(allowed=True),
+                       dict(combined_cap_usd="0.73"), dict(revision="v3"), dict(submitted=True),
+                       dict(budget_approved=1), dict(max_live_spend_usd="1")):
+            write(self.amendment_path, dict(receipt, **change))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                pilot_decision.build(self.data)
+        self.amendment_path.write_bytes(original)
+        self.reviewed.chmod(0o644)
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data)
+        self.reviewed.chmod(0o600)
+        self.reviewed.write_bytes(self.reviewed.read_bytes()+b"changed")
+        with self.assertRaises(ValueError):
+            pilot_decision.build(self.data, review_only=True)
 
     def test_policy_conflicts_cannot_replace_or_expand_a_decision(self):
         self.approve()

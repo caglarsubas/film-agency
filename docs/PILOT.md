@@ -208,6 +208,12 @@ Yönetmen, tek bir HappyWan Budget çekimi için değişken fiyatı özel bir ü
 
 Özel yönetmen dosyası fiyat kararı ile son işlem iznini ayrı gösterir. v2 eşlemesinde 12.3 ve 13.2 maddelerine göre aktarım, çekim ve harcama yetkisi sıfırdır. 16.5 gereği bütçe değişikliği yeniden incelenir. Dosyada üç ayrı tavanı, rotaları ve ayar özetlerini bağlayan yerel bir öneri hazırlanır. Öneri panele gönderilmez. Sürüm değişirse isteklerin ve kararların kapsamı yeniden doğrulanmalıdır. 16.2 için panel izni ve her bir işleme özgü yönetmen kararı gerekir. Tavanlar arasında aktarım yapılamaz. Özel Loopling anahtarına ait güncel MCP teklifi yoksa yalnız hesap tarifesi gösterilir. Otomatik REST geçişi kapalıdır.
 
+#### Pilot bütçe değişikliği
+
+Güvenilen Mac istemcisi, yönetmenin açıkça kabul ettiği bütçe değişikliğini `.venv/bin/python -B -m araclar.pilot_amendment --record` ile kaydeder. Standart girdide tek JSON satırı gerekir. `brief_sha256` fiyat içermeyen önceki inceleme belgesine aittir. `combined_cap_usd` toplamı iki ondalıklı metindir. `recorded_at` saniye duyarlığında UTC zamanıdır. `budget_approved` doğru olmalıdır. [Yerel doğrulama](../araclar/pilot_amendment.py) eski belgeyi ve öneriyi yeniden oluşturur. İlk kayıtta HTML de bire bir eşleşmelidir. Kayıt değiştirilemez, başka bir pilot için kullanılamaz.
+
+Karar yalnız bütçe kapsamını belirtir. Önceki panel gözlemini, kota okumasını veya süresi dolan fiyatı yenilemez. Ayrı bir insan incelemesi, güncel panel izni ve nihai yönetmen kararı gerekir. Belgeyi kaydetmek panele hiçbir şey göndermez.
+
 #### Teklif süresi dolduğunda yönetmen incelemesi
 
 `.venv/bin/python -B -m araclar.pilot_decision --stdio --review-only` aynı salt okunur panel akışını ve özgün yaratıcı onayı gerektirir. Fiyat kaynaklarına başvurmaz. Özel raporda yalnız onaylı anahtar tavanları, üç öneri, varsa pilota özgü fiyat kararı ve yerel bütçe önerisi ve insan incelemesi bekleyen yanıtlar görünür. Panel okumasının süresi ayrıca gösterilir. Tutarlar güncel tarife veya kullanılabilir bakiye değildir. Bu dosyayla gönderim, izin veya fiyat kilidi oluşturulamaz. Normal `--stdio` akışı güncel fiyat kanıtı aramaya devam eder.

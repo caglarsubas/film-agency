@@ -209,10 +209,19 @@ def _amendment(packet):
     if not proposal:
         return ""
     first, second, third = proposal["requests"]
-    return f"""<section><small>Pre-production Review · Local proposal only</small>
-<h2>Budget amendment for review</h2>
+    title = "Pre-production Review · Local proposal only"
+    heading = "Budget amendment for review"
+    status = "16.5 requires a new review before the budget can change. This proposal has not been submitted."
+    if decision := packet.get("budget_amendment"):
+        title = "Pre-production Review · New human review required"
+        heading = f"Budget amendment approved · {_usd(decision['combined_cap_usd'])}"
+        status = (f"Recorded {_text(decision['recorded_at'])} for this pilot only. "
+                  "16.5 requires a new human review. The amendment has not been submitted to the panel. "
+                  "Final director authorization and permission to spend are pending.")
+    return f"""<section><small>{title}</small>
+<h2>{heading}</h2>
 <p>12.3 and 13.2 · The current mapping allows zero jobs, zero transfers and $0 in spending.
-16.5 requires a new review before the budget can change. This proposal has not been submitted.</p>
+{status}</p>
 <ul><li>Keep the shared synthetic prompt and framing. Send no private files.
 Compare one five-second take per provider, with no retries or substitutions.</li>
 <li>{_text(first["take"])} · Unlimited only, zero credits.
