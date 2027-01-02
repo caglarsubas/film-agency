@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import archive_health, collected, comparisons, continuity, db, inbox, library, panel, queue_service, storyboard
+from backend import pilot_board
 from backend import director, draft_pilot, pilot_preparation, pilot_snapshot, pilot_videos, provider_access, providers, repairs, studio
 from m3 import contract as m
 
@@ -76,6 +77,14 @@ def projects():
 @app.get("/api/rules")
 def rules(session: Session):
     return db.RULES
+
+
+@app.get("/api/pilot/worker")
+def pilot_worker(request: Request, session: Session):
+    if (request.query_params or "transfer-encoding" in request.headers
+            or request.headers.get("content-length", "0") != "0"):
+        raise HTTPException(422, "Pilot özeti ek girdi kabul etmez.")
+    return pilot_board.report()
 
 
 @app.get("/api/pilot/submission")

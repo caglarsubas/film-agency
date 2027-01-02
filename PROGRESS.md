@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T20:51:02+08:00
+Son güncelleme • 2027-01-02T20:52:59+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni doğrulandı ve yerel işçiye bağlandı. Hesap ve mutabakat denetimleri sürüyor. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Yerel pilot durumu](docs/SUBMISSION_WORKER.md#studioda-yerel-pilot-durumu) • Studio, etkin v3 bağlantısını ve üç rotadaki iş ve mutabakat durumunu ayrı gösteriyor. v2 arşivi korundu. Beş veritabanı testi ile mobil tarayıcı akışı geçti. Çevrimdışı Docker derlemesi bu Mac'te açıldı. İki hizmet de sağlıklı. Canlı yerel ekranda üç rotada da gönderim yok.
 - [İşçi bağlantıları ve kesin hesap](docs/SUBMISSION_WORKER.md#işçi-bağlantıları-ve-kesin-hesap) • Etkin v3 kaydıyla Unlimited model, kapsam ve sıfır kredi teklifi canlı olarak okundu. Üç işin bağımsız hesap kontrolü geçici PostgreSQL ve sentetik videolarla doğrulandı. Eksik ücret kaydı bekletildi, eşleşen tutar geldiğinde aynı iş yeniden gönderilmeden kapandı. İşlem öncesi izin, üretim ve harcama yok.
 - [Studio veritabanına yerel erişim](docs/SUBMISSION_WORKER.md#studio-veritabanına-yerel-erişim) • Mac işçisi var olan yerel PostgreSQL kuyruğuna yalnız işlem süresince bağlanıyor. İki canlı okuma ile v3 etkinleştirildi. Üçüncü okumada kalıcı kayıt ve dönem eşleşti. Önceki kayıt korundu. Kuyruk boş, işlem yetkisi kapalı. 12 odaklı test geçti.
 - [Onaylı v3 ve yönetmen dosyası](docs/PILOT.md#onaylı-v3-ve-yönetmen-dosyası) • Canlı tekil kararın etkin izinle, doğru planla ve üçüncü başvuru ile eşleşmesi doğrulandı. 70 etkin kural, 15 kapsam dışı, açık konu yok. Özel yedek ve içindekiler listesi alındı. Süreli yönetmen dosyası üç kararı ayrı tutar. 28 çevrimdışı test geçti. İş, işlem öncesi izin ve ödeme yok.
@@ -570,7 +571,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Üretim döngüsü** · Canlı panel durumu, veritabanı ve hesap tarifeleri okundu. Brioi görev ve ücret kayıtlarının aynı iş için kanıtlanması, ücretli rota anahtarları, işlem öncesi tekil yanıt ve yönetmenin her çekim için kararı ayrı gereksinimlerdir. Gerçek iş ve kesin fatura yok. Üretim ve harcama yetkisi sıfır.
+**Üretim döngüsü** · Kayıtlı v3 izni her işlemde yeniden doğrulanır. Mac işçisi ve kesin hesap bağları çevrimdışı sınandı. Hesap tarifeleri ve konsol sınırları okundu. Ücretli anahtar denetimi ile Brioi görev ve ücret kayıtlarının aynı işte eşleşmesi ayrıca gerekiyor. Gerçek iş, kesin fatura ve harcama yetkisi yok.
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 

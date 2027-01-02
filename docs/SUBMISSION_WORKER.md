@@ -127,3 +127,7 @@ PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
 Mac işçisi yalnız `with pilot_socket.studio():` kapsamında Studio'nun var olan Compose soketine erişir. Docker Desktop bağlamı, uygulama kimliği, çalışır durumu ve proje dizini doğrulanır. Kısa ömürlü Unix soketi yalnız aynı süreçten bağlantı kabul eder. TCP bağlantısı açılmaz, PostgreSQL ayarları değişmez. Ortam değişkenleri ve sağlayıcı anahtarları kapsayıcıya iletilmez.
 
 Yerel yedekten sonra güvenilen istemci `python -B -m araclar.pilot_activate --stdio` komutunun üç tur salt okunur panel sorusunu yanıtlar. İşlem içinde iki bağımsız karşılaştırma yapılır. İşlem tamamlanınca üçüncü okuma ile kalıcı sürüm ve dönem tekrar karşılaştırılır. Son adımın doğrulanamaması önceki işlemi geri almaz. Durum yeniden okunmalıdır. Aynı eşleşme yeni sürüm oluşturmaz. Komut hiçbir iş, teklif, harcama yetkisi veya çekim başlatmaz.
+
+## Studio'da yerel pilot durumu
+
+Yerel pilot ekranındaki v3 özeti `GET /api/pilot/worker` ile veritabanından okunur. Her sağlayıcı için iş kaydı, mutabakat gereksinimi veya tamamlanan hesap gösterilir. Deneme kaydı yoksa gönderim görünmez. Geçerli sürümle eşleşmeyen veya çelişkili veri durumunda özet gösterilmez. Sunucu kimlik, bakiye, özel kayıt ve fiyat döndürmez. Bu ekran yerel eşleme anını anlatır. Canlı izin, her işlemden önce yeniden denetlenir. Altında önceki v2 belgesi arşiv olarak durur.

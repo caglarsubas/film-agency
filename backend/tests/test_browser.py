@@ -378,8 +378,18 @@ class BrowserTests(unittest.TestCase):
                             stage="AWAITING_HUMAN_REVIEW", release_state="no_release", prompt=PROMPT,
                             active=70, excluded=15, issues=0, decisions=decisions)
             review.route(endpoint, lambda route: route.fulfill(json=snapshot))
+            worker = dict(revision="v3", state="bound", allowed=False, requires_director=True,
+                          takes=[dict(take=f"T0{i}", provider=p, billing=status) for i, (p, status) in
+                                 enumerate(zip(("higgsfield", "brioi", "loopling"),
+                                               ("no_trial", "reconcile", "settled")), 1)])
+            review.route(origin + "/api/pilot/worker", lambda route: route.fulfill(json=worker))
             review.goto(link)
             review.get_by_title("English").click()
+            board = review.locator("[data-pilot-worker]")
+            for text in ("v3 · Local pilot", "Submission locked", "No submission", "Check charge", "Charge reconciled"):
+                expect(board).to_contain_text(text)
+            expect(board.get_by_role("button")).to_have_count(0)
+            self.assertTrue(board.evaluate("e => e.scrollWidth <= e.clientWidth"))
             rows = review.locator("[data-decision]")
             expect(rows).to_have_count(70)
             expect(review.locator("#draft")).to_have_count(0)

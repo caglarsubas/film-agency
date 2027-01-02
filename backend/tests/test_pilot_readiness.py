@@ -92,3 +92,23 @@ class PilotReadinessTests(TestCase):
             conn.execute("UPDATE queue_jobs SET epoch='other' WHERE job_id=%s", (job.uid,))
         result = self.read()
         self.assertFalse(result["jobs_consistent"] or result["provider_slots_clear"])
+
+    def test_board_scopes_to_local_revision_without_exposing_epoch_or_account(self):
+        from uuid import uuid4
+        from fastapi.testclient import TestClient
+        from backend.main import app
+
+        client = TestClient(app, base_url="http://127.0.0.1")
+        url = "/api/pilot/worker"
+        self.assertEqual(client.get(url).status_code, 422)
+        client.headers["X-Session-Id"] = str(uuid4())
+        self.assertEqual(client.get(url + "?work=other").status_code, 422)
+        self.assertEqual(client.request("GET", url, content="{}").status_code, 422)
+        self.assertEqual(client.post(url).status_code, 405)
+        self.assertEqual(client.get(url).json(), dict(state="unavailable", allowed=False))
+        self.install()
+        response = client.get(url)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertEqual(response.json(), dict(
+            revision="v3", state="bound", allowed=False, requires_director=True,
+            takes=[dict(take=take, provider=name, billing="no_trial") for name, take in pilot_scope.TAKES.items()]))

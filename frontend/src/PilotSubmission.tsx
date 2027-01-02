@@ -26,6 +26,46 @@ interface Submission {
 }
 const titles = new Map(englishRules.map(rule => [rule.id, rule.title]))
 
+type Billing = 'no_trial' | 'recorded' | 'reconcile' | 'settled'
+interface Binding {
+  revision: string
+  state: string
+  allowed: boolean
+  requires_director: boolean
+  takes: {take:string;provider:string;billing:Billing}[]
+}
+
+function PilotWorker() {
+  const {t} = useLanguage()
+  const {data} = useResource<Binding>('/api/pilot/worker')
+  const providers = ['Higgsfield', 'Brioi', 'Loopling']
+  const labels = {
+    no_trial: t('No submission', 'Gönderim yok'),
+    recorded: t('Trial recorded', 'Deneme kayıtlı'),
+    reconcile: t('Check charge', 'Tutarı doğrula'),
+    settled: t('Charge reconciled', 'Tutar doğrulandı'),
+  }
+  if (data?.revision !== 'v3' || data.state !== 'bound' || data.allowed !== false ||
+      data.requires_director !== true || !Array.isArray(data.takes) || data.takes.length !== 3 ||
+      !providers.every((name, i) => data.takes[i]?.provider === name.toLowerCase() &&
+        data.takes[i].take === `T0${i+1}` && Object.hasOwn(labels, data.takes[i].billing))) return null
+  return <section data-pilot-worker className="mt-6 border-y border-silver py-5">
+    <div className="row flex-wrap justify-between gap-3">
+      <h2>{t('v3 · Local pilot', 'v3 · Yerel pilot')}</h2>
+      <p className="row text-sm"><LockKeyIcon size={17}/>{t('Submission locked','Gönderim kapalı')}</p>
+    </div>
+    <p className="note mt-2">{t(
+      'Studio matched the shooting release when v3 was linked. Each new take needs your approval and a fresh panel check.',
+      'Studio, v3 bağlandığında çekim iznini doğruladı. Her yeni çekim için onayınız ve güncel panel denetimi gerekir.')}</p>
+    <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+      {data.takes.map(({take, billing}, i) => <div key={take} className="border-l-2 border-accent pl-3">
+        <dt className="text-sm"><span className="numbers mr-2 text-accent">{take}</span>{providers[i]}</dt>
+        <dd className="note mt-1">{labels[billing]}</dd>
+      </div>)}
+    </dl>
+  </section>
+}
+
 export default function PilotSubmission() {
   const {t, language} = useLanguage()
   const snapshot = useResource<Submission | {state:'unavailable'}>('/api/pilot/submission')
@@ -54,6 +94,7 @@ export default function PilotSubmission() {
       </div>
       <div className="relative order-first h-28 md:order-last md:h-auto"><img alt="" src={harbour}/></div>
     </div>
+    <PilotWorker/>
     <div className="mt-6 grid items-start gap-6 md:grid-cols-[1fr_19rem] md:gap-10">
       <section>
         <h2>{t('Pilot prompt','Pilot istemi')}</h2>
