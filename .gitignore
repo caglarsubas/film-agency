@@ -173,3 +173,5 @@ groups.json
 # Yerel plan kaydı ve hesap denetimi
 chatgpt-plan/
 **/catalog-check.json
+**/app-limits.json
+**/pictal-plan-review.html

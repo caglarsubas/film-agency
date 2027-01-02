@@ -1,10 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T23:17:03+08:00
+Son güncelleme • 2027-01-02T23:34:59+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M2 • Masaüstü istemcileri ve öneriler
+
+- [Uygulama sınırları ve özel rapor](docs/CHATGPT_PLAN.md#kişisel-hesapta-uygulama-sınırını-kaydetme) • Pictal için plan izni ve hesaba açık model listesi gerçek katalog yanıtıyla doğrulandı. ChatGPT kullanım ayarlarındaki kayıtlı uygulama payı, kullanım, kredi izni ve otomatik yükleme ayrı incelendi. Tarihli gözlem yalnız eşleşen yerel kayıt ve katalogla gösterilir. Hesap ayrıntıları Git dışında. Çevrimdışı 52 istemci, 8 bağlantı, 5 masaüstü uygulama testi ve 798 kural doğrulaması geçti. Özel raporda 390 ve 1280 pikselde yatay taşma ya da dış istek yok. Ayar değişikliği, çıkarım, üretim ve ödeme yok.
 
 - [Plan izni ve model listesi](docs/CHATGPT_PLAN.md#tek-seferlik-model-listesi-denetimi) • Yalnız sahibinin açtığı tarayıcı oturumu ve tek seferlik yerel dönüş ile hesap kataloğu sorgulanabiliyor. İmza, hesap, kapsam, reddedilen izin, tekrar ve kota hataları çevrimdışı sınandı. Son kayıt okunurken ağ kullanılmıyor. Kalıcı belirteç veya ücretli geçiş yok. 798 doğrulama ve 1074 test geçti (16 sözleşme, 15 kalite, son tekrarda 44 istemci, 513 uygulama ve tarayıcı, 486 arşiv ve işçi). Canlı üretim ya da harcama yok.
 
@@ -114,7 +116,7 @@ Son güncelleme • 2027-01-02T23:17:03+08:00
 | --- | --- | --- |
 | M0 | FastAPI, React, TypeScript, PostgreSQL, on bir şema geçişi, Compose, iki yapım, üç çalışma, başvuru geçmişi, oturum ayrımı ve envanter provası | Yerel kabul testleri geçti |
 | M1 | Yalıtılmış provada üç yerel örnek ayrı panel koduna eşlendi. Salt okunur PostgreSQL sorgusu doğrulandı. Normal yanıt ve beş olumsuz durum sınandı. Başvuru sonucu ile çekim izni ayrıldı. | Arşiv eşlemesi iki bağımsız turda doğrulandı. Pilot belgesi eşleşti ve değerlendirmeyi geçti. İnsan incelemesi bekleniyor. Çekim izni kapalı |
-| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. Oturum açılmış yerel uygulama sunucusunda MCP okuması doğrulandı. | Pictal için [plan izinleri ve kredi sınırı](docs/CHATGPT_PLAN.md) ayrı doğrulanır. Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
+| M2 | Veritabanı yedeği ve ayrı kopyaya geri yükleme doğrulandı. Sentetik baytlar kapsam ve özetle eşleştirildi. Oturum açılmış yerel uygulama sunucusunda MCP okuması doğrulandı. [Plan izni, model listesi ve kullanım sınırları](docs/CHATGPT_PLAN.md) ayrı kaydedildi. | Yerleşik çıkarım kapalı. Etkinleştirmeden önce sınırlar yeniden kontrol edilir. Aynı Mac’te taslak kurtarma kopyası doğrulandı. Fiziksel disk kaybı koruma kapsamı dışında |
 | M3 | Mevcut sözleşme tek PostgreSQL kuyruğuna bağlandı. Altı rota çevrimdışı çalışıyor. [Sonuç arşivi ve plan bağlantıları](docs/SONUC_TOPLAMA.md) etkin. [Otomatik sonuç eşlemesi](docs/PILOT.md#sonuçları-otomatik-eşleme) çevrimdışı doğrulandı. Üç sağlayıcının ayarları ve [pilot videoları](http://127.0.0.1:8777/#pilot-videos) yan yana karşılaştırılabiliyor. [Pilot görünümü](docs/PILOT.md) beş eşleşmenin dördünde çevrimdışı örnek gösteriyor. [Gönderim işçisi ve düzeltme döngüsü](docs/SUBMISSION_WORKER.md) üç rota ve altı çekimle geçici veritabanında sınandı. | Genel tarifeler okundu. Brioi model listesi, Loopling hesap erişimi ve iki hesap tarifesi doğrulandı. Loopling iş gönderim yetkisi, işlem teklifi ve kapasite doğrulanmadı. Üretim izni kapalı |
 | M4 | Doğrulanmış denemeden bağımsız QC taraması ve rapor denetimi sentetik örnekle geçti. Kesme noktalarında sürümlü inceleme, yönetmen beklentisi, görüntü ve nesne kontrolleri eklendi | Gerçek kaynak eşitlemesi ve insan incelemesi bekliyor |
 
@@ -589,7 +591,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Masaüstü** · Oturum açılmış yerel sunucu üzerinden MCP doğrulandı. Açık sohbetin ekranı ayrıca doğrulanamadı. Pictal’a özgü plan izni, gerçek katalog ve uygulama kredi sınırı için hesap sahibinin tarayıcıdaki kararı bekleniyor. Çıkarım ve gönderim kapalı.
+**Masaüstü** · MCP bağlantısı ile Pictal’ın hesap izni, model kataloğu ve kullanım kontrolleri ayrı doğrulandı. Katalogda görünmek çıkarım testi sayılmaz. Açık sohbet ekranı ayrıca doğrulanmadı. Kredi ayarı tarihli bir gözlemdir. İleride kullanımdan önce yeniden denetlenir. Çıkarım, ücretli alternatif ve canlı gönderim kapalı.
 
 **Üretim döngüsü** · Üç işçi bağlantısı salt okunur doğrulandı. Brioi günlükleri operatör oturumunda erişilebilir. Gerçek ücret satırı yok. Görev kimliği ile kesin ücretin birlikte okunabildiği henüz kanıtlanmadı. Eksik kanıt ayrılan bütçeyi açık bırakır. Kısa Unlimited yanıtında ücret alanları yoksa ek makbuz gerekir. Her işlem öncesinde yeniden fiyat, kapasite, kota, yönetmen kararı ve tek kullanımlık işlem doğrulaması gerekli. Üretim ve harcama kapalı.
 

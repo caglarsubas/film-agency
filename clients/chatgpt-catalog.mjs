@@ -1,8 +1,8 @@
 // A single-user, one-time loopback listener for the personal Studio Mac.
 // Never run inside the Studio web server, MCP profile or production worker.
 import { createServer } from 'node:http'
-import { randomBytes, randomUUID } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -25,25 +25,98 @@ const checked=audit.extend({
     slug:z.string().regex(/^[a-zA-Z0-9._:-]{1,128}$/),
     display_name:z.string().min(1).max(160).regex(/^[^\p{Cc}\p{Cf}]+$/u),
   })),
-}).refine(r=>(r.catalog==='listed')===(r.models.length>0))
+}).refine(r=>(r.catalog==='listed')===(r.models.length>0) &&
+  new Set(r.models.map(m=>m.slug)).size===r.models.length)
 const stopped=audit.extend({
   state:z.union([z.enum(['waiting_for_consent','expired','attempt_expired','invalid_callback','consent_declined',
     'client_mismatch','missing_code','plan_permission_missing','invalid_grant','identity_mismatch','account_changed',
     'invalid_catalog','invalid_model','check_failed']),z.string().regex(/^(token|jwks|catalog)_(\d{3}|too_large)$/)]),
 })
 
+// A browser observation records personal ChatGPT settings, never execution authority.
+// The model service does not return these controls. Keep the original receipt intact.
+const limits=z.strictObject({
+  source:z.literal('chatgpt_settings_usage'),app:z.literal('Pictal Studio'),
+  catalog_checked_at:z.iso.datetime(),observed_at:z.iso.datetime(),
+  plan_enabled:z.boolean(),weekly_limit_pct:z.int().min(1).max(100),
+  used_pct:z.number().min(0).max(100),allow_app_credits:z.boolean(),automatic_reload:z.boolean(),
+})
+const savedLimits=z.strictObject({binding:z.string().regex(/^[0-9a-f]{64}$/),observation:limits})
+const fileName='app-limits.json'
+
+function privateJSON(dir,name) {
+  const file=join(dir,name)
+  privatePath(file,false)
+  return JSON.parse(readFileSync(file,'utf8'))
+}
+
+function bind(dir,catalog,observation) {
+  if (catalog.state!=='checked' || observation.catalog_checked_at!==catalog.checked_at ||
+      Date.parse(observation.observed_at)<Date.parse(catalog.checked_at) ||
+      Date.parse(observation.observed_at)>Date.now()) throw Error('observation_mismatch')
+  const registration=z.strictObject({
+    client_id:z.string().regex(/^[\x21-\x7e]{1,256}$/).refine(id=>id!=='dynamic_agent_client'),
+    subject_hash:z.string().regex(/^[a-f0-9]{64}$/),
+  }).parse(privateJSON(dir,'registration.json'))
+  const host=z.strictObject({id:z.string().startsWith('urn:uuid:').refine(id=>z.uuidv4().safeParse(id.slice(9)).success)}).parse(privateJSON(dir,'host.json'))
+  return createHash('sha256').update(JSON.stringify([host,registration,catalog,observation])).digest('hex')
+}
+
+function describeLimits(dir,catalog) {
+  try {
+    const saved=savedLimits.parse(privateJSON(dir,fileName))
+    const o=saved.observation
+    if (saved.binding!==bind(dir,catalog,o)) return {}
+    const app_cap_blocks_credits=o.weekly_limit_pct<100
+    const credit_use=!o.plan_enabled ? 'plan_disabled' : app_cap_blocks_credits ? 'blocked_by_app_limit'
+      : !o.allow_app_credits ? 'blocked_by_account' : 'possible'
+    return {credit_limit:'observed_in_settings',app_limits:{...o,app_cap_blocks_credits,credit_use}}
+  } catch {
+    // Missing, corrupt or unrelated settings do not invalidate an independent model receipt.
+    return {}
+  }
+}
+
+function atomicWrite(dir,name,text) {
+  const tmp=join(dir,'.'+randomUUID())
+  writeFileSync(tmp,text,{flag:'wx',mode:0o600})
+  try { renameSync(tmp,join(dir,name)) }
+  catch (err) { rmSync(tmp,{force:true}); throw err }
+}
+
+export function recordLimits(home,input) {
+  const root=join(home,'FilmAgencyData')
+  const dir=join(root,'chatgpt-plan')
+  privatePath(root,true)
+  privatePath(dir,true)
+  const catalog=checked.parse(privateJSON(dir,'catalog-check.json'))
+  const observation=limits.parse(input)
+  const binding=bind(dir,catalog,observation)
+  const report={binding,observation}
+  try {
+    const old=savedLimits.parse(privateJSON(dir,fileName))
+    if (old.observation.catalog_checked_at===catalog.checked_at &&
+        Date.parse(old.observation.observed_at)>=Date.parse(observation.observed_at) &&
+        old.binding===bind(dir,catalog,old.observation)) {
+      if (JSON.stringify(old)===JSON.stringify(report)) return
+      throw Error('superseded_observation')
+    }
+  } catch (e) {
+    if (e.code!=='ENOENT') throw e
+  }
+  atomicWrite(dir,fileName,JSON.stringify(report,null,2)+'\n')
+}
+
 // Reading a historical result never starts the listener, renews permissions or authorizes inference.
 export function status(home) {
   const root=join(home,'FilmAgencyData')
   const dir=join(root,'chatgpt-plan')
-  const file=join(dir,'catalog-check.json')
   try {
     privatePath(root,true)
     privatePath(dir,true)
-    privatePath(file,false)
-    const r=z.union([checked,stopped]).parse(JSON.parse(readFileSync(file,'utf8')))
+    const r=z.union([checked,stopped]).parse(privateJSON(dir,'catalog-check.json'))
     if (r.state==='waiting_for_consent' && Date.now()-Date.parse(r.checked_at)>=timeout) r.state='expired'
-    return {...r,historical:true}
+    return {...r,historical:true,...(r.state==='checked'?describeLimits(dir,r):{})}
   } catch (e) {
     return {...policy,state:e.code==='ENOENT'?'no_record':'unverified'}
   }
@@ -63,12 +136,6 @@ export function store(home) {
     catch (e) { if (e.code==='ENOENT') return null; throw e }
     return JSON.parse(readFileSync(file,'utf8'))
   }
-  function save(name,value) {
-    const file=join(dir,name)
-    const tmp=join(dir,'.'+randomUUID())
-    writeFileSync(tmp,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600})
-    renameSync(tmp,file)
-  }
   let installation=read('host.json')
   if (!installation) {
     installation={id:'urn:uuid:'+randomUUID()}
@@ -80,33 +147,72 @@ export function store(home) {
       if (old && (old.client_id!==r.client_id || old.subject_hash!==r.subject_hash)) throw Error('registration_changed')
       if (!old) writeFileSync(join(dir,'registration.json'),JSON.stringify(r),{flag:'wx',mode:0o600})
     },
-    saveReport:r=>save('catalog-check.json',{checked_at:new Date().toISOString(),...r,...policy})}
+    saveReport:r=>atomicWrite(dir,'catalog-check.json',JSON.stringify({checked_at:new Date().toISOString(),...r,...policy},null,2)+'\n')}
 }
 
 const esc=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-function showResult(res,r) {
+const csp="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+const date=iso=>new Date(iso).toISOString().slice(0,19).replace('T',' ')+' UTC'
+
+function controls(o) {
+  if (!o) return '<strong>App credit limit unverified</strong><p>Check Pictal Studio under Connected App Limits. A weekly limit below 100% blocks credit use for this app.</p>'
+  const text={
+    blocked_by_account:'The account switch blocks credit use. The 100% app limit alone would allow it if the switch were turned on and credits were available.',
+    blocked_by_app_limit:'The saved app limit blocks Pictal from spending credits even if app credit use is enabled later.',
+    plan_disabled:'Plan access is off for Pictal Studio.',
+    possible:'These settings allow the app to use available credits after the shared allowance runs out.',
+  }[o.credit_use]
+  const on=value=>value?'On':'Off'
+  return `<strong>Connected app limits</strong>
+    <p class="stamp">Observed in ChatGPT settings · ${date(o.observed_at)}</p>
+    <dl>
+      <dt>Plan access</dt><dd>${on(o.plan_enabled)}</dd>
+      <dt>Weekly cap · share of plan</dt><dd>${o.weekly_limit_pct}%</dd>
+      <dt>Used · share of Pictal’s cap</dt><dd>${o.used_pct}%</dd>
+      <dt>Allow apps to use credits</dt><dd>${on(o.allow_app_credits)}</dd>
+      <dt>Automatic credit reload</dt><dd>${on(o.automatic_reload)}</dd>
+    </dl><p>${text}</p>`
+}
+
+function receiptHTML(r) {
   const checked=r.state==='checked'
-  const heading=checked?'Plan permission verified':'Account check stopped'
-  const detail=checked ? '<p>Visible models · '+r.models.length+'</p><ul>'+
+  const heading=r.historical?'ChatGPT plan review':checked?'Plan permission verified':'Account check stopped'
+  const detail=checked ? '<h2>Visible models · '+r.models.length+'</h2><ul>'+
     r.models.map(m=>'<li><b>'+esc(m.display_name)+'</b><code>'+esc(m.slug)+'</code></li>').join('')+'</ul>'
     : '<p><code>'+esc(r.state)+'</code></p>'
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
-    'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Connection':'close',
-    'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"})
-  res.end(`<!doctype html><html lang="en"><meta charset="utf-8">
+  return `<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="${csp}">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Pictal Studio · Account check</title><style>
-    body{margin:0 auto;padding:clamp(24px,7vw,84px) 24px;max-width:620px;background:#141618;color:#fbf8f7;font:16px/1.6 system-ui}
-    header,a{color:#d5ad6a}header{font-weight:600}h1{font:400 clamp(34px,6vw,52px)/1.1 Georgia,serif;margin:40px 0 16px}
-    p{color:#d4d2d1}ul{padding:0}li{border-top:1px solid #404245;padding:12px 0;display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
-    code{color:#d4d2d1;font-size:14px}aside{border-left:2px solid #d5ad6a;padding-left:18px;margin:32px 0}
+    body{margin:0 auto;padding:clamp(24px,5vw,56px) 24px;max-width:700px;background:#141618;color:#fbf8f7;font:16px/1.52 system-ui}
+    header,a{color:#d5ad6a}header,h2{font-weight:600;font-size:17px}h1{font:400 clamp(34px,6vw,52px)/1.1 Georgia,serif;margin:28px 0 12px}
+    p{color:#d4d2d1;margin:8px 0 12px}.stamp{font-size:13px;color:#babdbf}ul{padding:0}li{border-top:1px solid #404245;padding:10px 0;display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+    code{color:#d4d2d1;font-size:14px}aside{background:#1c1f21;border-left:2px solid #d5ad6a;padding:18px;margin:26px 0}
+    dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
     a:focus-visible{outline:2px solid white;outline-offset:4px}</style>
     <header>Pictal Studio &nbsp; / &nbsp; ChatGPT</header><main><h1>${heading}</h1>
-    <p>Native inference is off. No generation or purchases.</p>${detail}
-    <aside><strong>App credit limit unverified</strong>
-    <p>Check Pictal Studio under App limits. A weekly limit below 100% blocks credit use for this app. Your settings are unchanged.</p>
+    ${r.historical?'<p class="stamp">Private snapshot · Catalog retrieved '+date(r.checked_at)+'</p>':''}
+    <p>Native inference is off. No generation or purchases.</p>
+    <aside>${controls(r.app_limits)}
     <a href="https://chatgpt.com/settings/usage" rel="noreferrer">Open ChatGPT usage settings →</a></aside>
-    <a href="http://127.0.0.1:8777/" rel="noreferrer">Return to Studio</a></main></html>`)
+    ${detail}<p class="stamp">Catalog visibility only. Model execution has not been tested.</p>
+    <a href="http://127.0.0.1:8777/" rel="noreferrer">Return to Studio</a></main></html>`
+}
+
+function showResult(res,r) {
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store',
+    'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Connection':'close',
+    'Content-Security-Policy':csp+"; frame-ancestors 'none'"})
+  res.end(receiptHTML(r))
+}
+
+export function exportReport(home) {
+  const r=status(home)
+  if (r.state!=='checked' || !r.app_limits) throw Error('missing_observation')
+  const dir=join(home,'FilmAgencyData','chatgpt-plan')
+  const file='pictal-plan-review.html'
+  atomicWrite(dir,file,receiptHTML(r))
+  return join(dir,file)
 }
 
 export async function listen(local, fetcher=fetch) {
@@ -170,7 +276,31 @@ export async function listen(local, fetcher=fetch) {
 }
 
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  if (process.argv.length===3 && process.argv[2]==='--status') {
+  if (process.argv.length===3 && process.argv[2]==='--report') {
+    try { console.log(exportReport(homedir())) }
+    catch {
+      console.error('A matched local catalog and app limits observation are required.')
+      process.exitCode=2
+    }
+  } else if (process.argv.length===3 && process.argv[2]==='--record-app-limits') {
+    try {
+      if (process.stdin.isTTY) throw Error()
+      const chunks=[]
+      let length=0
+      for await (const chunk of process.stdin) {
+        length+=chunk.length
+        if (length>2048) throw Error()
+        chunks.push(chunk)
+      }
+      recordLimits(homedir(),JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      const current=status(homedir())
+      if (!current.app_limits) throw Error()
+      console.log(JSON.stringify({app_limits:current.app_limits,native_inference:false,paid_fallback:false}))
+    } catch {
+      console.error('Pictal could not match the settings observation to this catalog.')
+      process.exitCode=2
+    }
+  } else if (process.argv.length===3 && process.argv[2]==='--status') {
     const result=status(homedir())
     console.log(JSON.stringify(result))
     if (result.state!=='checked') process.exitCode=2

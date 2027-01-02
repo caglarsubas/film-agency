@@ -1,6 +1,6 @@
 # Pictal içinde ChatGPT planıyla değerlendirme
 
-**MVP kararı** · Öncelik [yerel MCP istemcisinde](PROGRAMATIK_ERISIM.md). Pictal içinden doğrudan model çağrısı kapalı. Ayrı yerel istemci, hesap sahibi izin verirse ChatGPT planına açık modelleri sorgular. Kayıt tek başına üretime ya da kredi kullanımına izin vermez. Hesap denetiminin ayrıntıları yalnız yerel kabul kaydında tutulur.
+**MVP kararı** · Öncelik [yerel MCP istemcisinde](PROGRAMATIK_ERISIM.md). Pictal içinden doğrudan model çağrısı kapalı. Hesap sahibinin izniyle Pictal’a açık model listesi ve ChatGPT ayarlarında uygulamaya ait kullanım sınırı ayrı ayrı doğrulandı. Kayıt tek başına üretime ya da kredi kullanımına izin vermez. Hesap denetiminin ayrıntıları yalnız yerel kabul kaydında tutulur.
 
 ## İki bağımsız bağlantı
 
@@ -17,8 +17,8 @@ Yalnız hesap sahibi başlatmayı açıkça istediğinde `node clients/chatgpt-c
 - İstek yalnız dinamik bir 127.0.0.1 portuna döner. Yeni istek için yeni doğrulama değerleri üretilir. Durum, dönüş adresi, tek kullanımlık kod, verilen istemci, imza, hedef kitle, süre, kimlik ve plan kapsamı denetlenir. Çift parametre ve yinelenen dönüş reddedilir.
 - İzin verilince yalnız OpenAI kod değişimi, imza anahtarları ve hesap model kataloğu kullanılır. Yönlendirme, otomatik tekrar, API anahtarı, sohbet okuma, çıkarım ve ödeme işlemi yoktur. Studio projeleri ve MCP yanıtları bu akışa girmez.
 - `~/FilmAgencyData/chatgpt-plan/` sahibiyle sınırlıdır. Sunucu kimliği, verilen istemci kimliği ve doğrulanmış kullanıcı kimliğinin özeti saklanır. Bu MVP tek yerel kayıt kullanır. Farklı hesaba geçilirse durur. Erişim, kimlik ve yenileme belirteçleri diske yazılmaz. Her yeni denetim yeniden tarayıcıdan geçer. Kullanıcı isterse ChatGPT güvenlik ayarlarından erişimi kaldırabilir.
-- `catalog-check.json` içindeki `checked` sonucu, doğrulanmış yetki ve katalog yanıtı anlamına gelir. `listed` yalnızca görünür modelleri, `empty` ise seçilebilecek model olmadığını belirtir. `credit_limit` her zaman `unverified` kalır. Model kataloğu bu bilgiyi vermez. Uygulama izni reddedilirse veya kimlik doğrulanamazsa model isteği yapılmaz.
-- Çevrimdışı sınama için `node --test clients/chatgpt-plan.test.mjs` kullanın. Sahte kimlik sağlayıcı ve geçici yerel port kullanılır. Ayrı olarak [masaüstü bağlantısı](DESKTOP_MVP.md#kayıt-bağlantı-ve-ekran) doğrulanır.
+- `catalog-check.json` içindeki `checked` sonucu, doğrulanmış yetki ve katalog yanıtı anlamına gelir. `listed` yalnızca görünür modelleri, `empty` ise seçilebilecek model olmadığını belirtir. Ham katalogdaki `credit_limit` alanı `unverified` kalır. `--status` ayrı bir ayar kaydını eşleştirirse iki sonucu birlikte gösterir. Uygulama izni reddedilirse veya kimlik doğrulanamazsa model isteği yapılmaz.
+- Çevrimdışı sınama için `node --test clients/chatgpt-*.test.mjs` kullanın. Sahte kimlik sağlayıcı ve geçici yerel port kullanılır. Ayrı olarak [masaüstü bağlantısı](DESKTOP_MVP.md#kayıt-bağlantı-ve-ekran) doğrulanır.
 
 ## Etkinleştirme için gerekli kanıtlar
 
@@ -29,7 +29,33 @@ Yalnız hesap sahibi başlatmayı açıkça istediğinde `node clients/chatgpt-c
 
 ## Salt okunur hesap kontrolü
 
-ChatGPT ayarlarında kullanım ekranından otomatik kredi yükleme durumuna, güvenlik ve oturum açma ekranından Pictal yetkisine ayrı ayrı bakılır. Otomatik yükleme kapalı olsa bile önceden alınmış krediler harcanabilir. Settings → Usage → App limits → Pictal Studio → Manage limits altında uygulamaya ait kayıtlı haftalık sınırı kontrol edin. Uygulama kaydı veya bu bölüm görünmüyorsa sınır doğrulanamaz. Sıfır bakiye kalıcı harcama sınırı değildir. Bir ayarı görünür kılmak için model çağrısı yapılmaz. Bu durumda izin akışı veya model denemesi otomatik başlatılmaz. Masaüstü MCP kaydı bu izni vermez.
+ChatGPT ayarlarında kullanım ekranından otomatik kredi yükleme durumuna, güvenlik ve oturum açma ekranından Pictal yetkisine ayrı ayrı bakılır. Otomatik yükleme kapalı olsa bile önceden alınmış krediler harcanabilir. Settings → Usage → Connected App Limits → Pictal Studio altında uygulamaya ait kayıtlı haftalık sınırı kontrol edin. Uygulama kaydı veya bu bölüm görünmüyorsa sınır doğrulanamaz. Sıfır bakiye kalıcı harcama sınırı değildir. Bir ayarı görünür kılmak için model çağrısı yapılmaz. Bu durumda izin akışı veya model denemesi otomatik başlatılmaz. Masaüstü MCP kaydı bu izni vermez.
+
+### Kişisel hesapta uygulama sınırını kaydetme
+
+Yalnız [ChatGPT kullanım ayarlarında](https://chatgpt.com/settings/usage) kaydedilmiş değerleri okuyun. Açık hesap ve Pictal Studio satırı kontrol edilir. Plan kullanım izni, seçili haftalık yüzde, o payın kullanılan yüzdesi, uygulamaların bakiye kullanma izni ve otomatik yükleme ayrı alanlardır. Kaydedilmemiş bir düzenlemeyi veya hesap genelindeki kalan haftalık hakkı uygulama sınırı olarak kaydetmeyin.
+
+- Haftalık yüzdelik sınır paylaşılan haktan tüketilebilecek en büyük paydır. Uygulama adına ayrılmış kota veya dolar bakiyesi değildir.
+- Kişisel planda %100’ün altındaki bir uygulama sınırı kredi harcamasını uygulama düzeyinde engeller. %100 seçiliyse hesap genelindeki uygulama kredi izni kapalı olduğunda harcama yine engellenir. Otomatik yükleme bundan bağımsızdır. [OpenAI kullanım kontrolleri](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
+- `node clients/chatgpt-catalog.mjs --record-app-limits` standart girdiden tek JSON nesnesi alır. Yalnızca Mac üzerindeki geçmiş gözlemi yazar. ChatGPT ayarlarını değiştirmez ve internet bağlantısı açmaz. `catalog_checked_at` için mevcut `--status` çıktısındaki `checked_at` kullanılır. `observed_at` ayarların okunduğu UTC zamanıdır. Aşağıdaki değerler kurgusaldır.
+
+```json
+{
+  "source": "chatgpt_settings_usage",
+  "app": "Pictal Studio",
+  "catalog_checked_at": "2026-01-01T10:00:00.000Z",
+  "observed_at": "2026-01-01T10:03:00.000Z",
+  "plan_enabled": true,
+  "weekly_limit_pct": 20,
+  "used_pct": 5,
+  "allow_app_credits": false,
+  "automatic_reload": false
+}
+```
+
+`--status` çıktısında `observed_in_settings` yalnız tarihli bir gözlemi gösterir. `app_limits.credit_use` için olası değerler `plan_disabled`, `blocked_by_app_limit`, `blocked_by_account` ve `possible`. Son değer mevcut kredinin veya ödeme yetkisinin kanıtı değildir. Kullanıcı, istemci, Mac, katalog veya gözlem içeriği değiştiğinde eski eşleşme kullanılmaz. Yerel özet yanlış eşleşmeyi önlemeye yardım eder. Bu kayıt OpenAI imzalı bir yetki belgesi değildir. Her etkinleştirme kararından önce ayarlar yeniden kontrol edilmelidir.
+
+`node clients/chatgpt-catalog.mjs --report` eşleşen kayıtlardan `~/FilmAgencyData/chatgpt-plan/pictal-plan-review.html` üretir. Kendi kendine yenilenmeyen bu özel dosyada katalog ve gözlem saatleri yer alır. Dosyayı, yerel hesap kayıtlarını ve denetim çıktısını depoya koymayın. MCP, sunucu ve üretim işçisi bu kayıtlara erişmez. Hiçbir değer tek başına çıkarım başlatamaz.
 
 ## Kalite kontrolü ve kesinti
 

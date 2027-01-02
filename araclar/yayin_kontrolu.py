@@ -4,6 +4,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = [
+    "app-limits.json", "nested/pictal-plan-review.html",
     "chatgpt-plan/host.json", "chatgpt-plan/registration.json", "nested/catalog-check.json",
     "ozel/sentinel", "alt/ozel/prova", "envanter.json", "inventory.jsonl", "panel-ozeti.json",
     ".env", "backend/.env.local", "client.pem", "client.key", "raw/clip", "intro.mov", "test.mp4",
