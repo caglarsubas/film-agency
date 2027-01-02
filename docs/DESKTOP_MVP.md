@@ -73,3 +73,11 @@ Prova, her istemci için geçici PostgreSQL, rastgele yerel port, ayrı yapılan
 `--registered` etkin istemci kaydını yalnız okur. Dışa giden ağ bağlantıları ve dosya yazma bu adımda kapalıdır. Node yolu, sunucu betiği, port, komut satırı ve araç listesi tam eşleşirse aynı ayarlarla yalıtılmış bir çalışma zamanı açılır. Öneri yazma açıkken veya farklı bir port seçildiğinde denetim durur.
 
 Ayrıca [yerel uygulama sunucusu](https://learn.chatgpt.com/docs/app-server) üzerinde yeni ve geçici bir oturumda `pictal_studio` için `mcpServerStatus/list` bağlantıyı doğruladı. Tek araç `pictal_desktop_context` idi. `mcpServer/tool/call` sonucu Studio CLI çıktısıyla eşleşti. Bu denetim model konuşması başlatmaz. Uygulamanın açık bir konuşmasında araçların görünmesi ve [Pictal’a verilen ayrı plan izni](CHATGPT_PLAN.md) bağımsız olarak denetlenir.
+
+Çalışan sunucudaki salt okunur doğrulamayı tekrarlamak için aşağıdaki komutu proje kökünde çalıştırın. İsteğe bağlı `websockets` paketi Mac’in yerel önbelleğinde bulunmalıdır. Yeni bir sunucu kurmaz veya başlatmaz.
+
+```bash
+uv run --offline --with websockets==16.1.1 python -B -m araclar.desktop_connected
+```
+
+Uygulama sunucusu ChatGPT ile oturum açmış olmalıdır. `account/read` için yenileme istenmez. Yalnızca kimlik doğrulama türü kontrol edilir. Yeni oturumun araçları, portu ve kayıt kapsamı denetlenir. Sonuç `connected` ise tek okuma aracından gelen güncel bağlam Studio CLI yanıtıyla bire bir aynıdır. Kayıt, kullanıcının açık sohbetine erişmeden yapılır. `ui_verified` bu komutta daima kapalıdır.
