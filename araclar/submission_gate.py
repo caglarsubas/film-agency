@@ -38,6 +38,7 @@ class PanelGate:
     def __init__(self, call: Callable[[str, dict], dict]):
         require(callable(call), "panel_unavailable")
         self._call = call
+        self._pinned = None
 
     def _read(self, name, arguments):
         try:
@@ -71,6 +72,31 @@ class PanelGate:
         # Retain no mutable references to the caller's reply across the preflight.
         return release, tuple(names), "scene" in data
 
+    @staticmethod
+    def _application(scope, active_count):
+        require(type(scope) is Scope, "panel_scope")
+        scope.validate()
+        require(all(_text(v) for k, v in vars(scope).items() if k != "attempt")
+                and scope.edition == db.EDITION, "panel_scope")
+        require(type(active_count) is int and 0 < active_count <= len(db.RULES), "panel_rules")
+        return dict(project="film-agency", production=scope.production, work=scope.work,
+                    attempt=scope.attempt, revision=scope.revision,
+                    edition=scope.edition, epoch=scope.epoch)
+
+    def pin(self, scope, active_count):
+        """Read only. Keep the same release across quote, director decision and preflight."""
+        binding = self._application(scope, active_count)
+        status = self._status(binding, scope.scene, scope.plan, active_count)
+        gate = PanelGate(self._call)
+        gate._pinned = (scope, active_count, status)
+        return gate
+
+    def recheck(self):
+        require(self._pinned is not None, "panel_unbound")
+        scope, count, expected = self._pinned
+        current = self._status(self._application(scope, count), scope.scene, scope.plan, count)
+        require(expected == current, "panel_changed")
+
     def check(self, scope: Scope, tool: str, payload_sha256: str, request_id: str,
               *, active_count: int) -> None:
         """Use the mapped remote work and SHA-256 of the exact outgoing JSON bytes.
@@ -78,11 +104,7 @@ class PanelGate:
         The worker checks local project, episode, take, route, account and durable
         request uniqueness. Send none of those private identifiers to the panel.
         """
-        require(type(scope) is Scope, "panel_scope")
-        scope.validate()
-        require(all(_text(v) for k, v in vars(scope).items() if k != "attempt")
-                and scope.edition == db.EDITION, "panel_scope")
-        require(type(active_count) is int and 0 < active_count <= len(db.RULES), "panel_rules")
+        application = self._application(scope, active_count)
         require(type(tool) is str and tool in _TOOLS, "panel_tool")
         require(type(payload_sha256) is str and re.fullmatch("[0-9a-f]{64}", payload_sha256),
                 "panel_fingerprint")
@@ -90,12 +112,11 @@ class PanelGate:
         uid = UUID(request_id)
         require(uid.version == 4 and str(uid) == request_id, "panel_request_id")
 
-        application = dict(project="film-agency", production=scope.production, work=scope.work,
-                           attempt=scope.attempt, revision=scope.revision,
-                           edition=scope.edition, epoch=scope.epoch)
         request = dict(application, scene=scope.scene, plan=scope.plan, operation=scope.operation,
                        tool=tool, fingerprint=payload_sha256, request_id=request_id)
         before = self._status(application, scope.scene, scope.plan, active_count)
+        if self._pinned is not None:
+            require(self._pinned == (scope, active_count, before), "panel_changed")
         result = self._read("film_agency_preflight", request)
         _match(result, dict(request, allowed=True, release=before[0]))
         require(before == self._status(application, scope.scene, scope.plan, active_count),

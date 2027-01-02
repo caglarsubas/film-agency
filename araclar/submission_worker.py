@@ -3,18 +3,18 @@
 The trusted host supplies the current panel, quote, human authorization, billing
 and provider clients. No report, database value or HTTP body can act as a grant.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from urllib.parse import urlsplit
 
 from psycopg.types.json import Jsonb
 
 from araclar import draft_archive as archive
-from araclar import brioi_budget, loopling_dispatch, loopling_result, submission_review
+from araclar import brioi_budget, loopling_dispatch, loopling_result, pilot_review, submission_review
 from araclar.loopling_wire import LooplingWire
 from araclar.submission_gate import PanelGate
 from araclar.submission_transport import Transports, _job_path
-from backend import db, draft_pilot, pilot_videos, queue_service as queue, submission_queue as ledger
+from backend import db, draft_pilot, pilot_scope, pilot_videos, queue_service as queue, submission_queue as ledger
 from m3.contract import require
 
 
@@ -212,6 +212,11 @@ class Worker:
         existing = _read(request)
         if existing:
             return _snapshot(existing)
+        pilot = ledger.check_new_pilot(request)
+        gate = self.gate
+        if pilot:
+            pilot_review.verify_worker_scope(request)
+            gate = self.gate.pin(replace(request.scope, work=request.remote_work), len(pilot_scope.ACTIVE))
         try:
             limit = loopling_dispatch.pilot_limit(request.provider) if ledger.pilot_paid(request) else None
             offer = None
@@ -229,11 +234,13 @@ class Worker:
             grant = self.director(request, quote)
         except Exception:
             raise ValueError("Quote or director decision unavailable") from None
-        trial = ledger.claim(request, quote, grant, self.gate, ceiling=loopling_dispatch.pilot_limit)
+        trial = ledger.claim(request, quote, grant, gate, ceiling=loopling_dispatch.pilot_limit)
         try:
             ledger.verify(request, quote, grant)
             with db.connect() as conn:
                 def check():
+                    if pilot:
+                        pilot_review.verify_worker_scope(request)
                     ledger.before_send(conn, request, trial, quote, grant, ceiling=loopling_dispatch.pilot_limit)
                     if offer:
                         require(client.verify_quota(request.account, limit) is None, "Loopling quota unavailable")
@@ -245,6 +252,9 @@ class Worker:
                         # Both the grant and the second observation can expire while waiting for locks or I/O.
                         require(loopling_dispatch.pilot_limit(request.provider) == limit, "Changed pilot ceiling")
                         ledger.validate_quote(request, refreshed)
+                        ledger.verify(request, quote, grant)
+                    if pilot:
+                        gate.recheck()
                         ledger.verify(request, quote, grant)
 
                 if offer:
@@ -382,7 +392,6 @@ class Worker:
 
     def correction(self, request, *, take, request_id, view=None):
         """Build the next immutable request for director review. Never submit it."""
-        from dataclasses import replace
 
         require(not request.loopling_mcp and request.budget_key_sha is None,
                 "A new clip needs a separately scoped pilot")

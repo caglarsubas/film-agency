@@ -236,11 +236,12 @@ process.stdout.write(JSON.stringify(d))
             self.assertEqual([r["transport"] for r in sidecar["takes"]], ["mcp", "rest", "mcp"])
             self.assertEqual([r["cap_usd"] for r in sidecar["takes"]], ["0", "0.13", "0.57"])
             self.assertTrue(all(r["requires_director"] and not r["allowed"] for r in sidecar["takes"]))
-            self.assertFalse(sidecar["budget_revision_matches"] or sidecar["allowed"])
-            self.assertEqual((sidecar["budget_worker_revision"], sidecar["revision"]), ("v2", "v3"))
+            self.assertTrue(sidecar["budget_revision_matches"])
+            self.assertFalse(sidecar["allowed"])
+            self.assertEqual((sidecar["budget_worker_revision"], sidecar["revision"]), ("v3", "v3"))
             for secret in ("quote_ref", "prompt", "balance", "account", "challenge", "api_key"):
                 self.assertNotIn(secret, path.read_text())
-            self.assertIn("It will reject this revision", path.with_suffix("").with_suffix(".html").read_text())
+            self.assertIn("The worker targets v3 for all three takes", path.with_suffix("").with_suffix(".html").read_text())
         pilot_quota._file("loopling").write_text("{}")
         row = pilot_review.build(data)["checklist"]
         self.assertEqual([t["provider_check"] for t in row["takes"]], [True, True, False])
@@ -254,3 +255,38 @@ process.stdout.write(JSON.stringify(d))
         with self.assertRaises(ValueError):
             pilot_review._checklist(packet)
         self.assertFalse(list(self.draft.parent.glob("*.review.json")))
+
+    def test_worker_rechecks_archived_v3_scope_across_all_three_routes(self):
+        from dataclasses import replace
+        from backend import submission_queue as ledger
+        from backend.pilot_mapping import PILOT, PLAN
+        from m3.contract import Scope
+
+        packet = pilot_review.build(self.submitted(), review_only=True)
+        scope = Scope(PILOT.project, PILOT.episode, PILOT.production, PILOT.local_work, 3, "v3", db.EDITION,
+                      "offline-test", PILOT.scene, PLAN, "T01", "ai_video")
+        takes = [ledger.Request(replace(scope, take=take), PILOT.remote_work, "fixture", "fixture",
+                 name, alias, draft_pilot.PROMPT, loopling_mcp=name == "loopling",
+                 budget_key_sha="1"*64 if name == "brioi" else None) for take, name, alias in (
+                     ("T01", "higgsfield", "included"), ("T02", "brioi", "brioi-budget-pilot"),
+                     ("T03", "loopling", "loopling-pilot"))]
+        with self.assertRaisesRegex(ValueError, "^Unverified worker submission$"):
+            pilot_review.verify_worker_scope(takes[0])
+        pilot_review.publish(packet)
+        for request in takes:
+            self.assertIsNone(pilot_review.verify_worker_scope(request))
+            for patch in (dict(attempt=2, revision="v2"), dict(epoch="0"), dict(epoch=PILOT.epoch),
+                          dict(plan="other"), dict(take="T04")):
+                with self.assertRaises(ValueError):
+                    pilot_review.verify_worker_scope(replace(request, scope=replace(request.scope, **patch)))
+            with self.assertRaises(ValueError):
+                pilot_review.verify_worker_scope(replace(request, prompt="other"))
+            with self.assertRaises(ValueError):
+                replace(request, scope=replace(request.scope, plan="renamed")).wire
+        for other in (replace(takes[1], account="regular", budget_key_sha=None),
+                      replace(takes[2], account="regular", loopling_mcp=False)):
+            with self.assertRaises(ValueError):
+                pilot_review.verify_worker_scope(other)
+        self.draft.with_suffix(".mapping.json").write_text(json.dumps(dict(packet["panel_v3"], allowed=True)))
+        with self.assertRaises(ValueError):
+            pilot_review.verify_worker_scope(takes[1])

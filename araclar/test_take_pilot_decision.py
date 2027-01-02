@@ -12,7 +12,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from araclar import brioi_policy, brioi_pricing, loopling_mcp, pilot_amendment, pilot_approval, pilot_brief, pilot_decision, pilot_quota
-from backend import draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
+from backend import db, draft_pilot, pilot_quotes, pilot_snapshot, provider_access as access
 from backend.tests.test_pilot_record import sample
 from backend.tests.test_pilot_snapshot import write
 from backend.tests.test_provider_view import access_fixture
@@ -792,8 +792,10 @@ class DecisionTests(TestCase):
         self.assertNotIn("loopling_mcp", pilot_decision.build(self.data))
 
     def test_no_report_can_authorize_the_rest_worker(self):
+        from uuid import uuid4
         from araclar import submission_worker
         from araclar.submission_transport import Transports
+        from m3.contract import Scope
 
         self.mcp_offer()
         packet = pilot_decision.build(self.data)
@@ -802,9 +804,16 @@ class DecisionTests(TestCase):
         with patch.object(submission_worker, "_read", return_value=None), \
                 patch.object(submission_worker.ledger, "claim") as claim:
             for evidence in [packet["loopling_mcp"], packet["director"], *packet["preparation"]["items"]]:
-                worker = submission_worker.Worker(panel_call=panel, quote=Mock(return_value=evidence),
-                                                  director=director, settlement=settlement, transports=transport)
+                quote = Mock(return_value=evidence)
+                worker = submission_worker.Worker(panel_call=panel, quote=quote, director=director,
+                                                  settlement=settlement, transports=transport)
+                scope = Scope("fixture", "E01", "Synthetic", "local", 1, "v1", db.EDITION,
+                              "unit-test", "S01", "P01", "T01", "ai_video")
+                request = submission_worker.ledger.Request(
+                    scope, "remote", "job", str(uuid4()), evidence.get("provider", "loopling"),
+                    "fixture", "Synthetic film")
                 with self.assertRaisesRegex(ValueError, "Quote or director decision unavailable"):
-                    worker.submit(Mock(provider=evidence.get("provider", "loopling")))
+                    worker.submit(request)
+                quote.assert_called_once_with(request)
             for action in (panel, director, settlement, claim, transport.submit):
                 action.assert_not_called()

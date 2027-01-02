@@ -13,6 +13,15 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 | Loopling Kling 4.5 · pilot | MCP `clip_models`, `clip_quote`, tek `clip_make`, bilinen iş için `clip_get` | Özel pilot anahtarı, süreli kesin tutar ve bağımsız yönetmen kararı |
 | Loopling Kling 4.5 · ayrı REST rotası | `POST /v1/video/generations` ve işe özgü GET | Hesaba bağlı kesin fiyat ve yeterli limit. Deneme kimliği aynı anahtar kapsamında Idempotency-Key olarak ayrılır |
 
+## v3 gönderim koşulları
+
+[İşçi kapsamı](../backend/pilot_scope.py) üçüncü başvurunun tek planını ve 70 etkin kural kimliğini doğrular. Önceki v2 arşivinin, yerel 68 kurallı provanın ve bu başvuruya esas olan yaratıcı karar ile bütçe kayıtlarının kimlikleri korunur. Bir çalışma sürümünü yalnızca yeniden adlandırmak geçerli bir başvuru oluşturmaz.
+
+1. T01 yalnız Unlimited, T02 yalnız bütçesi sınırlı HappyWan Budget anahtarı, T03 yalnız özel Kling MCP anahtarı kullanır. Özgün istem, plan, çekim sırası ve taşıma türü sabittir. Her çekim için en fazla bir istek vardır. Başarısız ya da iade edilmiş çekim de bu hakkı tüketir. Aynı istekle devam edilirse sonuç sorgulanır.
+2. İşçi yeni istekte önce etkin yerel başvuruyu, yönlendirmeyi, özel v3 dosyasını, makbuzu ve eşlemeyi doğrular. Bu belgeler ilk başvurunun kimliğini gösterir. Güncel çekim iznini her defasında panelden okumak gerekir. Sıfır veya prova dönem kodu kabul edilmez. Geçerli panel kararı yoksa fiyat, anahtar ve yönetmen çağrılarından önce durur.
+3. Panelin aynı çalışma için bildirdiği izin kimliği ve planlar fiyat kontrolünden işleme kadar korunur. Güncel fiyat ve yönetmen kararı sonrasında tam işlem özetiyle bir ön kontrol yapılır. Öncesinde ve sonrasında izin tekrar karşılaştırılır. Bağlantı kurulduktan sonra da yerel dosya, kapsam, kota ve izin doğrulanır. Değişiklikte gönderim durur. Kaydedilmiş bir deneme belirsizse otomatik tekrar yapılmaz.
+4. Özel anahtarlar ve basılı kontrol listeleri işçi yetkisi vermez. Geçici PostgreSQL kümesindeki v3 uygulaması, sahte onaylar ve sentetik dosyalar yalnız çevrimdışı test içindir. Kalıcı başvuruyu güncellemek için doğrulanmış güncel kayıt ve gerçek dönem kodu gerekir.
+
 ## Limitli Loopling MCP gönderimi
 
 `ledger.prepare(..., account="loopling-pilot", loopling_mcp=True)` yalnız özgün pilot planını ve onaylı sentetik metni kabul eder. Özel anahtar takma adı başka plana veya REST'e taşınamaz. [İşçi](../araclar/submission_worker.py) için güvenilen Mac süreci `loopling=LooplingWire(key)` bağımlılığını sağlamalıdır. `key` yalnız o takma ada ayrılmış limitli anahtarı döndürür. İstemci anahtar değişirse durur. Canlı anahtar bağlantısı varsayılan olarak kapalıdır.
@@ -25,7 +34,7 @@ M3 işçisi Mac'te güvenilen bir süreçten çağrılabilen Python bileşenidir
 
 Varsayılan Brioi rotası bağlayıcı teklif ister. Yalnız T02 için [kota denetimi](../araclar/brioi_budget.py) ayrı bir yoldur. Canlı bağlantı kapalıdır. İşçi hem ilk denetimde hem bağlantı kurulduğunda [pilota özgü fiyat kararını](PILOT.md#pilota-özel-değişken-fiyat-kararı) yeniden okur. Eksik ya da değişmiş kararla gönderim yapmaz. Bu belge tek başına iş açamaz ve para ayıramaz.
 
-- Yalnız özgün metin, pilot eşlemesi, v2 kapsamı, T02 ve özel `brioi-budget-pilot` takma adı kabul edilir. Güvenilen Mac bileşeni anahtarı bellekte doğrulamalıdır. Anahtarın SHA-256 değeri istek kimliğinin hesabına girer. Kuyruğa ayrıca yazılmaz. Gönderim, sorgulama ve medya indirme aynı anahtarı gerektirir.
+- Yalnız özgün metin, pilot eşlemesi, v3 kapsamı, T02 ve özel `brioi-budget-pilot` takma adı kabul edilir. Güvenilen Mac bileşeni anahtarı bellekte doğrulamalıdır. Anahtarın SHA-256 değeri istek kimliğinin hesabına girer. Kuyruğa ayrıca yazılmaz. Gönderim, sorgulama ve medya indirme aynı anahtarı gerektirir.
 - `budget_check(request, challenge)` her okumada aynı anahtar ve istek için yeni bir `Observation` döndürmelidir. Tek grup HappyWan Budget, yönlendirme özel, kalan kota tam ve aşım yürütme öncesi engellenmiş olmalıdır. Saniye fiyatı ile grup katsayısının çarpımı bağımsız klip tahminini doğrulamalıdır. İkinci okuma bağlantı kurulduğunda yapılır. Tarife, kota, anahtar veya süre değişirse gönderim durur.
 - `BudgetHold` tahmini ayrıca tutar. Kuyrukta tavanın tamamı ayrılır. Sağlayıcıya para aktarılmaz. Fiyat politikası önceden kaydedilse bile yönetmen bu işin güncel tahmini ile tavanını ayrıca onaylamalıdır. Sıradan bir `Grant` veya kayıtlı fiyat özeti `BudgetGrant` yerine geçmez. Normal teklif yolunda da bu özel karar kabul edilmez. Panel kararı ve işlem ön kontrolü aynen korunur.
 - Tahmin ile tavan arasındaki doğrulanmış tutar kayda geçebilir. Tavan aşılırsa işlem mutabakat bekler. Kayıp yanıt, iade ve sıfır tutarlı başarısızlık yeni bir denemeye izin vermez. Düzeltme yalnız öneridir. Desteklenen bir iş için çelişkili grup veya geçiş bilgisi gelirse inceleme durur.
@@ -66,7 +75,7 @@ Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, 
 ## Canlı bağlantı için açık kalan işler
 
 - Güvenilen Mac süreci gerçek hesap ve kimlik eşlemesini sağlamalı. `Transports` için tek çağrılı, yeniden göndermeyen Higgsfield köprüsü ve yalnız seçilen hesap için REST anahtarı çözümleyicisi gerekir.
-- Kota önerisi için aynı anahtarı ve güncel fiyatı doğrulayabilen güvenilir bir okuma kaynağı ile yönetmenin açık fiyat kararı gerekir. Bu canlı kaynak kurulmadı.
+- Brioi değişken fiyat kararı yalnız bu pilot için geçerlidir. Salt okunur kota denetimi ve anahtar kısıtları işlem sırasında yeniden denetlenmelidir. Canlı işçi bağlantısı henüz etkinleştirilmedi.
 - `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
 - `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.
 - Bu değişiklik kalıcı veritabanına uygulanmadı. Gerçek hizmeti açmadan önce çalışan sürüm ve şema birlikte güncellenmeli. Pilot onayı, maliyet ve erişim ayrı doğrulanmalı.
@@ -79,7 +88,9 @@ Geliştirme kökünde kurulu PostgreSQL, FFmpeg, FFprobe ve aynı Python sürüm
 .venv/bin/python -B -m backend.local test backend.tests.test_submission_queue
 py_version=$(.venv/bin/python -B -c 'import sys; print("python%d.%d" % sys.version_info[:2])')
 PYTHONPATH="$PWD:$PWD/../film-agency-qc/.venv/lib/$py_version/site-packages" \
-  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py araclar/test_take_loopling_*.py araclar/test_take_brioi_budget.py
+  .venv/bin/python -B -m unittest -v araclar/test_take_submission_*.py araclar/test_take_loopling_*.py araclar/test_take_brioi_budget.py araclar/test_take_pilot_revision.py
 ```
 
-[Tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.
+[Üç sağlayıcılı v3 pilot testi](../araclar/test_take_brioi_budget.py) yerel v2 kaydını korur ve üçüncü başvuruyu yalıtılmış kümede oluşturur. Her sağlayıcı için 120 karelik farklı bir dosyanın arşiv makbuzunu ve inceleme kararını sınar. Düzeltme önerisi yeni çekim başlatamaz.
+
+[Başka bir plan üzerindeki tam döngü testi](../araclar/test_take_submission_loop.py) gerçek soket açmayı engeller. Sahte panel ve sağlayıcı yanıtları, geçici PostgreSQL, gerçek MP4 dosyaları ve piksel ölçümleri kullanır. Her rotada ilk görüntüde kamera kayar. Yönetmen kararının yokluğu ve önceki kararın yeniden kullanımı reddedilir. Yeni sentetik kararla ayrı dosya incelenir. Üç ikinci çekim de yönetmen aşamasında durur. Aynı dosyanın başka sağlayıcı veya düzeltilmiş çekim gibi sunulması ayrı bir negatif kontroldür.

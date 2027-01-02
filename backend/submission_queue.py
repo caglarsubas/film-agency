@@ -6,8 +6,7 @@ from hashlib import sha256
 import re
 from uuid import UUID, uuid4
 
-from backend import db, draft_pilot, queue_service as queue
-from backend.pilot_mapping import PILOT, PLAN
+from backend import db, draft_pilot, pilot_scope, queue_service as queue
 from m3 import contract as m
 
 
@@ -46,22 +45,10 @@ class Request:
         wire = draft_pilot.text_request(dict(provider=provider, model=model, mode=mode, height=480),
                                         code, self.prompt)
         m.require(type(self.loopling_mcp) is bool, "Invalid transport")
-        m.require(self.account != "loopling-pilot" or self.loopling_mcp, "Dedicated key requires MCP")
-        if self.budget_key_sha is not None:
-            s = self.scope
-            m.require(provider == "brioi" and not self.loopling_mcp and self.account == "brioi-budget-pilot"
-                      and type(self.budget_key_sha) is str and re.fullmatch("[a-f0-9]{64}", self.budget_key_sha)
-                      and pilot_paid(self) and self.parent is None and self.prompt == draft_pilot.PROMPT
-                      and self.remote_work == PILOT.remote_work and s.take == "T02" and s.operation == "ai_video"
-                      and (s.attempt, s.revision, s.edition, s.scene, s.episode, s.production) ==
-                      (PILOT.attempt, PILOT.revision, PILOT.edition, PILOT.scene, PILOT.episode, PILOT.production),
-                      "Only the original Budget pilot is eligible")
-        else:
-            m.require(self.account != "brioi-budget-pilot", "Dedicated Budget key required")
+        if (pilot_scope.selected(self.scope) or self.loopling_mcp or self.budget_key_sha is not None
+                or self.account in ("brioi-budget-pilot", "loopling-pilot")):
+            pilot_scope.route(self)
         if self.loopling_mcp:
-            m.require(provider == "loopling" and pilot_paid(self) and self.prompt == draft_pilot.PROMPT
-                      and self.parent is None and self.account == "loopling-pilot",
-                      "Only the scoped pilot key and original clip are eligible")
             # The quote handle only exists in the host while authorizing one dispatch.
             return dict(transport="mcp", operation="clip_make", payload=wire["payload"])
         return wire
@@ -147,9 +134,7 @@ def money(n):
 
 
 def pilot_paid(request):
-    s = request.scope
-    return (s.project, s.work, s.plan) == (PILOT.project, PILOT.local_work, PLAN) and request.provider in (
-        "loopling", "brioi")
+    return pilot_scope.selected(request.scope) and request.provider in ("loopling", "brioi")
 
 
 def _bound_intent(request, fingerprint):
@@ -202,11 +187,13 @@ def verify(request, quote, grant):
 
 def _binding(conn, scope):
     queue._validate(conn, scope)
-    row = conn.execute("""SELECT p.remote_work, a.result FROM panel_mapping p
+    row = conn.execute("""SELECT p.remote_work, a.result, a.active FROM panel_mapping p
         JOIN applications a USING (project_id, work_id)
         WHERE p.project_id=%s AND p.work_id=%s AND a.attempt=%s FOR SHARE""",
                        (scope.project, scope.work, scope.attempt)).fetchone()
     m.require(row and row["result"] == "GEÇER" and scope.edition == db.EDITION, "Current application required")
+    if pilot_scope.selected(scope):
+        pilot_scope.application(scope, row["remote_work"], row["active"])
     return row["remote_work"]
 
 
@@ -272,6 +259,11 @@ def lock_shot(conn, scope):
 def guard(conn, request, *, reserved=None):
     scope = request.scope
     lock_shot(conn, scope)
+    if pilot_scope.selected(scope):
+        # The pilot permits one request per take, even after a failure or a refund.
+        prior = conn.execute("""SELECT 1 FROM queue_trials WHERE job_id=%s AND intent_sha IS NOT NULL
+                                AND trial_id IS DISTINCT FROM %s LIMIT 1""", (request.job, reserved)).fetchone()
+        m.require(not prior, "Pilot take already used")
     conflict = conn.execute(queue._JOIN + """
         WHERE (t.job_id=%s AND t.intent_sha IS NULL)
            OR (j.project_id=%s AND j.work_id=%s AND j.attempt=%s AND j.plan=%s
@@ -280,6 +272,19 @@ def guard(conn, request, *, reserved=None):
                    (t.state IN ('failed','completed') AND t.actual_usd IS NULL)))
         LIMIT 1""", (request.job, scope.project, scope.work, scope.attempt, scope.plan, reserved)).fetchone()
     m.require(not conflict, "Separate fixture jobs and reconcile unresolved submissions first")
+
+
+def check_new_pilot(request):
+    """Reject stale or substituted requests before reading a key or obtaining a quote."""
+    _validate(request)
+    if not pilot_scope.selected(request.scope):
+        return False
+    with db.connect() as conn:
+        job = conn.execute("SELECT * FROM queue_jobs WHERE job_id=%s FOR SHARE", (request.job,)).fetchone()
+        m.require(job and queue._scope(job) == request.scope
+                  and _binding(conn, request.scope) == request.remote_work, "Pilot mapping changed")
+        guard(conn, request)
+    return True
 
 
 def _budget(conn, request, quote, grant, ceiling, reserved=None):

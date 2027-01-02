@@ -5,19 +5,20 @@ import json
 import os
 import sys
 
-from araclar import pilot_approval, pilot_decision, pilot_revision
-from backend import db, draft_pilot, pilot_record, pilot_snapshot, provider_access
+from araclar import pilot_amendment, pilot_approval, pilot_decision, pilot_revision
+from backend import db, draft_pilot, pilot_record, pilot_scope, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT
 from m3.contract import require
 
 
-def _verified(observation):
+def _submitted():
+    """Validate submitted content without treating the historical receipt as a release."""
     original, _, display = pilot_decision._documents()
     draft = pilot_revision.build()
     digest = pilot_approval._digest(draft)
     path = pilot_approval._folder() / (digest + ".v3.json")
     same = pilot_record._same
-    require(same(draft, pilot_snapshot._read(path)) and same(draft, observation["draft"]),
+    require(same(draft, pilot_snapshot._read(path)),
             "Different submitted document")
     receipt = pilot_snapshot._read(path.with_suffix(".receipt.json"))
     counts = dict(total=85, active=70, excluded=15, unresolved=0, proposed=70, missing_rules=0,
@@ -30,8 +31,47 @@ def _verified(observation):
     stamp = datetime.fromisoformat(sent)
     now = provider_access._now()
     require(same(receipt, expected) and stamp.tzinfo == timezone.utc and
-            datetime.fromisoformat(display["submitted_at"]) < stamp <= now and
-            pilot_decision._instant(observation["checked_at"], now) >= stamp, "Unverified v3 receipt")
+            datetime.fromisoformat(display["submitted_at"]) < stamp <= now, "Unverified v3 receipt")
+    amendment = pilot_amendment.read(draft_pilot.build_pilot(), display)
+    require(amendment and datetime.fromisoformat(amendment["recorded_at"]) <= stamp, "No scope match")
+    checks = draft["t"]["checks"]
+    require(all(item["ok"] is False for item in checks.values()) and set(checks) == pilot_scope.ACTIVE
+            and original["c"]["v"]["source"] == draft["c"]["v"]["source"], "Changed scope")
+    decisions = [dict(id=r["id"], title=r["title"], answer=checks[r["id"]]["answer"],
+                      ref=checks[r["id"]]["ref"]) for r in display["decisions"]]
+    mapping = dict(version=1, draft_sha256=digest, receipt_sha256=pilot_approval._digest(receipt),
+                   revision="v3", attempt=3, work=PILOT.remote_work, sent=sent, plan=display["plan"],
+                   stage=receipt["stage"], counts=counts, allowed=False, release="no_release",
+                   max_live_spend_usd="0")
+    review = dict(display, revision="v3", submitted_at=sent, decisions=decisions)
+    return display, review, mapping, draft, receipt
+
+
+def verify_worker_scope(request):
+    """Confirm document identity only. Authorization still requires a fresh PanelGate and Grant."""
+    pilot_scope.route(request)
+    try:
+        _, _, mapping, _, _ = _submitted()
+        path = pilot_approval._folder() / (mapping["draft_sha256"] + ".v3.mapping.json")
+        saved = pilot_snapshot._read(path)
+    except pilot_snapshot.INVALID:
+        raise ValueError("Unverified worker submission") from None
+    require(pilot_record._same(saved, mapping)
+            and mapping["attempt"] == request.scope.attempt and mapping["revision"] == request.scope.revision
+            and mapping["plan"] == request.scope.plan and mapping["work"] == request.remote_work,
+            "Unmatched worker submission")
+    variant = draft_pilot.build_pilot()["variants"][int(request.scope.take[1:]) - 1]
+    require(variant["provider"] == request.provider and variant["payload_sha256"] == request.fingerprint,
+            "Different pilot settings")
+
+
+def _verified(observation):
+    display, local_review, mapping, draft, receipt = _submitted()
+    same = pilot_record._same
+    counts = receipt["counts"]
+    require(same(draft, observation["draft"]) and
+            pilot_decision._instant(observation["checked_at"], provider_access._now()) >=
+            datetime.fromisoformat(receipt["sent"]), "Unverified v3 readback")
     for status in (observation["before"], observation["after"]):
         require(pilot_record._reply(status, "BLOCKED") and status["reason"] == "NO_RELEASE"
                 and status["project"] == "film-agency" and status["work"] == PILOT.remote_work
@@ -49,16 +89,7 @@ def _verified(observation):
                     and row.get("isError", False) is False and "error" not in row
                     and row.get("active_release") is None and row.get("release") is None,
                     "Changed review")
-    checks = draft["t"]["checks"]
-    require(all(item["ok"] is False for item in checks.values()) and len(checks) == 70
-            and original["c"]["v"]["source"] == draft["c"]["v"]["source"], "Changed scope")
-    decisions = [dict(id=r["id"], title=r["title"], answer=checks[r["id"]]["answer"],
-                      ref=checks[r["id"]]["ref"]) for r in display["decisions"]]
-    mapping = dict(version=1, draft_sha256=digest, receipt_sha256=pilot_approval._digest(receipt),
-                   revision="v3", attempt=3, work=PILOT.remote_work, sent=sent, plan=display["plan"],
-                   stage=receipt["stage"], counts=counts, allowed=False, release="no_release",
-                   max_live_spend_usd="0")
-    return display, dict(display, revision="v3", submitted_at=sent, decisions=decisions), mapping
+    return display, local_review, mapping
 
 
 def _checklist(packet):
@@ -95,14 +126,14 @@ def _checklist(packet):
                           requires_director=True, allowed=False))
     require(len(takes) == 3 and sum(Decimal(t["cap_usd"]) for t in takes)
             == Decimal(amendment["combined_cap_usd"]), "Different combined cap")
-    # PILOT is also the binding checked by Request.wire for T02. Do not rewrite it from a panel receipt.
-    binding_matches = (PILOT.attempt, PILOT.revision) == (mapping["attempt"], mapping["revision"])
+    binding_matches = ((pilot_scope.ATTEMPT, pilot_scope.REVISION) == (mapping["attempt"], mapping["revision"])
+                       and set(pilot_scope.TAKES.items()) == {(t["provider"], t["take"]) for t in takes})
     return dict(version=1, purpose="director_review_only", work=mapping["work"], plan=mapping["plan"],
                 revision=mapping["revision"], attempt=mapping["attempt"], draft_sha256=mapping["draft_sha256"],
                 receipt_sha256=mapping["receipt_sha256"], panel_stage=mapping["stage"],
                 panel_checked_at=packet["panel_checked_at"], expires_at=packet["expires_at"],
                 takes=takes, combined_cap_usd=amendment["combined_cap_usd"], retry=False, fallback=False,
-                budget_worker_revision=PILOT.revision, budget_revision_matches=binding_matches,
+                budget_worker_revision=pilot_scope.REVISION, budget_revision_matches=binding_matches,
                 release="no_release", allowed=False, requires_director=True, submissions=0, max_live_spend_usd="0")
 
 
@@ -111,9 +142,7 @@ def build(observation, *, review_only=False):
     packet = (pilot_decision._review_only(observation, original) if review_only
               else pilot_decision._priced(observation, original))
     packet.pop("brief_sha256")
-    require(packet.get("budget_amendment") and packet["allowed"] is False
-            and datetime.fromisoformat(packet["budget_amendment"]["recorded_at"]) <=
-            datetime.fromisoformat(mapping["sent"]), "No scope match")
+    require(packet.get("budget_amendment") and packet["allowed"] is False, "No scope match")
     # Keep the two original decisions bound to v2. Only this verified panel record is submitted.
     packet.update(review=review, panel_v3=mapping, version=3, panel_submitted=True,
                   panel_checked_at=observation["checked_at"])

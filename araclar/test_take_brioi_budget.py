@@ -14,12 +14,25 @@ from araclar.submission_worker import Worker
 from araclar.test_take_submission_gate import panel_fixture
 from araclar.test_take_submission_loop import Exchange
 from araclar.test_take_submission_review import _pixels, make_fixture
-from backend import db, draft_pilot, local, pilot_queue, submission_queue as ledger
+from backend import db, draft_pilot, local, pilot_queue, pilot_record, submission_queue as ledger
 from backend.tests.test_submission_queue import approval
 
 
 def uid():
     return str(uuid4())
+
+
+def install_v3(conn):
+    """Keep the original 68-rule v2 archive intact. Never touch a non-test cluster."""
+    pilot_queue._temporary_only(conn)
+    active = [r["id"] for r in db.RULES if r["when"] == "*" or r["when"] in pilot_record.FLAGS]
+    conn.execute("""INSERT INTO applications
+                    (project_id, work_id, attempt, revision, edition, epoch, result, summary, active)
+                    VALUES ('D01', 'D01-S04', 3, 'v3', %s, %s, 'GEÇER', 'Synthetic review', %s)""",
+                 (db.EDITION, "offline-v3-" + uid(), active))
+    conn.execute("""UPDATE works SET current_attempt=3 WHERE project_id='D01'
+                    AND work_id='D01-S04' AND current_attempt=2""")
+    return db.scope_for(conn, "D01", "D01-S04", 3, plan="PILOT480")
 
 
 class BudgetTests(TestCase):
@@ -32,12 +45,10 @@ class BudgetTests(TestCase):
         cls.network = cls.enterClassContext(patch("socket.socket.connect", side_effect=AssertionError("offline")))
         cls.root = cls.enterClassContext(local.temporary_cluster())
         with db.connect() as conn:
-            pilot_queue._temporary_only(conn)
-            conn.execute("""UPDATE applications SET epoch='offline-budget'
-                            WHERE project_id='D01' AND work_id='D01-S04' AND attempt=2""")
-            cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
+            cls.scope = install_v3(conn)
 
     def setUp(self):
+        self.scope_check = self.enterContext(patch("araclar.pilot_review.verify_worker_scope", return_value=None))
         self.policy = self.enterContext(patch("araclar.brioi_policy.check", return_value=None))
         self.limit = self.enterContext(patch("araclar.loopling_dispatch.pilot_limit",
             side_effect={"brioi": self.cap, "loopling": self.kling}.__getitem__))
@@ -48,7 +59,8 @@ class BudgetTests(TestCase):
                                       budget_key_sha=sha256(self.key.return_value.encode()).hexdigest())
         self.video = self.root / (uid() + ".mp4")
         self.exchange = Exchange(self.request, self.video)
-        self.panel = Mock(side_effect=panel_fixture(replace(self.request.scope, work=self.request.remote_work)))
+        remote = replace(self.request.scope, work=self.request.remote_work)
+        self.panel = Mock(side_effect=panel_fixture(remote, active_count=70))
         self.denied = Mock(side_effect=AssertionError("no fallback"))
         self.quota_reads = 0
         self.quota_drop_at = None
@@ -107,11 +119,110 @@ class BudgetTests(TestCase):
         self.assertNotIn(self.key.return_value, str(r.wire))
         for change in (dict(account="other"), dict(provider="loopling"), dict(parent=uid()),
                        dict(scope=replace(r.scope, plan="other")), dict(scope=replace(r.scope, take="T03")),
-                       dict(scope=replace(r.scope, attempt=3)), dict(scope=replace(r.scope, attempt=3, revision="v3")),
-                       dict(budget_key_sha=None),
+                       dict(scope=replace(r.scope, attempt=2)), dict(scope=replace(r.scope, revision="v2")),
+                       dict(scope=replace(r.scope, attempt=2, revision="v2")), dict(budget_key_sha=None),
                        dict(prompt=r.prompt + " Change."), dict(remote_work="other")):
             with self.subTest(fields=list(change)), self.assertRaises(ValueError):
                 replace(r, **change).wire
+
+    def test_current_v3_is_separate_from_archived_v2(self):
+        with db.connect() as conn:
+            pilot_queue._temporary_only(conn)
+            rows = conn.execute("""SELECT attempt, revision, cardinality(active) AS n, epoch
+                                   FROM applications WHERE project_id='D01' AND work_id='D01-S04'
+                                   AND attempt IN (2, 3) ORDER BY attempt""").fetchall()
+            self.assertEqual([(r["attempt"], r["revision"], r["n"]) for r in rows],
+                             [(2, "v2", 68), (3, "v3", 70)])
+            self.assertEqual(rows[0]["epoch"], "demo-D01-S04-2")
+            self.assertNotEqual(rows[0]["epoch"], rows[1]["epoch"])
+            with self.assertRaises(ValueError):
+                db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
+
+    def test_stale_release_or_missing_review_never_reaches_preflight_or_dispatch(self):
+        remote = replace(self.scope, work=self.request.remote_work)
+        for response in (panel_fixture(remote, active_count=68),
+                         panel_fixture(replace(remote, attempt=2, revision="v2"), active_count=70),
+                         lambda *_: dict(allowed=False, status="BLOCKED", reason="NO_RELEASE")):
+            self.panel.reset_mock()
+            self.panel.side_effect = response
+            with self.assertRaises(ValueError):
+                self.worker.submit(self.request)
+            self.panel.assert_called_once_with("film_agency_status", {"work": self.request.remote_work})
+            self.check.assert_not_called()
+            self.decision.assert_not_called()
+            self.key.assert_not_called()
+            self.assertEqual(self.exchange.calls, [])
+            with db.connect() as conn:
+                self.assertIsNone(ledger.locked(conn, self.request))
+
+    def test_substituted_rule_with_same_count_stops_before_provider_read(self):
+        where = " WHERE project_id='D01' AND work_id='D01-S04' AND attempt=3"
+        with db.connect() as conn:
+            pilot_queue._temporary_only(conn)
+            original = conn.execute("SELECT active FROM applications" + where).fetchone()["active"]
+            other = next(r["id"] for r in db.RULES if r["id"] not in original)
+            conn.execute("UPDATE applications SET active=%s" + where, ([other, *original[1:]],))
+        try:
+            with self.assertRaisesRegex(ValueError, "Pilot rules changed"):
+                self.worker.submit(self.request)
+            self.check.assert_not_called()
+            self.decision.assert_not_called()
+            self.panel.assert_not_called()
+            self.key.assert_not_called()
+            self.assertEqual(self.exchange.calls, [])
+        finally:
+            with db.connect() as conn:
+                pilot_queue._temporary_only(conn)
+                conn.execute("UPDATE applications SET active=%s" + where, (original,))
+
+    def test_missing_v3_scope_stops_before_quotation_and_director(self):
+        self.scope_check.side_effect = ValueError("unverified v3")
+        with self.assertRaises(ValueError):
+            self.worker.submit(self.request)
+        self.check.assert_not_called()
+        self.decision.assert_not_called()
+        self.panel.assert_not_called()
+        self.key.assert_not_called()
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_v3_changed_after_connection_stops_before_post(self):
+        self.scope_check.side_effect = [None, ValueError("scope changed")]
+        result = self.worker.step(self.request)
+        self.assertEqual(result["action"], "reconcile")
+        self.assertEqual(self.worker.step(self.request), result)
+        self.assertEqual(self.scope_check.call_count, 2)
+        self.assertEqual(self.exchange.calls, [])
+
+    def assert_only_status(self):
+        self.assertTrue(self.panel.called)
+        self.assertTrue(all(c.args == ("film_agency_status", {"work": self.request.remote_work})
+                            for c in self.panel.call_args_list))
+
+    def test_release_change_before_claim_and_after_connection(self):
+        remote = replace(self.scope, work=self.request.remote_work)
+        for change_on in (2, 4):
+            original = panel_fixture(remote, active_count=70)
+            reads = 0
+
+            def changed(name, args):
+                nonlocal reads
+                reply = original(name, args)
+                if name == "film_agency_status":
+                    reads += 1
+                    if reads == change_on:
+                        reply.update(release="replacement")
+                return reply
+
+            self.panel.reset_mock()
+            self.panel.side_effect = changed
+            if change_on == 2:
+                with self.assertRaisesRegex(ValueError, "panel_changed"):
+                    self.worker.submit(self.request)
+                self.assert_only_status()
+            else:
+                self.assertEqual(self.worker.submit(self.request)["action"], "reconcile")
+            self.assertEqual(reads, change_on)
+            self.assertEqual(self.exchange.calls, [])
 
     def test_missing_policy_blocks_before_check_and_grant(self):
         self.policy.side_effect = ValueError("unapproved")
@@ -119,7 +230,7 @@ class BudgetTests(TestCase):
             self.worker.submit(self.request)
         self.check.assert_not_called()
         self.decision.assert_not_called()
-        self.panel.assert_not_called()
+        self.assert_only_status()
 
     def test_policy_invalidated_after_connection_prevents_post(self):
         self.policy.side_effect = [None, ValueError("changed")]
@@ -134,7 +245,7 @@ class BudgetTests(TestCase):
             with self.assertRaises(ValueError):
                 self.worker.submit(self.request)
         self.decision.assert_not_called()
-        self.panel.assert_not_called()
+        self.assert_only_status()
         self.assertEqual(self.exchange.calls, [])
 
     def test_wrong_quota_group_key_or_timestamp_stops_before_grant(self):
@@ -150,7 +261,7 @@ class BudgetTests(TestCase):
             with self.subTest(fields=list(change)), self.assertRaises(ValueError):
                 self.worker.submit(self.request)
         self.decision.assert_not_called()
-        self.panel.assert_not_called()
+        self.assert_only_status()
         self.key.assert_not_called()
 
     def test_ordinary_grant_or_only_estimated_cost_cannot_authorize(self):
@@ -162,7 +273,7 @@ class BudgetTests(TestCase):
             self.decision.side_effect = fn
             with self.assertRaises(ValueError):
                 self.worker.submit(self.request)
-        self.panel.assert_not_called()
+        self.assert_only_status()
         self.assertEqual(self.quota_reads, 4)
         self.assertEqual(self.exchange.calls, [])
 
@@ -171,7 +282,7 @@ class BudgetTests(TestCase):
         with self.assertRaises(ValueError):
             self.worker.submit(self.request)
         self.decision.assert_not_called()
-        self.panel.assert_not_called()
+        self.assert_only_status()
         self.assertEqual(self.exchange.calls, [])
 
     def test_one_unit_of_usage_after_connection_stops_dispatch(self):
@@ -287,7 +398,7 @@ class BudgetTests(TestCase):
         request = ledger.prepare(replace(self.scope, take=take), name, alias, draft_pilot.PROMPT,
                                  request_id=uid(), loopling_mcp=name == "loopling")
         exchange = Exchange(request, self.root / (uid() + ".mp4"))
-        panel = panel_fixture(replace(request.scope, work=request.remote_work))
+        panel = panel_fixture(replace(request.scope, work=request.remote_work), active_count=70)
         transport = Transports(rest_key=self.denied, mcp_call=exchange.mcp, https=exchange.https)
         worker = Worker(panel_call=panel, quote=lambda r: approval(r)[1],
                         director=lambda r, h: ledger.Grant(uid(), h.identity, h.usd, h.expires),
@@ -303,7 +414,9 @@ class BudgetTests(TestCase):
         proofs = set()
         for variant, (request, exchange, worker) in enumerate(runs, 1):
             digest = make_fixture(exchange.video, variant=variant)
-            self.assertEqual(request.scope.take, "T0" + str(variant))
+            self.assertEqual((request.scope.attempt, request.scope.revision, request.scope.take),
+                             (3, "v3", "T0" + str(variant)))
+            self.assertEqual(request.fingerprint, draft_pilot.build_pilot()["variants"][variant - 1]["payload_sha256"])
             self.assertEqual(worker.step(request)["action"], "poll")
             done = worker.step(request)
             self.assertEqual(done["action"], "revise")
@@ -313,14 +426,24 @@ class BudgetTests(TestCase):
             self.assertEqual(done["review"]["media"]["frames"], 120)
             proofs.add(digest)
         self.assertEqual(len(proofs), 3)
+        self.assertEqual([c.args[0] for c in self.scope_check.call_args_list],
+                         [request for request, _, _ in runs for _ in range(2)])
+        for request, _, worker in runs:
+            with patch.object(worker, "director", side_effect=AssertionError("duplicate decision")), \
+                 patch.object(worker, "quote", side_effect=AssertionError("duplicate quote")), \
+                 self.assertRaisesRegex(ValueError, "already used"):
+                worker.step(replace(request, request_id=uid()))
         self.assertEqual(self.quota_reads, 2)
+        self.assertEqual(runs[0][1].calls, ["generate_video", "jobs_wait", "GET"])
         self.assertEqual(self.exchange.calls, ["POST", "GET", "GET"])
+        self.assertEqual(runs[2][2].loopling.verify_quota.call_count, 2)
         self.assertEqual([c.args[1] for c in runs[2][2].loopling.call.call_args_list],
                          ["clip_models", "clip_quote", "clip_make", "clip_get"])
         with db.connect() as conn:
-            rows = conn.execute("""SELECT j.take, t.provider, t.estimate, t.actual_usd, t.tool,
+            rows = conn.execute("""SELECT j.attempt, j.revision, j.take, t.provider, t.estimate, t.actual_usd, t.tool,
                         r.receipt->>'sha' AS sha FROM queue_trials t JOIN queue_jobs j USING(job_id)
                         JOIN output_receipts r USING(trial_id) WHERE t.intent_sha IS NOT NULL ORDER BY j.take""").fetchall()
+        self.assertEqual({(r["attempt"], r["revision"]) for r in rows}, {(3, "v3")})
         self.assertEqual([(r["take"], r["provider"], r["tool"]) for r in rows],
                          [("T01", "higgsfield", "generate_video"), ("T02", "brioi", "POST /v1/videos"),
                           ("T03", "loopling", "clip_make")])

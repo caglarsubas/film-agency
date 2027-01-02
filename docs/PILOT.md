@@ -246,7 +246,7 @@ Doğrulanan `.v3.mapping.json` ve HTML raporu Mac'te kullanıcıya özel tutulur
 
 - `provider_check` yalnız rapor zamanındaki kanıtı gösterir. Fiyatsız görünümde üçü de kapalıdır. Ücretli rotalarda anahtara ait güncel kota zorunludur. Loopling için aynı anahtarın tek klip teklifini, Brioi için yalnız Budget grubunu kontrol edin.
 - `panel_checked_at` son inceleme okumasıdır. `expires_at` en eski sağlayıcı veya panel gözleminin süresini ve varsa daha erken teklif sonunu hesaba katar. Fiyat değiştiğinde veya süre dolduğunda dosyayı yenileyin.
-- `budget_revision_matches` mevcut [Brioi işçisinin](../backend/submission_queue.py) sürüm kontrolünü gösterir. v2 provası v3 isteğini reddeder. v3 için insan incelemesi ve güncel çekim izni alındıktan sonra işçi ile panel eşlemesini ayrıca doğrulayın. Eski kaydı yeniden etiketlemeyin.
+- `budget_revision_matches` [v3 işçisinin](SUBMISSION_WORKER.md#v3-gönderim-koşulları) başvuru numarası, sürüm ve üç çekim için tanımlı sağlayıcılarla eşleşmesini gösterir. Bu alanın doğru olması etkin bir çekim izni sağlamaz. İşlem anındaki çalışma, kural kümesi, dönem ve panel izni ayrıca denetlenir.
 
 #### Canlı kota doğrulaması
 
@@ -284,7 +284,7 @@ Studio'da **Pilot approval checklist** süre dolduğunda sağlayıcıları ve ge
 
 ### Pilot teklifleri ve insan incelemesi
 
-**Pre-production Review**, Çekim Öncesi başvurusunun İngilizce adıdır. Başvuru 2, v2, plan PILOT480 için paneldeki çalışma, gönderim zamanı, kural sürümü, istem, 70 öneri ve 15 kapsam dışı kararı yerel makbuzla karşılaştırın. Yetkili kişi beyanı, kararları ve kaynakları ayrı inceler. Belgenin geçmesi, insan incelemesi, etkin çekim kararı ve her işlem için güncel ön kontrol ayrı koşullardır. Kullanıcıdan ayrıca açık üretim ve bütçe izni gerekir. Bu görünüm izin vermez.
+**Pre-production Review**, Çekim Öncesi başvurusunun İngilizce adıdır. Başvuru 3, v3, plan PILOT480 için paneldeki çalışma, gönderim zamanı, kural sürümü, istem, 70 öneri ve 15 kapsam dışı kararı yerel makbuzla karşılaştırın. Yetkili kişi beyanı, kararları ve kaynakları ayrı inceler. Belgenin geçmesi, insan incelemesi, etkin çekim kararı ve her işlem için güncel ön kontrol ayrı koşullardır. Kullanıcıdan ayrıca açık üretim ve bütçe izni gerekir. Bu görünüm izin vermez.
 
 1. Önce konsoldaki anahtar gruplarını ve kalan limitleri kontrol edip erişim raporunu yenileyin. Güvenilir yerel istemci, Mac'te `backend.pilot_quotes --scope` çıktısını ve Studio'nun doğrulanmış `draft` yanıtını [readPilotEstimates](../clients/pilot-estimates.mjs) işlevine verir. Son iki argüman, bağlı Higgsfield ve [Brioi genel MCP](https://brioi.com/en/mcp/) istemcilerinin salt okunur araç çağrılarıdır. Sadece sentetik pilotun parametreleri Higgsfield'a gider. Brioi'ye istem veya medya gitmez.
 2. Higgsfield için sıfır kredilik `estimate_video_cost` yanıtı, değişmeyen ayarlar ve güncel Unlimited kapsamı gerekir. Teklif kimliği tutulmaz. Brioi için `estimate_cost` yalnız genel tahmin verir. Birim ve toplam tutarın ikisi de seçilen hesap tarifesiyle eşleşmelidir. Budget grubunda kaynak doğrulaması varsayılmaz.

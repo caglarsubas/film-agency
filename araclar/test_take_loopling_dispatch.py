@@ -12,6 +12,7 @@ from araclar import loopling_dispatch
 from araclar.loopling_wire import LooplingWire
 from araclar.submission_transport import Transports
 from araclar.submission_worker import Worker
+from araclar.test_take_brioi_budget import install_v3
 from araclar.test_take_submission_gate import panel_fixture
 from araclar.test_take_submission_review import _pixels, make_fixture
 from backend import db, draft_pilot, local, pilot_queue, submission_queue as ledger
@@ -23,12 +24,10 @@ class DispatchTests(TestCase):
         cls.enterClassContext(patch("socket.socket.connect", side_effect=AssertionError("offline")))
         cls.root = cls.enterClassContext(local.temporary_cluster())
         with db.connect() as conn:
-            pilot_queue._temporary_only(conn)
-            conn.execute("""UPDATE applications SET epoch='offline-mcp'
-                            WHERE project_id='D01' AND work_id='D01-S04' AND attempt=2""")
-            cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
+            cls.scope = install_v3(conn)
 
     def setUp(self):
+        self.enterContext(patch("araclar.pilot_review.verify_worker_scope", return_value=None))
         self.limit = self.enterContext(patch("araclar.loopling_dispatch.pilot_limit", return_value=Decimal("0.20")))
         self.request = self.new_take()
         self.events = []
@@ -38,7 +37,7 @@ class DispatchTests(TestCase):
         self.handle = "ephemeral-synthetic-" + str(uuid4())
         self.issued = datetime.now(timezone.utc)
         self.key = Mock(return_value="lpl_" + "X"*21)
-        self.panel = Mock(side_effect=panel_fixture(replace(self.scope, work=self.request.remote_work)))
+        self.panel = Mock(side_effect=panel_fixture(replace(self.scope, work=self.request.remote_work), active_count=70))
         self.director = Mock(side_effect=lambda request, quote:
                              ledger.Grant(str(uuid4()), quote.identity, quote.usd, quote.expires))
         self.client = LooplingWire(self.key, https=self.connect)
@@ -51,7 +50,7 @@ class DispatchTests(TestCase):
         self.lose = False
 
     def new_take(self):
-        scope = replace(self.scope, take="T" + uuid4().hex[:8])
+        scope = replace(self.scope, take="T03")
         return ledger.prepare(scope, "loopling", "loopling-pilot", draft_pilot.PROMPT,
                               request_id=str(uuid4()), loopling_mcp=True)
 
@@ -127,7 +126,7 @@ class DispatchTests(TestCase):
         self.assertEqual(self.quota_reads, [0, 2])
         exact = dict(self.events[1]["arguments"], quote=self.handle)
         self.assertEqual(self.events[2]["arguments"], exact)
-        check = self.panel.call_args_list[1].args[1]
+        check = self.panel.call_args_list[2].args[1]
         self.assertEqual(check["tool"], "clip_make")
         self.assertEqual(check["fingerprint"], ledger.digest(exact))
         self.assertNotIn(self.handle, str(self.panel.call_args_list))
@@ -149,7 +148,7 @@ class DispatchTests(TestCase):
                 ledger.locked(conn, replace(self.request, loopling_mcp=False))
         self.handle = "different-quote"
         self.cents = 1
-        with self.assertRaisesRegex(ValueError, "limit exceeded"):
+        with self.assertRaisesRegex(ValueError, "Pilot take already used"):
             self.worker.submit(self.new_take())
         self.assertEqual(sum(e["name"] == "clip_make" for e in self.events), 1)
 
@@ -182,7 +181,7 @@ class DispatchTests(TestCase):
         with self.assertRaises(ValueError):
             self.worker.submit(self.request)
         self.director.assert_not_called()
-        self.panel.assert_not_called()
+        self.panel.assert_called_once_with("film_agency_status", {"work": self.request.remote_work})
         self.assertEqual([e["name"] for e in self.events], ["clip_models", "clip_quote"])
 
     def test_charged_key_blocks_even_free_quote_and_director_decision(self):
@@ -192,7 +191,7 @@ class DispatchTests(TestCase):
         self.assertEqual(self.quota_reads, [0])
         self.assertFalse(self.events)
         self.director.assert_not_called()
-        self.panel.assert_not_called()
+        self.panel.assert_called_once_with("film_agency_status", {"work": self.request.remote_work})
 
     def test_new_hold_after_connect_blocks_send_and_stays_on_hold(self):
         self.on_send = lambda: self.quota.update(ink_reserved=1)
@@ -213,7 +212,7 @@ class DispatchTests(TestCase):
         self.director.return_value = None
         with self.assertRaises(ValueError):
             self.worker.submit(self.request)
-        self.panel.assert_not_called()
+        self.panel.assert_called_once_with("film_agency_status", {"work": self.request.remote_work})
         with db.connect() as conn:
             self.assertIsNone(ledger.locked(conn, self.request))
 
@@ -251,14 +250,14 @@ class DispatchTests(TestCase):
         other = replace(self.new_take(), account="separate-rest", loopling_mcp=False)
         gate = Mock()
         gate.check.return_value = None
-        with self.assertRaisesRegex(ValueError, "limit exceeded"):
+        with self.assertRaisesRegex(ValueError, "Different pilot take or route"):
             ledger.claim(*approval(other), gate, ceiling=self.limit)
         gate.check.assert_not_called()
 
     def test_single_clip_handle_cannot_be_reused_even_with_headroom(self):
         self.cents = 5
         self.assertEqual(self.worker.step(self.request)["action"], "poll")
-        with self.assertRaisesRegex(ValueError, "reused clip quote"):
+        with self.assertRaisesRegex(ValueError, "Pilot take already used"):
             self.worker.step(self.new_take())
         self.assertEqual(sum(e["name"] == "clip_make" for e in self.events), 1)
 

@@ -20,8 +20,8 @@ REPLAY = "7d8cd1e2-3882-403e-a627-10e9f22be431"
 REST = (("brioi", "vip.brioi.com", "/v1/videos", "task_sample"),
         ("loopling", "loopling.ai", "/v1/video/generations", "vgen_sample"))
 BODIES = {v["provider"]: v["request"]["payload"] for v in draft_pilot.build_pilot()["variants"]}
-SCOPE = Scope(PILOT.project, PILOT.episode, PILOT.production, PILOT.local_work, PILOT.attempt,
-              PILOT.revision, PILOT.edition, "fixture", PILOT.scene, PLAN, "T02", "ai_video")
+SCOPE = Scope(PILOT.project, PILOT.episode, PILOT.production, PILOT.local_work, 3,
+              "v3", PILOT.edition, "fixture", PILOT.scene, PLAN, "T02", "ai_video")
 BUDGET = Request(SCOPE, PILOT.remote_work, "fixture", REPLAY, "brioi", "brioi-budget-pilot", draft_pilot.PROMPT,
                  budget_key_sha=sha256(b"synthetic").hexdigest())
 CAP = Decimal("0.24")

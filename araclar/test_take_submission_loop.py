@@ -82,7 +82,7 @@ class SubmissionLoop(TestCase):
             pilot_queue._temporary_only(conn)
             conn.execute("""UPDATE applications SET epoch='isolated-worker-test'
                             WHERE project_id='D01' AND work_id='D01-S04' AND attempt=2""")
-            cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="PILOT480")
+            cls.scope = db.scope_for(conn, "D01", "D01-S04", 2, plan="CORRECTION480")
 
     def run_take(self, request, variant, rejected, expected):
         path = self.root / (request.scope.take + ".mp4")

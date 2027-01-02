@@ -262,7 +262,8 @@ def _review_status(packet):
     pending = [t["take"] for t in row["takes"] if not t["provider_check"]]
     evidence = ("Provider checks still needed for " + ", ".join(pending) + "." if pending else
                 "All three provider checks matched at the time of this snapshot.")
-    worker = ("Verify the worker binding before production." if row["budget_revision_matches"] else
+    worker = ("The worker targets v3 for all three takes. Production stays locked until a current "
+              "release and the live operation checks match." if row["budget_revision_matches"] else
               f"The Brioi worker still requires {_text(row['budget_worker_revision'])}. "
               "It will reject this revision. Verify a new binding after panel release.")
     return f"""<section><small>Decision checklist · v3</small>
