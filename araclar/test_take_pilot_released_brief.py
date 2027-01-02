@@ -122,3 +122,37 @@ class ReleasedBriefTests(TestCase):
         self.f.clock.return_value += timedelta(minutes=2)
         self.assertEqual(packet["expires_at"], self.f.clock.return_value.isoformat())
         self.cli(self.panel.released(), 2)
+
+    def test_incomplete_quota_only_allows_a_non_executable_planning_copy(self):
+        from unittest.mock import Mock
+        from araclar import pilot_hold
+        with self.assertRaises(ValueError):
+            pilot_hold.build(Mock(side_effect=self.panel.released()))
+        pilot_quota._file("brioi").unlink()
+        data = pilot_hold.build(Mock(side_effect=self.panel.released()))
+        self.assertFalse(data["allowed"] or data["submissions"] or data["takes"][1]["verified"])
+        file = self.folder / pilot_hold.publish(data)
+        self.assertTrue(file.name.endswith(".hold.html"))
+        html = file.read_text()
+        self.assertIn("Verification pending", html)
+        self.assertIn("cannot authorize", html)
+        self.assertNotIn("private-", html)
+        self.assertNotIn("<script", html)
+        with self.assertRaises(ValueError):
+            pilot_hold.build(Mock(side_effect=self.panel.pending))
+
+    def test_playground_quote_is_labeled_separately_from_pilot_key(self):
+        from unittest.mock import Mock
+        from araclar import pilot_hold
+
+        pilot_quota._file("loopling").unlink()
+        path = loopling_mcp._file(dedicated=True)
+        copy = json.loads(path.read_text())
+        path.unlink()
+        copy["offer"].update(billing_key="playground", price_usd="0.41")
+        provider_access._store(loopling_mcp._file(), copy)
+        packet = pilot_hold.build(Mock(side_effect=self.panel.released()))
+        self.assertFalse(packet["takes"][2]["verified"])
+        self.assertEqual(packet["takes"][2]["rate"], "0.57")
+        self.assertIn("Playground MCP quote was $0.41", pilot_hold.render(packet))
+        self.assertIn("cannot be used with the pilot key", pilot_hold.render(packet))

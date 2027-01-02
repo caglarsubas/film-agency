@@ -243,3 +243,15 @@ class BillingTests(TestCase):
         with self.assertRaises(ValueError):
             client(HF, "job_1", state="completed", ceiling=Decimal(0))
         self.assertEqual(self.reader.call_count, 2)
+
+    def test_conflicting_clip_price_leaves_original_trial_open(self):
+        row = dict(state="completed", trial_id="sample", provider_job="clip_9", actual_usd=None, estimate=CAP)
+        unused = Mock(side_effect=AssertionError("no new job"))
+        worker = submission_worker.Worker(panel_call=unused, quote=unused, director=unused, settlement=self.billing,
+                                          transports=Mock(spec=submission_worker.Transports))
+        with patch.object(submission_worker, "_read", return_value=row):
+            result = worker._finish(LL, observed_charge=Decimal("0.22"))
+        self.assertEqual(result["action"], "reconcile")
+        self.assertIsNone(result["actual_usd"])
+        self.reader.assert_called_once()
+        unused.assert_not_called()

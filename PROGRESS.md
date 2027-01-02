@@ -1,11 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T20:52:59+08:00
+Son güncelleme • 2027-01-02T20:59:37+08:00
 
-**M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni doğrulandı ve yerel işçiye bağlandı. Hesap ve mutabakat denetimleri sürüyor. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
+**M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor ve v3 pilotunun yerel durumunu gösteriyor. v3 çekim izni doğrulandı. Özel anahtar kontrolleri bekleniyor. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M3 • Geçmiş planları doğrulama
 
+- [Koşullu pilot hazırlığı](docs/PILOT.md#eksik-hesap-kanıtı-varken-hazırlık) • İki konsol sınırı ve hesap tarifeleri yeniden doğrulandı. Playground teklifi özel anahtardan ayrı gösteriliyor. Mac'te iki ayrılmış kota kontrolü ve özel teklif süre aşımına uğradı. Çelişkili iki ücret gözlemi mutabakatı durduruyor. Üç bağlantı denetiminde de yeni iş açılmadığı sınandı. 798 kural kontrolü ve 1034 çevrimdışı test geçti (16 sözleşme, 15 kalite, 30 istemci, 508 uygulama ve tarayıcı, 465 arşiv ve işçi). Üretim, işlem öncesi izin ve harcama yok.
 - [Yerel pilot durumu](docs/SUBMISSION_WORKER.md#studioda-yerel-pilot-durumu) • Studio, etkin v3 bağlantısını ve üç rotadaki iş ve mutabakat durumunu ayrı gösteriyor. v2 arşivi korundu. Beş veritabanı testi ile mobil tarayıcı akışı geçti. Çevrimdışı Docker derlemesi bu Mac'te açıldı. İki hizmet de sağlıklı. Canlı yerel ekranda üç rotada da gönderim yok.
 - [İşçi bağlantıları ve kesin hesap](docs/SUBMISSION_WORKER.md#işçi-bağlantıları-ve-kesin-hesap) • Etkin v3 kaydıyla Unlimited model, kapsam ve sıfır kredi teklifi canlı olarak okundu. Üç işin bağımsız hesap kontrolü geçici PostgreSQL ve sentetik videolarla doğrulandı. Eksik ücret kaydı bekletildi, eşleşen tutar geldiğinde aynı iş yeniden gönderilmeden kapandı. İşlem öncesi izin, üretim ve harcama yok.
 - [Studio veritabanına yerel erişim](docs/SUBMISSION_WORKER.md#studio-veritabanına-yerel-erişim) • Mac işçisi var olan yerel PostgreSQL kuyruğuna yalnız işlem süresince bağlanıyor. İki canlı okuma ile v3 etkinleştirildi. Üçüncü okumada kalıcı kayıt ve dönem eşleşti. Önceki kayıt korundu. Kuyruk boş, işlem yetkisi kapalı. 12 odaklı test geçti.
@@ -571,7 +572,7 @@ Başlangıçta dağıtımda kural motoru, M3 sözleşmesi ve bağımsız QC arac
 
 ## Teknik engeller ve sonraki adım
 
-**Üretim döngüsü** · Kayıtlı v3 izni her işlemde yeniden doğrulanır. Mac işçisi ve kesin hesap bağları çevrimdışı sınandı. Hesap tarifeleri ve konsol sınırları okundu. Ücretli anahtar denetimi ile Brioi görev ve ücret kayıtlarının aynı işte eşleşmesi ayrıca gerekiyor. Gerçek iş, kesin fatura ve harcama yetkisi yok.
+**Üretim döngüsü** · Canlı panel ile yerel v3 kaydı eşleşti. Hesap fiyatları, konsol sınırları ve karşılaştırma teklifi doğrulandı. İki özel kota ve özel MCP teklifi için Mac Anahtar Zinciri erişimi tamamlanmadı. Brioi görev ve ücret kayıtlarını doğrulayan kaynak gerekli. Kısa Unlimited iş yanıtında ücret alanları yoksa kesin hesap kanıtı ayrıca gerekir. Bekleyen yerel borç kaydı yok. Her çekim için ayrıca güncel teklif, yönetmen kararı ve tek kullanımlık işlem denetimi gerekiyor. Üretim ve harcama kapalı.
 
 Docker ve veritabanı sağlıklı. Çevrimdışı derleme bu makinedeki önbellekle doğrulandı. Yeni bir makinede bağımlılıkların ve temel imajların ayrıca hazırlanması gerekir.
 

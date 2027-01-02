@@ -142,3 +142,54 @@ class HostTests(TestCase):
             self.host.inspect("brioi")
         self.brioi.assert_not_called()
         self.assertFalse(self.calls or self.preflights)
+
+    def test_brioi_connection_preview_never_opens_a_trial_or_assumes_a_receipt_reader(self):
+        from datetime import datetime, timedelta, timezone
+        from araclar import brioi_budget
+
+        self.host.bind()
+        cap = Decimal("0.26")
+
+        def observed(request, challenge):
+            now = datetime.now(timezone.utc)
+            return brioi_budget.Observation(challenge, request.identity, request.budget_key_sha, now,
+                                            now + timedelta(minutes=1), "custom", ("HappyWan | Budget",),
+                                            True, cap, cap, Decimal("0.08"), Decimal("0.5"), Decimal("0.2"))
+
+        with patch.object(pilot_host, "MacPilotAccounts") as accounts:
+            accounts.return_value.brioi_key = self.brioi
+            accounts.return_value.budget_read.side_effect = observed
+            host = pilot_host.PilotHost.mac(panel_call=self.panel, higgsfield_call=self.denied, director=self.denied)
+        with patch.object(pilot_host.loopling_dispatch, "pilot_limit", return_value=cap), \
+                patch("araclar.brioi_policy.check"), \
+                patch.object(host._paid.transports, "verify_budget_quota", return_value=None) as quota:
+            result = host.inspect("brioi")
+        self.assertEqual(result["take"], "T02")
+        self.assertEqual(Decimal(result["estimate_usd"]), Decimal("0.2"))
+        self.assertFalse(result["allowed"] or result["submissions"] or self.preflights)
+        self.assertTrue(pilot_readiness.observe()["pilot_trials_clear"])
+        request = quota.call_args.args[0]
+        with self.assertRaisesRegex(ValueError, "No Budget task ledger"):
+            host._worker.director(request, object())
+
+    def test_loopling_connection_preview_cannot_call_clip_make_or_reuse_a_handle(self):
+        from datetime import datetime, timedelta, timezone
+
+        self.host.bind()
+        offer = dict(price_cents=20, price="$0.20", enough=True, quote="private-handle",
+                     quote_ends_at=(datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat(),
+                     priced_as=dict(model="kling-4.5", duration=5, resolution="480p",
+                                    aspect_ratio="16:9", generate_audio=True))
+        catalog = dict(models=[dict(model="kling-4.5", audio="always", seconds=dict(min=3, max=10),
+                       aspect_ratios=["16:9"], rates=[dict(resolution="480p", usd_per_second="$0.04")])])
+        client = self.host._paid.loopling
+        with patch.object(pilot_host.loopling_dispatch, "pilot_limit", return_value=Decimal("0.20")), \
+                patch.object(client, "verify_quota", return_value=None) as quota, \
+                patch.object(client, "call", side_effect=[catalog, offer]) as reads:
+            result = self.host.inspect("loopling")
+        quota.assert_called_once_with("loopling-pilot", Decimal("0.20"))
+        self.assertEqual([a.args[1] for a in reads.call_args_list], ["clip_models", "clip_quote"])
+        self.assertEqual(result["take"], "T03")
+        self.assertNotIn("private-handle", str(result))
+        self.assertTrue(pilot_readiness.observe()["pilot_trials_clear"])
+        self.assertFalse(result["allowed"] or result["submissions"] or self.preflights)

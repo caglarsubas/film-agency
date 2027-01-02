@@ -298,9 +298,8 @@ class Worker:
             else:
                 job, event, url = _response(request, response, known)
             # In the connected pilot even a terminal submission reply cannot clear a hold.
-            if isinstance(self.settlement, PilotBilling):
-                actual = None
-            _save_event(request, job, event, actual)
+            observed_charge = actual if isinstance(self.settlement, PilotBilling) else None
+            _save_event(request, job, event, actual if observed_charge is None else None)
         except Exception:
             return _uncertain(request)
         if url:
@@ -308,7 +307,7 @@ class Worker:
                 _capture(request, job, url, self.transports)
             except Exception:
                 return dict(ledger.snapshot(_read(request)), action="reconcile_media")
-        return self._finish(request)
+        return self._finish(request, observed_charge=observed_charge)
 
     def _poll(self, request, job):
         if request.loopling_mcp:
@@ -350,7 +349,7 @@ class Worker:
             return _uncertain(request)
         return self._receive(request, response, row["provider_job"])
 
-    def _finish(self, request):
+    def _finish(self, request, *, observed_charge=None):
         row = _read(request)
         if row["state"] not in ("failed", "completed"):
             return ledger.snapshot(row)
@@ -362,6 +361,7 @@ class Worker:
                     bill = self.settlement(request, row["provider_job"])
                 require(isinstance(bill, ledger.Settlement) and bill.intent == request.identity
                         and bill.provider_job == row["provider_job"]
+                        and (observed_charge is None or observed_charge == bill.actual_usd)
                         and ledger.money(bill.actual_usd) <= row["estimate"], "Billing mismatch")
             except Exception:
                 return ledger.snapshot(row)

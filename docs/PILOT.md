@@ -377,3 +377,9 @@ Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sın�
 `araclar.pilot_release --stdio` durum, başvuru listesi ve tekrar durum okur. Tekil insan kararı listede bulunur. İki durum yanıtı aynı etkin izni ve başvuruyu göstermelidir. Kararın çalışma, deneme, kural sürümü, zaman, kapsam ve adetleri doğrulanır. Çelişkili veya eksik bilgi işlemi durdurur. Bu kontrol işlem öncesi izin istemez.
 
 `araclar.pilot_released_brief --stdio` aynı canlı okumayı tekrarlayıp fiyat, kota, bütçe değişikliği ve özel rota eşleştiğinde yerel yönetmen dosyası üretir. Özel HTML ve JSON, pilotun onay dizininde bulunur. Dosya kesiti, somut işlem için güncel teklif ve ayrı yönetmen kararı gerekliliğini kaldırmaz. Eski v2 arşivi korunur. Süresi geçen dosyalar yalnız geçmişi gösterir.
+
+## Eksik hesap kanıtı varken hazırlık
+
+`python -B -m araclar.pilot_hold --stdio` güncel v3 izni ile onaylanan taslağı, aynı teklif kapsamını, iki konsol sınırını ve hesap tarifelerini yeniden karşılaştırır. Yalnız ücretli rota kanıtlarından biri eksikse özel bir `.hold.html` dosyası oluşturur. Bu dosya son onay veya işçi girdisi olamaz. Mac dışına gönderilmez. Bağlantı testi, ön kontrol veya gönderim başlatmaz.
+
+Loopling Playground üzerinden alınan tek kliplik teklif, karşılaştırma için ayrı gösterilir. Bu fiyat özel anahtarın kota denetimini veya o anahtarla alınacak teklifi karşılamaz. Brioi için konsoldaki sınır ile hesap tarifesinin eşleşmesi de güncel API kota kontrolünü karşılamaz. Tüm kanıtlar tamamlandığında son yönetmen dosyası için `python -B -m araclar.pilot_released_brief --stdio` kullanılır. İki komut da yeni bir panel okuması ister. Kayıtlı dosya gelecekteki bir işlem için izin sağlamaz.
