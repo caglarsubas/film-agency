@@ -1,7 +1,8 @@
 """Read a scoped panel release twice. Never request preflight, persist a release or issue a grant."""
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
+import re
 import sys
 
 from araclar import pilot_approval, pilot_decision, pilot_review
@@ -19,6 +20,38 @@ def _documents():
     return mapping, receipt, draft["rules"]
 
 
+def _approved(record, before, after):
+    """Join the live single-work approval to both matching status reads.
+
+    On this wire the inbox carries the decision. A status response alone
+    (including AVAILABLE_FOR_CHECK) never supplies approval.
+    """
+    require(record["stage"] == "APPROVED" and record.get("decision", "APPROVED") == "APPROVED",
+            "Decision missing or revoked")
+    same = pilot_record._same
+    for key in ("decision", "deliverable", "updated"):
+        require((key in before) == (key in after) and same(before.get(key), after.get(key)), "Changed status")
+    if "approval" in record or "decision" not in after:
+        event = record["approval"]
+        expected = dict(mode="single", work=record["work"], attempt=record["attempt"],
+                        edition=record["edition"], at=after["release"], declaredAt=after["release"],
+                        count=record["counts"]["active"], excluded=record["counts"]["excluded"])
+        require(type(event) is dict and event.keys() == expected.keys() | {"hash"}
+                and re.fullmatch("[0-9a-f]{64}", event["hash"])
+                and all(same(event[k], v) for k, v in expected.items()), "Inconsistent approval")
+        require(after["deliverable"] is False and record["counts"]["unresolved"] == 0
+                and datetime.fromisoformat(record["sent"]) <= datetime.fromisoformat(event["at"])
+                <= datetime.fromisoformat(after["updated"]) < provider_access._now() + timedelta(seconds=1),
+                "Invalid approval timeline")
+    for row in (before, after):
+        require(row.get("decision", record["stage"]) == record["stage"]
+                and row.get("deliverable", False) is False, "Conflicting decision")
+        row["decision"] = record["stage"]
+        row.pop("deliverable", None)
+        if "approval" in record:
+            row.pop("updated")
+
+
 def _state(receipt, rules, before, inbox, after):
     same = pilot_record._same
     require(pilot_record._inbox(inbox), "Ambiguous inbox")
@@ -32,6 +65,8 @@ def _state(receipt, rules, before, inbox, after):
     binding = replace(PILOT, revision=receipt["revision"], attempt=receipt["attempt"],
                       active_count=receipt["counts"]["active"], epoch="")
     result = panel._compare(binding, before, inbox, after, observation=True)
+    if result["state"] == "observed":
+        _approved(record, before, after)
     for row in (before, after):
         require(same(row["ruleVersion"], rules), "Different rule version")
         scope = dict(attempt=receipt["attempt"], revision=receipt["revision"], production=PILOT.production,

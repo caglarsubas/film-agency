@@ -371,3 +371,9 @@ Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sın�
 3. Tamamlanan, zaman aşımına uğrayan, bekleyen ve başarısız iş sayılarını göster. Bilinmeyen ücreti ayrıca raporla. Tahmin, gerçekleşen tutar, iade, kabul edilen kullanılabilir saniye ve bunların maliyetini ölç. Kullanılabilir süre sıfırsa birim maliyeti tanımsız bırak.
 4. İzinli örneklerin karşılaştırmasında kimlik sürekliliği, fiziksel gerçekçilik, temas, Türkçe telaffuz, tonlama ve dudak senkronu değerlendirilsin. Kaynak SHA-256, kural, ilk ve son kare ve inceleyen kişinin gözlemini bağla. Ölçülmeyen maddelere geçti yazma.
 5. Sonuçları, yapılandırmayı, OAuth'u, ücretsiz okumayı ve ücretli üretimi ayrı ayrı bildir. Test edilmemiş hizmeti hazır olarak işaretleme.
+
+## Onaylı v3 ve yönetmen dosyası
+
+`araclar.pilot_release --stdio` durum, başvuru listesi ve tekrar durum okur. Tekil insan kararı listede bulunur. İki durum yanıtı aynı etkin izni ve başvuruyu göstermelidir. Kararın çalışma, deneme, kural sürümü, zaman, kapsam ve adetleri doğrulanır. Çelişkili veya eksik bilgi işlemi durdurur. Bu kontrol işlem öncesi izin istemez.
+
+`araclar.pilot_released_brief --stdio` aynı canlı okumayı tekrarlayıp fiyat, kota, bütçe değişikliği ve özel rota eşleştiğinde yerel yönetmen dosyası üretir. Özel HTML ve JSON, pilotun onay dizininde bulunur. Dosya kesiti, somut işlem için güncel teklif ve ayrı yönetmen kararı gerekliliğini kaldırmaz. Eski v2 arşivi korunur. Süresi geçen dosyalar yalnız geçmişi gösterir.

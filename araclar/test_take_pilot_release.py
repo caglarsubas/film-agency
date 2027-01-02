@@ -128,3 +128,40 @@ class ReleaseTests(TestCase):
             pilot_release.observe(stream, (self.fixture.fixture.now - timedelta(hours=1)).isoformat())
         self.mapping.write_text("{}")
         self.assertFalse(self.run_read(self.released()))
+
+    def single(self):
+        before, inbox, after = self.released()
+        record = inbox["works"][0]
+        stamp = record["sent"]
+        for row in (before, after):
+            del row["decision"]
+            row.update(updated=stamp, release=stamp, deliverable=False)
+        record.update(active_release=stamp, approval=dict(
+            mode="single", work=PILOT.remote_work, attempt=3, hash="a"*64, edition=PILOT.edition,
+            at=stamp, declaredAt=stamp, count=70, excluded=15))
+        return before, inbox, after
+
+    def test_decision_comes_from_the_bound_inbox_event(self):
+        from unittest.mock import Mock
+        from backend import pilot_binding
+
+        self.run_read(self.single(), "release_observed")
+        status = pilot_release.current_release(Mock(side_effect=self.single()))
+        self.assertEqual(status["decision"], "APPROVED")
+        self.assertFalse(status["allowed"])
+        self.assertEqual(pilot_binding._evidence(lambda: status)[0], status["epoch"])
+
+    def test_missing_moved_or_conflicting_inbox_approval(self):
+        for delta in (dict(mode="batch"), dict(count=69), dict(excluded=14), dict(work="other"),
+                      dict(hash=None), dict(edition="changed"), dict(attempt=3.0), dict(at="other"),
+                      dict(declaredAt="other"), dict(revoked=True)):
+            rows = self.single()
+            rows[1]["works"][0]["approval"].update(delta)
+            self.run_read(rows)
+        rows = self.single()
+        del rows[1]["works"][0]["approval"]
+        self.run_read(rows)
+        for delta in (dict(updated="changed"), dict(deliverable=True), dict(decision=None)):
+            rows = self.single()
+            rows[2].update(delta)
+            self.run_read(rows)
