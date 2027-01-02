@@ -146,3 +146,28 @@ test('late plan errors, transport refusal and quota failures are terminal and re
   await blocked(()=>Response.redirect('https://elsewhere.invalid/',307),'invalid_response')
   await blocked(()=>{throw Error(options.accessToken)},'invalid_response')
 })
+
+test('local diagnostics isolate HTTP 200 failures without storing model text or raw events',async()=>{
+  const privateText=randomUUID()
+  const starts=frame('response.created',{response:{id:'resp_fixture'}})
+  const cases=[
+    [()=>new Response(privateText),'http_headers',0,false],
+    [()=>stream(starts),'missing_completion',1,false],
+    [()=>stream(frame(privateText)),'unexpected_event',1,false],
+    [()=>stream(complete({model:privateText})),'model_identity',1,false],
+    [()=>stream(complete({output:[]})),'message_shape',1,true],
+    [()=>stream(complete().replace('right_hand',privateText)),'correction_code',1,true],
+    [()=>stream(frame('response.failed',{response:{error:{message:privateText}}})),'provider_error',1,false],
+    [()=>stream(starts+frame('response.output_text.delta',{delta:'lock_wide'})+complete()),'inconsistent_output',3,true],
+    [()=>stream(complete()+frame('error',{message:privateText})),'event_order',1,true],
+  ]
+  for (const [response,checkpoint,events,completed_event] of cases) {
+    const log=[]
+    await assert.rejects(requestCorrection(options,async()=>response(),entry=>log.push(entry)))
+    assert.deepEqual(log,[{stage:'validation',checkpoint,events,completed_event}])
+  }
+  const log=[]
+  const code=await requestCorrection(options,async()=>stream(complete()),entry=>log.push(entry))
+  assert.equal(code,'right_hand')
+  assert.deepEqual(log,[{stage:'validation',checkpoint:'accepted',events:1,completed_event:true}])
+})

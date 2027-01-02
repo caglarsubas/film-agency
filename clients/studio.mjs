@@ -357,6 +357,11 @@ function exchange(path, body) {
   })
 }
 
+// Local review worker only. No selector, write body or MCP registration.
+export function readNativeReview() {
+  return exchange('/api/v1/desktop/review')
+}
+
 export async function callStudio(operation, args = {}) {
   requireInput(args && typeof args === 'object' && !Array.isArray(args))
   const {project, work, clip, review_key, ...fields} = args

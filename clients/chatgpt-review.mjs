@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { listenForReview, status, store } from './chatgpt-catalog.mjs'
 import { offlineResponse, requestCorrection } from './chatgpt-response.mjs'
-import { callStudio } from './studio.mjs'
+import { callStudio, readNativeReview } from './studio.mjs'
 import { desktopRequest, proposalInput } from './desktop.mjs'
 
 const id=z.uuidv4().refine(v=>v===v.toLowerCase())
@@ -64,7 +64,26 @@ async function readJob(request_id,{home,command,readContext},live) {
   return {view,job,context}
 }
 
-async function runOnce(snapshot,io,source,accessToken,transport) {
+// Transaction-free readback. A matching blocked job is evidence of a stop, never a suggestion.
+export async function verifySubscription(request_id,{home,command,readContext,readReview}) {
+  const view=projection(home)
+  const job=prepared.extend({status:z.enum(['pending','blocked'])}).parse(
+    await command({op:'inspect',request_id:id.parse(request_id)}))
+  const context=await desktopRequest(readContext,'desktop_context',{})
+  check(job.request_id===request_id && job.context_id===context.context_id &&
+    job.revision===context.revision && job.base_version===context.proposal_version &&
+    job.catalog_checked_at===view.catalog_checked_at && view.models.some(m=>m.slug===job.model))
+  const current=await readReview()
+  const accepted=job.status==='pending'
+  const correction=accepted ? proposalInput.shape.correction.parse(current?.latest?.correction) : null
+  const latest={request_id,focus:job.focus,model:job.model,status:job.status,source:'subscription',correction}
+  check(isDeepStrictEqual(current,{...view,context_id:context.context_id,revision:context.revision,
+    proposal_version:context.proposal_version,mode:'offline',latest}))
+  return {revision:job.revision,focus:job.focus,source:'subscription',status:job.status,
+    suggestion_verified:accepted,correction,requires_director:true,retry:false,paid_fallback:false}
+}
+
+async function runOnce(snapshot,io,source,accessToken,transport,notify) {
   const {view,job,context}=snapshot
   const {request_id,model,focus}=job
   const live=source==='subscription'
@@ -75,7 +94,7 @@ async function runOnce(snapshot,io,source,accessToken,transport) {
     check(isDeepStrictEqual(claimed,{...job,status:'running'}))
     check(isDeepStrictEqual(view,projection(io.home,live)))
     const send=live ? transport : async()=>offlineResponse(sample)
-    correction=await requestCorrection({accessToken,model,focus,context},send)
+    correction=await requestCorrection({accessToken,model,focus,context},send,notify)
     check(isDeepStrictEqual(view,projection(io.home,live)))
   } catch (error) {
     // Close only the existing lease. Never retry a failed or uncertain submission.
@@ -128,7 +147,7 @@ export async function subscription(request_id,io,{confirm,transport,notify=()=>{
     check(isDeepStrictEqual(current,snapshot))
     const listed=models.find(m=>m.slug===current.job.model)
     check(listed && isDeepStrictEqual(listed,current.view.models.find(m=>m.slug===current.job.model)))
-    return runOnce(current,io,'subscription',accessToken,send)
+    return runOnce(current,io,'subscription',accessToken,send,notify)
   },send)
 }
 
@@ -150,6 +169,11 @@ async function main(args) {
   check((process.env.PICTAL_PORT??'8777')==='8777' && (process.env.PICTAL_DESKTOP_PAUSED??'0')==='0')
   const io={home:homedir(),command:bridge,readContext:()=>callStudio('desktop_context')}
   if (args.length===1 && args[0]==='--sync') return syncCatalog(io)
+  if (args.length===2 && args[0]==='--verify-subscription') {
+    const result=await verifySubscription(args[1],{...io,readReview:readNativeReview})
+    if (!result.suggestion_verified) process.exitCode=2
+    return result
+  }
   if (args.length===2 && args[0]==='--simulate') return simulate(args[1],io)
   check(args.length===2 && args[0]==='--subscription' && process.stdin.isTTY && process.stdout.isTTY &&
     process.env.PICTAL_CHATGPT_SINGLE_REVIEW==='1','live_disabled')

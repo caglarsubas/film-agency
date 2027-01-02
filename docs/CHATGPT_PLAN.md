@@ -32,6 +32,10 @@ Haftalık sınırı onaylamak veya bir istek hazırlamak tek başına modele ver
 - `status=blocked` ve `correction=null` doğrulanmış öneri bulunmadığını gösterir. Aynı istek tekrar gönderilmez. Yeni canlı çağrı için bağımsız onay şarttır. Ekranda görünen sıfıra yuvarlanmış kullanım tek başına isteğin çalışmadığını kanıtlamaz.
 - Denetim bitmeden yeni katalog eşitlemeyin. Görünüm en son katalog ve öneri sürümüne bağlıdır. Geçmiş kayıtlar korunur.
 
+Mac’te `node clients/chatgpt-review.mjs --verify-subscription <istek-kimliği>` yalnız okur. Yerel işçi kaydı, güncel sentetik bağlam, katalog ve Studio görünümü birlikte denetlenir. İşlem tarayıcı açmaz, bağlantı iznini yenilemez ve modele istek göndermez. `suggestion_verified=true` ile çıkış kodu 0, doğrulanmış engel veya tutarsız kayıtla çıkış kodu 2 döner. Yalnız `blocked` durumunda boş öneriyle doğrulanmış bir durma kaydı alınır. Başka bir bağlama ait kayıt, simülasyon veya belirsizlik gerçek inceleme sayılamaz.
+
+Canlı işçinin sonraki sürümü terminalde `validation` aşamasının son kontrolünü, işlenen olay sayısını ve tamamlanma olayının denetime ulaşıp ulaşmadığını bildirir. Bu bilgi yeni denemeler için geçerlidir. İlk denemenin ham yanıtı saklanmadı. Bu nedenle hangi denetimin durdurduğu geriye dönük belirlenemiyor. Tanı çıktısı hizmetten gelen metni, olay adını, belirteci veya kimlikleri içermez. `accepted` yalnız akış denetimi içindir. Son kayıt ayrıca Studio’dan okunur.
+
 ## Tek seferlik model listesi denetimi
 
 Mac’teki proje kökünde `node clients/chatgpt-catalog.mjs --status` yalnızca en son yerel denetim sonucunu okur. Bağlantı açmaz. Bir önceki kaydın tarihi ve sonucu, bugün erişimin devam ettiği anlamına gelmez. `no_record`, `waiting_for_consent`, `expired` ve doğrulanamayan kayıtlar çıkış kodu 2 döndürür.

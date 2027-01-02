@@ -1,10 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-03T00:13:55+08:00
+Son güncelleme • 2027-01-03T00:15:45+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M2 • Masaüstü istemcileri ve öneriler
+
+- [Sonucu yeniden denetleme](docs/CHATGPT_PLAN.md#inceleme-sonucunu-doğrulama) • Salt okunur `--verify-subscription` komutu işçi, katalog, geçerli plan ve Studio kaydını karşılaştırıyor. İlk isteğin sonucu yeniden doğrulandı. Yeni çağrı yok. Sonraki denemelerde akışın hangi denetimde durduğunu ham içerik veya yetki belirteci yazmadan ayırt etmek için sabit aşamalar ve olay sayısı eklendi. 68 istemci ve 10 ilgili sunucu, işçi ve tarayıcı testi geçti.
 
 - [İlk abonelik incelemesi](docs/CHATGPT_PLAN.md#inceleme-sonucunu-doğrulama) • Sentetik v3 planında tek bir devamlılık isteği gönderildi. Yetki, kimlik, katalog ve inceleme HTTP 200 döndürdü. İşçi geçerli öneri kaydetmedi. Studio, API ve yerel veritabanında aynı istek için `subscription`, `blocked`, boş öneri doğrulandı. 19 eski tablo değişmedi. Tekrar, kredi harcaması veya video üretimi yok. İki dilde kaynak ayrımı ve onay uyarısı eklendi. 34 istemci, iki tarayıcı sınaması ve çalışan arayüzün yeniden yükleme denetimi geçti.
 

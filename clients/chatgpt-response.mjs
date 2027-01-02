@@ -43,15 +43,18 @@ async function buildBody(model, focus, context) {
     stream:true, store:false})
 }
 
-function finalCode(r) {
+function finalCode(r,trace) {
+  trace.checkpoint='response_status'
   check(r?.status==='completed' && r.error==null && r.incomplete_details==null &&
     (r.store===false || r.store===undefined) && Array.isArray(r.output))
   // Some models add reasoning items. Never retain them, and reject any tool output.
+  trace.checkpoint='message_shape'
   const items=r.output.filter(item=>item.type!=='reasoning')
   const msg=items[0]
   check(items.length===1 && msg.type==='message' && msg.role==='assistant' &&
     msg.status==='completed' && Array.isArray(msg.content) && msg.content.length===1 &&
     msg.content[0]?.type==='output_text')
+  trace.checkpoint='correction_code'
   return correction(msg.content[0].text)
 }
 
@@ -78,13 +81,16 @@ function eventData(block) {
   return event
 }
 
-function parseStream(text,model) {
+function parseStream(text,model,trace) {
+  trace.checkpoint='framing'
   const blocks=text.replace(/\r\n?/g,'\n').split('\n\n')
   check(blocks.pop().trim()==='' && blocks.length<=2048)
   let result, done=false, seq=-1, deltas='', textDone, partDone, itemDone, responseId
   for (const block of blocks) {
+    trace.checkpoint='event_frame'
     const event=eventData(block)
     if (!event) continue
+    trace.checkpoint='event_order'
     check(!done)
     if (event==='done') {
       check(result)
@@ -96,21 +102,30 @@ function parseStream(text,model) {
       check(Number.isSafeInteger(event.sequence_number) && event.sequence_number>seq)
       seq=event.sequence_number
     }
+    trace.events++
+    trace.checkpoint='response_identity'
     const r=event.response
     if (r?.id!==undefined) {
       responseId??=r.id
       check(typeof r.id==='string' && r.id===responseId)
     }
     if (['response.failed','response.incomplete','error'].includes(event.type)) {
+      trace.checkpoint='provider_error'
       const code=r?.error?.code ?? event.error?.code ?? event.code
       if (code==='subscription_sharing_usage_limit_exceeded') throw new Blocked('quota_exceeded')
       if (code==='subscription_sharing_usage_unavailable') throw new Blocked('usage_unavailable')
       throw new Blocked('inference_blocked')
     }
-    check(event.error==null && r?.error==null && (r?.model===undefined || r.model===model))
+    trace.checkpoint='provider_error'
+    check(event.error==null && r?.error==null)
+    trace.checkpoint='model_identity'
+    check(r?.model===undefined || r.model===model)
+    trace.checkpoint='event_content'
     switch(event.type) {
       case 'response.completed':
-        result=finalCode(r)
+        trace.completed_event=true
+        result=finalCode(r,trace)
+        trace.checkpoint='inconsistent_output'
         check([deltas,textDone,partDone,itemDone].every(text=>!text || text===result))
         break
       case 'response.output_text.delta':
@@ -120,6 +135,7 @@ function parseStream(text,model) {
         break
       case 'response.output_text.done':
         check(textDone===undefined)
+        trace.checkpoint='correction_code'
         textDone=correction(event.text)
         break
       case 'response.output_item.added':
@@ -127,13 +143,16 @@ function parseStream(text,model) {
         if (event.item?.type==='reasoning') break
         check(!itemDone && event.item?.type==='message' && event.item.role==='assistant')
         if (event.type==='response.output_item.done') {
-          itemDone=finalCode({status:'completed',output:[event.item]})
+          itemDone=finalCode({status:'completed',output:[event.item]},trace)
         }
         break
       case 'response.content_part.added':
       case 'response.content_part.done':
         check(!partDone && event.part?.type==='output_text')
-        if (event.type==='response.content_part.done') partDone=correction(event.part.text)
+        if (event.type==='response.content_part.done') {
+          trace.checkpoint='correction_code'
+          partDone=correction(event.part.text)
+        }
         break
       case 'response.created':
       case 'response.queued':
@@ -145,29 +164,38 @@ function parseStream(text,model) {
       case 'response.reasoning_summary_text.delta':
       case 'response.reasoning_summary_text.done':
         break
-      default: throw new Blocked('invalid_response')
+      default:
+        trace.checkpoint='unexpected_event'
+        throw new Blocked('invalid_response')
     }
   }
+  trace.checkpoint='missing_completion'
   check(result)
+  trace.checkpoint='accepted'
   return result
 }
 
-export async function requestCorrection(options,fetcher=fetch) {
+export async function requestCorrection(options,fetcher=fetch,notify=()=>{}) {
+  // Only known local labels and counters. Never copy a provider string, event name or exception.
+  const trace={stage:'validation',checkpoint:'input',events:0,completed_event:false}
   try {
     const {accessToken,model,focus,context}=options
     check(typeof accessToken==='string' && /^[A-Za-z0-9._~+/-]{1,32768}={0,2}$/.test(accessToken)
       && !/^sk-/i.test(accessToken),'invalid_input')
     const body=await buildBody(model,focus,context)
+    trace.checkpoint='transport'
     const response=await fetcher(endpoint,{
       method:'POST', body, redirect:'error', credentials:'omit', cache:'no-store',
       signal:AbortSignal.timeout(45_000),
       headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json',Accept:'text/event-stream'},
     })
+    trace.checkpoint='http_headers'
     if (response.status===429) throw new Blocked('quota_exceeded')
     if (response.status===503) throw new Blocked('usage_unavailable')
     check(response.status===200 && !response.redirected && response.body &&
       response.headers.get('content-type')?.split(';')[0].trim().toLowerCase()==='text/event-stream')
     // Read to EOF so a late quota failure or a torn frame cannot yield a proposal.
+    trace.checkpoint='stream_read'
     const chunks=[]
     let bytes=0
     for await (const chunk of response.body) {
@@ -175,10 +203,14 @@ export async function requestCorrection(options,fetcher=fetch) {
       check(bytes<=1024*1024)
       chunks.push(chunk)
     }
-    return parseStream(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)),model)
+    trace.checkpoint='encoding'
+    return parseStream(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)),model,trace)
   } catch (e) {
     if (e instanceof Blocked) throw e
     throw new Blocked('invalid_response')
+  } finally {
+    // Diagnostics must never change a reviewed result or trigger another request.
+    try { notify(Object.freeze({...trace})) } catch {}
   }
 }
 

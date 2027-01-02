@@ -15,7 +15,7 @@ globalThis.fetch=async()=>{ unexpected++;throw Error('No external requests') }
 after(()=>{ globalThis.fetch=original;assert.equal(unexpected,0) })
 const {recordLimits,store}=await import('./chatgpt-catalog.mjs')
 const {offlineResponse}=await import('./chatgpt-response.mjs')
-const {simulate,subscription,syncCatalog,singleTurn}=await import('./chatgpt-review.mjs')
+const {simulate,subscription,syncCatalog,singleTurn,verifySubscription}=await import('./chatgpt-review.mjs')
 const subject=randomUUID(), client='oaiapp_test', bearer=randomUUID()
 const auth='https://auth.openai.com', api='https://api.openai.com/v1'
 const {privateKey,publicKey}=await generateKeyPair('RS256')
@@ -149,7 +149,8 @@ async function exercise(t,scenario) {
     if (scenario==='quota') return new Response(null,{status:429})
     return offlineResponse('show_shoes')
   }
-  const session=await subscription(id,io,{transport,confirm:(prepared,brief)=>
+  const trace=[]
+  const session=await subscription(id,io,{transport,notify:e=>trace.push(e),confirm:(prepared,brief)=>
     prepared.request_id===id && brief===context.brief})
   t.after(()=>session.stop())
   const loopback=url=>{
@@ -166,6 +167,11 @@ async function exercise(t,scenario) {
   assert.equal((await loopback(callback)).status,404)
   const result=await session.finished
   assert.equal(JSON.stringify(actions).includes(bearer),false)
+  assert.equal(JSON.stringify(trace).includes(bearer),false)
+  if (turns) {
+    assert.equal(trace.filter(e=>e.stage==='review' && e.state==='started').length,1)
+    assert.equal(trace.at(-1).checkpoint,scenario==='quota' ? 'http_headers' : 'accepted')
+  }
   return {result,turns,job,actions}
 }
 
@@ -192,4 +198,32 @@ test('a changed request or withdrawn model during sign-in prevents the turn',asy
     assert.equal(turns,0)
     assert.equal(job.status,'prepared')
   }
+})
+
+test('readback distinguishes a blocked subscription from an accepted suggestion and never claims',async t=>{
+  const {id,io,job,actions}=fixture(t)
+  job.status='blocked'
+  const latest={request_id:id,model:job.model,focus:job.focus,status:'blocked',source:'subscription',correction:null}
+  const current={context_id:job.context_id,revision:job.revision,proposal_version:job.base_version,
+    models,weekly_limit_pct:10,catalog_checked_at:job.catalog_checked_at,mode:'offline',latest}
+  const verify=(changes={})=>verifySubscription(id,{...io,readReview:async()=>({...current,...changes})})
+  assert.deepEqual(await verify(),{revision:'v3',focus:'framing',source:'subscription',status:'blocked',
+    correction:null,suggestion_verified:false,requires_director:true,retry:false,paid_fallback:false})
+  for (const delta of [{source:'simulation'},{source:null},{focus:'motion'},{request_id:randomUUID()},
+    {correction:'right_hand'},{model:'other'},{status:'pending'}]) {
+    await assert.rejects(verify({latest:{...latest,...delta}}))
+  }
+  for (const delta of [{latest:null},{context_id:'b'.repeat(64)},{proposal_version:1},{revision:'v2'},
+    {catalog_checked_at:'2025-01-01T00:00:00.000Z'},{weekly_limit_pct:100},{mode:'unavailable'}]) {
+    await assert.rejects(verify(delta))
+  }
+  job.status='pending'
+  latest.status='pending'
+  await assert.rejects(verify())
+  latest.correction='show_shoes'
+  const accepted=await verify()
+  assert.equal(accepted.suggestion_verified,true)
+  assert.equal(accepted.correction,'show_shoes')
+  assert.equal(accepted.requires_director,true)
+  assert.ok(actions.every(a=>a.op==='inspect'))
 })
