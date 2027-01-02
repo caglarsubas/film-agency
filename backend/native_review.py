@@ -1,4 +1,4 @@
-"""Fictional pilot review. Studio can prepare or cancel. Only the local Mac worker can claim."""
+"""Fictional pilot review. Studio can prepare or cancel. Only the local Mac worker can claim subscription work."""
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -17,6 +17,9 @@ from backend.pilot_mapping import PLAN
 router = APIRouter(prefix="/api/v1/desktop/review")
 Slug = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._:-]{1,128}$")]
 Focus = Literal["framing", "continuity", "motion"]
+SAMPLES: dict[Focus, desktop.Correction] = {
+    "framing": "show_shoes", "continuity": "right_hand", "motion": "ferry_direction",
+}
 CheckedAt = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")]
 
 
@@ -210,6 +213,8 @@ def _command(conn, command):
         conn.execute("""UPDATE native_reviews SET status='running',source=%s,lease_sha=%s
                         WHERE request_id=%s""",
                      (command.source, sha256(lease.encode()).hexdigest(), command.request_id))
+        if command.source == "simulation":
+            row["sample"] = SAMPLES[row["focus"]]
         return dict(row, status="running", lease=lease)
     _require(lease_sha == sha256(str(command.lease).encode()).hexdigest())
     status = "pending" if command.correction is not None else "blocked"
@@ -220,6 +225,19 @@ def _command(conn, command):
     else:
         _require(row["status"] == status and correction == command.correction)
     return {"ok": True, "status": status}
+
+
+@router.post("/simulate")
+def simulate(request: Request, session: desktop.Session, body: Item):
+    """Consume a prepared request locally. The sample is fixed by the shot focus."""
+    if request.query_params:
+        raise HTTPException(422, "No selectors permitted.")
+    with db.connect() as conn:
+        # Share the worker lock and transitions. No external I/O or token leaves this transaction.
+        claim = _command(conn, Claim(op="claim", request_id=body.request_id, source="simulation"))
+        _command(conn, Finish(op="finish", request_id=body.request_id, lease=claim["lease"],
+                              correction=claim["sample"]))
+        return _view(conn, *_state(conn))
 
 
 def _unique(pairs):

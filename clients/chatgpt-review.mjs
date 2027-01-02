@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { listenForReview, status, store } from './chatgpt-catalog.mjs'
 import { offlineResponse, requestCorrection } from './chatgpt-response.mjs'
 import { callStudio } from './studio.mjs'
-import { desktopRequest } from './desktop.mjs'
+import { desktopRequest, proposalInput } from './desktop.mjs'
 
 const id=z.uuidv4().refine(v=>v===v.toLowerCase())
 const prepared=z.strictObject({
@@ -18,7 +18,7 @@ const prepared=z.strictObject({
   focus:z.enum(['framing','continuity','motion']),catalog_checked_at:z.iso.datetime(),status:z.literal('prepared'),
 })
 const running=prepared.extend({status:z.literal('running'),lease:id})
-const samples={framing:'show_shoes',continuity:'right_hand',motion:'ferry_direction'}
+const simulated=running.extend({sample:proposalInput.shape.correction})
 const observationWindow=15*60_000
 const check=(value,reason='review_blocked')=>{ if (!value) throw Error(reason) }
 
@@ -68,13 +68,14 @@ async function runOnce(snapshot,io,source,accessToken,transport) {
   const {view,job,context}=snapshot
   const {request_id,model,focus}=job
   const live=source==='subscription'
-  check(typeof transport==='function')
-  const {lease,...claimed}=running.parse(await io.command({op:'claim',request_id,source}))
+  check(live ? typeof transport==='function' : source==='simulation' && transport===undefined)
+  const {lease,sample,...claimed}=(live ? running : simulated).parse(await io.command({op:'claim',request_id,source}))
   let correction
   try {
     check(isDeepStrictEqual(claimed,{...job,status:'running'}))
     check(isDeepStrictEqual(view,projection(io.home,live)))
-    correction=await requestCorrection({accessToken,model,focus,context},transport)
+    const send=live ? transport : async()=>offlineResponse(sample)
+    correction=await requestCorrection({accessToken,model,focus,context},send)
     check(isDeepStrictEqual(view,projection(io.home,live)))
   } catch (error) {
     // Close only the existing lease. Never retry a failed or uncertain submission.
@@ -89,8 +90,7 @@ async function runOnce(snapshot,io,source,accessToken,transport) {
 
 export async function simulate(request_id,io) {
   const snapshot=await readJob(request_id,io,false)
-  return runOnce(snapshot,io,'simulation','offline-fixture',
-    async()=>offlineResponse(samples[snapshot.job.focus]))
+  return runOnce(snapshot,io,'simulation','offline-fixture')
 }
 
 // Only the explicit terminal path supplies a network transport. The ordinary catalog flow

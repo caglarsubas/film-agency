@@ -60,7 +60,8 @@ function Simulation({id, busy}: {id:string; busy:boolean}) {
     try { await navigator.clipboard.writeText(command); setCopied('yes') }
     catch { setCopied('manual') }
   }
-  return <>
+  return <details className="mt-3">
+    <summary className="cursor-pointer text-sm">{t('Simulate from the Mac terminal', 'Mac terminalinden dene')}</summary>
     <p className="note mt-3 text-sm">{t(
       'For an offline simulation, run this in the project folder on your Mac, then refresh.',
       'Çevrimdışı deneme için bu komutu Mac’inizde proje klasöründe çalıştırıp yenileyin.')}</p>
@@ -70,7 +71,7 @@ function Simulation({id, busy}: {id:string; busy:boolean}) {
     </button>
     {copied === 'manual' && <p className="note mt-2 text-sm" role="status">
       {t('Select and copy the command above.', 'Yukarıdaki komutu seçip kopyalayın.')}</p>}
-  </>
+  </details>
 }
 
 export function ChatGPTReview(props: Props) {
@@ -91,7 +92,7 @@ export function ChatGPTReview(props: Props) {
   const waiting = last?.status === 'prepared' || last?.status === 'running'
   const topics = {framing:t('Framing','Kadraj'), continuity:t('Continuity','Devamlılık'), motion:t('Motion','Hareket')}
   const statuses = {
-    prepared: t('Prepared · Waiting for the Mac worker', 'Hazır · Mac’teki inceleme hizmeti bekleniyor'),
+    prepared: t('Ready for offline simulation', 'Çevrimdışı denemeye hazır'),
     running: t('Review in progress', 'İnceleme sürüyor'),
     cancelled: t('Review cancelled', 'İnceleme iptal edildi'),
     blocked: t('Review blocked', 'İnceleme durduruldu'),
@@ -101,21 +102,23 @@ export function ChatGPTReview(props: Props) {
   }
 
   // A lost reply might already have changed the local record. Require a new read before another action.
-  async function change() {
+  async function change(action:'prepare'|'simulate'|'cancel') {
     if (!valid || loading || failed || last?.status === 'running') return
-    const cancel = last?.status === 'prepared'
-    if (!cancel && !selected) return
-    const body = cancel ? {request_id:last.request_id} : {
+    const preparing = action === 'prepare'
+    if (preparing ? !selected || waiting : last?.status !== 'prepared') return
+    const body = !preparing && last ? {request_id:last.request_id} : {
       context_id:view.context_id, revision:view.revision, base_version:view.proposal_version,
       catalog_checked_at:view.catalog_checked_at, request_id:crypto.randomUUID(), model:selected, focus,
     }
     setBusy(true)
     try {
-      const result = await api<Review>(endpoint + (cancel ? '/cancel' : ''), {method:'POST', body:JSON.stringify(body)})
+      const result = await api<Review>(endpoint + (preparing ? '' : '/' + action), {method:'POST', body:JSON.stringify(body)})
       if (!matches(result,props) || result.catalog_checked_at !== view.catalog_checked_at ||
         result.latest?.request_id !== body.request_id ||
-        (!cancel && (result.latest.model !== selected || result.latest.focus !== focus)) ||
-        result.latest.status !== (cancel ? 'cancelled' : 'prepared')) throw Error()
+        result.latest.model !== (preparing ? selected : last?.model) ||
+        result.latest.focus !== (preparing ? focus : last?.focus) ||
+        result.latest.status !== ({prepare:'prepared',cancel:'cancelled',simulate:'pending'} as const)[action] ||
+        (action === 'simulate' && result.latest.source !== 'simulation')) throw Error()
       setSaved(result)
     } catch {
       setFailed(true)
@@ -162,9 +165,16 @@ export function ChatGPTReview(props: Props) {
             <p className="note mt-1 break-all text-sm">{view.models.find(m => m.slug === last.model)?.display_name ?? last.model}
               {' · '}{topics[last.focus]}</p>
             {last.correction && <p className="mt-1">{props.labels[last.correction]}</p>}
-            {available && last.status === 'prepared' && <Simulation key={last.request_id} id={last.request_id} busy={loading}/>}
+            {available && last.status === 'prepared' && <>
+              <p className="note mt-2 text-sm">{t(
+                'Use a fixed example for this focus. No model call or credits.',
+                'Seçilen odak için sabit bir örnek gösterilir. Model çağrısı ve kredi kullanımı yoktur.')}</p>
+              <button type="button" className="primary mt-3 mr-2 text-sm" disabled={loading}
+                onClick={() => change('simulate')}>{t('Run offline simulation','Çevrimdışı dene')}</button>
+            </>}
             {last.status === 'prepared' && <button type="button" className="secondary mt-3 text-sm"
-              disabled={loading} onClick={change}>{t('Cancel review','İncelemeyi iptal et')}</button>}
+              disabled={loading} onClick={() => change('cancel')}>{t('Cancel review','İncelemeyi iptal et')}</button>}
+            {available && last.status === 'prepared' && <Simulation key={last.request_id} id={last.request_id} busy={loading}/>}
           </div>}
           {available && !waiting && <div className="mt-4 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <label className="min-w-0 text-sm">{t('Review model','İnceleme modeli')}
@@ -178,7 +188,7 @@ export function ChatGPTReview(props: Props) {
                 {focuses.map(key => <option key={key} value={key}>{topics[key]}</option>)}
               </select>
             </label>
-            <button className="primary min-h-[46px]" type="button" disabled={busy || !selected} onClick={change}>
+            <button className="primary min-h-[46px]" type="button" disabled={busy || !selected} onClick={() => change('prepare')}>
               {t('Prepare review','İncelemeyi hazırla')}
             </button>
           </div>}

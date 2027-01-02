@@ -1,10 +1,12 @@
 # Pictal · Film Agency geliştirme durumu
 
-Son güncelleme • 2027-01-02T23:48:29+08:00
+Son güncelleme • 2027-01-02T23:50:51+08:00
 
 **M0 yerel kabul koşulları karşılandı. M1 arşiv ve pilot başvurusu eşleşti. M3 üç sağlayıcıda gönderim, inceleme ve düzeltme döngüsünü çevrimdışı doğruladı. Canlı gönderim kapalı.** [Yerel çalışma masası](http://127.0.0.1:8777) yeniden yanıt veriyor. Studio v2 arşivini koruyor. v3 çekim izni, iki ayrılmış anahtar kotası ve Loopling özel teklifi salt okunur denetimden geçti. Süreli kanıtlar her karar öncesinde yenilenir. Son karar yönetmende. [Kurulum ve geri yükleme](README.md) · [Çevrimdışı sağlayıcı provaları](docs/CEVRIMDISI_PROVA.md)
 
 ## M2 • Masaüstü istemcileri ve öneriler
+
+- [Studio’da çevrimdışı deneme](docs/CHATGPT_PLAN.md#studio-içinde-inceleme) • Hazır istekte **Run offline simulation** sabit bir örnek gösterir. Terminal ve ekran aynı örneği ve tek kullanımlık kaydı kullanır. Üç odakta eşzamanlı ikinci deneme ve sonrasında canlı işçi talebi reddedildi. Tam çevrimdışı turda 798 kural kontrolü, 16 sözleşme, 15 QC, 58 istemci, 521 sunucu ve 486 işçi testi geçti. Son arayüz değişikliğinden sonra derleme, 64 istemci ve 10 ilgili sunucu ve tarayıcı testi geçti. Kurulu sürümde eski tablolar değişmedi. Salt okunur MCP ve Studio v3 bağlamları eşleşti. Gerçek inceleme veya harcama yapılmadı.
 
 - [Studio içinde inceleme](docs/CHATGPT_PLAN.md#studio-içinde-inceleme) • Sentetik planın kadraj, devamlılık veya hareket incelemesi için model seçimi ve tek kullanımlık Mac işçisi eklendi. Sahte izin sağlayıcısı ve akışla kota kesintisi, yetki değişimi, kesik yanıt ve çift işlem sınandı. 64 istemci testi ve dokuz yeni sunucu, işçi ve tarayıcı testi geçti. 012 yedek kopyada denendi, ardından yerel kurulumda önceki 19 tablo eşleşti. Model seçenekleri ve sınır çalışan Studio’da doğrulandı. Sır, özel içerik veya kullanım bilgisi depoya gönderilmedi. Harcama ve gerçek model çağrısı yok.
 

@@ -127,6 +127,7 @@ class NativeReviewTests(TestCase):
         self.assertEqual(inspected, dict(job, catalog_checked_at=CATALOG["catalog_checked_at"], status="prepared"))
         claim = worker(op="claim", request_id=rid, source="simulation")
         lease = claim.pop("lease")
+        self.assertEqual(claim.pop("sample"), "ferry_direction")
         self.assertEqual(claim, dict(inspected, status="running"))
         self.assertNotIn(lease, self.http.get(URL).text)
         self.assertNotIn("lease", self.http.get(URL).text)
@@ -197,6 +198,28 @@ class NativeReviewTests(TestCase):
             self.reject(op="inspect", request_id=rid)
             self.reject(op="claim", request_id=rid, source="simulation")
             self.reject(op="finish", request_id=rid, lease=claim["lease"], correction="lock_wide")
+
+    def test_simulation_is_fixed_local_and_cannot_claim_twice(self):
+        command(**CATALOG)
+        before = snapshot()
+        for focus, expected in (("framing", "show_shoes"), ("continuity", "right_hand"), ("motion", "ferry_direction")):
+            job = dict(self.request(), focus=focus)
+            self.assertEqual(self.http.post(URL, json=job).status_code, 200)
+            item = dict(request_id=job["request_id"])
+            path = URL + "/simulate"
+            for extra in (dict(source="subscription"), dict(correction="hold_line"), dict(model="test-a")):
+                self.assertEqual(self.http.post(path, json=dict(item, **extra)).status_code, 422)
+            with patch.dict(os.environ, PICTAL_DESKTOP_PAUSED="1"):
+                self.assertEqual(self.http.post(path, json=item).status_code, 409)
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                replies = list(workers.map(lambda _: self.http.post(path, json=item), range(2)))
+            self.assertEqual(sorted(r.status_code for r in replies), [200, 409])
+            reply = next(r for r in replies if r.status_code == 200)
+            self.assertNotIn("lease", reply.text)
+            self.assertEqual(reply.json()["latest"], dict(**item, model="test-a", focus=focus,
+                             status="pending", source="simulation", correction=expected))
+            self.reject(op="claim", source="subscription", **item)
+        self.assertEqual(snapshot(), before)
 
     def test_pause_is_a_stop_not_a_retry_signal(self):
         command(**CATALOG)

@@ -50,7 +50,7 @@ function fixture(t,limits={},age=1000) {
     if (msg.op==='claim') {
       assert.equal(job.status,'prepared')
       job.status='running'
-      return {...job,lease}
+      return msg.source==='simulation' ? {...job,lease,sample:'show_shoes'} : {...job,lease}
     }
     assert.equal(msg.op,'finish')
     assert.equal(msg.lease,lease)

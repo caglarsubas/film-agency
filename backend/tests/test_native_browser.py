@@ -41,7 +41,7 @@ class NativeReviewBrowserTests(TestCase):
             req = route.request
             if req.url == origin+"/api/pilot/submission" and req.method == "GET":
                 return route.fulfill(json=dict(state="unavailable"))
-            if req.url == origin+URL and req.method == "POST":
+            if req.url in (origin+URL, origin+URL+"/simulate") and req.method == "POST":
                 posts.append(req.post_data_json)
                 return route.continue_()
             if req.url.startswith(origin+"/") and req.method == "GET" and (
@@ -57,16 +57,17 @@ class NativeReviewBrowserTests(TestCase):
         expect(section).to_contain_text("PILOT480 · v3")
         section.get_by_role("combobox", name="Review model").select_option(CATALOG["models"][0]["slug"])
         section.get_by_role("button", name="Prepare review").click()
-        expect(section).to_contain_text("Waiting for the Mac worker")
+        expect(section).to_contain_text("Ready for offline simulation")
         [job] = posts
         self.assertEqual(command(op="inspect", request_id=job["request_id"]), dict(job, status="prepared"))
-        lease = command(op="claim", request_id=job["request_id"], source="simulation")["lease"]
-        command(op="finish", request_id=job["request_id"], lease=lease, correction="lock_wide")
+        section.get_by_role("button", name="Run offline simulation").click()
+        expect(section).to_contain_text("Simulated suggestion")
+        self.assertEqual(posts[1], dict(request_id=job["request_id"]))
         page.reload()
         expect(section).to_contain_text("Simulated suggestion")
-        expect(section).to_contain_text("Hold one locked wide shot.")
+        expect(section).to_contain_text("Keep both shoes")
         expect(section.locator("code")).to_have_count(0)
-        self.assertEqual(len(posts), 1)
+        self.assertEqual(len(posts), 2)
         self.assertEqual(rejected, [])
         self.assertEqual(snapshot(), before)
 
@@ -124,13 +125,14 @@ class NativeReviewBrowserTests(TestCase):
         section.get_by_role("combobox", name="Review focus").select_option("motion")
         self.assertEqual(posts, [])
         prepare.click()
-        expect(section).to_contain_text("Waiting for the Mac worker")
+        expect(section).to_contain_text("Ready for offline simulation")
         expect(prepare).to_have_count(0)
         request_id = posts[0][1]["request_id"]
         self.assertEqual(UUID(request_id).version, 4)
         self.assertEqual(posts, [(endpoint, dict(context_id=scope["context_id"], revision="v3", base_version=0,
                                                catalog_checked_at=review["catalog_checked_at"],
                                                request_id=request_id, model="fixture-2", focus="motion"))])
+        section.get_by_text("Simulate from the Mac terminal").click()
         command = f"node clients/chatgpt-review.mjs --simulate {request_id}"
         expect(section.locator("code")).to_have_text(command)
         section.get_by_role("button", name="Copy simulation command").click()
