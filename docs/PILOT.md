@@ -378,7 +378,7 @@ Raporun ve tüm satırların `allowed` değeri daima `false`, yeni harcama sın�
 
 `araclar.pilot_release --stdio` durum, başvuru listesi ve tekrar durum okur. Tekil insan kararı listede bulunur. İki durum yanıtı aynı etkin izni ve başvuruyu göstermelidir. Kararın çalışma, deneme, kural sürümü, zaman, kapsam ve adetleri doğrulanır. Çelişkili veya eksik bilgi işlemi durdurur. Bu kontrol işlem öncesi izin istemez.
 
-`araclar.pilot_released_brief --stdio` aynı canlı okumayı tekrarlayıp fiyat, kota, bütçe değişikliği ve özel rota eşleştiğinde yerel yönetmen dosyası üretir. Özel HTML ve JSON, pilotun onay dizininde bulunur. Dosya kesiti, somut işlem için güncel teklif ve ayrı yönetmen kararı gerekliliğini kaldırmaz. Eski v2 arşivi korunur. Süresi geçen dosyalar yalnız geçmişi gösterir.
+`araclar.pilot_released_brief --stdio` aynı canlı okumayı tekrarlayıp fiyat, kota, bütçe değişikliği ve özel rota eşleştiğinde yerel yönetmen dosyası üretir. Dosya oluşturulmadan hemen önce yerel Studio şeması ve v3 döneminin paneldeki izinle eşleşmesi salt okunur denetlenir. İşler tutarsızsa, bir pilot denemesi açılmışsa veya açık bir mutabakat varsa dosya oluşturulmaz. Özel HTML ve JSON, pilotun onay dizininde bulunur. Dönem ve izin belirteçleri dosyaya kopyalanmaz. Dosya kesiti, somut işlem için güncel teklif ve ayrı yönetmen kararı gerekliliğini kaldırmaz. Eski v2 arşivi korunur. Süresi geçen dosyalar yalnız geçmişi gösterir.
 
 ## Eksik hesap kanıtı varken hazırlık
 

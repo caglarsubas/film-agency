@@ -14,6 +14,11 @@ from backend.pilot_mapping import PILOT
 
 class ReleasedBriefTests(TestCase):
     def setUp(self):
+        self.bridge = self.enterContext(patch.object(brief.pilot_socket, "studio"))
+        self.ready = dict(revision="v3", schema="verified", active_v3=True, epoch_matches=True,
+                          jobs_consistent=True, pilot_trials_clear=True, provider_slots_clear=True,
+                          allowed=False, requires_director=True)
+        self.observe = self.enterContext(patch.object(brief.pilot_readiness, "observe", return_value=self.ready))
         self.panel = fixtures.ReleaseTests()
         self.addCleanup(self.panel.doCleanups)
         self.panel.setUp()
@@ -51,6 +56,8 @@ class ReleasedBriefTests(TestCase):
         for status in (rows[0], rows[2]):
             status["message"] = "private-untrusted-message"
         result = self.cli(rows)
+        self.bridge.assert_called_once_with()
+        self.observe.assert_called_once_with(expected_epoch=rows[-1]["epoch"])
         self.assertEqual(self.cli(rows), result)
         self.assertEqual(result["expires_at"], (self.f.now + provider_access.LIFETIME).isoformat())
         self.assertEqual(result["release"], "release_observed")
@@ -63,6 +70,7 @@ class ReleasedBriefTests(TestCase):
                 self.assertNotIn(token, path.read_text())
         packet = json.loads(paths[0].read_bytes())
         self.assertEqual(packet, brief.build(rows[-1]))
+        self.assertIs(packet["studio_verified"], True)
         self.assertEqual((packet["revision"], packet["panel_stage"]), ("v3", "APPROVED"))
         self.assertEqual((packet["estimate_usd"], packet["combined_cap_usd"]), ("0.6934", "0.70"))
         self.assertEqual([t["transport"] for t in packet["takes"]], ["mcp", "rest", "mcp"])
@@ -74,9 +82,27 @@ class ReleasedBriefTests(TestCase):
             self.assertEqual((take["count"], take["decision"], take["allowed"]), (1, "pending", False))
         html = paths[1].read_text()
         self.assertIn(draft_pilot.PROMPT, html)
+        self.assertIn("Studio matches the release", html)
+        self.assertIn("settled usage records for the exact task ID", html)
         self.assertIn("default-src 'none'", html)
         self.assertEqual(html.count("Authorize one take or hold"), 3)
         self.assertEqual(before, {p: p.read_bytes() for p in before})
+
+    def test_studio_scope_conflicts_and_occupied_slots_block_publication(self):
+        for field, value in dict(revision="v2", schema="mismatch", active_v3=False, epoch_matches=None,
+                                 jobs_consistent=False, pilot_trials_clear=False, provider_slots_clear=1,
+                                 allowed=True, requires_director=False).items():
+            with self.subTest(field=field):
+                self.observe.return_value = dict(self.ready, **{field: value})
+                self.cli(self.panel.released(), 2)
+
+    def test_missing_studio_evidence_or_bridge_error_never_discloses_details(self):
+        self.observe.return_value = {}
+        self.cli(self.panel.released(), 2)
+        self.observe.side_effect = RuntimeError("private-database-detail")
+        self.cli(self.panel.released(), 2)
+        self.bridge.side_effect = OSError("private-bridge-detail")
+        self.cli(self.panel.released(), 2)
 
     def test_mismatched_or_absent_panel_release_fails_closed(self):
         self.cli(self.panel.pending, 2)

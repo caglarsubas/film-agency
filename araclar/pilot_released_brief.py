@@ -7,7 +7,8 @@ import os
 import sys
 
 from araclar import pilot_approval, pilot_brief, pilot_decision, pilot_release, pilot_review, pilot_revision
-from backend import draft_pilot, pilot_binding, pilot_snapshot, provider_access
+from araclar import pilot_socket
+from backend import draft_pilot, pilot_binding, pilot_readiness, pilot_snapshot, provider_access
 from m3.contract import require
 
 
@@ -16,12 +17,26 @@ def _host():
             "Host evidence required")
 
 
+def _verify_studio(epoch):
+    """Match the fresh panel response in memory. Never copy the epoch or queue rows into the brief."""
+    try:
+        with pilot_socket.studio():
+            local = pilot_readiness.observe(expected_epoch=epoch)
+        require(local["revision"] == "v3" and local["schema"] == "verified"
+                and all(local[key] is True for key in ("active_v3", "epoch_matches", "jobs_consistent",
+                                                       "pilot_trials_clear", "provider_slots_clear"))
+                and local["allowed"] is False and local["requires_director"] is True,
+                "Studio pilot is not clear")
+    except (*pilot_snapshot.INVALID, RuntimeError):
+        raise ValueError("Studio pilot verification unavailable") from None
+
+
 def build(status, *, checked_at=None):
     """Use only a fresh status from current_release. The historical receipt stays unchanged."""
     _host()
     if checked_at is None:
         checked_at = provider_access._now().isoformat()
-    pilot_binding._evidence(lambda: status)
+    epoch, _ = pilot_binding._evidence(lambda: status)
     original, review, mapping, _, receipt = pilot_review._submitted()
     require(pilot_decision._instant(checked_at, provider_access._now()) >= datetime.fromisoformat(receipt["sent"]),
             "Stale release observation")
@@ -53,6 +68,7 @@ def build(status, *, checked_at=None):
                 take.update(pricing="mcp_quote", estimate_usd=offer["price_usd"], audio_required=True,
                             quoted_at=offer["checked_at"], quote_expires_at=offer["expires_at"])
         takes.append(take)
+    _verify_studio(epoch)
     total = sum(Decimal(t["estimate_usd"]) for t in takes)
     require(total == Decimal(prep["total_usd"]) <= Decimal(sheet["combined_cap_usd"])
             and provider_access._now() < datetime.fromisoformat(priced["expires_at"]), "Expired or changed quote")
@@ -60,7 +76,7 @@ def build(status, *, checked_at=None):
     packet = dict(version=1, purpose="director_review_only", revision=mapping["revision"],
                   attempt=mapping["attempt"], plan=mapping["plan"], draft_sha256=mapping["draft_sha256"],
                   submitted_at=receipt["sent"], panel_checked_at=checked_at, panel_stage="APPROVED",
-                  release="release_observed", active_checks=receipt["counts"]["active"],
+                  release="release_observed", studio_verified=True, active_checks=receipt["counts"]["active"],
                   excluded_checks=receipt["counts"]["excluded"], providers_checked_at=prep["checked_at"],
                   expires_at=priced["expires_at"], shot=pilot["prompt"], seconds=pilot["seconds"],
                   height=pilot["height"], aspect=pilot["aspect"], takes=takes, estimate_usd=prep["total_usd"],
@@ -77,6 +93,8 @@ def _card(take):
         quota = "Full unused quota verified at " + escape(take["quota_checked_at"]) + "."
         if provider == "brioi":
             terms = ("HappyWan Budget only. The variable charge can exceed the estimate up to the hard cap. "
+                     "Reconciliation requires matching task and settled usage records for the exact task ID. "
+                     "Missing billing evidence keeps the charge unresolved. "
                      "Rate checked at " + escape(take["rate_checked_at"]) + ". " + quota)
         else:
             terms = (f'MCP quote from {escape(take["quoted_at"])} until {escape(take["quote_expires_at"])}. '
@@ -100,7 +118,8 @@ def render(packet):
 <h1>Three takes for your decision</h1>
 <p>Pre-production Review · v3 approved by the owner. Shooting release active when checked at
 <time>{escape(packet['panel_checked_at'])}</time>. {packet['active_checks']} active checks ·
-{packet['excluded_checks']} excluded.</p>
+{packet['excluded_checks']} excluded.
+Studio matches the release. Pilot trials and provider slots were clear at review time.</p>
 <aside><strong>All three takes are on hold.</strong> No submission or spending is authorized.
 Each take requires a fresh preflight and your separate grant for its exact settings and terms.
 Refresh all evidence before submission and whenever it expires or changes.</aside>
