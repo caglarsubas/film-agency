@@ -5,7 +5,7 @@ import json
 import sys
 
 from araclar import pilot_approval, pilot_decision, pilot_review
-from backend import panel, pilot_record, pilot_scope, pilot_snapshot, provider_access
+from backend import draft_pilot, panel, pilot_record, pilot_scope, pilot_snapshot, provider_access
 from backend.pilot_mapping import PILOT, PLAN
 from m3.contract import require
 
@@ -59,21 +59,40 @@ def _state(receipt, rules, before, inbox, after):
     return "no_release" if result["state"] == "no_release" else "release_observed"
 
 
-def observe(source, checked_at):
+def _exchange(call, checked):
     mapping, receipt, rules = _documents()
 
-    def ask(tool, **args):
-        print(json.dumps(dict(tool="film_agency_" + tool, arguments=dict(work=PILOT.remote_work, **args))),
-              flush=True)
+    def read(name, **arguments):
+        try:
+            row = call("film_agency_" + name, dict(work=PILOT.remote_work, **arguments))
+            # Freeze the response even if the client reuses its own mutable dictionary.
+            return json.loads(draft_pilot.request_bytes(row))
+        except Exception:
+            raise ValueError("Panel evidence unavailable") from None
+
+    before = read("status")
+    inbox = read("inbox", view="works")
+    after = read("status")
+    state = _state(receipt, rules, before, inbox, after)
+    require(pilot_record._same(mapping, _documents()[0]), "Changed submission")
+    require(pilot_decision._instant(checked, provider_access._now()) >= datetime.fromisoformat(receipt["sent"]),
+            "Stale application")
+    return state, after
+
+
+def current_release(call):
+    """Only a verified current release may supply a live binding. Never cache it."""
+    state, after = _exchange(call, provider_access._now().isoformat())
+    require(state == "release_observed", "Current release required")
+    return after
+
+
+def observe(source, checked_at):
+    def ask(tool, arguments):
+        print(json.dumps(dict(tool=tool, arguments=arguments)), flush=True)
         return pilot_decision._read(source)
 
-    before = ask("status")
-    inbox = ask("inbox", view="works")
-    state = _state(receipt, rules, before, inbox, ask("status"))
-    require(pilot_record._same(mapping, _documents()[0]), "Changed document")
-    require(pilot_decision._instant(checked_at, provider_access._now()) >= datetime.fromisoformat(receipt["sent"]),
-            "Check predates submission")
-    return state
+    return _exchange(ask, checked_at)[0]
 
 
 def main(source, args):

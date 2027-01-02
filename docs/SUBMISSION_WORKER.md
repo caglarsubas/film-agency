@@ -72,13 +72,21 @@ Varsayılan Brioi rotası bağlayıcı teklif ister. Yalnız T02 için [kota den
 
 Medya proje kökünde `media/<sha256>/source.mp4` altında kalır. Girdi metni, imzalı bağlantı, hesap anahtarı ve ham yanıtlar gönderim kayıtlarına yazılmaz. Sonuç makbuzu yerel işe, sağlayıcı işine, kaynak baytlarına ve inceleme özetine bağlıdır. Düzeltme metni ve ölçüm raporu yalnız güvenilen çağırana döner.
 
+## Kalıcı kuyruk ve çekim izni
+
+`docker compose exec -T app python -B -m backend.pilot_readiness` komutu tek bir salt okunur işlemde yerel şemayı, eşlemeyi, önceki denemeleri ve sağlayıcı yuvalarını denetler. Komutun başarıyla bitmesi yalnızca gözlemi doğrular. Etkin başvuruyu, görevleri ve izinleri değiştirmez. Dönem kimliği ancak bağımsız panel kanıtıyla karşılaştırılır.
+
+- Çalışan Studio'da 010 geçişi öncesinde özel yedek alındı. Yedek geçici bir veritabanına geri yüklendi ve geçiş orada denendi. Uygulama güncellemesi sonrasında geçiş özetleri, kısıtlar ve kayıt sayıları doğrulandı. Önceki başvuru korunur.
+- Güvenilen süreç `pilot_binding.bind(lambda: pilot_release.current_release(call))` ile aynı v3 belgesinin güncel kararını iki kez doğrular. Her okuma aynı çalışmanın iki durum yanıtını ve aradaki başvuru listesini karşılaştırır. Yalnız etkin, tam eşleşen ve değişmemiş izinle yeni yerel sürüm eklenebilir. Eski kayıtlar değiştirilmez. Bu bağlama çekim emri oluşturmaz.
+- Karar yoksa, kapsam değişirse veya kuyrukta çakışma oluşursa etkin sürüm korunur. Çekim izni veritabanına kaydedilmez. Başarılı eşlemeden sonra bile işçi aynı izni ve tam işlemi yeniden denetler.
+
 ## Canlı bağlantı için açık kalan işler
 
 - Güvenilen Mac süreci gerçek hesap ve kimlik eşlemesini sağlamalı. `Transports` için tek çağrılı, yeniden göndermeyen Higgsfield köprüsü ve yalnız seçilen hesap için REST anahtarı çözümleyicisi gerekir.
 - Brioi değişken fiyat kararı yalnız bu pilot için geçerlidir. Salt okunur kota denetimi ve anahtar kısıtları işlem sırasında yeniden denetlenmelidir. Canlı işçi bağlantısı henüz etkinleştirilmedi.
 - `panel_call` gerçek ve önbelleksiz panel yanıtını doğrulamalı. Başarılı ham yanıtın burada aranan tüm alanları taşıdığı henüz doğrulanmadı. Eksik alanları yerel girdiden veya örnek yanıttan doldurmayın.
 - `quote` kesin işlem tutarını ve kullanılabilir sınırı, `director` o teklife özgü insan kararını, `settlement` ise aynı işin gerçekleşen tutarını yetkili kaynaktan sağlamalı. Test yardımcıları, yerel fiyat tablosu veya geçmiş konuşma bu işlevlerin yerini tutamaz.
-- Bu değişiklik kalıcı veritabanına uygulanmadı. Gerçek hizmeti açmadan önce çalışan sürüm ve şema birlikte güncellenmeli. Pilot onayı, maliyet ve erişim ayrı doğrulanmalı.
+- Kalıcı şema hazır. Etkin v3 izni, işçi erişimi, fiyat, kota ve yönetmenin çekim kararı ayrı ayrı doğrulanmalı.
 
 ## Çevrimdışı kabul
 

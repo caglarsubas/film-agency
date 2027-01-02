@@ -51,6 +51,23 @@ class ReleaseTests(TestCase):
         self.assertEqual(calls, [status, inbox, status][:len(calls)])
         return calls
 
+    def test_only_fresh_current_release_can_reach_binding(self):
+        from unittest.mock import Mock
+        from backend import pilot_binding
+
+        for rows in (self.pending, self.released()):
+            callback = Mock(side_effect=rows)
+            if rows[-1].get("decision") == "APPROVED":
+                result = pilot_release.current_release(callback)
+                self.assertEqual(result, rows[-1])
+                self.assertIsNot(result, rows[-1])
+                self.assertEqual(pilot_binding._evidence(lambda: result)[0], result["epoch"])
+            else:
+                with self.assertRaisesRegex(ValueError, "Current pilot release"):
+                    pilot_binding.bind(lambda: pilot_release.current_release(callback))
+            self.assertEqual([v.args[0] for v in callback.call_args_list],
+                             ["film_agency_status", "film_agency_inbox", "film_agency_status"])
+
     def test_only_scoped_reads_and_no_stored_authority(self):
         files = {p.name: p.read_bytes() for p in self.mapping.parent.iterdir() if p.is_file()}
         self.assertEqual(len(self.run_read(self.pending, "no_release")), 3)
